@@ -134,6 +134,9 @@ body.kb #collList{min-height:100vh}
 .cardimg{align-self:center;width:min(260px,70%);border-radius:12px;aspect-ratio:488/680;object-fit:cover;background:#ffffff0f}
 .drow{padding:10px 12px;border-bottom:1px solid var(--line)}.drow:last-child{border-bottom:0}.dtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dname{font-size:16px}
 .seg{display:flex;margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{flex:1;min-height:34px;padding:4px 0;border:0;border-right:1px solid var(--line);border-radius:0;font-size:13px;background:transparent;box-shadow:none}.seg button:last-child{border-right:0}.seg button.on{background:var(--accent);color:#fff;font-weight:700}
+.dstats .dsr{border-top:1px solid var(--line)}.dsh{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;background:transparent;border:0;box-shadow:none;border-radius:0;text-align:left;min-height:48px;flex-wrap:wrap}
+.dsi{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:#ffffff12;flex:none;font-size:15px}.dsl{font-weight:600}.dss{flex:1;text-align:right;min-width:90px}.dsc{opacity:.6;flex:none}
+.dsb{padding:0 12px 12px;display:grid;gap:8px}.dsb .cbl,.dsb .cb{margin-left:-12px;margin-right:-12px}.vt.Short{color:var(--warn)}.vt.Close{color:#d9a13a}
 .tagl{display:flex;gap:6px;margin-top:3px;flex-wrap:wrap}
 .pill.warn{color:var(--warn);border-color:var(--warn)}
 .dpill.sel{border-style:dashed}
@@ -502,8 +505,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.39.2';
+const VERSION='5.40.0';
 const NEWS=[
+ ['5.40.0','Nov 29',['Deck stats: one panel at the top of each deck with a quick rating for Deck curve (average mana value), Color balance (worst color, and how often you can cast on curve), Card draw (how many pieces give you more cards) and Card velocity (extra cards by turn 6). Tap any one to expand its details: the curve chart, every color, or your draw pieces.']],
  ['5.39.2','Nov 29',['Card velocity: permanents that look at the top cards and put one into your hand when they trigger, like Zurgo and Ojutai, now count as draw (Low engine, about one extra card some turns) instead of selection. Creatures that put a card into your hand when they enter (Coiling Oracle, Satyr Wayfinder, Gravedigger) count as Burst +1. Spells like Impulse are still selection, since the card only replaces the spell.']],
  ['5.39.1','Nov 29',['Color balance looks at your curve and pips, not just shares: for each color it finds the card that\'s hardest to cast on curve (like RR on turn 2) and how many sources that needs to work 9 times in 10, counting the free mulligan. Each color shows how often you can cast its cards on curve, on average, and On track / Close / Short goes by that, so one RR card no longer makes red look short if the rest of your red is single pips later. Cards that are unlikely to be castable even two turns late are flagged as hard to cast. Tap a color to see its hardest cards.']],
  ['5.38.4','Nov 29',['The Card velocity list is easier to read: each card\'s name and rating are on top, a short description under it, and the Auto / High / Med / Low / Sel / None buttons in a full-width row below.']],
@@ -1084,9 +1088,7 @@ function vDeck(){
      <button class="stat" data-act="stValue"><b class="num">${money(val)}</b><span>Value</span></button>
      <button class="stat" data-act="stGC"><b class="num">${gc}</b><span>Changers</span></button>
    </div>
-   <div class="sec"><header><span class="ttl">Mana curve</span><span class="muted small num" style="text-align:right">total <b style="color:var(--ink)">${tot}</b> · ${cnt(non)} spells · avg ${avg}</span></header>
-     <div class="curve" style="padding:0 12px 8px">${curve.map((v,i)=>`<div><span class="num">${v||''}</span><i style="height:${v/mx*70}%"></i><span>${i===7?'7+':i}</span></div>`).join('')}</div></div>
-   ${manaHtml(d)}
+   ${statsPanel(d,{tot,non,avg,curve,mx})}
    ${newStd(d)||!d.sections.some(x=>/interaction|game ?plan|removal|wipe/i.test(x.name))?'':'<div class="secbox" style="padding:12px;display:flex;gap:10px;align-items:center"><span class="grow">This deck uses the old sections.</span><button class="sm pri" data-act="convertAsk">Switch to the new ones</button></div>'}
    <div class="row"><span class="grp grow" style="margin:0">Sections · targets add up to ${d.sections.reduce((a,s)=>a+(+s.target||0),0)}</span>
      <div class="chips"><button class="chip ${UI.view==='list'?'on':''}" data-act="view" data-v="list">List</button><button class="chip ${UI.view==='grid'?'on':''}" data-act="view" data-v="grid">Images</button></div></div>
@@ -1948,6 +1950,7 @@ const A={
      ${list.map((x,i)=>`<button class="item prt" data-act="dPrtPick" data-i="${i}">${x.img?`<img loading="lazy" src="${esc(x.img.replace('/normal/','/small/'))}" alt="">`:'<span class="noimg"></span>'}<span class="name" style="white-space:normal"><b>${esc(x.sn)}</b>${cur&&cur.s===x.s&&cur.cn===x.cn?' <span class="pill ok">Showing</span>':''}${prtOf(n)&&prtOf(n).s===x.s&&prtOf(n).cn===x.cn?' <span class="pill">Yours</span>':''}<br><span class="muted small">${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></span><span class="muted small num" style="text-align:right">${x.p?money(x.p):'–'}<br>${x.pf?'✦ '+money(x.pf):'no foil'}</span></button>`).join('')}</div>`,
      `<button data-act="cardSheet" data-n="${esc(n)}">Back</button>`)},
   oddsOpen(e){oddsSheet(e.dataset.sid)},
+  dsTog(e){UI.ds=UI.ds||{};const k=e.dataset.k;UI.ds[k]=!UI.ds[k];rerender()},
   drawOpen(e){drawSheet(e.dataset.sid)},
   drawSet(e){const d=deck();d.drawOv=d.drawOv||{};const n=e.dataset.n,v=e.dataset.v;if(v==='A')delete d.drawOv[n];else d.drawOv[n]=v;save();rerender();drawSheet(UI.drawBack)},
   drawAll(){UI.drawAll=!UI.drawAll;drawSheet(UI.drawBack)},
@@ -3028,9 +3031,22 @@ function manaStats(d){const id=['W','U','B','R','G'].filter(c=>ident(d).includes
     return{c,need:need[c],np,lands:lands[c],other:other[c],sp,gap:np-sp,who:who[c],cost:cost[c],req:req[c],avg:wq?ws/wq:1,hard:hard[c].sort((a,b)=>a.pc-b.pc||b.t-a.t)}})}}
 const manaVerdict=r=>{const S=r.lands+r.other;if(!r.need)return['','No costs'];if(!S)return['▲','No sources'];if(r.hard&&r.hard.length){if(r.avg<.8)return['▲','Short'];if(r.avg<.88||r.hard.some(h=>h.low))return['~','Close'];if(S>=r.req+12&&r.gap<-12)return['','Plenty'];return['✓','On track']}return r.gap>5?['▲','Short']:r.gap<-12?['','Plenty']:['✓','On track']};
 const pipStr=(c,p)=>c.repeat(p);
-function manaHtml(d){if(!d.cmd.length||!main(d).length)return'';const m=manaStats(d);if(!m.id.length)return'';
-  if(!m.nT)return`<div class="sec"><header><span class="ttl">Color balance</span></header><p class="muted small" style="margin:0;padding:0 12px 10px">No colored mana costs in the deck yet.</p></div>`;
-  return`<div class="sec"><header><span class="ttl">Color balance</span><span class="muted small">tap a color</span></header>
+/* ---- Deck stats: one line per indicator, tap to expand ---- */
+function statsPanel(d,cv){const rows=[];const open=k=>UI.ds&&UI.ds[k];
+  const row=(k,ic,label,tier,cls,sub,body)=>`<div class="dsr ${open(k)?'open':''}"><button class="dsh" data-act="dsTog" data-k="${k}" aria-expanded="${!!open(k)}"><span class="dsi" aria-hidden="true">${ic}</span><span class="dsl">${label}</span><span class="vt ${cls}">${tier}</span><span class="dss muted small">${sub}</span><span class="dsc" aria-hidden="true">${open(k)?'▾':'▸'}</span></button>${open(k)?`<div class="dsb">${body}</div>`:''}</div>`;
+  const avg=+cv.avg;const ct=!cnt(cv.non)?['None','None']:avg<=2.6?['Low','High']:avg<=3.4?['Medium','Medium']:['High','Low'];
+  rows.push(row('curve','📈','Deck curve',cnt(cv.non)?ct[0]:'–',ct[1],`avg ${cv.avg} · ${cnt(cv.non)} spells`,`<div class="curve" style="padding:4px 0 8px">${cv.curve.map((v,i)=>`<div><span class="num">${v||''}</span><i style="height:${v/cv.mx*70}%"></i><span>${i===7?'7+':i}</span></div>`).join('')}</div><p class="muted small" style="margin:0">Average mana value of your spells (lands left out): Low is 2.6 or under, High is over 3.4. Total mana value ${cv.tot}.</p>`));
+  if(d.cmd.length&&main(d).length){const m=manaStats(d);if(m.id.length&&m.nT){const rk={'▲':3,'~':2,'✓':1,'':0};const vs=m.rows.map(r=>manaVerdict(r));const worst=vs.reduce((a,v)=>rk[v[0]]>rk[a[0]]?v:a,['','Plenty']);
+      const pc=m.rows.filter(r=>r.hard.length);const av=pc.length?Math.round(pc.reduce((a,r)=>a+r.avg,0)/pc.length*100):0;const lows=m.rows.reduce((a,r)=>a+r.hard.filter(h=>h.low).length,0);
+      rows.push(row('mana','🎨','Color balance',worst[1],worst[0]==='▲'?'Short':worst[0]==='~'?'Close':'High',`${av?av+'% on curve':''}${lows?` · ${lows} hard to cast`:''}`,manaHtml(d,1)))}}
+  const items=[...d.cmd.map(n=>({n,q:1})),...main(d)];const rs=items.map(c=>({c,x:drawRate(d,c.n)}));const adv=rs.filter(r=>r.x&&r.x.k!=='s');const nAdv=cnt(adv.map(r=>({q:r.c.q||1}))),nSel=rs.filter(r=>r.x&&r.x.k==='s').length;
+  const eng=adv.filter(r=>r.x.k!=='b').length,bur=adv.filter(r=>r.x.k==='b').length;const dt=nAdv>=12?'High':nAdv>=8?'Medium':nAdv?'Low':'None';
+  rows.push(row('draw','🃏','Card draw',dt,dt,`${nAdv} piece${nAdv===1?'':'s'} · ${eng} engine${eng===1?'':'s'}, ${bur} burst`,`<p style="margin:0">${nAdv} cards that give you more cards: <b>${eng}</b> engine${eng===1?'':'s'} that keep drawing and <b>${bur}</b> one-time burst${bur===1?'':'s'}. Most Commander decks want about 10 to 12. High is 12 or more, Medium 8 to 11.${nSel?` Plus ${nSel} selection card${nSel===1?'':'s'} (looting, scry and the like) that help you find cards but don't add any.`:''}</p><button data-act="drawOpen" data-sid="${esc((d.sections.find(x=>/draw|advantage/i.test(x.name))||{}).id||'')}">See and rate each draw piece</button>`));
+  const dd=deckDraw(d);rows.push(row('vel','⚡','Card velocity',dd.tier,dd.tier,`+${dd.x6.toFixed(1)} cards by turn 6`,`<p style="margin:0">How many extra cards your draw pieces are likely to get you by turn 6: <b>about +${dd.x6.toFixed(1)}</b>. High is +3.5 or more, Medium +1.75 or more. Engines count more the earlier you can cast them, and each piece only counts as much as your chance of having drawn it.</p><button data-act="drawOpen" data-sid="${esc((d.sections.find(x=>/draw|advantage/i.test(x.name))||{}).id||'')}">See and rate each draw piece</button>`));
+  return`<div class="sec dstats"><header><span class="ttl">Deck stats</span><span class="muted small">tap one for details</span></header>${rows.join('')}</div>`}
+function manaHtml(d,bare){if(!d.cmd.length||!main(d).length)return'';const m=manaStats(d);if(!m.id.length)return'';
+  if(!m.nT)return bare?'<p class="muted small" style="margin:0">No colored mana costs in the deck yet.</p>':`<div class="sec"><header><span class="ttl">Color balance</span></header><p class="muted small" style="margin:0;padding:0 12px 10px">No colored mana costs in the deck yet.</p></div>`;
+  return`<div class="${bare?'':'sec'}">${bare?'':'<header><span class="ttl">Color balance</span><span class="muted small">tap a color</span></header>'}
     <div class="cbl"><span><i style="background:var(--s1)"></i>Share of colored symbols in your costs</span><span><i style="background:var(--s2)"></i>Share of your color sources</span></div>
     ${m.rows.map(r=>{const[ic,tx]=manaVerdict(r);return`<button class="cb" data-act="manaColor" data-c="${r.c}" title="${CNAME[r.c]}: ${Math.round(r.np)}% of colored symbols, ${Math.round(r.sp)}% of color sources">
       <span class="pip ${r.c}">${r.c}</span>
