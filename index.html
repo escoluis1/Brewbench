@@ -484,8 +484,9 @@ html.desk .tc.dragging{opacity:.35}
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.22.0';
+const VERSION='5.22.1';
 const NEWS=[
+ ['5.22.1','Nov 28',['Scanner finds the card more reliably: it looks at every likely edge and picks the combination that makes a card-shaped box, so a mat edge, sleeve or shadow no longer throws it off, and it works out a faint edge from the other three.','A shaky name now counts once it comes up twice within a few seconds, instead of twice in a row, so alternating reads no longer leave it stuck on Checking.']],
  ['5.22.0','Nov 28',['Scanner: when the name bar is too blurry to read (old cards, small lettering, focus), it reads the rules text box instead, which is usually larger and sharper. It picks the card whose rules text matches what it read, using names mentioned in the text and a Scryfall text search, then carries on with the printing as usual.']],
  ['5.21.0','Nov 28',['Scanner frame can be moved and resized, for drop scanners and phone stands where the card always lands in the same spot. Tap Frame, then drag it, use Smaller / Bigger, or Auto-fit to snap it to a card in view. This device remembers it; Reset puts it back in the middle.','The card finder also accepts cards a bit smaller or bigger than the frame.']],
  ['5.20.2','Nov 28',['Scanner: the picture next to a scanned card now shows the printing it found or you picked, instead of Scryfall\'s usual image.']],
@@ -1982,9 +1983,19 @@ function scFindCard(full){const v=$('#scV'),bar=$('#scan .sc-bar');if(!v||!bar||
   for(let y=1;y<H;y++)for(let xx=Math.round(W*.3);xx<W*.7;xx++)row[y]+=Math.abs(g[y*W+xx]-g[(y-1)*W+xx]);
   const sm=a=>a.map((_,i)=>((a[i-1]||a[i])+a[i]+(a[i+1]||a[i]))/3);const cs=sm(col),rs=sm(row);
   const med=a=>{const b=Array.from(a).sort((x,y)=>x-y);return b[b.length>>1]||1};const mc=med(cs),mr=med(rs);
-  const outer=(a,from,to,first)=>{let mx=0;for(let i=from;i<to;i++)mx=Math.max(mx,a[i]);if(mx<2.2*(a===cs?mc:mr))return-1;const th=mx*.6;if(first){for(let i=from;i<to;i++)if(a[i]>=th)return i}else{for(let i=to-1;i>=from;i--)if(a[i]>=th)return i}return-1};
-  const l=outer(cs,1,Math.round(W*.4),true),r=outer(cs,Math.round(W*.6),W-1,false),t=outer(rs,1,Math.round(H*.4),true),b=outer(rs,Math.round(H*.6),H-1,false);
-  if(l<0||r<0||t<0||b<0)return null;const k=aw/W;const card={x:ax+l*k,y:ay+t*k,w:(r-l)*k,h:(b-t)*k};const asp=card.w/card.h;
+  /* candidate edges on each side: local peaks that clearly stand out; then the combination that makes a card-shaped box (63 x 88) */
+  const peaks=(a,from,to,m)=>{let mx=0;for(let i=from;i<to;i++)mx=Math.max(mx,a[i]);const out=[];if(mx<1.8*m)return out;
+    for(let i=from;i<to;i++)if(a[i]>=mx*.45&&a[i]>=1.8*m&&a[i]>=(a[i-1]||0)&&a[i]>=(a[i+1]||0))out.push(i);return out.sort((p,q)=>a[q]-a[p]).slice(0,4)};
+  const Ls=peaks(cs,1,Math.round(W*.4),mc),Rs=peaks(cs,Math.round(W*.6),W-1,mc),Ts=peaks(rs,1,Math.round(H*.4),mr),Bs=peaks(rs,Math.round(H*.6),H-1,mr);
+  const AR=63/88,kh=ah/H,kw=aw/W;let best=null;
+  const tryBox=(l,r,t,b,pen)=>{if(r-l<W*.3||b-t<H*.3)return;const asp=((r-l)*kw)/((b-t)*kh);const err=Math.abs(asp-AR);if(err>.06)return;
+    const sc=err*10+pen-((r-l)/W)*.3;if(!best||sc<best.sc)best={l,r,t,b,sc}};
+  Ls.forEach(l=>Rs.forEach(r=>{Ts.forEach(t=>Bs.forEach(b=>tryBox(l,r,t,b,0)));
+    /* one side missing or unclear: work it out from the card shape */
+    const hgt=((r-l)*kw/AR)/kh;Ts.forEach(t=>tryBox(l,r,t,Math.round(t+hgt),.25));Bs.forEach(b=>tryBox(l,r,Math.round(b-hgt),b,.25))}));
+  if(!best)Ts.forEach(t=>Bs.forEach(b=>{const wid=((b-t)*kh*AR)/kw;Ls.forEach(l=>tryBox(l,Math.round(l+wid),t,b,.25));Rs.forEach(r=>tryBox(Math.round(r-wid),r,t,b,.25))}));
+  if(!best)return null;let{l,r,t,b}=best;if(l<0||t<0||r>W||b>H)return null;
+  const k=aw/W;const card={x:ax+l*k,y:ay+t*k,w:(r-l)*k,h:(b-t)*k};const asp=card.w/card.h;
   if(asp<.62||asp>.82)return null;if(full?(card.w<aw*.12||card.w>aw*.97):(card.w<g0.w*.5||card.w>g0.w*1.4))return null;return card}
 const SC_MODES=['dark','light','plain'];
 function scGrabName(card,mode){const v=$('#scV');const sx=card.x+card.w*.04,sy=card.y+card.h*.022,sw=card.w*.92,sh=card.h*.095;const W=900,H=Math.round(W*sh/sw);
@@ -2060,9 +2071,11 @@ async function scTick(){if(!SC.on||SC.adj||SC.busy||SC.prtBusy||!SC.worker||!$('
           const res=await scVerify(cands,found);if(!SC.on)return;SCV.done=true;if(res){SCV.pick=res.pick;res.dist.forEach((d,k)=>{if(d>.6&&k!==res.pick)SCV.no.add(k)})}if(SCV.pick){n=SCV.pick;sure=true}}
         if(!sure&&n&&SCV.no.has(n)){n=null;rejected=true}}}
     else{const q=scClean(r.data.text);if(q.length>=3&&(r.data.confidence||0)>=40){scStatus('Reading: '+q);n=await scLookup(q)}}
-    if(!SC.on)return;if(!n&&found)SC.fail=(SC.fail||0)+1;else if(!found)SC.fail=0;if(!n&&rejected){scStatus('Not sure which card this is. Hold it steady, or type the name below.');return}if(!n){SC.miss++;if(SC.miss>=3){SC.mode=null;SC.hits=0}if(SC.miss>=3&&!found){SC.cand='';SC.last='';SCV.no.clear();SCV.key='';SCV.pick=null}if(!SC.res&&SC.miss>=2)scStatus(found?'Found the card, reading the name…':'Point at a card');return}
+    if(!SC.on)return;if(!n&&found)SC.fail=(SC.fail||0)+1;else if(!found)SC.fail=0;if(!n&&rejected){scStatus('Not sure which card this is. Hold it steady, or type the name below.');return}if(!n){SC.miss++;if(SC.miss>=3){SC.mode=null;SC.hits=0}if(SC.miss>=3&&!found){SC.cand='';SC.last='';SC.votes=[];SCV.no.clear();SCV.key='';SCV.pick=null}if(!SC.res&&SC.miss>=2)scStatus(found?'Found the card, reading the name…':'Point at a card');return}
     SC.miss=0;SC.fail=0;SC.mode=SC.mi;SC.hits=(SC.hits||0)+1;
-    if(n!==SC.cand&&!sure){SC.cand=n;scStatus('Checking: '+n);return}SC.cand=n;
+    /* a shaky read needs to come up twice within a few seconds (not necessarily in a row, since reading styles alternate) */
+    const now=Date.now();SC.votes=(SC.votes||[]).filter(v=>now-v.t<6000);SC.votes.push({n,t:now});
+    if(!sure&&SC.votes.filter(v=>v.n===n).length<2){SC.cand=n;scStatus('Checking: '+n);return}SC.cand=n;
     if(n===SC.last)return;SC.last=n;if(!CARDS[n])try{await byNames([n])}catch(e){}scFound(n)}
   catch(e){}finally{SC.busy=false}}
 /* printing: read the set code and collector number printed bottom left (cards since 2014), match them to the card's printings on Scryfall */
