@@ -478,8 +478,9 @@ html.desk .tc.dragging{opacity:.35}
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.19.0';
+const VERSION='5.20.0';
 const NEWS=[
+ ['5.20.0','Nov 28',['Scanner: when the name is hard to read (blur, sleeve glare, old lettering), it takes the few card names the reading could be and compares the card\'s picture with each one\'s artwork, adding the card only when the picture clearly matches. Wrong guesses from a bad read are thrown out the same way, and the scanner says when it isn\'t sure instead of adding the wrong card.']],
  ['5.19.0','Nov 28',['Foil and regular copies of the same card: each card in your collection now keeps how many of your copies are foil. Tap a card in Collection and use Foil copies − / + (for example 1 of 3). The list shows ✦ 1 foil, and the collection value prices foil and regular copies separately.','Scanner: ✦ marks the copy you just scanned, so scanning a foil and a regular copy of the same card records one of each.','Export writes foil and regular copies on separate rows (and *F* in the plain list), and Import reads them back, including *F* from Moxfield-style lists. Cards you had marked foil carry over.']],
  ['5.18.1','Nov 28',['Scanner: foil is now per card. After a card is scanned, tap ✦ Foil on it, or the ✦ next to any card in Scanned this time. The Foil switch at the top still sets the starting choice for the next cards. It works for your collection and for decks.']],
  ['5.18.0','Nov 28',['Scanner picks the printing by its picture: after reading the name, it compares the card in the camera with small images of that card\'s printings and takes the one that clearly matches, so old cards, borderless and showcase versions get the right printing without a set code. It gives up after 2.5 seconds, and when printings share the same art it reads the set code instead, like before.']],
@@ -1974,16 +1975,35 @@ async function scMatchPrinting(prints){const v=$('#scV');if(!v||!v.videoWidth||p
   const got=await Promise.race([Promise.all(list.map(p=>phLoad(p.img.replace('/normal/','/small/')).then(h=>({p,d:phDist(cam,h)}),()=>null))),timer]);
   if(got==='late'||!SC.on)return null;const ok=got.filter(Boolean).sort((a,b)=>a.d-b.d);if(!ok.length)return null;const best=ok[0],next=ok[1];
   if(best.d>1.15)return null;if(next&&best.d>next.d*.8)return null;return best.p}
+/* ---- When the name read is shaky: take the few names it could be, and let the picture decide ---- */
+function nameTop(text,k){const lines=(text||'').split(/\n+/).map(l=>l.replace(/[^A-Za-z',\- ]+/g,' ').trim()).filter(l=>l.replace(/[^A-Za-z]/g,'').length>=4);const tries=[];
+  lines.forEach(l=>{tries.push(l);const w=l.split(/\s+/).filter(Boolean);for(let i=0;i<w.length;i++)for(let j=i+1;j<=Math.min(w.length,i+5);j++){const sp=w.slice(i,j);if(sp.join('').length<4)continue;tries.push(sp.join(' '));if(j-i>1)tries.push(sp.join(''))}});
+  const by=new Map();tries.forEach(t=>{const q=nmNorm(t);if(q.length<4)return;const tq=tri(q);const hit=new Map();tq.forEach(g=>{const a=NAMES.idx.get(g);if(a&&a.length<6000)a.forEach(id=>hit.set(id,(hit.get(id)||0)+1))});
+    hit.forEach((h,id)=>{const e=NAMES.list[id];const d=2*h/(tq.size+e.c);if(d>=.3&&d>(by.get(e.n)||0))by.set(e.n,d)})});
+  return[...by.entries()].sort((a,b)=>b[1]-a[1]).slice(0,k).map(x=>x[0])}
+const SCV={key:'',at:0,no:new Set(),done:false,pick:null};
+async function scVerify(cands,card){const v=$('#scV');if(!v||!cands.length)return null;let cam;try{cam=phVec(v,card.x,card.y,card.w,card.h)}catch(e){return null}
+  const q='('+cands.map(n=>'!"'+n.split(' // ')[0].replace(/"/g,'')+'"').join(' or ')+') game:paper';let arts=[];
+  try{const j=await sf('/cards/search?unique=art&order=released&q='+encodeURIComponent(q));arts=(j.data||[]).map(c=>({n:c.name,img:prtFrom(c).img})).filter(a=>a.img).slice(0,28)}catch(e){return null}if(!arts.length||!SC.on)return null;
+  const got=await Promise.race([Promise.all(arts.map(a=>phLoad(a.img.replace('/normal/','/small/')).then(h=>({n:a.n,d:phDist(cam,h)}),()=>null))),new Promise(r=>setTimeout(()=>r(null),2500))]);if(!got)return null;
+  const best=new Map();got.filter(Boolean).forEach(x=>{if(!best.has(x.n)||x.d<best.get(x.n))best.set(x.n,x.d)});const r=[...best.entries()].sort((a,b)=>a[1]-b[1]);if(!r.length)return null;
+  const dist=new Map(r);if(r[0][1]>.6||(r[1]&&r[0][1]>r[1][1]*.7))return{pick:null,dist};return{pick:r[0][0],dist}}
 function scClean(t){t=(t||'').replace(/[^A-Za-z',\- ]+/g,' ').replace(/\s+/g,' ').trim();const w=t.split(' ');while(w.length&&w[0].length<3&&!/^(of|to|an|a)$/i.test(w[0]))w.shift();while(w.length&&w[w.length-1].length<3&&!/^(of|to|an)$/i.test(w[w.length-1]))w.pop();return w.join(' ')}
 async function scLookup(q){const k=q.toLowerCase();if(SC.cache.has(k))return SC.cache.get(k);let n=null;try{const j=await sf('/cards/named?fuzzy='+encodeURIComponent(q));if(j&&j.name){slim(j);n=j.name}}catch(e){}SC.cache.set(k,n);return n}
 async function scTick(){if(!SC.on||SC.busy||SC.prtBusy||!SC.worker||!$('#sheet').hidden)return;if(!NAMES.idx)namesLoad();
   let c=null,found=null;if(NAMES.idx){found=scFindCard();SC.mi=SC.mode!=null&&SC.hits>0?SC.mode:((SC.mi||0)+1)%3;const mode=SC_MODES[SC.mi];
     c=found?scGrabName(found,mode):scGrabWide(mode==='light')}else c=scGrab();if(!c)return;const bar=$('#scan .sc-bar');if(bar)bar.classList.toggle('lock',!!found);SC.busy=true;
   try{const r=await SC.worker.recognize(c);if(!SC.on)return;let n=null,sure=false;
+    let rejected=false;
     if(NAMES.idx){const m=scBest(r.data.text);const letters=m?m.read.replace(/[^A-Za-z]/g,'').length:0;
-      if(m&&m.score>=.5&&letters>=4){n=m.n;sure=m.score>=.86&&letters>=6;scStatus('Reading: '+m.read)}}
+      if(m&&m.score>=.5&&letters>=4){n=m.n;sure=m.score>=.86&&letters>=6;scStatus('Reading: '+m.read)}
+      if(!sure&&found){let cands=nameTop(r.data.text,4);if(n&&!cands.includes(n))cands.unshift(n);cands=cands.slice(0,4);const key=cands.join('|');
+        if(key&&key===SCV.key&&SCV.done){if(SCV.pick){n=SCV.pick;sure=true}}
+        else if(key&&key!==SCV.key&&Date.now()-SCV.at>1200){SCV.at=Date.now();SCV.key=key;SCV.done=false;SCV.pick=null;scStatus('Comparing the picture…');
+          const res=await scVerify(cands,found);if(!SC.on)return;SCV.done=true;if(res){SCV.pick=res.pick;res.dist.forEach((d,k)=>{if(d>.6&&k!==res.pick)SCV.no.add(k)})}if(SCV.pick){n=SCV.pick;sure=true}}
+        if(!sure&&n&&SCV.no.has(n)){n=null;rejected=true}}}
     else{const q=scClean(r.data.text);if(q.length>=3&&(r.data.confidence||0)>=40){scStatus('Reading: '+q);n=await scLookup(q)}}
-    if(!SC.on)return;if(!n){SC.miss++;if(SC.miss>=3){SC.mode=null;SC.hits=0}if(SC.miss>=4){SC.cand='';SC.last=''}if(!SC.res&&SC.miss>=2)scStatus(found?'Found the card, reading the name…':'Point at a card');return}
+    if(!SC.on)return;if(!n&&rejected){scStatus('Not sure which card this is. Hold it steady, or type the name below.');return}if(!n){SC.miss++;if(SC.miss>=3){SC.mode=null;SC.hits=0}if(SC.miss>=4){SC.cand='';SC.last='';SCV.no.clear();SCV.key='';SCV.pick=null}if(!SC.res&&SC.miss>=2)scStatus(found?'Found the card, reading the name…':'Point at a card');return}
     SC.miss=0;SC.mode=SC.mi;SC.hits=(SC.hits||0)+1;
     if(n!==SC.cand&&!sure){SC.cand=n;scStatus('Checking: '+n);return}SC.cand=n;
     if(n===SC.last)return;SC.last=n;if(!CARDS[n])try{await byNames([n])}catch(e){}scFound(n)}
