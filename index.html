@@ -135,6 +135,7 @@ body.kb #collList{min-height:100vh}
 .drow{padding:10px 12px;border-bottom:1px solid var(--line)}.drow:last-child{border-bottom:0}.dtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dname{font-size:16px}
 .seg{display:flex;margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{flex:1;min-height:34px;padding:4px 0;border:0;border-right:1px solid var(--line);border-radius:0;font-size:13px;background:transparent;box-shadow:none}.seg button:last-child{border-right:0}.seg button.on{background:var(--accent);color:#fff;font-weight:700}
 .tagl{display:flex;gap:6px;margin-top:3px;flex-wrap:wrap}
+.pill.warn{color:var(--warn);border-color:var(--warn)}
 .dpill.sel{border-style:dashed}
 .dpill{font-size:11px;flex:none;white-space:nowrap}
 .oddsl{display:flex;align-items:center;gap:8px;width:calc(100% - 16px);margin:2px 8px 6px;text-align:left;padding:5px 8px;color:var(--muted);font-size:13px;min-height:0;border-radius:8px;line-height:1.3}.oddsl b{color:var(--ink)}
@@ -501,8 +502,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.38.4';
+const VERSION='5.39.1';
 const NEWS=[
+ ['5.39.1','Nov 29',['Color balance looks at your curve and pips, not just shares: for each color it finds the card that\'s hardest to cast on curve (like RR on turn 2) and how many sources that needs to work 9 times in 10, counting the free mulligan. Each color shows how often you can cast its cards on curve, on average, and On track / Close / Short goes by that, so one RR card no longer makes red look short if the rest of your red is single pips later. Cards that are unlikely to be castable even two turns late are flagged as hard to cast. Tap a color to see its hardest cards.']],
  ['5.38.4','Nov 29',['The Card velocity list is easier to read: each card\'s name and rating are on top, a short description under it, and the Auto / High / Med / Low / Sel / None buttons in a full-width row below.']],
  ['5.38.3','Nov 29',['In the Draw section, card tags (High, Low, Burst, Selection, shared) sit under the card name, so long names aren\'t cut off.']],
  ['5.38.2','Nov 29',['Under each section, Chance of drawing (🎲, dashed outline) and Card velocity (⚡, filled box with a colored High / Medium / Low badge) now look different, so it\'s clear which is which.']],
@@ -3006,14 +3008,20 @@ function fetchColors(d,n,id){const o=card(n).o||'';const m=o.match(/search(?:es)
   else if(/\bland card\b/i.test(clause))id.forEach(x=>out.add(x));
   return[...out].filter(x=>id.includes(x))}
 /* need = colored symbols in costs (a two-color hybrid symbol counts half for each); have = cards that can make that color */
+/* sources of a color needed to cast a card with p pips of it on turn t, 90% of the time (99 cards, free mulligan) */
+const SRCQ={};function srcNeed(p,t,onDraw){const k=p+'/'+t+'/'+(onDraw?1:0);if(SRCQ[k])return SRCQ[k];let S=p;while(S<99&&oddsP(99,S,p,t,onDraw,true)<.9)S++;return SRCQ[k]=S}
 function manaStats(d){const id=['W','U','B','R','G'].filter(c=>ident(d).includes(c));const need={},lands={},other={},who={},cost={};id.forEach(c=>{need[c]=0;lands[c]=0;other[c]=0;who[c]=[];cost[c]=[]});let cOnly=0;
-  [...d.cmd.map(n=>({n,q:1})),...main(d)].forEach(c=>{const per={};((card(c.n).mc||'').match(/\{[^}]+\}/g)||[]).forEach(x=>{const cs=[...new Set(x.match(/[WUBRG]/g)||[])];cs.forEach(k=>{if(k in need)per[k]=(per[k]||0)+1/cs.length})});
-    for(const k in per){need[k]+=per[k]*c.q;cost[k].push({n:c.n,v:per[k]})}});
+  const req={},hard={};id.forEach(c=>{req[c]=0;hard[c]=[]});const onD=d.oddsDraw!==false;
+  [...d.cmd.map(n=>({n,q:1,cz:true})),...main(d)].forEach(c=>{const per={},full={};const cc=card(c.n);((cc.mc||'').split(' // ')[0].match(/\{[^}]+\}/g)||[]).forEach(x=>{const cs=[...new Set(x.match(/[WUBRG]/g)||[])];cs.forEach(k=>{if(k in need)per[k]=(per[k]||0)+1/cs.length});if(cs.length===1&&!/P|\//.test(x)&&cs[0] in need)full[cs[0]]=(full[cs[0]]||0)+1});
+    for(const k in per){need[k]+=per[k]*c.q;cost[k].push({n:c.n,v:per[k]})}
+    const t=Math.max(1,Math.min(8,Math.round(cc.cmc||0)));for(const k in full){const r=srcNeed(full[k],t,onD);hard[k].push({n:c.n,p:full[k],t,r,cz:c.cz,q:c.q});if(r>req[k])req[k]=r}});
   let fetchN=0;main(d).forEach(c=>{const pm=card(c.n).pm||[];let cols=pm.filter(x=>x in need);let f=false;if(!cols.length){const fc=fetchColors(d,c.n,id);if(fc.length){cols=fc;f=true;fetchN+=c.q}}
     if(!cols.length){if(pm.length)cOnly+=c.q;return}const land=anyLand(c.n);cols.forEach(k=>{(land?lands:other)[k]+=c.q;who[k].push({n:c.n,q:c.q,land,f})})});
   const nT=id.reduce((a,c)=>a+need[c],0),sT=id.reduce((a,c)=>a+lands[c]+other[c],0);
-  return{id,cOnly,fetchN,nT,sT,rows:id.map(c=>{const np=nT?need[c]/nT*100:0,sp=sT?(lands[c]+other[c])/sT*100:0;return{c,need:need[c],np,lands:lands[c],other:other[c],sp,gap:np-sp,who:who[c],cost:cost[c]}})}}
-const manaVerdict=r=>!r.need?['','No costs']:r.lands+r.other===0?['▲','No sources']:r.gap>5?['▲','Short']:r.gap<-12?['','Plenty']:['✓','On track'];
+  return{id,cOnly,fetchN,nT,sT,rows:id.map(c=>{const np=nT?need[c]/nT*100:0,sp=sT?(lands[c]+other[c])/sT*100:0;const S=lands[c]+other[c];let wq=0,ws=0;hard[c].forEach(h=>{h.pc=oddsP(99,Math.min(99,S),h.p,h.t,onD,true);h.pl=oddsP(99,Math.min(99,S),h.p,h.t+2,onD,true);h.low=h.pl<.75;const q=h.q||1;wq+=q;ws+=q*h.pc});
+    return{c,need:need[c],np,lands:lands[c],other:other[c],sp,gap:np-sp,who:who[c],cost:cost[c],req:req[c],avg:wq?ws/wq:1,hard:hard[c].sort((a,b)=>a.pc-b.pc||b.t-a.t)}})}}
+const manaVerdict=r=>{const S=r.lands+r.other;if(!r.need)return['','No costs'];if(!S)return['▲','No sources'];if(r.hard&&r.hard.length){if(r.avg<.8)return['▲','Short'];if(r.avg<.88||r.hard.some(h=>h.low))return['~','Close'];if(S>=r.req+12&&r.gap<-12)return['','Plenty'];return['✓','On track']}return r.gap>5?['▲','Short']:r.gap<-12?['','Plenty']:['✓','On track']};
+const pipStr=(c,p)=>c.repeat(p);
 function manaHtml(d){if(!d.cmd.length||!main(d).length)return'';const m=manaStats(d);if(!m.id.length)return'';
   if(!m.nT)return`<div class="sec"><header><span class="ttl">Color balance</span></header><p class="muted small" style="margin:0;padding:0 12px 10px">No colored mana costs in the deck yet.</p></div>`;
   return`<div class="sec"><header><span class="ttl">Color balance</span><span class="muted small">tap a color</span></header>
@@ -3021,13 +3029,16 @@ function manaHtml(d){if(!d.cmd.length||!main(d).length)return'';const m=manaStat
     ${m.rows.map(r=>{const[ic,tx]=manaVerdict(r);return`<button class="cb" data-act="manaColor" data-c="${r.c}" title="${CNAME[r.c]}: ${Math.round(r.np)}% of colored symbols, ${Math.round(r.sp)}% of color sources">
       <span class="pip ${r.c}">${r.c}</span>
       <span class="cbars"><span class="cbr"><i style="width:${r.np*.78}%;background:var(--s1)"></i><b>${Math.round(r.np)}%</b></span><span class="cbr"><i style="width:${r.sp*.78}%;background:var(--s2)"></i><b>${Math.round(r.sp)}%</b></span></span>
-      <span class="cbv"><span style="color:${ic==='▲'?'var(--warn)':ic==='✓'?'var(--ok)':'var(--muted)'}">${ic}</span> ${tx}<small>${r.lands+r.other} source${r.lands+r.other===1?'':'s'}</small></span></button>`}).join('')}
-    <p class="muted small" style="margin:0;padding:8px 12px 10px;border-top:1px solid var(--line)">${Math.round(m.nT)} colored symbols in costs. A card that makes two colors counts as a source of both.${m.fetchN?' '+m.fetchN+(m.fetchN===1?' fetch land or land-search card counts for the colors it can find.':' fetch lands and land-search cards count for the colors they can find.'):''}${m.cOnly?' '+m.cOnly+' card'+(m.cOnly===1?' makes':'s make')+' only colorless mana.':''}</p></div>`}
+      <span class="cbv"><span style="color:${ic==='▲'?'var(--warn)':ic==='✓'?'var(--ok)':'var(--muted)'}">${ic}</span> ${tx}<small>${r.lands+r.other} source${r.lands+r.other===1?'':'s'}${r.hard.length?` · ${Math.round(r.avg*100)}% on curve`:''}</small>${r.hard.some(h=>h.low)?`<small style="color:var(--warn)">${r.hard.filter(h=>h.low).length} hard to cast</small>`:''}</span></button>`}).join('')}
+    ${(()=>{const lows=m.rows.flatMap(r=>r.hard.filter(h=>h.low).map(h=>({...h,c:r.c})));const seen=new Set();const L=lows.filter(h=>!seen.has(h.n)&&seen.add(h.n)).sort((a,b)=>a.pl-b.pl);
+      return L.length?`<div style="padding:8px 12px;border-top:1px solid var(--line)"><b style="color:var(--warn)">▲ Hard to cast with this mana</b><div class="list" style="margin-top:6px">${L.slice(0,8).map(h=>`<button class="item" data-act="peek" data-n="${esc(h.n)}"><span class="name" style="white-space:normal">${esc(h.n)}<br><span class="muted small">${pipStr(h.c,h.p)}: ${Math.round(h.pc*100)}% on turn ${h.t}, ${Math.round(h.pl*100)}% by turn ${h.t+2} · wants ${h.r} ${CNAME[h.c].toLowerCase()} sources</span></span>${costOrMana(card(h.n))}</button>`).join('')}</div></div>`:''})()}
+    <p class="muted small" style="margin:0;padding:8px 12px 10px;border-top:1px solid var(--line)">“% on curve” is how often you can cast that color\'s cards on the turn matching their mana value, averaged over the cards${deck().oddsDraw!==false?' (on the draw':' (on the play'}, counting the free mulligan). On track is 88% or more, Short is under 80%. One demanding card, like a lone RR two-drop, lowers the average a little instead of making the whole color short. Cards under 75% even two turns late are listed as hard to cast. ${Math.round(m.nT)} colored symbols in costs. A card that makes two colors counts as a source of both.${m.fetchN?' '+m.fetchN+(m.fetchN===1?' fetch land or land-search card counts for the colors it can find.':' fetch lands and land-search cards count for the colors they can find.'):''}${m.cOnly?' '+m.cOnly+' card'+(m.cOnly===1?' makes':'s make')+' only colorless mana.':''}</p></div>`}
 Object.assign(A,{
   manaColor(e){const d=deck();const m=manaStats(d);const r=m.rows.find(x=>x.c===e.dataset.c);if(!r)return;const[ic,tx]=manaVerdict(r);
     const names=l=>l.sort((a,b)=>a.n.localeCompare(b.n)).map(x=>`<button class="item" data-act="peek" data-n="${esc(x.n)}"><span class="name">${x.q>1?x.q+'× ':''}${esc(x.n)}${x.f?' <span class="muted small">finds</span>':''}</span>${costOrMana(card(x.n))}</button>`).join('');
     const lands=r.who.filter(x=>x.land),other=r.who.filter(x=>!x.land);const top=[...r.cost].sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n)).slice(0,8);
-    sheet(CNAME[r.c]+' mana',`<p style="margin:0"><b>${ic} ${tx}.</b> ${CNAME[r.c]} is ${Math.round(r.np)}% of the colored symbols in your costs and ${Math.round(r.sp)}% of your color sources.</p>
+    const hs=r.hard.slice(0,6);sheet(CNAME[r.c]+' mana',`<p style="margin:0"><b>${ic} ${tx}.</b> You have <b>${r.lands+r.other}</b> ${CNAME[r.c].toLowerCase()} source${r.lands+r.other===1?'':'s'}${r.req?`; you can cast your ${CNAME[r.c].toLowerCase()} cards on curve <b>${Math.round(r.avg*100)}%</b> of the time on average`:''}. ${CNAME[r.c]} is ${Math.round(r.np)}% of the colored symbols in your costs and ${Math.round(r.sp)}% of your color sources.</p>
+    ${hs.length?`<label>Hardest to cast on curve</label><div class="list">${hs.map(h=>`<button class="item" data-act="peek" data-n="${esc(h.n)}"><span class="name" style="white-space:normal">${esc(h.n)}${h.cz?' <span class="pill plain dpill">Commander</span>':''}${h.low?' <span class="pill warn dpill">hard to cast</span>':''}<br><span class="muted small">${pipStr(r.c,h.p)}: ${Math.round(h.pc*100)}% on turn ${h.t}, ${Math.round(h.pl*100)}% by turn ${h.t+2} · 9 in 10 on curve wants ${h.r} sources</span></span>${costOrMana(card(h.n))}</button>`).join('')}</div>`:''}
      <p class="muted small" style="margin:0">${r.gap>5?'Your costs lean on '+CNAME[r.c].toLowerCase()+' more than your mana does. Add '+CNAME[r.c].toLowerCase()+' sources or trim heavy '+CNAME[r.c].toLowerCase()+' costs.':r.gap<-12?'You have more '+CNAME[r.c].toLowerCase()+' sources than your costs call for. Some could become another color.':'Your sources match what your costs ask for.'} This compares shares, so it shows balance between colors, not whether you have enough mana overall.</p>
      <label>Lands that make ${CNAME[r.c].toLowerCase()} · ${r.lands}</label>${lands.length?`<div class="list">${names(lands)}</div>`:'<p class="muted small" style="margin:0">None yet.</p>'}
      <label>Other cards that make ${CNAME[r.c].toLowerCase()} · ${r.other}</label>${other.length?`<div class="list">${names(other)}</div>`:'<p class="muted small" style="margin:0">None yet.</p>'}
