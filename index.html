@@ -485,8 +485,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.22.3';
+const VERSION='5.23.0';
 const NEWS=[
+ ['5.23.0','Nov 28',['Scanner picture matching (trial): the app downloads a fingerprint of every Magic printing once (a few MB) and recognizes cards by their picture, like dedicated scanner apps, so blurry or stylized names no longer matter and the printing usually comes with it. Reading the name is still there as a backup.']],
  ['5.22.3','Nov 28',['Scanner printings: it keeps the picture from the moment it read the name and matches the printing against that, so moving to the next card no longer loses it. Frames that look very different (Future Sight style, borderless, old frame) are picked automatically more often.','Printing lists in the scanner and in To finish now put the printings closest to your photo first and mark the best match. To finish keeps a photo of just the card.']],
  ['5.22.2','Nov 28',['Scanner: typing a card name no longer flickers. Scanning pauses while you type, the box stays put when the result updates, and the scanner fits above the keyboard instead of scrolling the page behind it. Return runs Find.']],
  ['5.22.1','Nov 28',['Scanner finds the card more reliably: it looks at every likely edge and picks the combination that makes a card-shaped box, so a mat edge, sleeve or shadow no longer throws it off, and it works out a faint edge from the other three.','A shaky name now counts once it comes up twice within a few seconds, instead of twice in a row, so alternating reads no longer leave it stuck on Checking.']],
@@ -796,7 +797,7 @@ const ownVal=n=>{const q=owned(n),f=foilQ(n);return unitP(n,false)*(q-f)+unitP(n
 const ownPrice=n=>owned(n)?ownVal(n)/owned(n):unitP(n,false);
 const ownImg=n=>{const x=prtOf(n);return(x&&x.img)||card(n).img};
 const prtLabel=x=>x?`${x.s.toUpperCase()} #${x.cn}`:'';
-const prtFrom=c=>{const f=(c.card_faces&&c.card_faces[0])||{};const iu=c.image_uris||f.image_uris||{};const pr=c.prices||{};return{s:c.set||'',sn:c.set_name||'',cn:c.collector_number||'',img:iu.normal||'',i2:(c.card_faces&&c.card_faces[1]&&c.card_faces[1].image_uris||{}).normal||'',p:+(pr.usd||0),pf:+(pr.usd_foil||pr.usd_etched||0),yr:(c.released_at||'').slice(0,4)}};
+const prtFrom=c=>{const f=(c.card_faces&&c.card_faces[0])||{};const iu=c.image_uris||f.image_uris||{};const pr=c.prices||{};return{id:c.id||'',s:c.set||'',sn:c.set_name||'',cn:c.collector_number||'',img:iu.normal||'',i2:(c.card_faces&&c.card_faces[1]&&c.card_faces[1].image_uris||{}).normal||'',p:+(pr.usd||0),pf:+(pr.usd_foil||pr.usd_etched||0),yr:(c.released_at||'').slice(0,4)}};
 const isBasic=n=>/^Basic/.test(card(n).t);
 const secOf=(d,sid)=>d.sections.find(s=>s.id===sid);
 const inSec=(d,sid)=>d.cards.filter(c=>c.s===sid||(c.x||[]).includes(sid));
@@ -2065,10 +2066,57 @@ async function scByText(text){const t=txNorm(text);if(t.replace(/[^a-z]/g,'').le
   if(!cands.size)return null;try{await byNames([...cands].filter(n=>!CARDS[n]||!CARDS[n].o))}catch(e){}
   const sc=[...cands].map(n=>({n,s:txSim(text,(card(n).o||'').replace(/\n/g,' '))})).sort((a,b)=>b.s-a.s);const b=sc[0],nx=sc[1];
   if(!b||b.s<.3||(nx&&b.s<nx.s*1.3))return null;return b.n}
+/* ---- Picture matching: a fingerprint of every printing (cards.bin, built by a GitHub job from Scryfall's images) ---- */
+const FP={db:null,loading:null,err:''};
+const FPC=(()=>{const c=new Float64Array(32*32);for(let k=0;k<32;k++)for(let n=0;n<32;n++)c[k*32+n]=Math.cos(Math.PI*(2*n+1)*k/64);return c})();
+async function fpLoad(){if(FP.db)return FP.db;if(FP.loading)return FP.loading;FP.loading=(async()=>{try{
+  let buf=null;const url=new URL('cards.bin',location.href).href;
+  try{const cache=await caches.open('bb-fp');const hit=await cache.match(url);if(hit&&Date.now()-(+hit.headers.get('x-at')||0)<20*864e5)buf=await hit.arrayBuffer()}catch(e){}
+  if(!buf){const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw new Error('no fingerprint file yet');buf=await r.arrayBuffer();
+    try{const cache=await caches.open('bb-fp');await cache.put(url,new Response(buf.slice(0),{headers:{'x-at':String(Date.now())}}))}catch(e){}}
+  const dv=new DataView(buf);if(String.fromCharCode(dv.getUint8(0),dv.getUint8(1),dv.getUint8(2),dv.getUint8(3))!=='BBH1')throw new Error('bad fingerprint file');
+  const N=dv.getUint32(4,true),nb=dv.getUint32(12,true);const names=new TextDecoder().decode(new Uint8Array(buf,16,nb)).split('\n');let o=16+nb;
+  const h=new Uint32Array(N*4),ids=new Uint8Array(N*16),nm=new Uint16Array(N);
+  for(let i=0;i<N;i++,o+=36){for(let w=0;w<4;w++)h[i*4+w]=dv.getUint32(o+w*4,false);ids.set(new Uint8Array(buf,o+16,16),i*16);nm[i]=dv.getUint16(o+32,true)}
+  FP.db={N,names,h,ids,nm};return FP.db}catch(e){FP.err=e.message;FP.loading=null;return null}})();return FP.loading}
+/* same fingerprint as tools/build_hashes.py: 128x128 grey, 4x4 block means, DCT, top-left 8x8 minus corner, above-median bits */
+function fpBits(src,sx,sy,sw,sh,out,at){const c=SC.fpc||(SC.fpc=document.createElement('canvas'));c.width=128;c.height=128;const x=c.getContext('2d',{willReadFrequently:true});
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(src,sx,sy,sw,sh,0,0,128,128);const d=x.getImageData(0,0,128,128).data;const g=new Float64Array(1024);
+  for(let y=0;y<128;y++)for(let xx=0;xx<128;xx++){const i=(y*128+xx)*4;g[(y>>2)*32+(xx>>2)]+=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)/16}
+  const t=new Float64Array(8*32);for(let k=0;k<8;k++)for(let n=0;n<32;n++){let s=0;for(let m=0;m<32;m++)s+=FPC[k*32+m]*g[m*32+n];t[k*32+n]=s}
+  const v=[];for(let k=0;k<8;k++)for(let l=0;l<8;l++){let s=0;for(let n=0;n<32;n++)s+=t[k*32+n]*FPC[l*32+n];v.push(s)}v.shift();
+  const md=v.slice().sort((a,b)=>a-b)[31];let w0=0,w1=0;for(let i=0;i<63;i++){if(v[i]>md){if(i<32)w0|=1<<(31-i);else w1|=1<<(31-(i-32))}}out[at]=w0>>>0;out[at+1]=w1>>>0}
+function fpOf(src,r){const f=new Uint32Array(4);fpBits(src,r.x,r.y,r.w,r.h,f,0);fpBits(src,r.x+r.w*.08,r.y+r.h*.11,r.w*.84,r.h*.45,f,2);return f}
+const pop=x=>{x-=(x>>>1)&0x55555555;x=(x&0x33333333)+((x>>>2)&0x33333333);return(((x+(x>>>4))&0x0F0F0F0F)*0x01010101)>>>24};
+/* closest printings by fingerprint distance (0 = identical, 126 = opposite) */
+function fpSearch(f,k){const db=FP.db;const top=[];let worst=999;for(let i=0;i<db.N;i++){const j=i*4;const d=pop(db.h[j]^f[0])+pop(db.h[j+1]^f[1])+pop(db.h[j+2]^f[2])+pop(db.h[j+3]^f[3]);
+  if(top.length<k||d<worst){top.push({i,d});top.sort((a,b)=>a.d-b.d);if(top.length>k)top.pop();worst=top[top.length-1].d}}
+  return top.map(t=>({...t,n:db.names[db.nm[t.i]],id:fpId(t.i)}))}
+function fpId(i){const b=FP.db.ids.subarray(i*16,i*16+16);const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}
+/* decide: a card name when the best match is close and clearly ahead of any other card; the printing when it is also ahead of that card's other printings */
+const FPT={near:25,gap:6,sure:18,sureGap:10,prtGap:4};
+function fpDecide(card){const v=$('#scV');if(!FP.db||!v||!card)return null;let top=null;
+  /* the found box can be a few percent off (border, sleeve, shadow): try it slightly smaller and bigger, keep the closest match */
+  const tries=[[1,0,0],[.95,0,0],[1.05,0,0],[.9,0,0],[1.1,0,0],[1,.03,0],[1,-.03,0],[1,0,.03],[1,0,-.03]];
+  for(const[s,dx,dy]of tries){const r={w:card.w*s,h:card.h*s};r.x=card.x+(card.w-r.w)/2+card.w*dx;r.y=card.y+(card.h-r.h)/2+card.h*dy;let t;try{t=fpSearch(fpOf(v,r),40)}catch(e){return null}if(t.length&&(!top||t[0].d<top[0].d))top=t}
+  if(!top||!top.length)return null;
+  const b=top[0],other=top.find(t=>t.n!==b.n),same=top.filter(t=>t.n===b.n);const gap=other?other.d-b.d:99;
+  const r={n:b.n,d:b.d,gap,top:same.slice(0,3),prt:null,sure:b.d<=FPT.sure&&gap>=FPT.sureGap,ok:b.d<=FPT.near&&gap>=FPT.gap};
+  if(r.ok&&(same.length<2||same[1].d-b.d>=FPT.prtGap))r.prt=b.id;SC.fpLast=r;return r}
+async function fpPrints(ids){const got=[];try{const j=await sf('/cards/collection',{identifiers:ids.map(id=>({id}))});(j.data||[]).forEach(c=>{slim(c);got.push(prtFrom(c))})}catch(e){}
+  return ids.map(id=>got.find(p=>p.id===id)).filter(Boolean)}
 function scClean(t){t=(t||'').replace(/[^A-Za-z',\- ]+/g,' ').replace(/\s+/g,' ').trim();const w=t.split(' ');while(w.length&&w[0].length<3&&!/^(of|to|an|a)$/i.test(w[0]))w.shift();while(w.length&&w[w.length-1].length<3&&!/^(of|to|an)$/i.test(w[w.length-1]))w.pop();return w.join(' ')}
 async function scLookup(q){const k=q.toLowerCase();if(SC.cache.has(k))return SC.cache.get(k);let n=null;try{const j=await sf('/cards/named?fuzzy='+encodeURIComponent(q));if(j&&j.name){slim(j);n=j.name}}catch(e){}SC.cache.set(k,n);return n}
 async function scTick(){const ae=document.activeElement;if(ae&&(ae.id==='scT'||ae.id==='scLoc'))return;if(!SC.on||SC.adj||SC.busy||SC.prtBusy||!SC.worker||!$('#sheet').hidden)return;if(!NAMES.idx)namesLoad();
-  let c=null,found=null;if(NAMES.idx){found=scFindCard();
+  let c=null,found=null;if(!FP.db&&!FP.loading&&!FP.err)fpLoad();if(NAMES.idx||FP.db){found=scFindCard();
+    if(FP.db){const bar0=$('#scan .sc-bar');const gb=bar0&&scVideoRect(bar0.getBoundingClientRect());let box=found||gb;let m=box?fpDecide(box):null;
+      /* edges found but no good match: the edges may be wrong, so also try the frame itself */
+      if(found&&gb&&!(m&&m.ok)){const m2=fpDecide(gb);if(m2&&(!m||m2.d<m.d)){m=m2;box=gb}}
+      if(m&&m.ok){const now=Date.now();SC.votes=(SC.votes||[]).filter(v=>now-v.t<6000);SC.votes.push({n:m.n,t:now,pic:1});
+        if(m.sure||SC.votes.filter(v=>v.n===m.n&&v.pic).length>=2){SC.miss=0;SC.fail=0;if(m.n===SC.last)return;SC.last=m.n;SC.cand=m.n;SC.fpPick={n:m.n,prt:m.prt,top:m.top.map(t=>t.id)};
+          scKeep(m.n,found||box);SC.busy=true;try{if(!CARDS[m.n])await byNames([m.n])}catch(e){}finally{SC.busy=false}if(!SC.on)return;scStatus('Matched by picture: '+m.n);scFound(m.n);return}
+        scStatus('Checking: '+m.n);return}}
+    if(!NAMES.idx)return;
     if(found&&SC.fail>=3&&SC.fail%2===1){SC.busy=true;try{await SC.worker.setParameters({tessedit_char_whitelist:''});const r=await SC.worker.recognize(scGrabBox(found));
         await SC.worker.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',- "});if(!SC.on)return;SC.fail++;scStatus('Reading the rules text…');
         const n=await scByText(r.data.text);if(!SC.on)return;if(n&&n!==SC.last){SC.fail=0;SC.last=n;SC.cand=n;scKeep(n,found);if(!CARDS[n])try{await byNames([n])}catch(e){}scFound(n)}}
@@ -2099,7 +2147,9 @@ function scParse(text,prints){const T=(text||'').toUpperCase();const toks=T.spli
   const nums=new Set(),sets=new Set();toks.forEach(t=>{const n=toD(t.split('/')[0]);if(/^\d{1,4}[A-Z]?$/.test(n)||/^\d{1,4}$/.test(n.replace(/[A-Z]$/,'')))nums.add(n.replace(/^0+(?=\d)/,''));if(/^[A-Z0-9]{3,5}$/.test(t)&&/[A-Z]/.test(t)&&!/^(EN|TM|LLC)$/.test(t))sets.add(toL(t))});
   let best=null,bs=0;prints.forEach(p=>{const sc=(sets.has(toL(p.s.toUpperCase()))?2:0)+(nums.has(String(p.cn).toUpperCase().replace(/^0+(?=\d)/,''))?1:0);if(sc>bs){bs=sc;best=p}});
   if(bs>=2)return best;if(bs===1&&prints.filter(p=>nums.has(String(p.cn).toUpperCase().replace(/^0+(?=\d)/,''))).length===1)return best;return null}
-async function scReadPrinting(n){SC.prtTop=null;const prints=await scPrints(n);if(!SC.on||prints.length===0)return null;if(prints.length===1)return prints[0];
+async function scReadPrinting(n){SC.prtTop=null;
+  if(SC.fpPick&&SC.fpPick.n===n){const fp=SC.fpPick;const got=await fpPrints(fp.prt?[fp.prt,...fp.top.filter(i=>i!==fp.prt)]:fp.top);if(got.length){SC.prtTop=got.slice(0,3);if(fp.prt&&got[0].id===fp.prt)return got[0]}}
+  const prints=await scPrints(n);if(!SC.on||prints.length===0)return null;if(prints.length===1)return prints[0];
   try{const m=await scMatchPrinting(prints);if(m)return m}catch(e){}if(!SC.on)return null;
   await SC.worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/. '});
   try{for(let i=0;i<4&&SC.on;i++){const c=scGrab('.sz',150);if(c){const r=await SC.worker.recognize(c);const p=scParse(r.data.text,prints);if(p)return p}await wait(250)}}
