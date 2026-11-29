@@ -139,6 +139,7 @@ body.kb #collList{min-height:100vh}
 .dsb{padding:0 12px 12px;display:grid;gap:8px}.dsb .cbl,.dsb .cb{margin-left:-12px;margin-right:-12px}.vt.Short{color:var(--warn)}.vt.Close{color:#d9a13a}
 .tagl{display:flex;gap:6px;margin-top:3px;flex-wrap:wrap}
 .pill.warn{color:var(--warn);border-color:var(--warn)}
+.chip.cov{border-style:dashed}
 .dpill.sel{border-style:dashed}
 .dpill{font-size:11px;flex:none;white-space:nowrap}
 .oddsl{display:flex;align-items:center;gap:8px;width:calc(100% - 16px);margin:2px 8px 6px;text-align:left;padding:5px 8px;color:var(--muted);font-size:13px;min-height:0;border-radius:8px;line-height:1.3}.oddsl b{color:var(--ink)}
@@ -505,9 +506,10 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.42.0';
+const VERSION='5.42.1';
 const NEWS=[
- ['5.42.0','Nov 29',['Deck stats now includes 🎲 Chance of drawing: the lowest section\'s odds at a glance, and every section\'s odds when you open it.','Re-sort every card into sections (deck Menu) runs every card back through the sections\' searches.','New sections are tied to Scryfall automatically: name one “2 mana ramp”, “Counterspells” or “Board wipes” and the app finds the matching Scryfall tag (with the mana value when you give one) and saves it as the section\'s search, so Fill and sorting find the right cards.','Ramp, Draw, removal and other things every deck has are no longer offered as Plan themes. The theme picker explains they\'re sections.']],
+ ['5.42.1','Nov 29',['Plan themes: Ramp, Draw, Counterspells and the like can be picked again. Ones a deck section already covers are marked “· in deck”, and picking one asks first, since every deck already has those sections.']],
+ ['5.42.0','Nov 29',['Deck stats now includes 🎲 Chance of drawing: the lowest section\'s odds at a glance, and every section\'s odds when you open it.','Re-sort every card into sections (deck Menu) runs every card back through the sections\' searches.','New sections are tied to Scryfall automatically: name one “2 mana ramp”, “Counterspells” or “Board wipes” and the app finds the matching Scryfall tag (with the mana value when you give one) and saves it as the section\'s search, so Fill and sorting find the right cards.','Ramp, Draw and other things every deck has are marked as already covered by a section in the Plan theme picker.']],
  ['5.41.0','Nov 29',['Color balance is more realistic: instead of counting every card that could make a color, the app plays your deck out hundreds of times. You play one land a turn, a fetch finds one land that\'s actually left in your library, tapped lands come in tapped, and rocks and dorks help from the turn after they\'re cast. Counting a fetch as every color it could find made some colors look safer than they are. In a five-color deck with one Swamp, BB by turn 5 is about 59%, not 90%.']],
  ['5.40.0','Nov 29',['Deck stats: one panel at the top of each deck with a quick rating for Deck curve (average mana value), Color balance (worst color, and how often you can cast on curve), Card draw (how many pieces give you more cards) and Card velocity (extra cards by turn 6). Tap any one to expand its details: the curve chart, every color, or your draw pieces.']],
  ['5.39.2','Nov 29',['Card velocity: permanents that look at the top cards and put one into your hand when they trigger, like Zurgo and Ojutai, now count as draw (Low engine, about one extra card some turns) instead of selection. Creatures that put a card into your hand when they enter (Coiling Oracle, Satyr Wayfinder, Gravedigger) count as Burst +1. Spells like Impulse are still selection, since the card only replaces the spell.']],
@@ -961,7 +963,10 @@ function candsFor(q,name){const g=autoQueries(name);if(q&&!bareTag(q))return[{ra
 /* finds a search for a theme that returns cards at all, and saves it to the theme */
 async function resolveTheme(t){if(t.ok&&t.q)return t.q;for(const c of candsFor(t.q,t.name)){try{const j=await sf('/cards/search?q='+encodeURIComponent('('+c.raw+') f:commander'));if(j.data&&j.data.length){t.q=c.raw;t.ok=1;save(false);return t.q}}catch(e){}}return t.q||''}
 const BASICS_RE=/^(ramp|mana ramp|card draw|draw|card advantage|removal|interaction|lands?|mana rocks?|board wipes?|counterspells?|protection|tutors?)$/i;
-function themeSuggest(d){const seen=new Set();const sugg=[];const push=(name,target,q,src)=>{const k=name.toLowerCase();if(seen.has(k)||BASICS_RE.test(name.trim()))return;seen.add(k);sugg.push({name,target,q,src})};
+/* the deck section that already covers a theme name (Ramp, Draw, Counterspells...), by name or by the same Scryfall tag */
+function secCovering(d,name){const low=name.trim().toLowerCase();const tag=(TAGSYN.find(([re])=>re.test(low))||[])[1];const one=w=>w.replace(/s$/,'');
+  return d.sections.find(x=>{const n=x.name.toLowerCase();return one(n)===one(low)||(tag&&(x.q||'').split(/[ ()]/).includes(tag))||(tag&&(TAGSYN.find(([re])=>re.test(n))||[])[1]===tag)})}
+function themeSuggest(d){const seen=new Set();const sugg=[];const push=(name,target,q,src)=>{const k=name.toLowerCase();if(seen.has(k))return;seen.add(k);sugg.push({name,target,q,src})};
   const cs=d.cmd.map(card);const text=cs.map(c=>c.o+' '+c.t).join(' ');const subs=[...new Set(cs.filter(c=>/Creature/.test(c.t.split(' // ')[0])).flatMap(c=>(c.t.split(' // ')[0].split('—')[1]||'').trim().split(/\s+/).filter(Boolean)))];const used=new Set();
   ((EDH[d.cmd.join('|')]||{}).tags||[]).forEach(({v:t,slug})=>{const lib=THEMES.find(x=>x[0].toLowerCase()===t.toLowerCase());const sub=subs.find(s=>t.toLowerCase().startsWith(s.toLowerCase().slice(0,Math.max(2,s.length-1))));if(sub)used.add(sub);
     /* an EDHREC tag becomes a section; its suggestions come from the Scryfall tag of the same name */
@@ -1695,14 +1700,18 @@ function openPlayer(id){const p=S.players.find(p=>p.id===id);const gs=S.games.fi
    <div class="row"><input id="plD" class="grow" placeholder="Or type a deck name" autocomplete="off"><button data-act="playerDeckAdd" data-id="${id}">Add</button></div>
    <label for="plNotes">Notes</label><textarea id="plNotes" style="min-height:80px" placeholder="Play style, cards to watch for, house rules">${esc(p.notes)}</textarea>`,
    `<div class="row"><button class="pri grow" data-act="playerSave" data-id="${id}">Save</button>${gs.length?'':`<button class="danger" data-act="playerDel" data-id="${id}">Delete</button>`}</div>`)}
+function thCovAsk(d,name,q,cov){UI.thPend={name,q};const k=cnt(inSec(d,cov.id));
+  sheet(name+' is already in this deck',`<p style="margin:0">Your deck has a <b>${esc(cov.name)}</b> section${cov.target?` (${k} of ${cov.target} cards)`:''}${BASICS_RE.test(name.trim())?', which every deck starts with':''}. Its cards already get suggestions and count there.</p>
+   <p class="muted small" style="margin:0">Add ${esc(name)} as a Plan theme only if it's a main part of how this deck wins, like a ramp deck that wins by out-ramping everyone. Its cards would then also count toward Plan.</p>`,
+   `<div class="row"><button class="grow" data-act="themes">Back</button><button class="pri grow" data-act="thForce">Add as a theme anyway</button></div>`)}
 function themeSheet(){const d=deck();const e=EDH[d.cmd.join('|')];const{sugg,rest}=themeSuggest(d);const all=[...sugg,...rest];UI.cats=all;
-  const has=n=>d.themes.some(t=>t.name.toLowerCase()===n.toLowerCase());const chip=c=>`<button class="chip ${has(c.name)?'on':''}" data-act="thTog" data-i="${all.indexOf(c)}">${esc(c.name)}</button>`;
+  const has=n=>d.themes.some(t=>t.name.toLowerCase()===n.toLowerCase());const chip=c=>{const cov=secCovering(d,c.name);return`<button class="chip ${has(c.name)?'on':''} ${cov?'cov':''}" data-act="thTog" data-i="${all.indexOf(c)}" ${cov?`title="Already a section: ${esc(cov.name)}"`:''}>${esc(c.name)}${cov?' <span class="small">· in deck</span>':''}</button>`};
   const edh=sugg.filter(c=>c.src==='EDHREC'),own=sugg.filter(c=>c.src!=='EDHREC');const mine=d.themes.filter(t=>!all.some(c=>c.name.toLowerCase()===t.name.toLowerCase()));
   sheet('Plan themes for '+d.name,`<p class="muted small" style="margin:0">Pick the themes that make up this deck's game plan. They supply the suggestions for the Plan section, and Auto-sort files matching cards there. Pay Off and Finisher can draw on them too.</p>
    ${d.cmd.length?`<label>EDHREC themes for ${esc(d.cmd.join(' + '))}</label>${edh.length?`<div class="chips">${edh.map(chip).join('')}</div>`:`<p class="muted small" style="margin:0">${e?'EDHREC has no themes available for this commander here.':'Loading from EDHREC…'}</p>`}`:'<p class="muted small" style="margin:0">Set a commander to get suggestions for it.</p>'}
    ${own.length?`<label>From the commander's card</label><div class="chips">${own.map(chip).join('')}</div>`:''}
    <label>All themes</label><div class="chips">${rest.map(chip).join('')}</div>
-   <div class="secbox" style="padding:10px 12px"><b>Every deck has these, so they're sections, not themes</b><br><span class="muted small">Ramp, Draw, removal, board wipes, counterspells, protection, tutors and Lands are filled from your sections. Themes are what makes this deck different, like Tokens or Landfall. To add one of the basics, use Add a section on the deck.</span></div>
+   <p class="muted small" style="margin:0"><span class="chip cov" style="pointer-events:none;padding:2px 8px;min-height:0">· in deck</span> means a section already covers it, like Ramp or Draw, which every deck starts with. You can still pick it as a theme if it's a big part of this deck's plan.</p>
    <label for="thNew">Your own</label>${mine.length?`<div class="chips">${mine.map(t=>`<button class="chip on" data-act="thDel" data-n="${esc(t.name)}">${esc(t.name)} ✕</button>`).join('')}</div>`:''}
    <div class="row"><input id="thNew" class="grow" placeholder="e.g. Scry" autocomplete="off"><button data-act="thAdd">Add</button></div>`,`<button class="pri" data-act="close">Done</button>`);UI.themeOpen=true}
 /* turns an older archetype-based deck into the standard sections; its old theme sections become themes */
@@ -1755,8 +1764,10 @@ const A={
   createDeck(){const d={id:uid(),name:$('#dName').value.trim()||'Untitled deck',cmd:[],arch:'',themes:[],sections:withLands(S.template.map(x=>({...x,id:uid()}))),cards:[]};
     S.decks.unshift(d);save();closeSheet();UI.deck=d.id;location.hash='deck';route();A.setCmd()},
   themes(){themeSheet()},
-  thTog(e){const d=deck();const c=UI.cats[+e.dataset.i];const k=c.name.toLowerCase();if(d.themes.some(t=>t.name.toLowerCase()===k))d.themes=d.themes.filter(t=>t.name.toLowerCase()!==k);else d.themes.push({name:c.name,q:c.q||''});save();themeSheet()},
-  thAdd(){const v0=($('#thNew')||{}).value||'';if(BASICS_RE.test(v0.trim())){toast(v0.trim()+' is something every deck has: add it as a section instead');return}const d=deck();const n=$('#thNew').value.trim();if(!n){toast('Type a theme name');return}if(!d.themes.some(t=>t.name.toLowerCase()===n.toLowerCase()))d.themes.push({name:n,q:''});save();themeSheet()},
+  thTog(e){const d=deck();const c=UI.cats[+e.dataset.i];const k=c.name.toLowerCase();if(d.themes.some(t=>t.name.toLowerCase()===k))d.themes=d.themes.filter(t=>t.name.toLowerCase()!==k);
+    else{const cov=secCovering(d,c.name);if(cov&&!e.dataset.force){thCovAsk(d,c.name,c.q||'',cov);return}d.themes.push({name:c.name,q:c.q||''})}save();themeSheet()},
+  thForce(e){const d=deck();const n=UI.thPend;if(n&&!d.themes.some(t=>t.name.toLowerCase()===n.name.toLowerCase()))d.themes.push({name:n.name,q:n.q});UI.thPend=null;save();themeSheet()},
+  thAdd(){const d=deck();const n=$('#thNew').value.trim();if(!n){toast('Type a theme name');return}{const cov=secCovering(d,n);if(cov&&!d.themes.some(t=>t.name.toLowerCase()===n.toLowerCase())){thCovAsk(d,n,'',cov);return}}if(!d.themes.some(t=>t.name.toLowerCase()===n.toLowerCase()))d.themes.push({name:n,q:''});save();themeSheet()},
   thDel(e){const d=deck();d.themes=d.themes.filter(t=>t.name!==e.dataset.n);save();themeSheet()},
   thEdit(e){const t=deck().themes[+e.dataset.i];sheet('Plan theme: '+t.name,`<label for="thQ">Scryfall search for this theme</label><input id="thQ" value="${esc(t.q)}" placeholder="Left blank, the app finds one from the name" autocomplete="off">
     <p class="muted small" style="margin:0">Used for suggestions in Plan, Pay Off and Finisher, and by Auto-sort.</p>`,`<div class="row"><button class="pri grow" data-act="thSave" data-i="${e.dataset.i}">Save</button><button class="danger" data-act="thRemove" data-i="${e.dataset.i}">Remove theme</button></div>`)},
