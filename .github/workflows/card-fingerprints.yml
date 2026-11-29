@@ -1,0 +1,35 @@
+name: Card fingerprints
+# Builds cards.bin for the scanner's picture matching. Runs on demand and on the 1st of each month.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 1 * *'
+permissions:
+  contents: write
+concurrency:
+  group: card-fingerprints
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy pillow
+      - uses: actions/cache@v4
+        with:
+          path: hash-cache.json
+          key: card-hashes-${{ github.run_id }}
+          restore-keys: card-hashes-
+      - run: python tools/build_hashes.py cards.bin hash-cache.json
+      - name: Commit cards.bin
+        run: |
+          git config user.name "card-fingerprints-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add cards.bin
+          git diff --cached --quiet || git commit -m "Update card fingerprints"
+          git pull --rebase origin main
+          git push
