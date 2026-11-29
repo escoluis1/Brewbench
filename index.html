@@ -152,6 +152,8 @@ body.kb #collList{min-height:100vh}
 .cardph{display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;color:var(--muted);font-size:14px}
 #collList.rgrid{margin-top:4px}.rtile .rq{position:absolute;right:4px;top:4px;background:#000c;color:#fff;font:700 12px/1 system-ui,sans-serif;padding:4px 6px;border-radius:6px}.rtile .rfoil{position:absolute;left:4px;bottom:4px;background:#000c;color:#f2d49b;font:600 11px/1 system-ui,sans-serif;padding:3px 5px;border-radius:4px}
 .rqty{display:flex;align-items:center;justify-content:space-between;gap:4px}.rqty .sm{min-width:34px;padding:4px 0}
+.prim{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface)}
+.prim h4{margin:12px 0 4px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .otext{white-space:pre-wrap;font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px}
 .secrow{display:grid;grid-template-columns:1fr 64px 38px;gap:6px}
 .secrow input.q{grid-column:1/-1}
@@ -506,8 +508,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.45.2';
+const VERSION='5.46.0';
 const NEWS=[
+ ['5.46.0','Nov 29',['Deck primers. Each deck has a 📖 Primer box above Deck stats: pick its archetype (Spellslinger, Stax, Combo, Aristocrats… or your own, suggested from your sections and Plan themes), and write how it wins, the early, mid and late game, mulligans, and tips. Add key cards from the deck; tap one to open it. Copy as text to share it. Ask Claude also gets the archetype and how it wins.']],
  ['5.45.2','Nov 29',['The Graveyard box in Card velocity shows what each play-from-graveyard card can use (lands only, creatures only, any card) and how much of your deck that is. Milled cards only count for what those cards can play.']],
  ['5.45.1','Nov 29',['Cards like Hedron Crab that say "target player mills" now count as self-mill, since you can target yourself.']],
  ['5.45.0','Nov 29',['Card velocity counts more ways of seeing cards: looting, rummaging, connive and cycling count half of the cards you look through, and scry and surveil a quarter. These still aren\'t card draw pieces. Self-mill (tagged Mill) counts when the deck can play cards from its graveyard, like Muldrotha, Crucible of Worlds or Lurrus. Only a quarter of the share of milled cards those let you play counts, from when they\'re likely out. Impulse draw (exile the top card, play it soon) now counts at 70% in Card velocity and half in Card draw. The Card velocity list shows your graveyard cards.']],
@@ -1118,6 +1121,7 @@ function vDeck(){
      <button class="stat" data-act="stValue"><b class="num">${money(val)}</b><span>Value</span></button>
      <button class="stat" data-act="stGC"><b class="num">${gc}</b><span>Changers</span></button>
    </div>
+   ${primerBox(d)}
    ${statsPanel(d,{tot,non,avg,curve,mx})}
    ${newStd(d)||!d.sections.some(x=>/interaction|game ?plan|removal|wipe/i.test(x.name))?'':'<div class="secbox" style="padding:12px;display:flex;gap:10px;align-items:center"><span class="grow">This deck uses the old sections.</span><button class="sm pri" data-act="convertAsk">Switch to the new ones</button></div>'}
    <div class="row"><span class="grp grow" style="margin:0">Sections · targets add up to ${d.sections.reduce((a,s)=>a+(+s.target||0),0)}</span>
@@ -1125,6 +1129,34 @@ function vDeck(){
    <div class="row"><div class="chips grow"><button class="chip ${UI.group==='type'?'':'on'}" data-act="group" data-g="sec">Sections</button><button class="chip ${UI.group==='type'?'on':''}" data-act="group" data-g="type">Types</button></div>${UI.group==='type'?'':'<button class="sm pri" data-act="addSearch" data-sid="u">Add cards</button><button class="sm" data-act="editSecs">Edit sections</button>'}</div>
    <div class="secs">${UI.group==='type'?typeHtml(d):secs.map(s=>secHtml(d,s)).join('')}</div>`);
 }
+/* ================= deck primer ================= */
+const PARCH=['Spellslinger','Aggro','Midrange','Control','Combo','Stax','Ramp / Big mana','Tokens','Aristocrats','Voltron','+1/+1 Counters','Artifacts','Enchantress','Lifegain','Reanimator','Landfall','Blink','Kindred','Mill','Group hug','Superfriends','Wheels','Storm','Theft','Pillow fort','Goodstuff'];
+const PRIMF=[['win','How it wins','What the deck is trying to do and its main win conditions'],['early','Early game (turns 1–3)','Ramp, set-up, what to play first'],['mid','Mid game','Engines to land, when to start pushing'],['late','Late game','Closing it out, what to hold back'],['mull','Mulligan','What a keepable hand looks like'],['tips','Tips, combos & interactions','Lines to remember, tricky rulings, cards to watch out for']];
+const primOf=d=>d.primer||(d.primer={arch:[],key:[]});
+function primArchGuess(d){const names=[...PARCH,...(S.archetypes||[]).map(a=>a.name)];const hit=x=>names.find(n=>n.toLowerCase()===String(x||'').toLowerCase().replace(/ template$/,''));
+  const out=[];const a=hit(d.arch);if(a)out.push(a);d.themes.forEach(t=>{const h=hit(t.name);if(h&&!out.includes(h))out.push(h)});return out}
+function primerBox(d){const p=d.primer||{};const arch=(p.arch&&p.arch.length?p.arch:[]);const any=arch.length||PRIMF.some(f=>p[f[0]])||(p.key||[]).length;
+  const first=(p.win||PRIMF.map(f=>p[f[0]]).find(Boolean)||'').split('\n')[0];
+  return `<button class="prim" data-act="primView"><b>📖 Primer</b>${arch.length?` <span class="muted small">· ${esc(arch.join(' · '))}</span>`:''}<br><span class="muted small">${any?esc(first.length>110?first.slice(0,107)+'…':first)||((p.key||[]).length+' key cards'):'Write down how this deck plays: archetype, how it wins, mulligans, key cards.'}</span></button>`}
+function primerText(d){const p=primOf(d);const L=[`${d.name} — primer`,`Commander: ${d.cmd.join(' + ')||'not chosen yet'}`];if((p.arch||[]).length)L.push('Archetype: '+p.arch.join(', '));
+  PRIMF.forEach(([k,l])=>{if(p[k])L.push('',l+':',p[k])});if((p.key||[]).length)L.push('','Key cards:',...p.key.map(n=>'- '+n));return L.join('\n')}
+function primerView(){const d=deck();const p=primOf(d);const empty=!(p.arch||[]).length&&!PRIMF.some(f=>p[f[0]])&&!(p.key||[]).length;if(empty){primerEdit();return}
+  sheet('📖 '+d.name+' primer',`<div>${(p.arch||[]).length?`<div class="chips">${p.arch.map(a=>`<span class="chip on">${esc(a)}</span>`).join('')}</div>`:''}
+   ${PRIMF.map(([k,l])=>p[k]?`<h4 class="grp" style="margin:12px 0 4px">${esc(l)}</h4><div class="otext">${esc(p[k])}</div>`:'').join('')}
+   ${(p.key||[]).length?`<h4 class="grp" style="margin:12px 0 4px">Key cards</h4><div class="list">${p.key.map(n=>`<button class="item" data-act="cardSheet" data-n="${esc(n)}"><span class="name">${esc(n)}</span></button>`).join('')}</div>`:''}</div>`,
+   `<div class="row"><button class="grow" data-act="primCopy">Copy as text</button><button class="pri grow" data-act="primEdit">Edit</button></div>`)}
+function primRead(){const d=deck();const p=primOf(d);PRIMF.forEach(([k])=>{const el=$('#pr_'+k);if(el)p[k]=el.value.trim()});return p}
+function primerEdit(){const d=deck();const p=primOf(d);if(!p.arch.length&&!p.touched)p.arch=primArchGuess(d);
+  const opts=[...new Set([...PARCH,...(S.archetypes||[]).map(a=>a.name).filter(n=>n!=='Blank template'),...p.arch])];
+  const names=[...new Set([...d.cmd,...main(d).map(c=>c.n)])].sort();
+  sheet('📖 Edit primer',`<span class="grp" style="margin:0">Archetype</span><p class="muted small" style="margin:2px 0 6px">Pick one or more.${primArchGuess(d).length?' Suggested from your sections and Plan themes.':''}</p>
+   <div class="chips">${opts.map(a=>`<button class="chip ${p.arch.includes(a)?'on':''}" data-act="primArch" data-a="${esc(a)}">${esc(a)}</button>`).join('')}</div>
+   <div class="row" style="margin-top:6px"><input id="prArchNew" placeholder="Other archetype" class="grow"><button class="sm" data-act="primArchAdd">Add</button></div>
+   ${PRIMF.map(([k,l,ph])=>`<label for="pr_${k}">${esc(l)}</label><textarea id="pr_${k}" style="min-height:${k==='win'||k==='tips'?96:64}px" placeholder="${esc(ph)}">${esc(p[k]||'')}</textarea>`).join('')}
+   <span class="grp" style="margin:12px 0 4px;display:block">Key cards</span>
+   ${(p.key||[]).length?`<div class="chips">${p.key.map(n=>`<button class="chip on" data-act="primKeyDel" data-n="${esc(n)}">${esc(n)} ✕</button>`).join('')}</div>`:'<p class="muted small" style="margin:0">The cards the deck can\'t do without.</p>'}
+   <div class="row" style="margin-top:6px"><input id="prKey" list="prKeyL" placeholder="Card from this deck" class="grow"><button class="sm" data-act="primKeyAdd">Add</button></div><datalist id="prKeyL">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`,
+   `<div class="row"><button class="grow" data-act="primDone">Done</button></div>`)}
 const TYPES=['Creature','Planeswalker','Battle','Instant','Sorcery','Artifact','Enchantment','Land'];
 /* one type per card, the way deck lists usually group them: a land is a land, a creature is a creature, then the rest */
 const typeOf=n=>{const t=frontOf(card(n).t);return /Land/.test(t)?'Land':/Creature/.test(t)?'Creature':TYPES.find(x=>t.includes(x))||'Other'};
@@ -1926,6 +1958,14 @@ const A={
     <button class="item" data-act="exportDeck">Export card list</button>
     <button class="item" data-act="ownAll">Mark every card in this deck as owned</button>
     <button class="item danger" data-act="delDeckAsk">Delete deck</button></div>`)},
+  primView(){primerView()},primEdit(){primerEdit()},
+  primArch(e){const p=primRead();const a=e.dataset.a;p.touched=1;p.arch=p.arch.includes(a)?p.arch.filter(x=>x!==a):[...p.arch,a];save();primerEdit()},
+  primArchAdd(){const p=primRead();const v=$('#prArchNew').value.trim();if(!v){toast('Type an archetype');return}p.touched=1;if(!p.arch.includes(v))p.arch.push(v);save();primerEdit()},
+  primKeyAdd(){const p=primRead();const d=deck();const v=$('#prKey').value.trim();if(!v){toast('Type a card name');return}
+    const n=[...d.cmd,...main(d).map(c=>c.n)].find(x=>x.toLowerCase()===v.toLowerCase())||v;p.key=p.key||[];if(!p.key.includes(n))p.key.push(n);save();primerEdit()},
+  primKeyDel(e){const p=primRead();p.key=(p.key||[]).filter(n=>n!==e.dataset.n);save();primerEdit()},
+  primDone(){const p=primRead();if(p.arch.length)p.touched=1;save();rerender();primerView()},
+  primCopy(){copyNow(primerText(deck()));toast('Primer copied')},
   rename(){sheet('Rename deck',`<label for="rn">Deck name</label><input id="rn" value="${esc(deck().name)}">`,`<button class="pri" data-act="renameSave">Save</button>`)},
   renameSave(){deck().name=$('#rn').value.trim()||'Untitled deck';save();closeSheet();rerender()},
   editSecs(){const d=deck();secEditor('Sections for '+d.name,null,d.sections,rows=>{const had=d.sections.filter(x=>x.role).length;const ids=rows.map(r=>r.id);d.cards.forEach(c=>{c.x=(c.x||[]).filter(i=>ids.includes(i));if(c.s!=='u'&&c.s!=='m'&&!ids.includes(c.s))c.s=c.x.shift()||'u'});d.sections=rows;
@@ -3034,7 +3074,7 @@ Object.assign(A,{
 const GOALS=[['improve','Improve the deck'],['cuts','Cut down to 99'],['budget','Cheaper swaps'],['owned','Use cards I own'],['section','Fill one section']];
 function askPrompt(d,o){const id=ident(d);const m=main(d);const secName=sid=>sid==='u'?'Unsorted':sid==='m'?'Maybeboard':(secOf(d,sid)||{}).name;
   const lines=[`I'm building a Magic: The Gathering Commander deck in Bolt the Bird, my personal deck building app, and would like your recommendations. I'll paste your answer back into the app, so please keep the CARDS TO ADD list at the end exactly as described below.`,'',
-    `Commander: ${d.cmd.join(' + ')||'not chosen yet'}`,`Color identity: ${id.join('')||'colorless'}`,`Themes: ${d.themes.map(t=>t.name).join(', ')||'none picked yet'}`,`Card count: ${total(d)} of 100`,'',
+    `Commander: ${d.cmd.join(' + ')||'not chosen yet'}`,`Color identity: ${id.join('')||'colorless'}`,`Themes: ${d.themes.map(t=>t.name).join(', ')||'none picked yet'}`,...(d.primer&&(d.primer.arch||[]).length?['Archetype: '+d.primer.arch.join(', ')]:[]),...(d.primer&&d.primer.win?['How it wins: '+d.primer.win.replace(/\n+/g,' ')]:[]),`Card count: ${total(d)} of 100`,'',
     'Sections (current / target):',...d.sections.map(s=>`- ${s.name}: ${cnt(inSec(d,s.id))} / ${s.flex?'about ':''}${s.target}`),'',
     'Current list by section:'];
   [...d.sections.map(s=>s.id),'u'].forEach(sid=>{const cs=m.filter(c=>c.s===sid);if(cs.length)lines.push(`${secName(sid)}: ${cs.map(c=>(c.q>1?c.q+' ':'')+c.n).join('; ')}`)});
