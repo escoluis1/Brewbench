@@ -241,6 +241,8 @@ body.kb nav.tabs{display:none}
 .rmeta .add{min-width:40px;min-height:36px;padding:4px 8px;flex:none}
 html.desk .rgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .add.part{border-style:dashed!important;opacity:.7}
+.item.prt{gap:12px;align-items:center}.item.prt img,.item.prt .noimg{width:72px;aspect-ratio:488/680;border-radius:4px;flex:none;object-fit:cover;box-shadow:0 1px 4px #0005;background:#0002}
+html.desk .item.prt img,html.desk .item.prt .noimg{width:90px}
 .grid button.on{outline:3px solid var(--accent);outline-offset:-3px}
 #selbar{position:fixed;left:0;right:0;bottom:calc(57px + env(safe-area-inset-bottom,0px));z-index:7;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 16px #0003}
 #selbar .wrap{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-block:8px}
@@ -472,8 +474,9 @@ html.desk .tc.dragging{opacity:.35}
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.16.0';
+const VERSION='5.16.1';
 const NEWS=[
+ ['5.16.1','Nov 28',['Printing lists show a picture of each printing, in your collection and in decks, so you can tell borderless, showcase and regular versions apart. Foil prices are marked ✦, and printings with no foil say so.']],
  ['5.16.0','Nov 28',['Scanner finds the card first: it looks for the card\'s edges around the frame (the frame turns blue when it has the card), then reads only the name line, so the art no longer confuses it. If it can\'t find the edges, it falls back to reading the top of the frame.','Old cards: names on marbled or textured bars (like Tempest blues) are now picked out against their background. The scanner tries three ways of reading and sticks with the one that worked while you scan a stack.','Short or partial reads (like "Vex") are never added on their own anymore; they have to be confirmed.']],
  ['5.15.0','Nov 28',['Scanner: much less fussy about position. It now reads the whole top of the card and a little around it, so the card can sit a bit high, low or to the side, and it checks what it reads against every Magic card name instead of asking Scryfall to guess. Older cards scan now too: it tries light-on-dark as well as dark-on-light names, and accepts the old-style lettering. A clear read is added right away; a shaky one is checked twice first. The card name list downloads once (about 0.5 MB) and is kept for a week.']],
  ['5.14.0','Nov 28',['Cards that hit several things at once, like Decimate, now count as Mass Disruption instead of Targeted Disruption. That covers spells with more than one target (target artifact, target creature…), up to two or more targets, any number of targets, and one target per opponent. Cards already in your decks were moved over, and Fill and sorting use the new rule.']],
@@ -760,7 +763,7 @@ const idf=d=>d.cmd.length?` id<=${ident(d).join('')||'c'} f:commander`:' f:comma
 const owned=n=>S.coll[n]||0;
 /* the printing chosen for an owned card, and the price and picture that go with it */
 const prtOf=n=>(S.prt||{})[n]||null;
-const ownPrice=n=>{const x=prtOf(n);return x?(x.foil?(x.pf||x.p):(x.p||x.pf))||0:card(n).p};
+const ownPrice=n=>{const x=prtOf(n);return x?(x.foil?(x.pf||x.p):(x.p||x.pf))||0:card(n).p||0};
 const ownImg=n=>{const x=prtOf(n);return(x&&x.img)||card(n).img};
 const prtLabel=x=>x?`${x.s.toUpperCase()} #${x.cn}${x.foil?' foil':''}`:'';
 const prtFrom=c=>{const f=(c.card_faces&&c.card_faces[0])||{};const iu=c.image_uris||f.image_uris||{};const pr=c.prices||{};return{s:c.set||'',sn:c.set_name||'',cn:c.collector_number||'',img:iu.normal||'',i2:(c.card_faces&&c.card_faces[1]&&c.card_faces[1].image_uris||{}).normal||'',p:+(pr.usd||0),pf:+(pr.usd_foil||pr.usd_etched||0),yr:(c.released_at||'').slice(0,4)}};
@@ -1698,7 +1701,7 @@ const A={
     UI.prints=list;UI.printsFor=n;const cur=prtOf(n);
     sheet('Printings of '+n,`<p class="muted small" style="margin:0">${list.length} printing${list.length===1?'':'s'}, newest first. Prices are regular, then foil.</p>
      <div class="list"><button class="item" data-act="prtPick" data-i="-1"><span class="name">Any printing</span><span class="muted small">typical price</span></button>
-     ${list.map((x,i)=>`<button class="item" data-act="prtPick" data-i="${i}"><span class="name" style="white-space:normal"><b>${esc(x.sn)}</b>${cur&&cur.s===x.s&&cur.cn===x.cn?' <span class="pill ok">Yours</span>':''}<br><span class="muted small">${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></span><span class="muted small num" style="text-align:right">${x.p?money(x.p):'–'}<br>${x.pf?money(x.pf):'–'}</span></button>`).join('')}</div>`)},
+     ${list.map((x,i)=>`<button class="item prt" data-act="prtPick" data-i="${i}">${x.img?`<img loading="lazy" src="${esc(x.img.replace('/normal/','/small/'))}" alt="">`:'<span class="noimg"></span>'}<span class="name" style="white-space:normal"><b>${esc(x.sn)}</b>${cur&&cur.s===x.s&&cur.cn===x.cn?' <span class="pill ok">Yours</span>':''}<br><span class="muted small">${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></span><span class="muted small num" style="text-align:right">${x.p?money(x.p):'–'}<br>${x.pf?'✦ '+money(x.pf):'no foil'}</span></button>`).join('')}</div>`)},
   favTog(e){const n=e.dataset.n;const p=favPkg(true);const on=!p.cards.includes(n);p.cards=on?[...p.cards,n]:p.cards.filter(x=>x!==n);save();
     e.classList.toggle('on',on);e.setAttribute('aria-pressed',on);e.textContent=on?'★ Favorite':'☆ Favorite';toast(on?n+' added to Favorite cards':n+' removed from Favorite cards');if(location.hash==='#packages')rerender()},
   gcAdd(){const d=deck();if(!d)return;R={ctx:{k:'deck',sid:'u',ty:'gc'},cards:[],fill:true,ownedFirst:true,ownedOnly:false,loading:true,started:true};
@@ -1712,7 +1715,7 @@ const A={
     UI.dPrints=list;UI.dPrtFor=n;const cur=deckPrt(d,n);
     sheet('Printings of '+n,`<p class="muted small" style="margin:0">${list.length} printing${list.length===1?'':'s'}, newest first. Prices are regular, then foil. Changes only this deck.</p>
      <div class="list"><button class="item" data-act="dPrtPick" data-i="-1"><span class="name">${prtOf(n)?'The one you own':'Scryfall\'s usual printing'}</span></button>
-     ${list.map((x,i)=>`<button class="item" data-act="dPrtPick" data-i="${i}" style="gap:10px">${x.img?`<img loading="lazy" src="${esc(x.img.replace('/normal/','/small/'))}" alt="" style="width:46px;border-radius:3px;flex:none">`:''}<span class="name" style="white-space:normal"><b>${esc(x.sn)}</b>${cur&&cur.s===x.s&&cur.cn===x.cn?' <span class="pill ok">Showing</span>':''}${prtOf(n)&&prtOf(n).s===x.s&&prtOf(n).cn===x.cn?' <span class="pill">Yours</span>':''}<br><span class="muted small">${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></span><span class="muted small num" style="text-align:right">${x.p?money(x.p):'–'}<br>${x.pf?'✦ '+money(x.pf):'no foil'}</span></button>`).join('')}</div>`,
+     ${list.map((x,i)=>`<button class="item prt" data-act="dPrtPick" data-i="${i}">${x.img?`<img loading="lazy" src="${esc(x.img.replace('/normal/','/small/'))}" alt="">`:'<span class="noimg"></span>'}<span class="name" style="white-space:normal"><b>${esc(x.sn)}</b>${cur&&cur.s===x.s&&cur.cn===x.cn?' <span class="pill ok">Showing</span>':''}${prtOf(n)&&prtOf(n).s===x.s&&prtOf(n).cn===x.cn?' <span class="pill">Yours</span>':''}<br><span class="muted small">${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></span><span class="muted small num" style="text-align:right">${x.p?money(x.p):'–'}<br>${x.pf?'✦ '+money(x.pf):'no foil'}</span></button>`).join('')}</div>`,
      `<button data-act="cardSheet" data-n="${esc(n)}">Back</button>`)},
   dPrtPick(e){const d=deck();const n=UI.dPrtFor;const i=+e.dataset.i;const p=i<0?null:UI.dPrints[i];const c=d.cards.find(k=>k.n===n);
     if(c){if(p)c.prt=p;else delete c.prt}else{d.cmdPrt=d.cmdPrt||{};if(p)d.cmdPrt[n]=p;else delete d.cmdPrt[n]}save();rerender();cardSheet(n)},
