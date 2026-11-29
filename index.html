@@ -485,8 +485,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.23.1';
+const VERSION='5.23.2';
 const NEWS=[
+ ['5.23.2','Nov 28',['Searches and card lookups now follow Scryfall\'s current speed limit (two a second), so the app stays in good standing with Scryfall.']],
  ['5.23.1','Nov 28',['Faster scanning: picture matching now takes about four looks a second on its own, and the slower name reading only starts when the picture has found nothing for over a second. Clear matches skip the extra checks, the card shows up before its details finish loading, and the scanner notices a card has left within about a second, so the next card (or another copy) is picked up sooner.']],
  ['5.23.0','Nov 28',['Scanner picture matching (trial): the app downloads a fingerprint of every Magic printing once (a few MB) and recognizes cards by their picture, like dedicated scanner apps, so blurry or stylized names no longer matter and the printing usually comes with it. Reading the name is still there as a backup.']],
  ['5.22.3','Nov 28',['Scanner printings: it keeps the picture from the moment it read the name and matches the printing against that, so moving to the next card no longer loses it. Frames that look very different (Future Sight style, borderless, old frame) are picked automatically more often.','Printing lists in the scanner and in To finish now put the printings closest to your photo first and mark the best match. To finish keeps a photo of just the card.']],
@@ -749,7 +750,10 @@ function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeou
 
 /* ================= scryfall ================= */
 let lastCall=0;
-async function sf(path,body){
+/* Scryfall's limits: search, named, random and collection 2 a second; everything else about 10 a second */
+let lastHeavy=0;
+async function sf(path,body){const heavy=/^\/cards\/(search|named|random|collection)/.test(path);
+  if(heavy){const w=Math.max(0,lastHeavy+520-Date.now());lastHeavy=Date.now()+w;if(w)await new Promise(r=>setTimeout(r,w))}
   const wait=Math.max(0,lastCall+110-Date.now());lastCall=Date.now()+wait;if(wait)await new Promise(r=>setTimeout(r,wait));
   let r;try{r=await fetch('https://api.scryfall.com'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined)}
   catch(e){throw new Error('Could not reach Scryfall. Check your connection.')}
