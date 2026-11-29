@@ -353,7 +353,7 @@ html.desk .tc.dragging{opacity:.35}
 #scan .sc-bar{position:absolute;left:50%;transform:translateX(-50%);top:13%;width:min(60vw,34vh,360px);aspect-ratio:63/88;border:3px solid #f2d49b;border-radius:14px;box-shadow:0 0 0 100vmax #0009;pointer-events:none}
 #scan .sc-bar.hit{border-color:#7be08a}
 #scan .sc-bar .nz,#scan .sc-bar .sz{position:absolute;border:2px dashed #f2d49bcc;border-radius:6px}
-#scan .sc-bar .nz{left:4%;right:4%;top:3%;height:9%}
+#scan .sc-bar .nz{left:3%;right:3%;top:2%;height:22%}
 #scan .sc-bar .sz{left:3%;width:56%;top:88%;height:9.5%}
 #scan .sc-bar.hit .nz,#scan .sc-bar.hit .sz{border-color:#7be08acc}
 #scan .sc-tip{position:absolute;left:0;right:0;top:calc(13% + min(60vw,34vh,360px)*88/63 + 8px);text-align:center;font-size:14px;color:#ddd;padding:0 16px;text-shadow:0 1px 3px #000}
@@ -471,8 +471,9 @@ html.desk .tc.dragging{opacity:.35}
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.14.0';
+const VERSION='5.15.0';
 const NEWS=[
+ ['5.15.0','Nov 28',['Scanner: much less fussy about position. It now reads the whole top of the card and a little around it, so the card can sit a bit high, low or to the side, and it checks what it reads against every Magic card name instead of asking Scryfall to guess. Older cards scan now too: it tries light-on-dark as well as dark-on-light names, and accepts the old-style lettering. A clear read is added right away; a shaky one is checked twice first. The card name list downloads once (about 0.5 MB) and is kept for a week.']],
  ['5.14.0','Nov 28',['Cards that hit several things at once, like Decimate, now count as Mass Disruption instead of Targeted Disruption. That covers spells with more than one target (target artifact, target creature…), up to two or more targets, any number of targets, and one target per opponent. Cards already in your decks were moved over, and Fill and sorting use the new rule.']],
  ['5.13.1','Nov 28',['In search and Fill results, a card that\'s already in another section of your deck now shows a dashed ✓ instead of the word Share. Tapping it still makes the card count toward this section too, and a message says so. Pictures view shows shorter stats under each card.']],
  ['5.13.0','Nov 28',['Favorite cards: tap ☆ Favorite on any card (in a deck, in your collection, or when you hold a card in search results). Favorites live in a Favorite cards package on the Packages tab, so you can Fill a section from them.','The Game Changers tile on a deck now has Add Game Changers: every Game Changer in your commander\'s colors, most played first, with + to add. Cards you add are filed into your sections automatically.']],
@@ -1823,12 +1824,12 @@ Object.assign(A,{
 const SC={to:'coll',alsoColl:false,on:false,stream:null,worker:null,busy:false,timer:null,cand:'',last:'',list:[],auto:true,cache:new Map(),miss:0};
 function loadScript(src){return new Promise((ok,no)=>{if([...document.scripts].some(x=>x.src===src))return ok();const e=document.createElement('script');e.src=src;e.onload=()=>ok();e.onerror=()=>no(new Error('Could not load '+src));document.head.appendChild(e)})}
 async function ocrWorker(){if(SC.worker)return SC.worker;await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
-  const w=await Tesseract.createWorker('eng',1);await w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',- ",preserve_interword_spaces:'1'});SC.worker=w;return w}
+  const w=await Tesseract.createWorker('eng',1);await w.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',- ",preserve_interword_spaces:'1'});SC.worker=w;namesLoad();return w}
 function scStatus(t,hit){const e=$('#scSt');if(e)e.textContent=t;const b=$('#scan .sc-bar');if(b)b.classList.toggle('hit',!!hit)}
 function scBeep(){try{const a=SC.ac||(SC.ac=new (window.AudioContext||window.webkitAudioContext)());const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.06;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.09)}catch(e){}}
 function scDraw(){const el=$('#scan');if(!SC.on){el.hidden=true;el.innerHTML='';return}el.hidden=false;
   if(!$('#scV'))el.innerHTML=`<video id="scV" playsinline muted autoplay></video><div class="sc-bar"><div class="nz"></div><div class="sz"></div></div><div class="sc-st" id="scSt">Starting the camera…</div>
-   <div class="sc-tip">Line the card up with the frame. The name goes in the top box, the set code in the bottom one.</div>
+   <div class="sc-tip">Hold the card roughly inside the frame, name near the top. It doesn't need to be exact. For the printing, the set code goes in the bottom box.</div>
    <div class="sc-top" id="scTop" style="flex-wrap:wrap"></div>
    <div class="sc-bot" id="scBot"></div>`;
   const locV=(($('#scLoc')||{}).value);if(locV!=null)UI.lastLoc=locV;if(!$('#scLoc')||SC.topKey!==SC.to+SC.alsoColl+SC.auto+SC.foil){SC.topKey=SC.to+SC.alsoColl+SC.auto+SC.foil;$('#scTop').classList.toggle('deck',SC.to!=='coll');$('#scTop').innerHTML=`<button class="sm" data-act="scDone">Done</button>${SC.to==='coll'?'':`<b class="grow" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px #000">Into ${esc((scDeck()||{}).name||'deck')}</b><button class="sm" data-act="scColl" aria-pressed="${SC.alsoColl}">${SC.alsoColl?'+ Collection: on':'+ Collection: off'}</button>`}
@@ -1857,15 +1858,42 @@ function scGrab(zone,H){zone=zone||'.nz';H=H||96;const v=$('#scV'),bar=$('#scan 
   const hist=new Array(256).fill(0);g.forEach(y=>hist[y]++);let acc=0;for(let i=0;i<256;i++){acc+=hist[i];if(acc>g.length*.03){lo=i;break}}acc=0;for(let i=255;i>=0;i--){acc+=hist[i];if(acc>g.length*.03){hi=i;break}}
   const inv=sum/g.length<110,span=Math.max(1,hi-lo);for(let j=0,i=0;j<g.length;j++,i+=4){let y=(g[j]-lo)*255/span;y=y<0?0:y>255?255:y;if(inv)y=255-y;d[i]=d[i+1]=d[i+2]=y}
   x.putImageData(im,0,0);return c}
+/* ---- Name matching against every card name (Scryfall catalog), so a rough read of the top of the card is enough ---- */
+const NAMES={list:null,idx:null,loading:null};
+const nmNorm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim();
+const tri=s=>{const t=new Set();const p='  '+s+' ';for(let i=0;i<p.length-2;i++)t.add(p.slice(i,i+3));return t};
+async function namesLoad(){if(NAMES.idx)return true;if(NAMES.loading)return NAMES.loading;NAMES.loading=(async()=>{let list=null;
+  try{const c=JSON.parse(localStorage.getItem('bb-names')||'null');if(c&&c.at>Date.now()-7*864e5&&Array.isArray(c.list))list=c.list}catch(e){}
+  if(!list){try{const j=await sf('/catalog/card-names');list=j.data||[];try{localStorage.setItem('bb-names',JSON.stringify({at:Date.now(),list}))}catch(e){}}catch(e){return false}}
+  const keys=[],idx=new Map();list.forEach(n=>{[n,...(n.includes(' // ')?n.split(' // '):[])].forEach(v=>{const k=nmNorm(v);if(k.length<2)return;const id=keys.length;const tg=tri(k);keys.push({n,k,c:tg.size});tg.forEach(g=>{let a=idx.get(g);if(!a)idx.set(g,a=[]);a.push(id)})})});
+  NAMES.list=keys;NAMES.idx=idx;return true})();return NAMES.loading}
+/* best catalog name for a line of OCR text: Dice similarity on letter triplets */
+function nameMatch(text){if(!NAMES.idx)return null;const q=nmNorm(text);if(q.length<3)return null;const tq=tri(q);const hit=new Map();
+  tq.forEach(g=>{const a=NAMES.idx.get(g);if(a&&a.length<6000)a.forEach(id=>hit.set(id,(hit.get(id)||0)+1))});
+  let best=null,bs=0;hit.forEach((h,id)=>{const e=NAMES.list[id];const d=2*h/(tq.size+e.c);if(d>bs){bs=d;best=e}});return best?{n:best.n,score:bs}:null}
+function scBest(text){const lines=(text||'').split(/\n+/).map(l=>l.replace(/[^A-Za-z',\- ]+/g,' ').trim()).filter(l=>l.replace(/[^A-Za-z]/g,'').length>=3);
+  const tries=[...lines];for(let i=0;i<lines.length-1;i++)tries.push(lines[i]+' '+lines[i+1]);let best=null;
+  tries.forEach(l=>{const m=nameMatch(l);if(m&&(!best||m.score>best.score))best={...m,read:l}});return best}
+/* the area read for the name: the top third of the card guide plus a margin all round, so the card can sit a little high, low or off to the side */
+function scGrabWide(inv){const v=$('#scV'),bar=$('#scan .sc-bar');if(!v||!bar||!v.videoWidth)return null;const vw=v.videoWidth,vh=v.videoHeight,cw=v.clientWidth,ch=v.clientHeight;
+  const sc=Math.max(cw/vw,ch/vh),ox=(vw*sc-cw)/2,oy=(vh*sc-ch)/2;const r=bar.getBoundingClientRect(),vr=v.getBoundingClientRect();
+  const mx=r.width*.07,top=r.top-r.height*.08,hgt=r.height*.36;let sx=(r.left-mx-vr.left+ox)/sc,sy=(top-vr.top+oy)/sc,sw=(r.width+2*mx)/sc,sh=hgt/sc;
+  sx=Math.max(0,sx);sy=Math.max(0,sy);sw=Math.min(vw-sx,sw);sh=Math.min(vh-sy,sh);const W=Math.min(900,Math.max(480,Math.round(sw*1.5))),H=Math.round(W*sh/sw);
+  const c=SC.cw||(SC.cw=document.createElement('canvas'));c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,sx,sy,sw,sh,0,0,W,H);
+  const im=x.getImageData(0,0,W,H),d=im.data;const g=new Uint8ClampedArray(W*H);const hist=new Array(256).fill(0);
+  for(let i=0,j=0;i<d.length;i+=4,j++){const y=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)|0;g[j]=y;hist[y]++}
+  let lo=0,hi=255,acc=0;for(let i=0;i<256;i++){acc+=hist[i];if(acc>g.length*.02){lo=i;break}}acc=0;for(let i=255;i>=0;i--){acc+=hist[i];if(acc>g.length*.02){hi=i;break}}
+  const span=Math.max(1,hi-lo);for(let j=0,i=0;j<g.length;j++,i+=4){let y=(g[j]-lo)*255/span;y=y<0?0:y>255?255:y;if(inv)y=255-y;d[i]=d[i+1]=d[i+2]=y}
+  x.putImageData(im,0,0);return c}
 function scClean(t){t=(t||'').replace(/[^A-Za-z',\- ]+/g,' ').replace(/\s+/g,' ').trim();const w=t.split(' ');while(w.length&&w[0].length<3&&!/^(of|to|an|a)$/i.test(w[0]))w.shift();while(w.length&&w[w.length-1].length<3&&!/^(of|to|an)$/i.test(w[w.length-1]))w.pop();return w.join(' ')}
 async function scLookup(q){const k=q.toLowerCase();if(SC.cache.has(k))return SC.cache.get(k);let n=null;try{const j=await sf('/cards/named?fuzzy='+encodeURIComponent(q));if(j&&j.name){slim(j);n=j.name}}catch(e){}SC.cache.set(k,n);return n}
-async function scTick(){if(!SC.on||SC.busy||SC.prtBusy||!SC.worker||!$('#sheet').hidden)return;const c=scGrab();if(!c)return;SC.busy=true;
-  try{const r=await SC.worker.recognize(c);const q=scClean(r.data.text);const ok=q.length>=3&&(r.data.confidence||0)>=40;
-    if(!ok){SC.miss++;if(SC.miss>=2){SC.cand='';SC.last=''}if(!SC.res)scStatus('Point at a card');return}
-    scStatus('Reading: '+q);const n=await scLookup(q);if(!SC.on)return;
-    if(!n){SC.miss++;if(SC.miss>=3)SC.last='';return}SC.miss=0;
-    if(n!==SC.cand){SC.cand=n;scStatus('Checking: '+n);return}
-    if(n===SC.last)return;SC.last=n;scFound(n)}
+async function scTick(){if(!SC.on||SC.busy||SC.prtBusy||!SC.worker||!$('#sheet').hidden)return;if(!NAMES.idx)namesLoad();SC.inv=!SC.inv;const c=NAMES.idx?scGrabWide(SC.inv):scGrab();if(!c)return;SC.busy=true;
+  try{const r=await SC.worker.recognize(c);if(!SC.on)return;let n=null,sure=false;
+    if(NAMES.idx){const m=scBest(r.data.text);if(m&&m.score>=.5){n=m.n;sure=m.score>=.86;scStatus('Reading: '+m.read)}}
+    else{const q=scClean(r.data.text);if(q.length>=3&&(r.data.confidence||0)>=40){scStatus('Reading: '+q);n=await scLookup(q)}}
+    if(!SC.on)return;if(!n){SC.miss++;if(SC.miss>=4){SC.cand='';SC.last=''}if(!SC.res&&SC.miss>=2)scStatus('Point at a card');return}SC.miss=0;
+    if(n!==SC.cand&&!sure){SC.cand=n;scStatus('Checking: '+n);return}SC.cand=n;
+    if(n===SC.last)return;SC.last=n;if(!CARDS[n])try{await byNames([n])}catch(e){}scFound(n)}
   catch(e){}finally{SC.busy=false}}
 /* printing: read the set code and collector number printed bottom left (cards since 2014), match them to the card's printings on Scryfall */
 const SCP=new Map();
@@ -1878,7 +1906,7 @@ function scParse(text,prints){const T=(text||'').toUpperCase();const toks=T.spli
 async function scReadPrinting(n){const prints=await scPrints(n);if(!SC.on||prints.length===0)return null;if(prints.length===1)return prints[0];
   await SC.worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/. '});
   try{for(let i=0;i<4&&SC.on;i++){const c=scGrab('.sz',150);if(c){const r=await SC.worker.recognize(c);const p=scParse(r.data.text,prints);if(p)return p}await wait(250)}}
-  finally{await SC.worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',- "})}
+  finally{await SC.worker.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',- "})}
   return null}
 function scSnap(){const v=$('#scV'),bar=$('#scan .sc-bar');if(!v||!bar||!v.videoWidth)return'';const vw=v.videoWidth,vh=v.videoHeight,cw=v.clientWidth,ch=v.clientHeight;const sc=Math.max(cw/vw,ch/vh),ox=(vw*sc-cw)/2,oy=(vh*sc-ch)/2;
   const r=bar.getBoundingClientRect(),vr=v.getBoundingClientRect();const sx=(r.left-vr.left+ox)/sc,sy=(r.top-vr.top+oy)/sc,sw=r.width/sc,sh=r.height/sc;const W=260,H=Math.round(W*sh/sw);
