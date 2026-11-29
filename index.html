@@ -485,8 +485,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.25.0';
+const VERSION='5.26.0';
 const NEWS=[
+ ['5.26.0','Nov 28',['Stores: players who set the same home store on their player card are listed together (spelling and capitals don\'t matter, so Pat\'s Games and pats games match, and existing stores are suggested as you type). Play → your store shows everyone there with their decks, their player card and an Add button. You are listed only while sharing is on and List me on my store\'s page is on.']],
  ['5.25.0','Nov 28',['Player cards travel with friend codes: Play → Your code now shows your player card with the QR built in, a friend who looks up your code sees your card before adding you, and friends you have added get a Player card button on their profile (Update decks refreshes it). Your card is only shared while sharing is on, and a photo is shared small.']],
  ['5.24.0','Nov 28',['Player card: Play → Your player card makes a picture to share, with your photo, a commander\'s art or your initials, up to three decks with their commander art and record, your win rate, your home store and a QR code that adds you as a friend (or opens the app). Share it straight from your phone or save the image. Artists are credited on the card.']],
  ['5.23.2','Nov 28',['Searches and card lookups now follow Scryfall\'s current speed limit (two a second), so the app stays in good standing with Scryfall.']],
@@ -1431,6 +1432,7 @@ function vPlay(){
   page('<h1>Play</h1>',S.live?'<button class="pri" data-act="liveOpen">Resume game</button>':'<button data-act="gameLog">Log a game</button><button class="pri" data-act="gameNew">New game</button>',`
    ${S.live?`<div class="empty">A game is in progress on turn ${S.live.turn}. Tap <b>Resume game</b> to go back to the life counter.</div>`:''}
    <button class="secbox" data-act="pcOpen" style="width:100%;text-align:left;padding:12px;display:flex;gap:12px;align-items:center"><span style="font-size:26px">🃏</span><span class="grow"><b>Your player card</b><br><span class="muted small">A picture of your decks and record to share, with a QR code</span></span><span class="muted">›</span></button>
+   ${S.pcard&&S.pcard.store&&CL.user?`<button class="secbox" data-act="storeOpen" style="width:100%;text-align:left;padding:12px;display:flex;gap:12px;align-items:center"><span style="font-size:26px">🏪</span><span class="grow"><b>${esc(S.pcard.store)}</b><br><span class="muted small">Who plays at your store</span></span><span class="muted">›</span></button>`:''}
    <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${mine.length}</b><span>Games</span></div><div class="stat"><b class="num">${wins}</b><span>Wins</span></div><div class="stat"><b class="num">${pct(wins,dec.length)}</b><span>Win rate</span></div></div>
    ${(()=>{const tg=mine.filter(g=>g.turns);if(!tg.length)return'';const t=tg.map(g=>g.turns);return`<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${(t.reduce((a,b)=>a+b,0)/t.length).toFixed(1)}</b><span>Avg turns</span></div><div class="stat"><b class="num">${Math.min(...t)}</b><span>Fastest</span></div><div class="stat"><b class="num">${Math.max(...t)}</b><span>Longest</span></div></div>`})()}
    ${(()=>{const by=[1,2,3,4,5].map(b=>{const gs=mine.filter(g=>g.bracket===b);const dd=gs.filter(g=>g.winner);const tg=gs.filter(g=>g.turns);return{b,n:gs.length,w:dd.filter(g=>g.winner==='me').length,d:dd.length,t:tg.length?(tg.reduce((a,g)=>a+g.turns,0)/tg.length).toFixed(1):'–'}}).filter(x=>x.n);
@@ -2271,8 +2273,8 @@ function friendCard(){const me=S.players.find(p=>p.id==='me');const d=pcData();
     pc:{pic:d.pic==='photo'?(d.photo?'photo':'initials'):d.pic,cmd:d.cmd||'',store:d.store||'',stats:!!d.stats,decks:!!d.decks,st:d.stats?{games:d.st.games,wins:d.st.wins,dec:d.st.dec,dk:Object.fromEntries(d.deckList.map(x=>[x.name,d.st.dk[x.name]||{n:0,w:0,d:0}]))}:null,deckList:d.deckList,photoKey:d.pic==='photo'&&d.photo?d.photo.length:0}}}
 async function friendPublish(force){if(!S.share||!CL.user||!CL.fb)return;const card=friendCard();if(card.pc.pic==='photo')card.pc.photo=await pcSmallPhoto(PC().photo);delete card.pc.photoKey;const sig=JSON.stringify([card.name,card.decks,card.pc]);if(!force&&sig===S.shareSig)return;const{fs}=CL.fb;
   try{await fs.setDoc(fs.doc(CL.fb.D,'profiles',myCode()),card)}catch(e){if(/permission/i.test((e&&e.code)||'')&&!force){S.fcode=newCode();await fs.setDoc(fs.doc(CL.fb.D,'profiles',S.fcode),card)}else throw e}
-  S.shareSig=sig;save(false)}
-async function friendUnpublish(){if(!CL.user||!CL.fb||!S.fcode)return;const{fs}=CL.fb;try{await fs.deleteDoc(fs.doc(CL.fb.D,'profiles',S.fcode))}catch(e){}S.shareSig=''}
+  S.shareSig=sig;save(false);storePublish()}
+async function friendUnpublish(){if(!CL.user||!CL.fb||!S.fcode)return;const{fs}=CL.fb;try{await fs.deleteDoc(fs.doc(CL.fb.D,'profiles',S.fcode))}catch(e){}S.shareSig='';const sh=S.share;S.share=false;await storePublish();S.share=sh}
 async function friendFetch(code){const fb=CL.fb;const d=await fb.fs.getDoc(fb.fs.doc(fb.D,'profiles',code));return d.exists()?d.data():null}
 const friendLink=c=>location.origin+location.pathname+'#friend='+c;
 const friendPc=(card,code)=>card&&card.pc?{...card.pc,name:card.name,qr:true,qrLink:friendLink(code),qrLabel:'Scan to add '+card.name+' · '+code,st:card.pc.st||{games:0,wins:0,dec:0,dk:{}}}:null;
@@ -2451,9 +2453,11 @@ async function pcSheet(){const pc=PC();const decks=S.decks.filter(d=>d.cmd.lengt
    ${pc.pic==='cmd'?`<select id="pcCmd" aria-label="Commander for your picture">${cmdOpts.map(n=>`<option ${pc.cmd===n?'selected':''}>${esc(n)}</option>`).join('')||'<option value="">Add a deck with a commander first</option>'}</select>`:''}
    <label>Show</label><div class="chips">${[['decks','Decks'],['stats','Win rate'],['qr','QR code']].map(([k,l])=>`<button class="chip ${pc[k]?'on':''}" data-act="pcTog" data-k="${k}">${l}</button>`).join('')}</div>
    ${pc.decks&&decks.length>1?`<label>Decks (up to 3; none picked = your most played)</label><div class="chips">${decks.map(d=>`<button class="chip ${(pc.pick||[]).includes(d.id)?'on':''}" data-act="pcDeck" data-id="${d.id}">${esc(d.name)}</button>`).join('')}</div>`:''}
-   <label for="pcStore">Home store (optional)</label><input id="pcStore" value="${esc(pc.store||'')}" placeholder="e.g. Dragon's Lair Games" autocomplete="off">
+   <label for="pcStore">Home store (optional)</label><input id="pcStore" list="pcStores" value="${esc(pc.store||'')}" placeholder="e.g. Dragon's Lair Games" autocomplete="off"><datalist id="pcStores"></datalist>
+   ${pc.store?`<div class="chips"><button class="chip ${pc.listed===false?'':'on'}" data-act="pcListed" aria-pressed="${pc.listed!==false}">List me on my store's page</button>${CL.user?`<button class="chip" data-act="storeOpen">See who plays at ${esc(pc.store)}</button>`:''}</div>`:''}
    ${pc.qr&&!(S.share&&S.fcode)?`<p class="muted small" style="margin:0">The QR code opens the app. Turn on sharing in Play → Your code and it adds you as a friend instead.</p>`:''}`,
-   `<div class="row"><button class="grow" data-act="pcSave">Save image</button><button class="pri grow" data-act="pcShare">Share</button></div>`);pcDraw()}
+   `<div class="row"><button class="grow" data-act="pcSave">Save image</button><button class="pri grow" data-act="pcShare">Share</button></div>`);pcDraw();
+  storeList().then(l=>{const dl=$('#pcStores');if(dl)dl.innerHTML=l.map(x=>`<option value="${esc(x.name)}"></option>`).join('')})}
 async function pcDraw(){const el=$('#pcImg');if(!el)return;const t=UI.pcT=Date.now();try{const c=await pcRender();if(UI.pcT!==t)return;UI.pcCanvas=c;const e2=$('#pcImg');if(e2)e2.src=c.toDataURL('image/jpeg',.85)}catch(e){toast('Could not draw the card: '+e.message)}}
 const pcBlob=()=>new Promise(r=>UI.pcCanvas?UI.pcCanvas.toBlob(r,'image/png'):r(null));
 Object.assign(A,{
@@ -2471,7 +2475,34 @@ document.addEventListener('change',async ev=>{const t=ev.target;
   if(t.id==='pcFile'&&t.files&&t.files[0]){const im=await pcImg(URL.createObjectURL(t.files[0]));if(!im){toast('Could not open that picture');return}const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=360;
     c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,360,360);PC().photo=c.toDataURL('image/jpeg',.82);PC().pic='photo';save();pcSheet()}
   if(t.id==='pcCmd'){PC().cmd=t.value;save();pcDraw()}
-  if(t.id==='pcStore'){PC().store=t.value.trim();save();pcDraw()}});
+  if(t.id==='pcStore'){let v=t.value.trim();const hit=(STORES.list||[]).find(x=>storeSlug(x.name)===storeSlug(v));if(hit)v=hit.name;PC().store=v;save();setTimeout(pcSheet,0)}});
+/* ---- Stores: players who set the same home store are listed together (opt-in, while sharing) ---- */
+const storeSlug=n=>(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['’`]/g,'').replace(/&/g,'and').replace(/\b(the|llc|inc|co)\b/g,'').replace(/[^a-z0-9]+/g,'');
+const STORES={list:null,at:0};
+async function storeList(){if(!CL.user||!CL.fb)return[];if(STORES.list&&Date.now()-STORES.at<120000)return STORES.list;try{const{fs}=CL.fb;const q=await fs.getDocs(fs.collection(CL.fb.D,'stores'));
+  STORES.list=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.name);STORES.at=Date.now()}catch(e){STORES.list=STORES.list||[]}return STORES.list}
+/* keep my entry on my store's page in step with my player card */
+async function storePublish(){if(!CL.user||!CL.fb)return;const pc=PC();const{fs}=CL.fb;const want=S.share&&S.fcode&&pc.store&&pc.listed!==false?storeSlug(pc.store):'';
+  if(S.storePub&&S.storePub!==want){try{await fs.deleteDoc(fs.doc(CL.fb.D,'stores',S.storePub,'players',CL.user.uid))}catch(e){}S.storePub=''}
+  if(!want)return;const me=S.players.find(p=>p.id==='me')||{};
+  try{await fs.setDoc(fs.doc(CL.fb.D,'stores',want),{name:pc.store,at:Date.now()});
+    await fs.setDoc(fs.doc(CL.fb.D,'stores',want,'players',CL.user.uid),{uid:CL.user.uid,name:me.name&&me.name!=='Me'?me.name:'Player',code:S.fcode,decks:S.decks.filter(d=>d.cmd.length).slice(0,6).map(deckLabel),at:Date.now()});S.storePub=want;save(false)}catch(e){}}
+async function storeSheet(slug,label){if(!CL.user){sheet('Store',needSignIn());return}const fb=CL.fb;
+  sheet(label||'Store','<div class="empty">Loading who plays here…</div>');let rows=[];
+  try{const q=await fb.fs.getDocs(fb.fs.collection(fb.D,'stores',slug,'players'));rows=q.docs.map(d=>d.data()).filter(r=>r&&r.code).sort((a,b)=>(b.at||0)-(a.at||0))}catch(e){sheet(label||'Store',`<div class="empty">${esc(cloudErr(e))}</div>`);return}
+  const fr=uid=>S.players.find(p=>p.id!=='me'&&((p.friend&&p.friend.uid===uid)||p.fuid===uid));
+  sheet(label||'Store',`<p class="muted small" style="margin:0">${rows.length} player${rows.length===1?'':'s'} list ${rows.length===1?'this':'this'} as their store. Players show up here when they share their code and set this as their home store.</p>
+   <div class="list">${rows.map(r=>{const me=r.uid===CL.user.uid,f=!me&&fr(r.uid);return`<div class="item" style="gap:10px"><span class="name" style="white-space:normal"><b>${esc(r.name)}${me?' (you)':''}</b><br><span class="muted small">${esc((r.decks||[]).slice(0,3).join(' · '))}${(r.decks||[]).length>3?' · …':''}</span></span>
+     <span class="row" style="flex:none;gap:6px"><button class="sm" data-act="storeCard" data-code="${esc(r.code)}">Card</button>${me?'':f?`<button class="sm" data-act="playerOpen" data-id="${f.id}">Friend ✓</button>`:`<button class="sm pri" data-act="storeAdd" data-code="${esc(r.code)}">Add</button>`}</span></div>`}).join('')||'<div class="empty">No one yet.</div>'}</div>`)}
+Object.assign(A,{
+  storeOpen(){const pc=PC();if(!pc.store){toast('Set your home store on your player card first');pcSheet();return}storeSheet(storeSlug(pc.store),pc.store)},
+  storeAdd(e){addFriendSheet(e.dataset.code)},
+  async storeCard(e){const code=e.dataset.code;sheet('Player card','<div class="empty">Loading…</div>');let c=null;try{c=await friendFetch(code)}catch(err){}
+    if(!c){sheet('Player card','<div class="empty">That player stopped sharing.</div>');return}
+    sheet(c.name+"'s player card",`<div style="text-align:center"><img id="stPc" alt="Player card" style="width:min(100%,380px);border-radius:14px;aspect-ratio:1080/1350;background:#2a0b0d"></div>`,`<button data-act="storeOpen">Back to the store</button>`);
+    pcShow(friendPc(c.pc?c:{...c,pc:{pic:'initials',decks:true,stats:false,deckList:(c.decks||[]).slice(0,3).map(d=>({name:d.name,cmd:d.cmd}))}},code),'stPc')},
+  pcListed(){const pc=PC();pc.listed=pc.listed===false;save();pcSheet()}
+});
 /* ================= deck tester ================= */
 let T=null;const TOK={};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
