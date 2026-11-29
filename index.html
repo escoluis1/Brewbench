@@ -492,8 +492,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.34.0';
+const VERSION='5.34.1';
 const NEWS=[
+ ['5.34.1','Nov 29',['Chance of drawing has an Opening hand choice, before turn 1, and the table starts with an Opening hand row. With the free mulligan on, it counts your first 7 and, if they miss, the fresh 7.']],
  ['5.34.0','Nov 29',['Chance of drawing can be narrowed by mana value: tap 2 to see how likely you are to have a two-mana ramp piece by turn 2, or tap 1 and 2 together for your cheap ones. Each chip shows how many of the section\'s cards have that mana value. Picking a single mana value moves By turn to match until you choose a turn yourself.']],
  ['5.33.0','Nov 29',['Chance of drawing: every deck section shows how likely you are to have its cards by a turn, like 72% to draw 1+ by turn 3 (lands default to 3+). Tap it to set how many and by which turn, switch on the play or on the draw, and see a table for turns 1 to 8. Commander\'s free first mulligan is counted: a hand without enough of those cards is shuffled away for a fresh 7. It assumes a full 99-card library while you\'re still building.']],
  ['5.32.0','Nov 29',['Different printings of the same card: when you own copies from different sets, open the card and you see each printing you own with its picture, set, count, foil tag and price. Tap a printing\'s picture to see it big. + Add a different printing (or Some copies are a different printing) moves a copy to another printing. Scanning a second copy from another set now keeps both printings instead of replacing the first. The collection shows how many printings a card has, value counts each printing\'s price, and Export lists each printing on its own row.']],
@@ -1084,25 +1085,26 @@ const lnF=(()=>{const t=[0];for(let i=1;i<=400;i++)t[i]=t[i-1]+Math.log(i);retur
 const lnC=(n,k)=>k<0||k>n?-Infinity:lnF(n)-lnF(k)-lnF(n-k);
 function hypAtLeast(N,K,n,k){if(k<=0)return 1;n=Math.min(n,N);let p=0;for(let i=k;i<=Math.min(n,K);i++)p+=Math.exp(lnC(K,i)+lnC(N-K,n-i)-lnC(N,n));return Math.min(1,p)}
 /* N cards in library, K of them in the section, at least k by turn t. Free mulligan: if the opening 7 misses, shuffle and draw a fresh 7 */
-function oddsP(N,K,k,t,onDraw,mull){const seen=7+(t-1)+(onDraw?1:0);const pT=hypAtLeast(N,K,seen,k);if(!mull)return pT;const pH=hypAtLeast(N,K,7,k);return pH+(1-pH)*pT}
+function oddsP(N,K,k,t,onDraw,mull){const seen=t<1?7:7+(t-1)+(onDraw?1:0);const pT=hypAtLeast(N,K,seen,k);if(!mull)return pT;const pH=hypAtLeast(N,K,7,k);return pH+(1-pH)*pT}
 const oddsN=d=>Math.max(cnt(main(d)),100-Math.max(1,d.cmd.length));
-const oddsCfg=(d,s)=>{const o=s.odds||{};return{k:o.k||(/land/i.test(s.name)?3:1),t:o.t||3,mv:o.mv||[],draw:d.oddsDraw!==false,mull:d.oddsMull!==false}};
+const oddsCfg=(d,s)=>{const o=s.odds||{};return{k:o.k||(/land/i.test(s.name)?3:1),t:o.t==null?3:o.t,mv:o.mv||[],draw:d.oddsDraw!==false,mull:d.oddsMull!==false}};
 const mvOf=n=>{const c=card(n);return /\bLand\b/.test(c.t||'')&&!/\/\//.test(n)?0:Math.round(c.cmc||0)};
 const mvIn=(n,mv)=>!mv.length||mv.includes(Math.min(6,mvOf(n)));
 const mvLbl=mv=>mv.length?'MV '+mv.slice().sort((a,b)=>a-b).map(v=>v>=6?'6+':v).join('/'):'';
 const oddsK=(d,s,mv)=>cnt(inSec(d,s.id).filter(c=>mvIn(c.n,mv)));
+const byT=t=>t<1?'in your opening hand':'by turn '+t;
 const pctS=p=>p>=.995&&p<1?'>99%':p<.005&&p>0?'<1%':Math.round(p*100)+'%';
 function oddsLine(d,s){if(!cnt(inSec(d,s.id)))return'';const c=oddsCfg(d,s);const K=oddsK(d,s,c.mv);const p=oddsP(oddsN(d),K,c.k,c.t,c.draw,c.mull);
-  return`<button class="ghost small oddsl" data-act="oddsOpen" data-sid="${s.id}"><b class="num">${pctS(p)}</b> to draw ${c.k}+${c.mv.length?' '+mvLbl(c.mv):''} by turn ${c.t}</button>`}
+  return`<button class="ghost small oddsl" data-act="oddsOpen" data-sid="${s.id}"><b class="num">${pctS(p)}</b> to draw ${c.k}+${c.mv.length?' '+mvLbl(c.mv):''} ${byT(c.t)}</button>`}
 function oddsSheet(sid){const d=deck();const s=secOf(d,sid);if(!s)return;const c=oddsCfg(d,s);const all=cnt(inSec(d,s.id)),K=oddsK(d,s,c.mv),N=oddsN(d);
   const mvN=v=>cnt(inSec(d,s.id).filter(x=>Math.min(6,mvOf(x.n))===v));const P=(k,t)=>oddsP(N,K,k,t,c.draw,c.mull);
-  const ks=[1,2,3,4].filter(k=>k<=K);const ts=[1,2,3,4,5,6,7,8];
-  sheet('Chance of drawing · '+s.name,`<div style="text-align:center;padding:6px 0"><div class="num" style="font-size:48px;font-weight:700;line-height:1">${pctS(P(c.k,c.t))}</div><div class="muted">to have at least ${c.k} of ${c.mv.length?`the ${K} ${esc(s.name)} card${K===1?'':'s'} at ${mvLbl(c.mv)}`:`your ${K} ${esc(s.name)} card${K===1?'':'s'}`} by turn ${c.t}</div></div>
+  const ks=[1,2,3,4].filter(k=>k<=K);const ts=[0,1,2,3,4,5,6,7,8];
+  sheet('Chance of drawing · '+s.name,`<div style="text-align:center;padding:6px 0"><div class="num" style="font-size:48px;font-weight:700;line-height:1">${pctS(P(c.k,c.t))}</div><div class="muted">to have at least ${c.k} of ${c.mv.length?`the ${K} ${esc(s.name)} card${K===1?'':'s'} at ${mvLbl(c.mv)}`:`your ${K} ${esc(s.name)} card${K===1?'':'s'}`} ${byT(c.t)}</div></div>
    <label>Mana value <span class="muted small">(tap one or more; none = all ${all})</span></label><div class="chips">${[0,1,2,3,4,5,6].map(v=>`<button class="chip ${c.mv.includes(v)?'on':''}" data-act="oddsMv" data-sid="${sid}" data-v="${v}" aria-pressed="${c.mv.includes(v)}" ${mvN(v)?'':'disabled'}>${v===6?'6+':v} <span class="muted small">·${mvN(v)}</span></button>`).join('')}${c.mv.length?`<button class="chip" data-act="oddsMv" data-sid="${sid}" data-v="-1">All</button>`:''}</div>
    <label>At least</label><div class="chips">${[1,2,3,4,5].map(k=>`<button class="chip ${c.k===k?'on':''}" data-act="oddsSet" data-sid="${sid}" data-f="k" data-v="${k}" ${k>K?'disabled':''}>${k}</button>`).join('')}</div>
-   <label>By turn</label><div class="chips">${ts.map(t=>`<button class="chip ${c.t===t?'on':''}" data-act="oddsSet" data-sid="${sid}" data-f="t" data-v="${t}">${t}</button>`).join('')}</div>
+   <label>When</label><div class="chips">${ts.map(t=>`<button class="chip ${c.t===t?'on':''}" data-act="oddsSet" data-sid="${sid}" data-f="t" data-v="${t}">${t?t:'Opening hand'}</button>`).join('')}</div>
    <label>For the whole deck</label><div class="chips"><button class="chip ${c.draw?'':'on'}" data-act="oddsDeck" data-f="draw" data-v="0" data-sid="${sid}">On the play</button><button class="chip ${c.draw?'on':''}" data-act="oddsDeck" data-f="draw" data-v="1" data-sid="${sid}">On the draw</button><button class="chip ${c.mull?'on':''}" data-act="oddsDeck" data-f="mull" data-v="${c.mull?0:1}" data-sid="${sid}" aria-pressed="${c.mull}">Free first mulligan</button></div>
-   <div class="tblwrap"><table class="odds"><thead><tr><th>Turn</th>${ks.map(k=>`<th>${k}+</th>`).join('')}</tr></thead><tbody>${ts.map(t=>`<tr class="${t===c.t?'on':''}"><td>${t}</td>${ks.map(k=>`<td class="num ${t===c.t&&k===c.k?'hit':''}">${pctS(P(k,t))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+   <div class="tblwrap"><table class="odds"><thead><tr><th>Turn</th>${ks.map(k=>`<th>${k}+</th>`).join('')}</tr></thead><tbody>${ts.map(t=>`<tr class="${t===c.t?'on':''}"><td>${t?t:'Opening hand'}</td>${ks.map(k=>`<td class="num ${t===c.t&&k===c.k?'hit':''}">${pctS(P(k,t))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
    <p class="muted small" style="margin:0">${K} of ${N} cards in your library${cnt(main(d))<N?` (the deck has ${cnt(main(d))} so far, counted as a full ${N})`:''}. You see 7 cards, then one more each turn${c.draw?', including turn 1 on the draw':' after turn 1'}.${c.mull?' With the free mulligan, a hand without enough of these is shuffled away for a fresh 7.':''} Cards counted in more than one section count here too.</p>`)}
 function secHtml(d,s){
   const cs=inSec(d,s.id).sort((a,b)=>a.n.localeCompare(b.n));const n=cnt(cs);const special=s.id==='u'||s.id==='m';
