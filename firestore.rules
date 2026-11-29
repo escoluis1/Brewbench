@@ -1,0 +1,103 @@
+rules_version = '2';
+
+// Bolt the Bird: Firestore security rules.
+// Copy this whole file into Firebase console > Firestore Database > Rules, then Publish.
+//
+// Anyone can make a free account with the app's public settings, so "signed in"
+// is not the same as "trusted". Each rule below checks who owns the data, not
+// just that someone is signed in.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function str(v, max) { return v is string && v.size() <= max; }
+
+    // 1. Your own data: decks, collection, games, opponents and their private labels.
+    //    users/<your id>/sync/meta and users/<your id>/sync/c0, c1, ...
+    match /users/{uid}/{rest=**} {
+      allow read, write: if isMe(uid);
+    }
+
+    // 2. Friend cards: your name, deck names and commanders, and player card,
+    //    under a 6-character friend code. Readable by a signed-in friend who has
+    //    the code. Nobody can list every code, and only the owner can change or
+    //    remove their card.
+    match /profiles/{code} {
+      function okCard() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'name', 'decks', 'at', 'pc'])
+          && d.uid == request.auth.uid
+          && str(d.name, 80)
+          && d.decks is list && d.decks.size() <= 80
+          && d.at is number;
+      }
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && code.matches('^[A-Z2-9]{6}$') && okCard();
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && okCard();
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // 3. Shared games: a friend drops a copy of a game you played together in
+    //    your inbox. Only you can read or clear your inbox. A sender can only
+    //    write under their own id and can't touch anyone else's items.
+    match /inbox/{uid}/items/{itemId} {
+      function okItem() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['from', 'fromName', 'fromCode', 'at', 'game'])
+          && d.from == request.auth.uid
+          && request.auth.uid != uid
+          && str(d.fromName, 80)
+          && str(d.fromCode, 12)
+          && d.at is number
+          && d.game is map
+          && d.game.players is list && d.game.players.size() <= 10;
+      }
+      allow read: if isMe(uid);
+      allow delete: if isMe(uid);
+      allow create: if signedIn() && okItem();
+      allow update: if signedIn() && resource.data.from == request.auth.uid && okItem();
+    }
+
+    // 4. Game stores: the list of stores, and who lists each one as home.
+    //    Readable by signed-in players. Store entries can be made or refreshed
+    //    but never deleted, and only with the fields the app uses.
+    match /stores/{store} {
+      function okStore() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name', 'pid', 'addr', 'loc', 'at'])
+          && str(d.name, 80)
+          && (!('pid' in d) || str(d.pid, 300))
+          && (!('addr' in d) || str(d.addr, 300))
+          && (!('loc' in d) || d.loc == null || (d.loc is list && d.loc.size() == 2))
+          && d.at is number;
+      }
+      allow read: if signedIn();
+      allow create, update: if signedIn() && store.size() <= 300 && okStore();
+      allow delete: if false;
+
+      // Your own line on a store's page. Only you can add, change or remove it.
+      match /players/{uid} {
+        function okRow() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['uid', 'name', 'code', 'decks', 'at'])
+            && d.uid == uid
+            && str(d.name, 80)
+            && str(d.code, 12)
+            && d.decks is list && d.decks.size() <= 6
+            && d.at is number;
+        }
+        allow read: if signedIn();
+        allow create, update: if isMe(uid) && okRow();
+        allow delete: if isMe(uid);
+      }
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
