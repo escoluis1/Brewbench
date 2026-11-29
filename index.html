@@ -132,6 +132,7 @@ body.kb #collList{min-height:100vh}
 .peek img{max-height:62vh;border-radius:14px}
 .peek p{color:#fff;max-width:420px;white-space:pre-wrap;font-size:14px;margin:0;max-height:22vh;overflow:auto}
 .cardimg{align-self:center;width:min(260px,70%);border-radius:12px;aspect-ratio:488/680;object-fit:cover;background:#ffffff0f}
+.dpill{font-size:11px;flex:none;white-space:nowrap}
 .oddsl{display:block;width:100%;text-align:left;padding:2px 12px 8px;color:var(--muted);font-size:13px;min-height:0}.oddsl b{color:var(--ink)}
 .tblwrap{overflow-x:auto}table.odds{width:100%;border-collapse:collapse;font-size:15px}table.odds th,table.odds td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line)}table.odds th:first-child,table.odds td:first-child{text-align:left}table.odds tr.on td{background:#ffffff10}table.odds td.hit{font-weight:700;color:var(--accent)}
 .cprow{gap:10px;align-items:center}.cpth{flex:none;padding:0;width:52px;height:72px;border-radius:5px;overflow:hidden;background:#ffffff0f}.cpth img{width:100%;height:100%;object-fit:cover;display:block}
@@ -492,8 +493,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.36.2';
+const VERSION='5.37.0';
 const NEWS=[
+ ['5.37.0','Nov 29',['The card advantage (or card draw) section shows your deck\'s card draw rating under its bar, like Card draw: Medium · about +2.4 extra cards by turn 6, and each card in it gets a tag: High, Med, Low, Burst +2, or No draw for cards the app doesn\'t count. Tap the rating to see and fix each piece.']],
  ['5.36.2','Nov 29',['Card draw: The One Ring and other cards that draw more each time (1, then 2, then 3) count as a growing engine and rate High. The estimate counts up to 4 cards a turn from it, since the life loss adds up.']],
  ['5.36.1','Nov 29',['Card draw: cards that trigger on opponents\' turns, like Rhystic Study, Esper Sentinel and Mystic Remora, now rate High (about 2 extra cards a round) instead of Medium, since they can fire three times a round while Phyrexian Arena or Dark Confidant only fire on yours.']],
  ['5.36.0','Nov 29',['Card draw in Chance of drawing: the app rates each draw piece from its text (an engine like Phyrexian Arena is Medium, about 1 extra a turn; 2 a turn is High; occasional draw is Low; spells like Night\'s Whisper are a one-time burst) and rates the whole deck High, Medium or Low by how many extra cards it adds by turn 6, weighting each piece by your chance of having drawn it by then. The draw list also shows your chance of having found any draw piece, or an engine, in your opening hand and by turns 2 to 6. With Count card draw on, the odds include those extra cards. Tap Deck card draw to see every piece and fix any rating. Your commander counts as always available.']],
@@ -1164,14 +1166,15 @@ function drawSheet(sid){const d=deck();UI.drawBack=sid;const dd=deckDraw(d);cons
    <button class="ghost small" data-act="drawAll">${UI.drawAll?'Show only draw pieces':'Rate another card in this deck'}</button>`,`<button data-act="oddsOpen" data-sid="${esc(sid||'')}">Back to chance of drawing</button>`)}
 function secHtml(d,s){
   const cs=inSec(d,s.id).sort((a,b)=>a.n.localeCompare(b.n));const n=cnt(cs);const special=s.id==='u'||s.id==='m';
+  const isDraw=!special&&/draw|advantage/i.test(s.name);const dPill=nm=>{if(!isDraw)return'';const x=drawRate(d,nm);const t=x?(x.k==='b'?'Burst +'+x.r:drawTier(x)==='Medium'?'Med':drawTier(x)):'No draw';return`<span class="pill ${!x?'plain':x.k==='b'?'plain':drawTier(x)==='High'?'ok':''} dpill" title="${esc(x?drawDesc(x):'Not counted as card draw')}">${t}</span>`};
   const cls=special||s.flex?'plain':n<s.target?'under':n===s.target?'ok':'over';const closed=UI.closed[d.id+s.id];
   const rows=UI.view==='grid'
    ?`<div class="grid">${cs.map(c=>`<button data-act="${UI.sel?'selTog':'cardSheet'}" class="${UI.sel&&UI.sel.has(c.n)?'on':''}${deckFoil(d,c.n)?' foil':''}" data-n="${esc(c.n)}" title="${esc(c.n)}">${card(c.n).img?`<img loading="lazy" alt="${esc(c.n)}" src="${esc(dImg(d,c.n,'small'))}">`:esc(c.n)}${c.q>1?`<span class="q">×${c.q}</span>`:''}</button>`).join('')}</div>`
-   :cs.map(c=>`<button class="crow" data-act="${UI.sel?'selTog':'cardSheet'}" data-n="${esc(c.n)}" ${UI.sel?`aria-pressed="${UI.sel.has(c.n)}"`:''}>${UI.sel?`<span class="ck ${UI.sel.has(c.n)?'on':''}">✓</span>`:`<span class="dot ${owned(c.n)?'own':''}" title="${owned(c.n)?'Owned':'Not owned'}"></span>`}<span class="name">${c.q>1?c.q+'× ':''}${esc(c.n)}</span>${c.s!==s.id?'<span class="pill plain" style="font-size:11px">shared</span>':''}${costOrMana(card(c.n))}</button>`).join('');
+   :cs.map(c=>`<button class="crow" data-act="${UI.sel?'selTog':'cardSheet'}" data-n="${esc(c.n)}" ${UI.sel?`aria-pressed="${UI.sel.has(c.n)}"`:''}>${UI.sel?`<span class="ck ${UI.sel.has(c.n)?'on':''}">✓</span>`:`<span class="dot ${owned(c.n)?'own':''}" title="${owned(c.n)?'Owned':'Not owned'}"></span>`}<span class="name">${c.q>1?c.q+'× ':''}${esc(c.n)}</span>${c.s!==s.id?'<span class="pill plain" style="font-size:11px">shared</span>':''}${dPill(c.n)}${costOrMana(card(c.n))}</button>`).join('');
   return`<section class="sec"><header><button class="ttl" data-act="toggle" data-sid="${s.id}" aria-expanded="${!closed}">${closed?'▸':'▾'} ${esc(s.name)}</button>
     <span class="pill num ${cls}">${special?n:s.flex?n+' · about '+s.target:n+'/'+s.target}</span>
     <button class="sm" data-act="addSearch" data-sid="${s.id}">Search</button>${s.id==='u'?`<button class="sm" data-act="scan" data-deck="${d.id}">Scan</button><button class="sm" data-act="pasteOpen" data-sid="u">Paste</button>${n?'<button class="sm pri" data-act="autoSort" aria-label="Auto-sort into sections">Sort</button>':''}`:''}${special?'':`<button class="sm pri" data-act="fill" data-sid="${s.id}">Fill</button>`}</header>
-    ${special?'':`<div class="bar"><i style="width:${Math.min(100,s.target?n/s.target*100:0)}%"></i></div>${oddsLine(d,s)}`}
+    ${special?'':`<div class="bar"><i style="width:${Math.min(100,s.target?n/s.target*100:0)}%"></i></div>${isDraw?(dd=>`<button class="ghost small oddsl" data-act="drawOpen" data-sid="${s.id}">Card draw: <b>${dd.tier}</b> · about +${dd.x6.toFixed(1)} extra cards by turn 6 ›</button>`)(deckDraw(d)):''}${oddsLine(d,s)}`}
     ${s.id==='u'&&n>1&&!UI.sel?'<button class="ghost small" style="padding:4px 12px 10px" data-act="selStart" data-u="1">Select several to assign</button>':''}${closed?'':(cs.length?rows:s.id==='u'?'<p class="muted small" style="margin:0;padding:0 12px 10px">Add cards here without choosing a section. Tap Sort when you want them filed into sections, or tap a card to place it yourself.</p>':'')}</section>`;
 }
 
