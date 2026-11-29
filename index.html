@@ -132,6 +132,8 @@ body.kb #collList{min-height:100vh}
 .peek img{max-height:62vh;border-radius:14px}
 .peek p{color:#fff;max-width:420px;white-space:pre-wrap;font-size:14px;margin:0;max-height:22vh;overflow:auto}
 .cardimg{align-self:center;width:min(260px,70%);border-radius:12px;aspect-ratio:488/680;object-fit:cover;background:#ffffff0f}
+.drow{padding:10px 12px;border-bottom:1px solid var(--line)}.drow:last-child{border-bottom:0}.dtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dname{font-size:16px}
+.seg{display:flex;margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{flex:1;min-height:34px;padding:4px 0;border:0;border-right:1px solid var(--line);border-radius:0;font-size:13px;background:transparent;box-shadow:none}.seg button:last-child{border-right:0}.seg button.on{background:var(--accent);color:#fff;font-weight:700}
 .tagl{display:flex;gap:6px;margin-top:3px;flex-wrap:wrap}
 .dpill.sel{border-style:dashed}
 .dpill{font-size:11px;flex:none;white-space:nowrap}
@@ -499,8 +501,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.38.3';
+const VERSION='5.38.4';
 const NEWS=[
+ ['5.38.4','Nov 29',['The Card velocity list is easier to read: each card\'s name and rating are on top, a short description under it, and the Auto / High / Med / Low / Sel / None buttons in a full-width row below.']],
  ['5.38.3','Nov 29',['In the Draw section, card tags (High, Low, Burst, Selection, shared) sit under the card name, so long names aren\'t cut off.']],
  ['5.38.2','Nov 29',['Under each section, Chance of drawing (🎲, dashed outline) and Card velocity (⚡, filled box with a colored High / Medium / Low badge) now look different, so it\'s clear which is which.']],
  ['5.38.1','Nov 29',['The High / Medium / Low rating for your deck\'s draw is now called Card velocity, shown under the Draw section and in Chance of drawing.']],
@@ -1145,7 +1148,7 @@ function drawAuto(n){const c=card(n);if(/\bLand\b/.test(c.t||'')&&!/\/\//.test(n
 const DRAWLV={H:{k:'e',r:2,l:'High'},M:{k:'e',r:1,l:'Medium'},L:{k:'e',r:.5,l:'Low'},S:{k:'s'}};
 function drawRate(d,n){const ov=(d.drawOv||{})[n];if(ov==='N')return null;const a=drawAuto(n);if(ov==='L'&&a&&a.k==='b')return a;if(ov)return DRAWLV[ov];return a}
 const drawTier=x=>!x?'None':x.k==='s'?'Selection':x.k==='g'?'High':x.k==='e'?(x.r>=2?'High':x.r>=1?'Medium':'Low'):'Low';
-const drawDesc=x=>!x?'':x.k==='s'?'selection: sees more cards but doesn\'t add any':x.k==='g'?'1, then 2, then 3 a turn as it grows (counted up to 4, since the life loss adds up)':x.k==='e'?(x.opp?`about ${x.r} extra a round, on opponents' turns`:x.r>=1?`about ${x.r} extra a turn`:'an extra card some turns'):`+${x.r} once`;
+const drawDesc=x=>!x?'':x.k==='s'?'sees more cards, doesn\'t add any':x.k==='g'?'grows 1, 2, 3… a turn (counted up to 4)':x.k==='e'?(x.opp?`about ${x.r} extra a round, on opponents' turns`:x.r>=1?`about ${x.r} extra a turn`:'an extra card some turns'):`+${x.r} once`;
 const seenBy=(t,onDraw)=>t<1?7:7+(t-1)+(onDraw?1:0);
 /* expected extra cards seen by turn T from the deck's draw pieces; the commander is always available */
 function drawExtra(d,T,onDraw,skip){const N=oddsN(d);let X=0;const items=[...d.cmd.map(n=>({n,q:1,cz:true})),...main(d)];
@@ -1178,15 +1181,16 @@ function oddsSheet(sid){if(UI.oddsFor!==sid){UI.oddsFor=sid;UI.oddsDelta=0}const
 function drawSheet(sid){const d=deck();UI.drawBack=sid;const dd=deckDraw(d);const onD=d.oddsDraw!==false;
   const items=[...d.cmd.map(n=>({n,q:1,cz:true})),...main(d)];const rated=items.map(c=>({...c,x:drawRate(d,c.n),a:drawAuto(c.n),ov:(d.drawOv||{})[c.n]}));
   const shown=rated.filter(c=>c.x||c.ov||(UI.drawAll&&!/\bLand\b/.test(card(c.n).t||''))).sort((a,b)=>(b.x?drawExtra(d,6,onD,n=>n!==b.n):0)-(a.x?drawExtra(d,6,onD,n=>n!==a.n):0)||a.n.localeCompare(b.n));
-  const ch=(c,v,l)=>`<button class="chip ${(c.ov||'A')===v?'on':''}" style="padding:4px 8px;min-height:30px;font-size:13px" data-act="drawSet" data-n="${esc(c.n)}" data-v="${v}">${l}</button>`;
+  const ch=(c,v,l)=>`<button class="${(c.ov||'A')===v?'on':''}" data-act="drawSet" data-n="${esc(c.n)}" data-v="${v}" aria-pressed="${(c.ov||'A')===v}">${l}</button>`;
   sheet('⚡ Card velocity · '+dd.tier,`<p style="margin:0">Your draw pieces add about <b>+${dd.x6.toFixed(1)} cards by turn 6</b>${onD?' on the draw':' on the play'}. High is +3.5 or more, Medium +1.75 or more. Each piece only counts as much as your chance of having drawn it by then.</p>
    <p class="muted small" style="margin:0">Each card is rated from its text: an engine that draws every round (High 2, Medium 1, Low now and then; cards that trigger on opponents' turns, like Rhystic Study and Esper Sentinel, count as High since they can fire three times a round) or a one-time burst. <b>Selection</b> (looting, rummaging, recruit, connive, scry, surveil, cycling, take-one-from-the-top) lets you see more cards without adding any, so it's tagged but doesn't change the odds. Tap a rating to fix one, Auto puts the app's guess back. It assumes you cast each piece on the turn matching its mana value, and your commander is always available.</p>
    ${(()=>{const N=oddsN(d),mull=d.oddsMull!==false;const pcs=rated.filter(c=>!c.cz&&c.x&&c.x.k!=='s');const Ka=cnt(pcs),Ke=cnt(pcs.filter(c=>c.x.k==='e'));const cz=rated.filter(c=>c.cz&&c.x&&c.x.k!=='s');const T=[0,2,3,4,5,6];
      const row=(l,K)=>`<tr><td>${l} <span class="muted small">(${K})</span></td>${T.map(t=>`<td class="num">${K?pctS(oddsP(N,K,1,t,onD,mull)):'–'}</td>`).join('')}</tr>`;
      return`<label>Chance of having found one</label><div class="tblwrap"><table class="odds"><thead><tr><th></th>${T.map(t=>`<th>${t?'T'+t:'Hand'}</th>`).join('')}</tr></thead><tbody>${row('Any advantage piece',Ka)}${row('An engine',Ke)}</tbody></table></div>
      ${cz.length?`<p class="muted small" style="margin:0">Plus your commander${cz.length>1?'s':''} (${esc(cz.map(c=>c.n.split(',')[0]).join(' and '))}), always available from the command zone.</p>`:''}`})()}
-   <div class="list">${shown.map(c=>{const e6=c.x?drawExtra(d,6,onD,n=>n!==c.n):0;return`<div class="item" style="flex-wrap:wrap;gap:6px"><span class="name grow" style="white-space:normal"><b>${esc(c.n)}</b>${c.cz?' <span class="pill plain">Commander</span>':''}<br><span class="muted small">${c.x?`${drawTier(c.x)} · ${drawDesc(c.x)} · +${e6.toFixed(1)} by turn 6`:'Not counted'}${c.ov?' · your rating':c.a?' · auto':''}</span></span>
-     <span class="chips" style="flex:none;margin:0">${ch(c,'A','Auto')}${ch(c,'H','High')}${ch(c,'M','Med')}${ch(c,'L','Low')}${ch(c,'S','Sel')}${ch(c,'N','None')}</span></div>`}).join('')||'<div class="empty">No draw pieces found.</div>'}</div>
+   <div class="list">${shown.map(c=>{const e6=c.x?drawExtra(d,6,onD,n=>n!==c.n):0;return`<div class="drow"><div class="dtop"><b class="dname">${esc(c.n)}</b>${c.cz?'<span class="pill plain dpill">Commander</span>':''}${c.x?`<span class="vt ${drawTier(c.x)==='Selection'?'Low':drawTier(c.x)}">${c.x.k==='b'?'Burst +'+c.x.r:drawTier(c.x)}</span>`:''}</div>
+     <div class="muted small">${c.x?`${drawDesc(c.x)}${c.x.k!=='s'?` · <b>+${e6.toFixed(1)}</b> cards by turn 6`:''}`:'Not counted'} · ${c.ov?'your rating':'auto'}</div>
+     <div class="seg" role="group" aria-label="Rating for ${esc(c.n)}">${ch(c,'A','Auto')}${ch(c,'H','High')}${ch(c,'M','Med')}${ch(c,'L','Low')}${ch(c,'S','Sel')}${ch(c,'N','None')}</div></div>`}).join('')||'<div class="empty">No draw pieces found.</div>'}</div>
    <button class="ghost small" data-act="drawAll">${UI.drawAll?'Show only draw pieces':'Rate another card in this deck'}</button>`,`<button data-act="oddsOpen" data-sid="${esc(sid||'')}">Back to chance of drawing</button>`)}
 function secHtml(d,s){
   const cs=inSec(d,s.id).sort((a,b)=>a.n.localeCompare(b.n));const n=cnt(cs);const special=s.id==='u'||s.id==='m';
