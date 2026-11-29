@@ -492,8 +492,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.34.1';
+const VERSION='5.35.0';
 const NEWS=[
+ ['5.35.0','Nov 29',['Chance of drawing: What if − / + shows the odds with more or fewer of those cards. Target 75–95% works out how many you need (or how many you could cut). Find opens Fill for that section showing only cards at the mana value you picked.']],
  ['5.34.1','Nov 29',['Chance of drawing has an Opening hand choice, before turn 1, and the table starts with an Opening hand row. With the free mulligan on, it counts your first 7 and, if they miss, the fresh 7.']],
  ['5.34.0','Nov 29',['Chance of drawing can be narrowed by mana value: tap 2 to see how likely you are to have a two-mana ramp piece by turn 2, or tap 1 and 2 together for your cheap ones. Each chip shows how many of the section\'s cards have that mana value. Picking a single mana value moves By turn to match until you choose a turn yourself.']],
  ['5.33.0','Nov 29',['Chance of drawing: every deck section shows how likely you are to have its cards by a turn, like 72% to draw 1+ by turn 3 (lands default to 3+). Tap it to set how many and by which turn, switch on the play or on the draw, and see a table for turns 1 to 8. Commander\'s free first mulligan is counted: a hand without enough of those cards is shuffled away for a fresh 7. It assumes a full 99-card library while you\'re still building.']],
@@ -1092,11 +1093,12 @@ const mvOf=n=>{const c=card(n);return /\bLand\b/.test(c.t||'')&&!/\/\//.test(n)?
 const mvIn=(n,mv)=>!mv.length||mv.includes(Math.min(6,mvOf(n)));
 const mvLbl=mv=>mv.length?'MV '+mv.slice().sort((a,b)=>a-b).map(v=>v>=6?'6+':v).join('/'):'';
 const oddsK=(d,s,mv)=>cnt(inSec(d,s.id).filter(c=>mvIn(c.n,mv)));
+const oddsNeed=(N,K,c,goal)=>{for(let k2=K;k2<=N;k2++)if(oddsP(N,k2,c.k,c.t,c.draw,c.mull)>=goal)return k2;return null};
 const byT=t=>t<1?'in your opening hand':'by turn '+t;
 const pctS=p=>p>=.995&&p<1?'>99%':p<.005&&p>0?'<1%':Math.round(p*100)+'%';
 function oddsLine(d,s){if(!cnt(inSec(d,s.id)))return'';const c=oddsCfg(d,s);const K=oddsK(d,s,c.mv);const p=oddsP(oddsN(d),K,c.k,c.t,c.draw,c.mull);
   return`<button class="ghost small oddsl" data-act="oddsOpen" data-sid="${s.id}"><b class="num">${pctS(p)}</b> to draw ${c.k}+${c.mv.length?' '+mvLbl(c.mv):''} ${byT(c.t)}</button>`}
-function oddsSheet(sid){const d=deck();const s=secOf(d,sid);if(!s)return;const c=oddsCfg(d,s);const all=cnt(inSec(d,s.id)),K=oddsK(d,s,c.mv),N=oddsN(d);
+function oddsSheet(sid){if(UI.oddsFor!==sid){UI.oddsFor=sid;UI.oddsDelta=0}const d=deck();const s=secOf(d,sid);if(!s)return;const c=oddsCfg(d,s);const all=cnt(inSec(d,s.id)),K=oddsK(d,s,c.mv),N=oddsN(d);
   const mvN=v=>cnt(inSec(d,s.id).filter(x=>Math.min(6,mvOf(x.n))===v));const P=(k,t)=>oddsP(N,K,k,t,c.draw,c.mull);
   const ks=[1,2,3,4].filter(k=>k<=K);const ts=[0,1,2,3,4,5,6,7,8];
   sheet('Chance of drawing · '+s.name,`<div style="text-align:center;padding:6px 0"><div class="num" style="font-size:48px;font-weight:700;line-height:1">${pctS(P(c.k,c.t))}</div><div class="muted">to have at least ${c.k} of ${c.mv.length?`the ${K} ${esc(s.name)} card${K===1?'':'s'} at ${mvLbl(c.mv)}`:`your ${K} ${esc(s.name)} card${K===1?'':'s'}`} ${byT(c.t)}</div></div>
@@ -1104,6 +1106,11 @@ function oddsSheet(sid){const d=deck();const s=secOf(d,sid);if(!s)return;const c
    <label>At least</label><div class="chips">${[1,2,3,4,5].map(k=>`<button class="chip ${c.k===k?'on':''}" data-act="oddsSet" data-sid="${sid}" data-f="k" data-v="${k}" ${k>K?'disabled':''}>${k}</button>`).join('')}</div>
    <label>When</label><div class="chips">${ts.map(t=>`<button class="chip ${c.t===t?'on':''}" data-act="oddsSet" data-sid="${sid}" data-f="t" data-v="${t}">${t?t:'Opening hand'}</button>`).join('')}</div>
    <label>For the whole deck</label><div class="chips"><button class="chip ${c.draw?'':'on'}" data-act="oddsDeck" data-f="draw" data-v="0" data-sid="${sid}">On the play</button><button class="chip ${c.draw?'on':''}" data-act="oddsDeck" data-f="draw" data-v="1" data-sid="${sid}">On the draw</button><button class="chip ${c.mull?'on':''}" data-act="oddsDeck" data-f="mull" data-v="${c.mull?0:1}" data-sid="${sid}" aria-pressed="${c.mull}">Free first mulligan</button></div>
+   ${(()=>{const dl=UI.oddsDelta&&UI.oddsFor===sid?UI.oddsDelta:0;const K2=Math.max(0,K+dl);const p0=P(c.k,c.t),p1=oddsP(N,K2,c.k,c.t,c.draw,c.mull);const goal=(s.odds&&s.odds.goal)||0;const need=goal?oddsNeed(N,K,c,goal/100):null;const more=need==null?null:need-K;const what=c.mv.length?mvLbl(c.mv)+' '+esc(s.name):esc(s.name);
+     return`<label>What if</label><div class="row" style="align-items:center;gap:8px"><button class="sm" data-act="oddsDelta" data-sid="${sid}" data-v="-1" ${K2<=0?'disabled':''} aria-label="One fewer card">−</button><b class="num" style="min-width:64px;text-align:center">${dl>0?'+':''}${dl} card${Math.abs(dl)===1?'':'s'}</b><button class="sm" data-act="oddsDelta" data-sid="${sid}" data-v="1" aria-label="One more card">+</button>
+       <span class="grow">${dl?`<b class="num">${pctS(p1)}</b> <span class="muted small">with ${K2} ${what} card${K2===1?'':'s'} (${p1>=p0?'+':''}${Math.round((p1-p0)*100)} pts)</span>`:'<span class="muted small">Tap + or − to see the odds with more or fewer of these cards</span>'}</span></div>
+     <label>Target</label><div class="chips">${[75,80,85,90,95].map(g=>`<button class="chip ${goal===g?'on':''}" data-act="oddsGoal" data-sid="${sid}" data-v="${goal===g?0:g}" aria-pressed="${goal===g}">${g}%</button>`).join('')}</div>
+     ${goal?`<div class="secbox" style="padding:10px 12px">${need==null?`<b>Can't reach ${goal}%</b> <span class="muted small">even with every card in the deck. Try a later turn or fewer cards needed.</span>`:more<=0?`<b>You're there.</b> <span class="muted small">${pctS(p0)} with ${K}. ${need<K?'':''}${(()=>{let k3=K;while(k3>0&&oddsP(N,k3-1,c.k,c.t,c.draw,c.mull)>=goal/100)k3--;return k3<K?`You could cut ${K-k3} and still be at ${goal}%.`:'One fewer would drop you below it.'})()}</span>`:`<b>${more} more</b> <span class="muted small">${what} card${more===1?'':'s'} gets you to ${pctS(oddsP(N,need,c.k,c.t,c.draw,c.mull))} (${need} in all).</span><div class="row" style="margin-top:8px"><button class="pri grow" data-act="oddsFind" data-sid="${sid}" data-n="${more}">Find ${more} ${c.mv.length?mvLbl(c.mv)+' ':''}card${more===1?'':'s'} for ${esc(s.name)}</button></div>`}</div>`:''}`})()}
    <div class="tblwrap"><table class="odds"><thead><tr><th>Turn</th>${ks.map(k=>`<th>${k}+</th>`).join('')}</tr></thead><tbody>${ts.map(t=>`<tr class="${t===c.t?'on':''}"><td>${t?t:'Opening hand'}</td>${ks.map(k=>`<td class="num ${t===c.t&&k===c.k?'hit':''}">${pctS(P(k,t))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
    <p class="muted small" style="margin:0">${K} of ${N} cards in your library${cnt(main(d))<N?` (the deck has ${cnt(main(d))} so far, counted as a full ${N})`:''}. You see 7 cards, then one more each turn${c.draw?', including turn 1 on the draw':' after turn 1'}.${c.mull?' With the free mulligan, a hand without enough of these is shuffled away for a fresh 7.':''} Cards counted in more than one section count here too.</p>`)}
 function secHtml(d,s){
@@ -1306,12 +1313,13 @@ function status(c){const x=R.ctx;const d=deck();
   if(x.k==='coll')return owned(c.n)?{l:'×'+owned(c.n),on:1}:{l:'+'};
   if(x.k==='pkg'){const p=S.packages.find(p=>p.id===x.pid);return p.cards.includes(c.n)?{l:'✓',on:1}:{l:'+'}}
 }
-function shown(){let cs=R.cards;if(R.ownedOnly)cs=cs.filter(c=>owned(c.n));if(R.ownedFirst)cs=[...cs].sort((a,b)=>(owned(b.n)?1:0)-(owned(a.n)?1:0));return cs}
+function shown(){let cs=R.cards;const fm=UI.fillMv;if(fm&&fm.mv.length&&R.ctx&&R.ctx.sid===fm.sid)cs=cs.filter(c=>fm.mv.includes(Math.min(6,Math.round((CARDS[c.n]?CARDS[c.n].cmc:c.cmc)||0))));if(R.ownedOnly)cs=cs.filter(c=>owned(c.n));if(R.ownedFirst)cs=[...cs].sort((a,b)=>(owned(b.n)?1:0)-(owned(a.n)?1:0));return cs}
 function drawRes(){const box=$('#res');if(!box||!R)return;
   if(R.loading){box.innerHTML='<div class="empty">Searching Scryfall…</div>';return}
   if(R.err){box.innerHTML=`<div class="empty">${esc(R.err)}</div>`;return}
   const cs=shown();const d=deck();const picChip=`<button class="chip" data-act="rPics" aria-label="${S.resPics?'Show as a list':'Show as pictures'}">${S.resPics?'☰ List':'▦ Pictures'}</button>`;
   const chipRow=!(R.ctx.k==='deck'&&R.fill);let head=(chipRow&&cs.length?`<div class="chips">${picChip}</div>`:'')+(R.note?`<p class="muted small" style="margin:0">${esc(R.note)}</p>`:'');
+  {const fm=UI.fillMv;if(fm&&R.ctx&&R.ctx.sid===fm.sid&&(fm.mv.length||fm.n))head+=`<p class="small" style="margin:0 0 6px">${fm.n?`<b>Looking for ${fm.n} more</b> to hit your target. `:''}${fm.mv.length?`Showing only ${mvLbl(fm.mv)} cards. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="fillMvOff">Show every mana value</button>`:''}</p>`}
   if(R.added&&R.added.length)head+=`<p class="small" style="margin:0 0 8px"><b>Added ${R.added.length}:</b> <span class="muted">${esc(R.added.join(', '))}</span></p>`;
   if(R.ctx.k==='deck'&&R.fill&&R.ctx.ty){head+=`<div class="chips"><button class="chip ${R.ownedFirst?'on':''}" data-act="rOwnedFirst">Owned first</button><button class="chip ${R.ownedOnly?'on':''}" data-act="rOwnedOnly">Owned only</button>${picChip}</div><p class="muted small" style="margin:0">Cards you add are filed into your sections automatically.</p>`}
   else if(R.ctx.k==='deck'&&R.fill){const s=secOf(d,R.ctx.sid);const need=s?Math.max(0,s.target-cnt(inSec(d,s.id))):0;
@@ -1336,7 +1344,7 @@ function openSearch(ctx,title,extra=''){const d=deck();
   inp.addEventListener('input',()=>{clearTimeout(t);const v=inp.value.trim();if(v.length<2)return;t=setTimeout(()=>{
     runQuery(v+(ctx.ty?' t:'+ctx.ty.toLowerCase():'')+(ctx.k==='deck'?idf(d):(ctx.k==='cmd'||ctx.k==='opp')?' is:commander':ctx.k==='pkg'?' f:commander':''))},350)});
 }
-function openFill(sid){const d=deck();const s=secOf(d,sid);
+function openFill(sid){if(UI.fillMv&&UI.fillMv.sid!==sid)UI.fillMv=null;const d=deck();const s=secOf(d,sid);
   sheet('Fill '+s.name,`<p class="muted small" style="margin:0">Pick where the cards come from. Results are limited to this deck's colors.</p>
    ${(s.flex||!/ramp|interaction|removal|wipe|disruption|draw|advantage|land/i.test(s.name))&&!d.themes.length?'<button data-act="themes">Pick themes for this deck to get suggestions here</button>':''}
    ${(e=>!d.cmd.length?'':!e?'<p class="muted small" style="margin:0">Loading EDHREC recommendations…</p>':e.lists.length?'':'<p class="muted small" style="margin:0">EDHREC recommendations could not be loaded in this browser.</p>')(EDH[d.cmd.join('|')])}
@@ -1852,9 +1860,13 @@ const A={
      ${list.map((x,i)=>`<button class="item prt" data-act="dPrtPick" data-i="${i}">${x.img?`<img loading="lazy" src="${esc(x.img.replace('/normal/','/small/'))}" alt="">`:'<span class="noimg"></span>'}<span class="name" style="white-space:normal"><b>${esc(x.sn)}</b>${cur&&cur.s===x.s&&cur.cn===x.cn?' <span class="pill ok">Showing</span>':''}${prtOf(n)&&prtOf(n).s===x.s&&prtOf(n).cn===x.cn?' <span class="pill">Yours</span>':''}<br><span class="muted small">${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></span><span class="muted small num" style="text-align:right">${x.p?money(x.p):'–'}<br>${x.pf?'✦ '+money(x.pf):'no foil'}</span></button>`).join('')}</div>`,
      `<button data-act="cardSheet" data-n="${esc(n)}">Back</button>`)},
   oddsOpen(e){oddsSheet(e.dataset.sid)},
+  oddsDelta(e){const sid=e.dataset.sid;if(UI.oddsFor!==sid){UI.oddsFor=sid;UI.oddsDelta=0}UI.oddsDelta=(UI.oddsDelta||0)+(+e.dataset.v);oddsSheet(sid)},
+  oddsGoal(e){const d=deck();const s=secOf(d,e.dataset.sid);if(!s)return;const c=oddsCfg(d,s);s.odds={...(s.odds||{}),k:c.k,t:c.t,mv:c.mv,goal:+e.dataset.v||0};save();oddsSheet(s.id)},
+  oddsFind(e){const d=deck();const s=secOf(d,e.dataset.sid);if(!s)return;const c=oddsCfg(d,s);UI.fillMv=c.mv.length?{sid:s.id,mv:c.mv,n:+e.dataset.n}:{sid:s.id,mv:[],n:+e.dataset.n};openFill(s.id)},
+  fillMvOff(){if(UI.fillMv)UI.fillMv.mv=[];drawRes()},
   oddsMv(e){const d=deck();const s=secOf(d,e.dataset.sid);if(!s)return;const c=oddsCfg(d,s);const v=+e.dataset.v;let mv=v<0?[]:c.mv.includes(v)?c.mv.filter(x=>x!==v):[...c.mv,v];
-    const tSet=!!(s.odds&&s.odds.tSet);s.odds={k:c.k,t:c.t,mv,tSet};if(mv.length===1&&mv[0]>=1&&mv[0]<=6&&!tSet)s.odds.t=mv[0];const K=oddsK(d,s,mv);if(s.odds.k>K)s.odds.k=Math.max(1,K);save();rerender();oddsSheet(s.id)},
-  oddsSet(e){const d=deck();const s=secOf(d,e.dataset.sid);if(!s)return;const c=oddsCfg(d,s);s.odds={k:c.k,t:c.t,mv:c.mv,tSet:e.dataset.f==='t'||!!(s.odds&&s.odds.tSet)};s.odds[e.dataset.f]=+e.dataset.v;save();rerender();oddsSheet(s.id)},
+    const tSet=!!(s.odds&&s.odds.tSet);s.odds={...(s.odds||{}),k:c.k,t:c.t,mv,tSet};if(mv.length===1&&mv[0]>=1&&mv[0]<=6&&!tSet)s.odds.t=mv[0];const K=oddsK(d,s,mv);if(s.odds.k>K)s.odds.k=Math.max(1,K);save();rerender();oddsSheet(s.id)},
+  oddsSet(e){const d=deck();const s=secOf(d,e.dataset.sid);if(!s)return;const c=oddsCfg(d,s);s.odds={...(s.odds||{}),k:c.k,t:c.t,mv:c.mv,tSet:e.dataset.f==='t'||!!(s.odds&&s.odds.tSet)};s.odds[e.dataset.f]=+e.dataset.v;save();rerender();oddsSheet(s.id)},
   oddsDeck(e){const d=deck();if(e.dataset.f==='draw')d.oddsDraw=e.dataset.v==='1';else d.oddsMull=e.dataset.v==='1';save();rerender();oddsSheet(e.dataset.sid)},
   oddsHide(e){S.oddsOff=!S.oddsOff;save();rerender();closeSheet();toast(S.oddsOff?'Chances hidden. Turn them back on from any section\'s menu':'Chances shown on every section')},
   dPrtPick(e){const d=deck();const n=UI.dPrtFor;const i=+e.dataset.i;const p=i<0?null:UI.dPrints[i];const c=d.cards.find(k=>k.n===n);
