@@ -377,6 +377,7 @@ html.desk .tc.dragging{opacity:.35}
 #scan button.go{background:#7a1f22;border-color:#f2d49b}
 #scan .sc-st{position:absolute;left:0;right:0;top:calc(13% - 30px);text-align:center;font-weight:600;text-shadow:0 1px 3px #000}
 #scan.has-res .sc-tip{display:none}
+body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan .sc-tip,body.kb #scan .sc-list{display:none}
 .pgrid button{aspect-ratio:auto}.pgrid img{height:auto;aspect-ratio:488/680}
 #scan .sc-bot{position:absolute;left:0;right:0;bottom:0;max-height:36%;display:flex;flex-direction:column;gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(#0000,#000e 18%)}
 #scan .sc-res{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:#141b1ef0;border-radius:12px;padding:8px}
@@ -484,8 +485,9 @@ html.desk .tc.dragging{opacity:.35}
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.22.1';
+const VERSION='5.22.2';
 const NEWS=[
+ ['5.22.2','Nov 28',['Scanner: typing a card name no longer flickers. Scanning pauses while you type, the box stays put when the result updates, and the scanner fits above the keyboard instead of scrolling the page behind it. Return runs Find.']],
  ['5.22.1','Nov 28',['Scanner finds the card more reliably: it looks at every likely edge and picks the combination that makes a card-shaped box, so a mat edge, sleeve or shadow no longer throws it off, and it works out a faint edge from the other three.','A shaky name now counts once it comes up twice within a few seconds, instead of twice in a row, so alternating reads no longer leave it stuck on Checking.']],
  ['5.22.0','Nov 28',['Scanner: when the name bar is too blurry to read (old cards, small lettering, focus), it reads the rules text box instead, which is usually larger and sharper. It picks the card whose rules text matches what it read, using names mentioned in the text and a Scryfall text search, then carries on with the printing as usual.']],
  ['5.21.0','Nov 28',['Scanner frame can be moved and resized, for drop scanners and phone stands where the card always lands in the same spot. Tap Frame, then drag it, use Smaller / Bigger, or Auto-fit to snap it to a card in view. This device remembers it; Reset puts it back in the middle.','The card finder also accepts cards a bit smaller or bigger than the frame.']],
@@ -1889,7 +1891,7 @@ function scDraw(){const el=$('#scan');if(!SC.on){el.hidden=true;el.innerHTML='';
   if(!$('#scV'))el.innerHTML=`<video id="scV" playsinline muted autoplay></video><div class="sc-bar"><div class="nz"></div><div class="sz"></div></div><div class="sc-st" id="scSt">Starting the camera…</div>
    <div class="sc-tip">Hold the card roughly inside the frame, name near the top. It doesn't need to be exact. For the printing, the set code goes in the bottom box.</div>
    <div class="sc-top" id="scTop" style="flex-wrap:wrap"></div><div class="sc-adj" id="scAdj"></div>
-   <div class="sc-bot" id="scBot"></div>`;
+   <div class="sc-bot"><div id="scBot" style="display:contents"></div><div class="sc-man"><input id="scT" type="text" autocomplete="off" autocapitalize="words" placeholder="Type a name, or use iPhone Scan Text" aria-label="Card name" enterkeyhint="search"><button class="sm" data-act="scLook">Find</button><button class="sm" data-act="scLater" title="Save a photo of this card to identify later">Later</button></div><div id="scNote" class="small" style="text-align:center;color:#ccc"></div></div>`;
   const locV=(($('#scLoc')||{}).value);if(locV!=null)UI.lastLoc=locV;if(!$('#scLoc')||SC.topKey!==SC.to+SC.alsoColl+SC.auto+SC.foil){SC.topKey=SC.to+SC.alsoColl+SC.auto+SC.foil;$('#scTop').classList.toggle('deck',SC.to!=='coll');$('#scTop').innerHTML=`<button class="sm" data-act="scDone">Done</button>${SC.to==='coll'?'':`<b class="grow" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px #000">Into ${esc((scDeck()||{}).name||'deck')}</b><button class="sm" data-act="scColl" aria-pressed="${SC.alsoColl}">${SC.alsoColl?'+ Collection: on':'+ Collection: off'}</button>`}
      ${SC.to==='coll'||SC.alsoColl?`<input id="scLoc" placeholder="Where are these stored? (optional)" value="${esc(UI.lastLoc||'')}" aria-label="Location for scanned cards">`:''}<button class="sm" data-act="scFoil" aria-pressed="${!!SC.foil}">${SC.foil?'Foil ✓':'Foil'}</button><button class="sm" data-act="scAuto" aria-pressed="${SC.auto}">${SC.auto?'Auto add':'Ask first'}</button><button class="sm" data-act="scGAdj" aria-label="Move or resize the frame">Frame</button>`;scApplyGuide()}
   const tot=SC.list.reduce((a,x)=>a+x.q,0);const r=SC.res;el.classList.toggle('has-res',!!(r||SC.list.length));
@@ -1897,8 +1899,7 @@ function scDraw(){const el=$('#scan');if(!SC.on){el.hidden=true;el.innerHTML='';
      ${SC.resAdded&&!SC.resDup&&SC.prtTop&&SC.prtTop.length>1&&SC.prtState!=='reading'?`<div class="sc-top3"><span class="small">${SC.prtState==='auto'?'Not this one? Closest printings:':'Closest printings, tap yours:'}</span><div class="row">${SC.prtTop.map((x,i)=>`<button class="${SC.prt&&SC.prt.s===x.s&&SC.prt.cn===x.cn?'on':''}" data-act="scTopPick" data-i="${i}" aria-label="${esc(x.sn)} ${esc(x.s.toUpperCase())} number ${esc(x.cn)}">${x.img?`<img src="${esc(x.img.replace('/normal/','/small/'))}" alt="">`:''}<span>${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></button>`).join('')}</div></div>`:''}
      ${SC.resDup?`<button class="sm" data-act="scSkip">OK</button>`:SC.resAdded?`${SC.prtState&&SC.prtState!=='reading'?`<button class="sm" data-act="scPick">${SC.prt?'Change':'Pick now'}</button>`:''}<button class="sm ${scFoilOf(r)?'on':''}" data-act="scResFoil" aria-pressed="${scFoilOf(r)}">${scFoilOf(r)?'✦ Foil ✓':'✦ Foil'}</button>${SC.to==='coll'||isBasic(r)?'<button class="sm" data-act="scMore">+1 more</button>':''}<button class="sm" data-act="scUndo">Undo</button>`:`<button class="sm go" data-act="scAdd">Add</button><button class="sm" data-act="scSkip">Skip</button>`}</div>`:''}
    ${SC.list.length?`<div class="sc-list"><div class="r"><b class="grow">Scanned this time · ${tot}</b></div>${SC.list.slice().reverse().map(x=>`<div class="r"><span class="grow">${x.q>1?x.q+'× ':''}${esc(x.n)}${x.fq?' <span style="color:#f2d49b">✦'+(x.q>1?x.fq:'')+'</span>':''}</span><button class="sm ${x.last?'on':''}" data-act="scRowFoil" data-n="${esc(x.n)}" aria-pressed="${!!x.last}" aria-label="${x.last?'Last copy not foil':'Last copy foil'}: ${esc(x.n)}">✦</button><button class="sm" data-act="scMinus" data-n="${esc(x.n)}" aria-label="Remove one ${esc(x.n)}">−</button></div>`).join('')}</div>`:''}
-   <div class="sc-man"><input id="scT" type="text" autocomplete="off" autocapitalize="words" placeholder="Type a name, or use iPhone Scan Text" aria-label="Card name"><button class="sm" data-act="scLook">Find</button><button class="sm" data-act="scLater" title="Save a photo of this card to identify later">Later</button></div>
-   ${(S.todo||[]).length?`<div class="small" style="text-align:center;color:#ccc">${S.todo.length} saved to finish later in Collection → To finish</div>`:''}`}
+`;const note=$('#scNote');if(note)note.textContent=(S.todo||[]).length?S.todo.length+' saved to finish later in Collection → To finish':''}
 const scDeck=()=>SC.to==='coll'?null:S.decks.find(d=>d.id===SC.to);
 async function scOpen(to){if(SC.on)return;SC.to=to||'coll';SC.topKey='';SC.on=true;SC.list=[];SC.res=null;SC.cand='';SC.last='';closeSheet();scDraw();
   ocrWorker().then(()=>{if(SC.on&&SC.stream)scStatus('Point at a card')}).catch(()=>{scStatus('The text reader could not load. Type names below, or use iPhone Scan Text.')});
@@ -2054,7 +2055,7 @@ async function scByText(text){const t=txNorm(text);if(t.replace(/[^a-z]/g,'').le
   if(!b||b.s<.3||(nx&&b.s<nx.s*1.3))return null;return b.n}
 function scClean(t){t=(t||'').replace(/[^A-Za-z',\- ]+/g,' ').replace(/\s+/g,' ').trim();const w=t.split(' ');while(w.length&&w[0].length<3&&!/^(of|to|an|a)$/i.test(w[0]))w.shift();while(w.length&&w[w.length-1].length<3&&!/^(of|to|an)$/i.test(w[w.length-1]))w.pop();return w.join(' ')}
 async function scLookup(q){const k=q.toLowerCase();if(SC.cache.has(k))return SC.cache.get(k);let n=null;try{const j=await sf('/cards/named?fuzzy='+encodeURIComponent(q));if(j&&j.name){slim(j);n=j.name}}catch(e){}SC.cache.set(k,n);return n}
-async function scTick(){if(!SC.on||SC.adj||SC.busy||SC.prtBusy||!SC.worker||!$('#sheet').hidden)return;if(!NAMES.idx)namesLoad();
+async function scTick(){const ae=document.activeElement;if(ae&&(ae.id==='scT'||ae.id==='scLoc'))return;if(!SC.on||SC.adj||SC.busy||SC.prtBusy||!SC.worker||!$('#sheet').hidden)return;if(!NAMES.idx)namesLoad();
   let c=null,found=null;if(NAMES.idx){found=scFindCard();
     if(found&&SC.fail>=3&&SC.fail%2===1){SC.busy=true;try{await SC.worker.setParameters({tessedit_char_whitelist:''});const r=await SC.worker.recognize(scGrabBox(found));
         await SC.worker.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',- "});if(!SC.on)return;SC.fail++;scStatus('Reading the rules text…');
@@ -2616,7 +2617,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if(!$('#peek').hi
 window.addEventListener('hashchange',route);
 /* iPhone: while the keyboard is open the fixed tab bar can be left mid-screen, so hide it then and nudge the page once the keyboard closes */
 const isField=t=>t&&t.matches&&t.matches('input:not([type=checkbox]):not([type=file]),textarea,select');
-function keepInView(el){if(!el||!el.isConnected||!isField(el))return;const v=window.visualViewport;const r=el.getBoundingClientRect();
+function keepInView(el){if(!el||!el.isConnected||!isField(el)||el.closest('#scan'))return;const v=window.visualViewport;const r=el.getBoundingClientRect();
   const sb=el.closest('#sheet .body');if(sb){const b=sb.getBoundingClientRect();if(r.top<b.top+8||r.bottom>b.bottom-8)sb.scrollTop+=r.top-b.top-Math.max(8,(b.height-r.height)/3);return}
   const top=(v?v.offsetTop:0)+8,bottom=(v?v.offsetTop+v.height:innerHeight)-12;if(r.bottom>bottom||r.top<top)window.scrollBy(0,r.top-top-Math.max(0,((bottom-top)-r.height)/3))}
 document.addEventListener('focusin',e=>{if(!isField(e.target))return;document.body.classList.add('kb');const el=e.target;[60,350,700].forEach(ms=>setTimeout(()=>{if(document.activeElement===el)keepInView(el)},ms))});
