@@ -506,8 +506,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.42.1';
+const VERSION='5.43.0';
 const NEWS=[
+ ['5.43.0','Nov 29',['A card\'s sheet in a deck shows its chance to cast on curve: how often you have its colored mana on the turn matching its mana value, and two turns later, from the deck\'s mana simulation. Two-faced cards like Omens and adventures show each side.']],
  ['5.42.1','Nov 29',['Plan themes: Ramp, Draw, Counterspells and the like can be picked again. Ones a deck section already covers are marked “· in deck”, and picking one asks first, since every deck already has those sections.']],
  ['5.42.0','Nov 29',['Deck stats now includes 🎲 Chance of drawing: the lowest section\'s odds at a glance, and every section\'s odds when you open it.','Re-sort every card into sections (deck Menu) runs every card back through the sections\' searches.','New sections are tied to Scryfall automatically: name one “2 mana ramp”, “Counterspells” or “Board wipes” and the app finds the matching Scryfall tag (with the mana value when you give one) and saves it as the section\'s search, so Fill and sorting find the right cards.','Ramp, Draw and other things every deck has are marked as already covered by a section in the Plan theme picker.']],
  ['5.41.0','Nov 29',['Color balance is more realistic: instead of counting every card that could make a color, the app plays your deck out hundreds of times. You play one land a turn, a fetch finds one land that\'s actually left in your library, tapped lands come in tapped, and rocks and dorks help from the turn after they\'re cast. Counting a fetch as every color it could find made some colors look safer than they are. In a five-color deck with one Swamp, BB by turn 5 is about 59%, not 90%.']],
@@ -1518,12 +1519,21 @@ function pick(n){const x=R.ctx;const d=deck();
   drawRes();
 }
 
+/* chance to have the colored mana for each face of a card on curve, from the deck's mana simulation */
+function castLine(d,n){if(!d.cmd.length||anyLand(n)&&!/\/\//.test(card(n).t||''))return'';const c=card(n);const faces=(c.mc||'').split(' // ');const names=n.split(' // ');let any=false;
+  const rows=faces.map((mc,i)=>{const sy=mc.match(/\{[^}]+\}/g)||[];if(!sy.length)return'';let mv=0;const pip={};sy.forEach(x=>{const v=x.slice(1,-1);if(/^\d+$/.test(v))mv+=+v;else if(v!=='X'){mv++;if(/^[WUBRG]$/.test(v))pip[v]=(pip[v]||0)+1}});
+    const cols=Object.keys(pip);if(!cols.length)return'';any=true;const t=Math.max(1,Math.min(8,mv));let pc=1,pl=1,worst='';
+    cols.forEach(k=>{const a=castP(d,k,Math.min(4,pip[k]),t,20),b=castP(d,k,Math.min(4,pip[k]),t+2,20);if(a<pc){pc=a;worst=k}pl=Math.min(pl,b)});
+    const cls=pl<.75?'Short':pc<.85?'Close':'High';
+    return`<div class="row" style="gap:8px;align-items:center"><span class="dsi" aria-hidden="true">🎨</span><span class="grow small">${faces.length>1?`<b>${esc(names[i]||'')}</b> · `:''}${cols.map(k=>k.repeat(pip[k])).join('')} on turn ${t}: <span class="vt ${cls}">${Math.round(pc*100)}%</span> <span class="muted">· ${Math.round(pl*100)}% by turn ${t+2}</span></span></div>`}).join('');
+  return any?`<div style="display:grid;gap:4px">${rows}<p class="muted small" style="margin:0">Chance you have the colored mana by then, from playing this deck out many times. It doesn't check that you have enough total mana.</p></div>`:''}
 function cardSheet(n){const d=deck();const c=card(n);const e=d.cards.find(k=>k.n===n);const custom=S.packages.filter(p=>p.type==='custom');
   const opts=[{id:'u',name:'Unsorted'},...d.sections,{id:'m',name:'Maybeboard'}];const pr=deckPrt(d,n);const mine=(e&&e.prt)||(d.cmdPrt&&d.cmdPrt[n]);const price=dPrice(d,n);const foil=deckFoil(d,n);const canFoil=pr?!!pr.pf||!pr.p:true;
   sheet(n,`${c.img?`<div class="cardwrap${foil?' foil':''}"><img class="cardimg" alt="${esc(n)}" src="${esc(dImg(d,n,'normal'))}"></div>`:''}
    ${pr&&pr.img?(pr.i2?`<button data-act="flipImg" data-a="${esc(pr.img)}" data-b="${esc(pr.i2)}">Show other side</button>`:''):flipBtn(c)}
    <div class="row wrapf"><b class="grow">${esc(c.t)}</b>${pips(c.mc)}${price?`<span class="muted num">${money(price)}</span>`:''}</div>
    <div class="row wrapf">${favBtn(n)}${c.gc?'<span class="pill over">Game Changer</span>':''}</div>
+   ${castLine(d,n)}
    ${isBasic(n)&&!pr?'':`<div class="row wrapf"><span class="grow small">${pr?`<b>${esc(pr.sn||pr.s.toUpperCase())}</b> <span class="muted">${esc((pr.s||'').toUpperCase())} #${esc(pr.cn)}${pr.yr?' · '+pr.yr:''}${mine?'':' · the one you own'}</span>`:'<span class="muted">Scryfall\'s usual printing</span>'}</span>${canFoil||foil?`<button class="sm chip ${foil?'on':''}" data-act="dFoil" data-n="${esc(n)}" aria-pressed="${foil}">✦ Foil</button>`:''}<button class="sm" data-act="dPrtOpen" data-n="${esc(n)}">Change printing</button></div>`}
    <div class="otext">${esc(c.o)||'<span class="muted">No rules text.</span>'}</div>
    ${(c.pm||[]).length?`<div class="row"><span class="muted small">Makes</span>${prodPips(c)}</div>`:''}
