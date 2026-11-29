@@ -145,6 +145,7 @@ body.kb #collList{min-height:100vh}
 .oddsl{display:flex;align-items:center;gap:8px;width:calc(100% - 16px);margin:2px 8px 6px;text-align:left;padding:6px 8px;color:var(--ink);font-size:14px;min-height:0;border-radius:8px;line-height:1.3}.oddsl b{color:var(--ink)}
 .oddsl .ic{flex:none;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:14px;line-height:1}.oddsl .tx{flex:1;min-width:0}.oddsl .go{flex:none;opacity:.6}
 button.ghost.oddsl{color:var(--ink)}:root.bolt button.ghost.oddsl{font-size:14px}label .small{text-transform:none;letter-spacing:0}
+.fitw{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px;font-size:12.5px}.fitw .fp{color:var(--hi,#3fa66a)}.fitw .fm{color:var(--warn)}
 .ohero{text-align:center;padding:2px 0 8px}.ohero .num{font-size:44px;font-weight:700;line-height:1.05}.ohero .muted{font-size:15px}
 .ogrid{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:start;margin-bottom:6px}.olab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:9px;white-space:nowrap}.ogrid .chips{gap:5px}.ogrid .chip{min-height:34px;padding:3px 9px;font-size:14px}.chip.on .small,.chip.on .muted{color:inherit;opacity:.85}
 .oddsl.odd{border:1px solid var(--line);border-left:3px solid #4a90d9;background:#4a90d914}.oddsl.odd .ic{background:#4a90d933}
@@ -516,8 +517,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.48.0';
+const VERSION='5.49.0';
 const NEWS=[
+ ['5.49.0','Nov 29',['Fill and Autofill watch your deck stats. Fill results are sorted by how well each card fits the deck right now, with a short reason under it (✓ fills the 2-drop gap, ✓ cheap ramp, ▲ BB is hard to cast with this mana). Add top N re-checks the deck after each card. Autofill does the same as it builds (Watch deck stats, on by default). It follows your deck, not one fixed plan: the curve to aim for is Low, Medium or High, picked from your archetype, Plan themes and commander (or set it yourself), and it blends in the curve you\'ve already built. Draw and ramp count as low against your own Draw and Ramp section targets. Turn 📊 Fit deck stats off in Fill to see the plain search order.']],
  ['5.48.0','Nov 29',['Ramp in Deck stats: how often you have mana ahead of curve. A table shows the chance of having +1 or +2 mana by turns 2 to 5, and your commander gets its own line (like a 4-drop commander on turn 3). It plays the deck out with your rocks, mana creatures and land ramp, counting how much mana each makes (Sol Ring 2). Card sheets add a 🚀 line: the chance you have that card\'s mana on each turn from two early to one late.']],
  ['5.47.1','Nov 29',['Chance of drawing fits on one screen: the deck switches (play or draw, free mulligan, ⚡ Count draw) sit right under the percentage, and When, At least and Mana value each take one compact row. A ⓘ line under Count draw explains it: your normal draw each turn is always counted, and Count draw adds the extra cards from your draw pieces on top, with the totals for this deck. Counts on a selected mana value chip are readable.']],
  ['5.47.0','Nov 29',['Easier to read in the Bolt look. Text uses a clearer serif with plain numbers (a 1 no longer looks like an I); titles keep the old-style Goudy, and Setup has an Old-style text switch to bring it back everywhere. Chance-of-drawing and Card velocity lines use dark text in solid tinted boxes. High and Medium ratings are darker so they stand out on the pale boxes. Sheets dim the marble behind their text. Deck stats put each summary under its name instead of squeezing it to the right. Long explanations fold under a ⓘ line you can tap open. Mana value chips show the card count in brackets.']],
@@ -1043,6 +1045,33 @@ async function afPool(d){edhLoad(d);const key=d.cmd.join('|');for(let i=0;i<60&&
   const r=await byNames(names);const id=ident(d);
   const sc=v=>v.pct+Math.max(0,v.syn)*.6;return r.cards.map((c,i)=>c&&{n:c.n,pct:seen.get(names[i]).pct,syn:seen.get(names[i]).syn,score:sc(seen.get(names[i]))}).filter(x=>x&&card(x.n).ci.every(k=>id.includes(k)))}
 function colorWeights(d){const w={};ident(d).forEach(c=>w[c]=1);main(d).concat(d.cmd.map(n=>({n,q:1}))).forEach(c=>((card(c.n).mc||'').match(/\{[^}]+\}/g)||[]).forEach(sym=>{for(const k of 'WUBRG')if(sym.includes(k)&&w[k]!==undefined)w[k]+=c.q}));return w}
+/* ================= deck fit: how well a card fits what the deck needs right now ================= */
+const CURVES={low:[.03,.17,.28,.22,.14,.08,.05,.03],mid:[.02,.11,.22,.21,.17,.12,.08,.07],high:[.02,.08,.17,.18,.17,.15,.12,.11]};
+const CURVE_LBL={low:'Low (fast, cheap spells)',mid:'Medium',high:'High (big spells, lots of ramp)'};
+function curveAuto(d){const tags=[...((d.primer&&d.primer.arch)||[]),d.arch||'',...d.themes.map(t=>t.name)].join(' ').toLowerCase();
+  if(/spell ?sling|aggro|storm|voltron|tokens|stax|aristocrat|prowess|wheels|burn|go wide/.test(tags))return'low';
+  if(/ramp|big mana|dragon|eldrazi|landfall|reanimat|big|giant|titan/.test(tags))return'high';
+  const v=d.cmd.length?Math.max(...d.cmd.map(mvNum)):4;return v>=6?'high':v<=2?'low':'mid'}
+const curveOf=d=>d.curveShape&&CURVES[d.curveShape]?d.curveShape:curveAuto(d);
+const isAdv=n=>{const x=drawAuto(n);return !!(x&&x.k!=='s'&&x.k!=='m')};
+const isRampC=n=>{const x=msimCard(n);return !!(x&&(x.k==='rock'||x.k==='ramp'))};
+const pipsOf=n=>{const p={};((card(n).mc||'').split(' // ')[0].match(/\{[^}]+\}/g)||[]).forEach(x=>{const m=x.match(/^\{([WUBRG])\}$/);if(m)p[m[1]]=(p[m[1]]||0)+1});return p};
+function fitCtx(d){const m=main(d);const curve=Array(8).fill(0);let spells=0,mvSum=0,adv=0,ramp=0,cheap=0;
+  m.forEach(c=>{if(anyLand(c.n))return;const v=mvNum(c.n);curve[Math.min(7,v)]+=c.q;spells+=c.q;mvSum+=v*c.q;if(isAdv(c.n))adv+=c.q;if(isRampC(c.n)){ramp+=c.q;if(v<=2)cheap+=c.q}});
+  d.cmd.forEach(n=>{if(isAdv(n))adv++});const lands=cnt(m.filter(c=>anyLand(c.n)));const landSec=d.sections.find(s=>/land/i.test(s.name));
+  const goal=Math.max(40,100-d.cmd.length-(landSec?landSec.target:38));const short=new Set();
+  if(lands>=25&&d.cmd.length){try{const ms=manaStats(d);ms.rows.forEach(r=>{const v=manaVerdict(r);if(v[0]==='▲'||v[0]==='~')short.add(r.c)})}catch(e){}}
+  const ds=d.sections.find(s=>/draw|advantage/i.test(s.name)),rs=d.sections.find(s=>/ramp/i.test(s.name));
+  const base=CURVES[curveOf(d)];const own=spells>=20?curve.map(c=>c/spells):null;const ideal=own?base.map((v,i)=>v*.7+own[i]*.3):base;
+  return{curve,spells,mvSum,adv,ramp,cheap,goal,short,colors:ident(d).length,lands,ideal,shape:curveOf(d),drawT:ds?+ds.target||0:10,rampT:rs?+rs.target||0:9,hiAvg:curveOf(d)==='high'?4.2:curveOf(d)==='low'?3:3.5}}
+function fitAdd(x,n){if(anyLand(n))return;const v=mvNum(n);x.curve[Math.min(7,v)]++;x.spells++;x.mvSum+=v;if(isAdv(n))x.adv++;if(isRampC(n)){x.ramp++;if(v<=2)x.cheap++}}
+function fitAdj(x,n,sec){if(anyLand(n))return{v:0,why:[]};const v=mvNum(n),b=Math.min(7,v);let s=0;const why=[];const want=x.ideal[b]*x.goal;const gap=want-x.curve[b];
+  s+=Math.max(-1,Math.min(1,gap/Math.max(2,want)))*.3;if(gap>=3)why.push(['+',`fills the ${b===7?'7+':b}-drop gap`]);else if(gap<=-3)why.push(['−',`plenty of ${b===7?'7+':b}-drops`]);
+  const avg=x.spells?x.mvSum/x.spells:0;if(x.spells>=15&&avg>x.hiAvg&&v>=5){s-=.2;why.push(['−','curve is already high'])}
+  if(isAdv(n)&&x.drawT){if(x.adv<x.drawT*.7){s+=.35;why.push(['+','deck is low on draw'])}else if(x.adv<x.drawT)s+=.12;else if(!/draw|advantage/i.test(sec||''))s-=.05}
+  if(isRampC(n)&&x.rampT){if(x.ramp<x.rampT&&v<=2){s+=.35;why.push(['+','cheap ramp, deck needs more'])}else if(x.ramp<x.rampT){s+=.15;why.push(['+','deck needs more ramp'])}if(v>=4&&x.cheap<Math.min(5,x.rampT/2)&&x.shape!=='high'){s-=.1;why.push(['−','slow ramp'])}}
+  const p=pipsOf(n);for(const k in p){if(x.short.has(k)){s-=p[k]>=2?.45:.12;if(p[k]>=2)why.push(['−',`${k.repeat(p[k])} is hard to cast with this mana`])}else if(!x.lands&&x.colors>=3&&p[k]>=3){s-=.12;why.push(['−',`needs ${k.repeat(p[k])}`])}}
+  return{v:s,why}}
 async function autofill(d,only,opt){
   AFUNDO={id:d.id,cards:JSON.stringify(d.cards)};const log=[];const prog=t=>{const e=$('#afP');if(e)e.textContent=t};
   const landSec=d.sections.find(s=>/land/i.test(s.name));const have=s=>cnt(inSec(d,s.id));const need=s=>s.target-have(s);
@@ -1067,18 +1096,19 @@ async function autofill(d,only,opt){
   const list=[...C.values()];
   if(list.length&&targets.length){try{const res=await matchSections(d,list.map(c=>({n:c.n})),(s,i,n)=>prog('Checking which cards fit '+s.name+' ('+(i+1)+' of '+n+')'));
     res.forEach(r=>r.names.forEach(n=>{const c=C.get(n);if(c)c.fits.add(r.s.id)}))}catch(e){}}
-  const put=(c,s,why)=>{if(inDeck(d,c.n))return false;const also=[...c.fits].filter(i=>i!==s.id&&i!==landSec?.id);d.cards.push({n:c.n,s:s.id,q:1,...(also.length?{x:also}:{})});C.delete(c.n);log.push({n:c.n,s:s.name,why,multi:also.length});return true};
+  const FX=opt.fit!==false?fitCtx(d):null;const fitV=n=>FX?fitAdj(FX,n).v:0;
+  const put=(c,s,why)=>{if(inDeck(d,c.n))return false;if(FX)fitAdd(FX,c.n);const also=[...c.fits].filter(i=>i!==s.id&&i!==landSec?.id);d.cards.push({n:c.n,s:s.id,q:1,...(also.length?{x:also}:{})});C.delete(c.n);log.push({n:c.n,s:s.name,why,multi:also.length});return true};
   // 3. take turns: each section that still needs cards gets one card per round, preferring cards that also fill other needy sections
   const planIds=new Set(flex.map(s=>s.id));const done=new Set();
   prog('Filling sections…');
   for(let guard=0;guard<200&&spellRoom()>0;guard++){const needy=fixed.filter(s=>need(s)>0&&!done.has(s.id));if(!needy.length)break;
     for(const s of needy){if(spellRoom()<=0)break;if(need(s)<=0)continue;let best=null,bv=-1e9;
       for(const c of C.values()){if(!c.fits.has(s.id))continue;const helps=needy.filter(o=>o!==s&&need(o)>0&&c.fits.has(o.id)).length;
-        const v=helps*.6+([...c.fits].some(i=>planIds.has(i))?(syn?.7:.1):0)+c.score+ownB(c.n);if(v>bv){bv=v;best=c}}
+        const v=helps*.6+([...c.fits].some(i=>planIds.has(i))?(syn?.7:.1):0)+c.score+ownB(c.n)+fitV(c.n);if(v>bv){bv=v;best=c}}
       if(!best){done.add(s.id);continue}put(best,s,best.fits.size>1?'multi':best.score>.3?'edhrec':'search')}}
   // 4. Plan and other flexible sections: theme fits first, then the best remaining picks, then theme searches
   for(const s of flex){prog('Filling '+s.name+'…');const cap=()=>Math.min(only?need(s):spellRoom(),spellRoom());
-    const byV=[...C.values()].sort((a,b)=>(b.score+ownB(b.n)+b.fits.size*.15)-(a.score+ownB(a.n)+a.fits.size*.15));
+    const byV=[...C.values()].map(c=>({c,v:c.score+ownB(c.n)+c.fits.size*.15+fitV(c.n)})).sort((a,b)=>b.v-a.v).map(o=>o.c);
     if(syn)for(const c of byV){if(cap()<=0)break;if(c.fits.has(s.id))put(c,s,'theme')}
     for(const c of byV){if(cap()<=0)break;if(C.has(c.n)&&c.score>.3)put(c,s,'edhrec')}
     for(const t of d.themes){if(cap()<=0)break;await resolveTheme(t);if(!t.q)continue;let cs=[];try{cs=await search('('+t.q+')'+idf(d))}catch(e){}
@@ -1096,13 +1126,15 @@ async function autofill(d,only,opt){
   save();rerender();
   log.short=fixed.filter(s=>need(s)>0).map(s=>({name:s.name,n:need(s),why:done.has(s.id)?'none':'room'}));return log}
 function afAsk(sid){const d=deck();if(!d.cmd.length){toast('Pick a commander first');return}const s=sid&&secOf(d,sid);
-  const o=UI.af||(UI.af={own:true,ownOnly:false});if(!o.mode)o.mode='syn';
+  const o=UI.af||(UI.af={own:true,ownOnly:false});if(!o.mode)o.mode='syn';if(o.fit===undefined)o.fit=true;
   sheet(s?'Autofill '+s.name:'Autofill deck',`<p style="margin:0">${s?`Fills <b>${esc(s.name)}</b> up to ${s.flex?'about ':''}${s.target} cards`:`Fills every section up to its target and stops at 100 cards`}, using what EDHREC players run with ${esc(d.cmd.join(' + '))} first, then ${s?'the section\'s':'each section\'s'} own Scryfall search.${s&&/land/i.test(s.name)||!s?' Lands use EDHREC\'s land picks plus basics split by your mana symbols.':''}</p>
    <p class="muted small" style="margin:0">Cards already in the deck stay. Cards in the Maybeboard are skipped. You can undo it right after.</p>
    <div><b>Pick cards by</b><div class="chips" style="margin-top:6px"><button class="chip ${o.mode==='syn'?'on':''}" data-act="afMode" data-v="syn" data-sid="${sid||''}">Synergy with my Plan</button><button class="chip ${o.mode==='pop'?'on':''}" data-act="afMode" data-v="pop" data-sid="${sid||''}">Most popular</button></div>
    <p class="muted small" style="margin:6px 0 0">${o.mode==='syn'?`Favors cards EDHREC marks as high synergy with ${esc(d.cmd.join(' + '))}, and cards that fit your Plan themes${d.themes.length?' ('+esc(d.themes.map(t=>t.name).join(', '))+')':''}.`:`Favors the cards played in the most ${esc(d.cmd.join(' + '))} decks on EDHREC, whatever the theme.`}</p></div>
    <div class="row"><span class="grow">Put cards I own first</span><button class="sm" data-act="afTog" data-k="own" data-sid="${sid||''}" aria-pressed="${o.own}">${o.own?'On':'Off'}</button></div>
-   <div class="row"><span class="grow">Only cards I own</span><button class="sm" data-act="afTog" data-k="ownOnly" data-sid="${sid||''}" aria-pressed="${o.ownOnly}">${o.ownOnly?'On':'Off'}</button></div>`,
+   <div class="row"><span class="grow">Only cards I own</span><button class="sm" data-act="afTog" data-k="ownOnly" data-sid="${sid||''}" aria-pressed="${o.ownOnly}">${o.ownOnly?'On':'Off'}</button></div>
+   ${o.fit?`<div><b>Curve to aim for</b> <span class="muted small">(Auto picks ${CURVE_LBL[curveAuto(d)].split(' (')[0]} from your archetype, Plan themes and commander)</span><div class="chips" style="margin-top:6px"><button class="chip ${!d.curveShape?'on':''}" data-act="curveSet" data-v="" data-sid="${sid||''}">Auto</button>${Object.keys(CURVES).map(k=>`<button class="chip ${d.curveShape===k?'on':''}" data-act="curveSet" data-v="${k}" data-sid="${sid||''}">${CURVE_LBL[k].split(' (')[0]}</button>`).join('')}</div><p class="muted small" style="margin:6px 0 0">Once the deck has 20 spells, it also leans a little toward the curve you've already built. Draw and ramp count as low against your own Draw and Ramp section targets.</p></div>`:''}
+   <div class="row"><span class="grow">Watch deck stats<br><span class="muted small">As it adds cards it keeps checking the deck: fills thin spots in the curve, adds draw and cheap ramp while they're low, and avoids cards with heavy color costs the mana can't support.</span></span><button class="sm" data-act="afTog" data-k="fit" data-sid="${sid||''}" aria-pressed="${o.fit}">${o.fit?'On':'Off'}</button></div>`,
    `<button class="pri" data-act="afGo" data-sid="${sid||''}">${s?'Autofill '+esc(s.name):'Autofill to 100'}</button>`)}
 async function afRun(sid){const d=deck();sheet('Autofilling…','<div id="afP" class="empty">Starting…</div><p class="muted small" style="margin:0">This checks a few hundred cards against your sections, so it can take up to a minute.</p>');
   let log=[];try{log=await autofill(d,sid||null,UI.af||{own:true})}catch(e){sheet('Autofill stopped','<p style="margin:0">Something went wrong: '+esc(e.message)+'. Cards added before that are still in the deck.</p>');return}
@@ -1519,7 +1551,11 @@ function status(c){const x=R.ctx;const d=deck();
   if(x.k==='coll')return owned(c.n)?{l:'×'+owned(c.n),on:1}:{l:'+'};
   if(x.k==='pkg'){const p=S.packages.find(p=>p.id===x.pid);return p.cards.includes(c.n)?{l:'✓',on:1}:{l:'+'}}
 }
-function shown(){let cs=R.cards;const fm=UI.fillMv;if(fm&&fm.mv.length&&R.ctx&&R.ctx.sid===fm.sid)cs=cs.filter(c=>fm.mv.includes(Math.min(6,Math.round((CARDS[c.n]?CARDS[c.n].cmc:c.cmc)||0))));if(R.ownedOnly)cs=cs.filter(c=>owned(c.n));if(R.ownedFirst)cs=[...cs].sort((a,b)=>(owned(b.n)?1:0)-(owned(a.n)?1:0));return cs}
+function fitTags(n){const w=fitOn()&&R.fitWhy&&R.fitWhy[n];if(!w||!w.length)return'';return`<div class="fitw">${w.slice(0,2).map(([k,t])=>`<span class="${k==='+'?'fp':'fm'}">${k==='+'?'✓':'▲'} ${esc(t)}</span>`).join('')}</div>`}
+function fitOn(){return R&&R.ctx&&R.ctx.k==='deck'&&R.fill&&!R.ctx.ty&&S.fillFit!==false}
+function fitSort(cs,x){const d=deck();const sec=(secOf(d,R.ctx.sid)||{}).name||'';const n=cs.length||1;R.fitWhy={};
+  return cs.map((c,i)=>{const f=fitAdj(x,c.n,sec);R.fitWhy[c.n]=f.why;return{c,v:f.v+(1-i/n)*.6}}).sort((a,b)=>b.v-a.v).map(o=>o.c)}
+function shown(){let cs=R.cards;if(fitOn())cs=fitSort(cs,fitCtx(deck()));const fm=UI.fillMv;if(fm&&fm.mv.length&&R.ctx&&R.ctx.sid===fm.sid)cs=cs.filter(c=>fm.mv.includes(Math.min(6,Math.round((CARDS[c.n]?CARDS[c.n].cmc:c.cmc)||0))));if(R.ownedOnly)cs=cs.filter(c=>owned(c.n));if(R.ownedFirst)cs=[...cs].sort((a,b)=>(owned(b.n)?1:0)-(owned(a.n)?1:0));return cs}
 function drawRes(){const box=$('#res');if(!box||!R)return;
   if(R.loading){box.innerHTML='<div class="empty">Searching Scryfall…</div>';return}
   if(R.err){box.innerHTML=`<div class="empty">${esc(R.err)}</div>`;return}
@@ -1529,9 +1565,10 @@ function drawRes(){const box=$('#res');if(!box||!R)return;
   if(R.added&&R.added.length)head+=`<p class="small" style="margin:0 0 8px"><b>Added ${R.added.length}:</b> <span class="muted">${esc(R.added.join(', '))}</span></p>`;
   if(R.ctx.k==='deck'&&R.fill&&R.ctx.ty){head+=`<div class="chips"><button class="chip ${R.ownedFirst?'on':''}" data-act="rOwnedFirst">Owned first</button><button class="chip ${R.ownedOnly?'on':''}" data-act="rOwnedOnly">Owned only</button>${picChip}</div><p class="muted small" style="margin:0">Cards you add are filed into your sections automatically.</p>`}
   else if(R.ctx.k==='deck'&&R.fill){const s=secOf(d,R.ctx.sid);const need=s?Math.max(0,s.target-cnt(inSec(d,s.id))):0;
-    head+=`<div class="chips"><button class="chip ${R.ownedFirst?'on':''}" data-act="rOwnedFirst">Owned first</button><button class="chip ${R.ownedOnly?'on':''}" data-act="rOwnedOnly">Owned only</button>${picChip}${(R.mkOpts||[]).map(([k,l])=>`<button class="chip ${R.mk===k?'on':''}" data-act="rMk" data-k="${k}">${l}</button>`).join('')}</div>
+    head+=`<div class="chips"><button class="chip ${R.ownedFirst?'on':''}" data-act="rOwnedFirst">Owned first</button><button class="chip ${R.ownedOnly?'on':''}" data-act="rOwnedOnly">Owned only</button>${picChip}<button class="chip ${S.fillFit!==false?'on':''}" data-act="fillFitTog" aria-pressed="${S.fillFit!==false}">📊 Fit deck stats</button>${(R.mkOpts||[]).map(([k,l])=>`<button class="chip ${R.mk===k?'on':''}" data-act="rMk" data-k="${k}">${l}</button>`).join('')}</div>
+     ${S.fillFit!==false?`<p class="muted small" style="margin:0">Sorted by how well each card fits the deck right now: ${esc(CURVE_LBL[curveOf(d)].split(' (')[0].toLowerCase())} curve${d.curveShape?'':' (auto)'}, draw and ramp against your section targets, and your mana. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="curvePick">Change curve</button></p>`:''}
      <button class="pri" data-act="fillTarget" ${need?'':'disabled'}>${need?`Add top ${Math.min(need,cs.filter(c=>!inDeck(d,c.n)).length)} to reach ${s.target}`:'Section is at its target'}</button>`}
-  box.innerHTML=head+(cs.length&&S.resPics?`<div class="rgrid">${cs.map(c=>{const st=status(c);return`<div class="rtile"><button class="info" data-act="peek" data-n="${esc(c.n)}">${c.img?`<img loading="lazy" alt="${esc(c.n)}" src="${esc(img(c,'normal'))}">`:`<span class="rname">${esc(c.n)}</span>`}${owned(c.n)?'<span class="rown">Owned</span>':''}</button><div class="rmeta"><span class="muted small">${esc(((R.meta&&R.meta[c.n])||'').replace(/^in /,'').replace(/ of decks/,'').replace(/synergy /,''))}${c.p?((R.meta&&R.meta[c.n])?' · ':'')+money(c.p):''}</span><button class="add ${st.on?'in':''}${st.part?' part':''}" data-act="pick" data-n="${esc(c.n)}" aria-label="${st.on?'In deck':st.part?'In your deck in another section. Tap to also count it here:':'Add'} ${esc(c.n)}">${st.l}</button></div></div>`}).join('')}</div>`:cs.length?`<div class="list">${cs.map(c=>{const st=status(c);return`<div class="res"><button class="info" data-act="peek" data-n="${esc(c.n)}"><div><span class="dot ${owned(c.n)?'own':''}" style="display:inline-block;margin-right:6px"></span>${esc(c.n)}</div><div class="muted small">${esc((R.meta&&R.meta[c.n])||c.t)}${c.p?' · '+money(c.p):''}${makesInline(c)}</div></button>${costOrMana(c)}<button class="add ${st.on?'in':''}${st.part?' part':''}" data-act="pick" data-n="${esc(c.n)}" ${st.part?'aria-label="In your deck in another section. Tap to also count it here"':''}>${st.l}</button></div>`}).join('')}</div>`:`<div class="empty">${R.started?'No cards found.':'Type a card name. Scryfall search terms like <b>t:dragon</b> or <b>o:haste</b> work too.'}</div>`);
+  box.innerHTML=head+(cs.length&&S.resPics?`<div class="rgrid">${cs.map(c=>{const st=status(c);return`<div class="rtile"><button class="info" data-act="peek" data-n="${esc(c.n)}">${c.img?`<img loading="lazy" alt="${esc(c.n)}" src="${esc(img(c,'normal'))}">`:`<span class="rname">${esc(c.n)}</span>`}${owned(c.n)?'<span class="rown">Owned</span>':''}</button><div class="rmeta"><span class="muted small">${esc(((R.meta&&R.meta[c.n])||'').replace(/^in /,'').replace(/ of decks/,'').replace(/synergy /,''))}${c.p?((R.meta&&R.meta[c.n])?' · ':'')+money(c.p):''}</span><button class="add ${st.on?'in':''}${st.part?' part':''}" data-act="pick" data-n="${esc(c.n)}" aria-label="${st.on?'In deck':st.part?'In your deck in another section. Tap to also count it here:':'Add'} ${esc(c.n)}">${st.l}</button></div></div>`}).join('')}</div>`:cs.length?`<div class="list">${cs.map(c=>{const st=status(c);return`<div class="res"><button class="info" data-act="peek" data-n="${esc(c.n)}"><div><span class="dot ${owned(c.n)?'own':''}" style="display:inline-block;margin-right:6px"></span>${esc(c.n)}</div><div class="muted small">${esc((R.meta&&R.meta[c.n])||c.t)}${c.p?' · '+money(c.p):''}${makesInline(c)}</div>${fitTags(c.n)}</button>${costOrMana(c)}<button class="add ${st.on?'in':''}${st.part?' part':''}" data-act="pick" data-n="${esc(c.n)}" ${st.part?'aria-label="In your deck in another section. Tap to also count it here"':''}>${st.l}</button></div>`}).join('')}</div>`:`<div class="empty">${R.started?'No cards found.':'Type a card name. Scryfall search terms like <b>t:dragon</b> or <b>o:haste</b> work too.'}</div>`);
 }
 /* runs q; if it errors or finds nothing, tries each fallback in order and shows that fallback's note */
 async function runQuery(q,alts,first){alts=(alts||[]).filter(Boolean);if(!R)return;const mine=R;R.loading=true;R.err='';R.note='';R.won='';R.started=true;drawRes();
@@ -1930,6 +1967,9 @@ const A={
   async cloudUseRemote(){closeSheet();if(!CL.meta)return;CL.busy=true;try{await cloudPull(CL.meta);CL.state='ok'}catch(e){CL.state='error';CL.err=cloudErr(e)}CL.busy=false;cloudRefresh();toast('Using the online copy')},
   async cloudUseLocal(){closeSheet();CL.busy=true;try{await cloudPush();CL.state='ok'}catch(e){CL.state='error';CL.err=cloudErr(e)}CL.busy=false;cloudRefresh();toast('Online copy replaced with this device\'s')},
   afMode(e){(UI.af=UI.af||{own:true}).mode=e.dataset.v;afAsk(e.dataset.sid)},
+  fillFitTog(){S.fillFit=S.fillFit===false;save(false);drawRes()},
+  curvePick(){const d=deck();const box=$('#res');if(!box)return;const el=document.createElement('div');el.className='chips';el.style.margin='6px 0';el.innerHTML=`<button class="chip ${!d.curveShape?'on':''}" data-act="curveSet" data-v="">Auto (${CURVE_LBL[curveAuto(d)].split(' (')[0]})</button>${Object.keys(CURVES).map(k=>`<button class="chip ${d.curveShape===k?'on':''}" data-act="curveSet" data-v="${k}">${CURVE_LBL[k]}</button>`).join('')}`;box.prepend(el)},
+  curveSet(e){const d=deck();d.curveShape=e.dataset.v||'';save();if($('#res'))drawRes();else afAsk(e.dataset.sid)},
   afTog(e){const o=UI.af||(UI.af={own:true,ownOnly:false});o[e.dataset.k]=!o[e.dataset.k];if(e.dataset.k==='ownOnly'&&o.ownOnly)o.own=true;afAsk(e.dataset.sid)},
   afUndo(){if(!AFUNDO)return;const d=S.decks.find(x=>x.id===AFUNDO.id);if(d){d.cards=JSON.parse(AFUNDO.cards);save()}AFUNDO=null;closeSheet();rerender();toast('Autofill undone')},
   stCards(){statSheet('cards')},stOwned(){statSheet('owned')},stValue(){statSheet('value')},stGC(){statSheet('gc')},
@@ -1940,7 +1980,8 @@ const A={
   rOwnedFirst(){R.ownedFirst=!R.ownedFirst;drawRes()},
   rOwnedOnly(){R.ownedOnly=!R.ownedOnly;drawRes()},
   rMk(e){fillSrc(R.ctx.sid,R.src,R.mk===e.dataset.k?'':e.dataset.k)},
-  fillTarget(){const d=deck();const s=secOf(d,R.ctx.sid);const need=s.target-cnt(inSec(d,s.id));const add=shown().filter(c=>!inDeck(d,c.n)).slice(0,need);add.forEach(c=>addCard(d,c.n,s.id));toast('Added '+add.length+' to '+s.name);drawRes()},
+  fillTarget(){const d=deck();const s=secOf(d,R.ctx.sid);const need=s.target-cnt(inSec(d,s.id));let add=[];
+    if(fitOn()){for(let i=0;i<need;i++){const c=shown().find(c=>!inDeck(d,c.n));if(!c)break;addCard(d,c.n,s.id);add.push(c)}}else{add=shown().filter(c=>!inDeck(d,c.n)).slice(0,need);add.forEach(c=>addCard(d,c.n,s.id))}toast('Added '+add.length+' to '+s.name);drawRes()},
   cardSheet(e){cardSheet(e.dataset.n)},
   autoSort(){autoSort(deck())},
   resortAsk(){confirmSheet('Re-sort every card?','Every card in the deck goes back through the sections\' Scryfall searches, top to bottom, and lands go to Lands. Cards you placed by hand can move. Anything that matches no section ends up in Unsorted. The Maybeboard is left alone.','resortGo','Re-sort')},
