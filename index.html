@@ -516,8 +516,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.47.1';
+const VERSION='5.48.0';
 const NEWS=[
+ ['5.48.0','Nov 29',['Ramp in Deck stats: how often you have mana ahead of curve. A table shows the chance of having +1 or +2 mana by turns 2 to 5, and your commander gets its own line (like a 4-drop commander on turn 3). It plays the deck out with your rocks, mana creatures and land ramp, counting how much mana each makes (Sol Ring 2). Card sheets add a 🚀 line: the chance you have that card\'s mana on each turn from two early to one late.']],
  ['5.47.1','Nov 29',['Chance of drawing fits on one screen: the deck switches (play or draw, free mulligan, ⚡ Count draw) sit right under the percentage, and When, At least and Mana value each take one compact row. A ⓘ line under Count draw explains it: your normal draw each turn is always counted, and Count draw adds the extra cards from your draw pieces on top, with the totals for this deck. Counts on a selected mana value chip are readable.']],
  ['5.47.0','Nov 29',['Easier to read in the Bolt look. Text uses a clearer serif with plain numbers (a 1 no longer looks like an I); titles keep the old-style Goudy, and Setup has an Old-style text switch to bring it back everywhere. Chance-of-drawing and Card velocity lines use dark text in solid tinted boxes. High and Medium ratings are darker so they stand out on the pale boxes. Sheets dim the marble behind their text. Deck stats put each summary under its name instead of squeezing it to the right. Long explanations fold under a ⓘ line you can tap open. Mana value chips show the card count in brackets.']],
  ['5.46.0','Nov 29',['Deck primers. Each deck has a 📖 Primer box above Deck stats: pick its archetype (Spellslinger, Stax, Combo, Aristocrats… or your own, suggested from your sections and Plan themes), and write how it wins, the early, mid and late game, mulligans, and tips. Add key cards from the deck; tap one to open it. Copy as text to share it. Ask Claude also gets the archetype and how it wins.']],
@@ -1625,7 +1626,8 @@ function castLine(d,n){if(!d.cmd.length||anyLand(n)&&!/\/\//.test(card(n).t||'')
     cols.forEach(k=>{const a=castP(d,k,Math.min(4,pip[k]),t,20),b=castP(d,k,Math.min(4,pip[k]),t+2,20);if(a<pc){pc=a;worst=k}pl=Math.min(pl,b)});
     const cls=pl<.75?'Short':pc<.85?'Close':'High';
     return`<div class="row" style="gap:8px;align-items:center"><span class="dsi" aria-hidden="true">🎨</span><span class="grow small">${faces.length>1?`<b>${esc(names[i]||'')}</b> · `:''}${cols.map(k=>k.repeat(pip[k])).join('')} on turn ${t}: <span class="vt ${cls}">${Math.round(pc*100)}%</span> <span class="muted">· ${Math.round(pl*100)}% by turn ${t+2}</span></span></div>`}).join('');
-  return any?`<div style="display:grid;gap:4px">${rows}<details class="how"><summary>What this means</summary><p class="muted small">Chance you have the colored mana by then, from playing this deck out many times. It doesn't check that you have enough total mana.</p></details></div>`:''}
+  const v=mvNum(n);const tl=v>=2&&!anyLand(n)?(()=>{const tt=[v-2,v-1,v,v+1].filter(t=>t>=1);return`<div class="row" style="gap:8px;align-items:center"><span class="dsi" aria-hidden="true">🚀</span><span class="grow small">${v} mana with ramp: ${tt.map(t=>`T${t} <b class="num">${pctS(totP(d,v,t))}</b>`).join(' <span class="muted">·</span> ')}</span></div>`})():'';
+  return any||tl?`<div style="display:grid;gap:4px">${rows}${tl}<details class="how"><summary>What this means</summary><p class="muted small">From playing this deck out many times. 🎨 is the chance you have the colored mana by then. 🚀 is the chance you have enough total mana by each turn, counting lands plus the rocks, mana creatures and land ramp you'd have cast on earlier turns, so it shows how often you can cast it early.</p></details></div>`:''}
 function cardSheet(n){const d=deck();const c=card(n);const e=d.cards.find(k=>k.n===n);const custom=S.packages.filter(p=>p.type==='custom');
   const opts=[{id:'u',name:'Unsorted'},...d.sections,{id:'m',name:'Maybeboard'}];const pr=deckPrt(d,n);const mine=(e&&e.prt)||(d.cmdPrt&&d.cmdPrt[n]);const price=dPrice(d,n);const foil=deckFoil(d,n);const canFoil=pr?!!pr.pf||!pr.p:true;
   sheet(n,`${c.img?`<div class="cardwrap${foil?' foil':''}"><img class="cardimg" alt="${esc(n)}" src="${esc(dImg(d,n,'normal'))}"></div>`:''}
@@ -3187,13 +3189,14 @@ function msimCard(n){const c=card(n);const o=(c.o||'').toLowerCase();const t=c.t
     return{k:'land',c:pm,types,tap,fetch:isFetch?{types:srTypes,basic:srBasic&&!srTypes.length,tap:/tapped/.test(after)}:null}}
   if(/Land/.test(t))return{k:'land',c:pm,types,tap:/you may pay \d life/.test(o)?0:1,mdfc:1};
   if(sr&&(srTypes.length||srBasic)&&/onto the battlefield/.test(after+o)&&!/creature card|artifact card|enchantment card/.test(sr[1])&&/Instant|Sorcery/.test(t))return{k:'ramp',cost:Math.round(c.cmc||0),pip,types:srTypes,basic:srBasic&&!srTypes.length,tap:/onto the battlefield tapped/.test(o)};
-  if((c.pm||[]).length&&!/Instant|Sorcery/.test(t))return{k:'rock',cost:Math.round(c.cmc||0),pip,c:pm};
+  if((c.pm||[]).length&&!/Instant|Sorcery/.test(t)){let amt=1;const am=o.match(/(\{[^.:]*?)\s*:\s*add ((?:\{[^}]+\})+)/);if(am){const out=(am[2].match(/\{/g)||[]).length;const pay=(am[1].match(/\{(\d+)\}/)||[])[1];amt=Math.max(1,out-(+pay||0))}else if(/add (two|2) mana/.test(o))amt=2;else if(/add (three|3) mana/.test(o))amt=3;return{k:'rock',cost:Math.round(c.cmc||0),pip,c:pm,amt}}
   return null}
 function manaSim(d,games){const onD=d.oddsDraw!==false;const cards=[];main(d).forEach(c=>{for(let i=0;i<c.q;i++)cards.push(c.n)});
   const sig=cards.slice().sort().join('|')+'#'+onD;if(MSIM[sig])return MSIM[sig];games=games||600;
   const info={};cards.forEach(n=>{if(!(n in info))info[n]=msimCard(n)});const rng=pcRng(sig);const T=9;const res={};
   const isL=n=>info[n]&&info[n].k==='land';
   const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rng()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+  const tot=[...Array(T+1)].map(()=>Array(13).fill(0));
   for(const target of 'WUBRG'){const hist=[...Array(T+1)].map(()=>[0,0,0,0,0]);
     for(let g=0;g<games;g++){const lib=shuffle(cards.slice());let hand=lib.splice(0,7);const lc=hand.filter(isL).length;if(lc<2||lc>5){lib.push(...hand);shuffle(lib);hand=lib.splice(0,7)}
       const board=[];const tapNow=y=>y.tap===1||y.tap==='slow'&&board.filter(b=>b.land).length<2||!!(y.tap&&y.tap.check&&!board.some(b=>(b.types||[]).some(t=>y.tap.check.includes(t.toLowerCase()))));
@@ -3204,13 +3207,23 @@ function manaSim(d,games){const onD=d.oddsDraw!==false;const cards=[];main(d).fo
         let bi=-1,bs=-1;hand.forEach((n,i)=>{const y=info[n];if(!y||y.k!=='land')return;let sc;if(y.fetch){const j=findLand(y.fetch.types,y.fetch.basic);if(j<0)return;sc=score(info[lib[j]],!y.fetch.tap&&!tapNow(info[lib[j]]))+1}else sc=score(y,!tapNow(y))-(y.mdfc?8:0);if(sc>bs){bs=sc;bi=i}});
         if(bi>=0){const y=info[hand[bi]];hand.splice(bi,1);if(y.fetch){const j=findLand(y.fetch.types,y.fetch.basic);if(j>=0)putLand(j,y.fetch.tap,turn)}else board.push({c:y.c,types:y.types,land:1,ready:tapNow(y)?turn+1:turn})}
         const ready=board.filter(b=>b.ready<=turn);const n=ready.filter(b=>b.c.includes(target)).length;for(let p=1;p<=4;p++)if(n>=p)hist[turn][p]++;
-        let mana=ready.length;const keep=[];
+        let mana=ready.reduce((a,b)=>a+(b.amt||1),0);for(let m=0;m<=12;m++)if(mana>=m)tot[turn][m]++;const keep=[];
         hand.map(n=>({n,y:info[n]})).sort((a,b)=>((a.y&&a.y.cost)||99)-((b.y&&b.y.cost)||99)).forEach(o=>{const y=o.y;
           if(!y||(y.k!=='rock'&&y.k!=='ramp')||y.cost>mana||(y.pip&&!ready.some(b=>b.c.includes(y.pip)))){keep.push(o.n);return}
-          mana-=y.cost;if(y.k==='rock')board.push({c:y.c,ready:turn+1});else{const j=findLand(y.types,y.basic);if(j>=0)putLand(j,y.tap,turn)}});
+          mana-=y.cost;if(y.k==='rock')board.push({c:y.c,ready:turn+1,amt:y.amt||1});else{const j=findLand(y.types,y.basic);if(j>=0)putLand(j,y.tap,turn)}});
         hand=keep}}
     res[target]=hist.map(h=>h.map(v=>v/games))}
+  res.tot=tot.map(r=>r.map(v=>v/(games*5)));
   return MSIM[sig]=res}
+/* chance of having m total mana (lands + rocks, dorks and land ramp cast earlier) on turn t */
+function totP(d,m,t){if(m<=0)return 1;const r=manaSim(d);const row=r&&r.tot&&r.tot[Math.min(9,Math.max(1,t))];return row?row[Math.min(12,m)]:0}
+const mvNum=n=>{const mc=(card(n).mc||'').split(' // ')[0];const sy=mc.match(/\{[^}]+\}/g)||[];let v=0;sy.forEach(x=>{const k=x.slice(1,-1);if(/^\d+$/.test(k))v+=+k;else if(k!=='X')v++});return sy.length?v:Math.round(card(n).cmc||0)};
+function rampHtml(d){const ts=[2,3,4,5];const tr=(l,f)=>`<tr><td>${l}</td>${ts.map(t=>`<td class="num">${pctS(f(t))}</td>`).join('')}</tr>`;
+  const cm=d.cmd.filter(n=>mvNum(n)>=2);
+  return `<div class="tblwrap"><table class="odds"><thead><tr><th>Mana on turn</th>${ts.map(t=>`<th>T${t}</th>`).join('')}</tr></thead><tbody>
+   ${tr('On curve (turn # mana)',t=>totP(d,t,t))}${tr('<b>+1</b> (ramped once)',t=>totP(d,t+1,t))}${tr('<b>+2</b>',t=>totP(d,t+2,t))}</tbody></table></div>
+   ${cm.map(n=>{const v=mvNum(n);const tt=[v-2,v-1,v,v+1].filter(t=>t>=1);return`<div class="secbox" style="padding:10px 12px"><b>${esc(n)}</b> <span class="muted small">(${v} mana)</span><br>${tt.map(t=>`<span class="small">T${t}: <b class="num">${pctS(totP(d,v,t))}</b></span>`).join(' <span class="muted">·</span> ')}<br><span class="muted small">Chance you have ${v} mana by then. Colors are checked separately in Color balance.</span></div>`}).join('')}
+   <details class="how"><summary>How this is worked out</summary><p class="muted small">The same play-outs as Color balance: one land a turn, a free mulligan for hands with under 2 or over 5 lands, and each turn your cheapest ramp is cast if you can pay for it. Rocks and mana creatures count from the turn after they're cast, with how much mana they make (Sol Ring 2, Signets 1 net); land ramp like Cultivate adds the land it fetches. Cards that only make mana once (rituals, Treasure) and extra land drops aren't counted, so real numbers can be a little higher.</p></details>`}
 /* chance of having p sources of color c by turn t, from the simulation when it has data */
 function castP(d,c,p,t,fallbackS){const r=manaSim(d);const row=r&&r[c]&&r[c][Math.min(9,Math.max(1,t))];if(row&&p<=4)return row[p];return oddsP(99,fallbackS,p,t,d.oddsDraw!==false,true)}
 /* sources of a color needed to cast a card with p pips of it on turn t, 90% of the time (99 cards, free mulligan) */
@@ -3238,6 +3251,10 @@ function statsPanel(d,cv){const rows=[];const open=k=>UI.ds&&UI.ds[k];
   const items=[...d.cmd.map(n=>({n,q:1})),...main(d)];const rs=items.map(c=>({c,x:drawRate(d,c.n)}));const adv=rs.filter(r=>r.x&&r.x.k!=='s'&&r.x.k!=='m');const nSh=adv.filter(r=>r.x.sh||r.x.imp).length;const nAdv=Math.round((cnt(adv.map(r=>({q:r.c.q||1})))-nSh/2)*2)/2,nSel=rs.filter(r=>r.x&&(r.x.k==='s'||r.x.k==='m')).length;
   const eng=adv.filter(r=>r.x.k!=='b').length,bur=adv.filter(r=>r.x.k==='b').length;const dt=nAdv>=12?'High':nAdv>=8?'Medium':nAdv?'Low':'None';
   rows.push(row('draw','🃏','Card draw',dt,dt,`${nAdv} piece${nAdv===1?'':'s'} · ${eng} engine${eng===1?'':'s'}, ${bur} burst`,`<p style="margin:0">${nAdv} cards that give you more cards${nSh?` (${nSh} also give opponents cards or are impulse draw you must play soon, so they count as half)`:''}: <b>${eng}</b> engine${eng===1?'':'s'} that keep drawing and <b>${bur}</b> one-time burst${bur===1?'':'s'}. Most Commander decks want about 10 to 12. High is 12 or more, Medium 8 to 11.${nSel?` Plus ${nSel} selection card${nSel===1?'':'s'} (looting, scry and the like) that help you find cards but don't add any.`:''}</p><button data-act="drawOpen" data-sid="${esc((d.sections.find(x=>/draw|advantage/i.test(x.name))||{}).id||'')}">See and rate each draw piece</button>`));
+  if(main(d).length){const cm=d.cmd.filter(n=>mvNum(n)>=2);const p1=totP(d,4,3);let tier,cls,sub;
+    if(cm.length){const n=cm.slice().sort((a,b)=>mvNum(b)-mvNum(a))[0];const v=mvNum(n);const pe=totP(d,v,v-1),pc=totP(d,v,v);tier=pe>=.5?'High':pe>=.25?'Medium':'Low';sub=`${esc(n.split(',')[0])} on T${v-1}: ${pctS(pe)} · T${v}: ${pctS(pc)}`}
+    else{tier=p1>=.5?'High':p1>=.25?'Medium':'Low';sub=`4 mana on T3: ${pctS(p1)}`}
+    rows.splice(1,0,row('ramp','🚀','Ramp',tier,tier,sub,rampHtml(d)))}
   {const secs=d.sections.filter(x=>cnt(inSec(d,x.id)));const ps=secs.map(x=>{const c=oddsCfg(d,x);return{x,c,p:oddsPD(d,oddsK(d,x,c.mv),c,c.t)}});const lo=ps.slice().sort((a,b)=>a.p-b.p)[0];
     if(ps.length)rows.push(row('odds','🎲','Chance of drawing',lo?pctS(lo.p):'–',lo&&lo.p<.7?'Short':lo&&lo.p<.85?'Close':'High',lo?`lowest: ${esc(lo.x.name)}`:'',`<p class="muted small" style="margin:0">For each section, your chance of having its cards by the turn you picked (tap one to change it, see a table, or set a target):</p><div class="list">${ps.map(({x})=>oddsLine(d,x).replace('class="ghost small oddsl odd"','class="ghost small oddsl odd" style="margin:0;width:100%"').replace('<span class="tx">','<span class="tx"><b>'+esc(x.name)+'</b> · ')).join('')}</div>`))}
   const dd=deckDraw(d);rows.push(row('vel','⚡','Card velocity',dd.tier,dd.tier,`+${dd.x6.toFixed(1)} cards by turn 6`,`<p style="margin:0">How many extra cards your draw pieces are likely to get you by turn 6: <b>about +${dd.x6.toFixed(1)}</b>. High is +3.5 or more, Medium +1.75 or more. Engines count more the earlier you can cast them, and each piece only counts as much as your chance of having drawn it.</p><button data-act="drawOpen" data-sid="${esc((d.sections.find(x=>/draw|advantage/i.test(x.name))||{}).id||'')}">See and rate each draw piece</button>`));
