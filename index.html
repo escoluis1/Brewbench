@@ -243,6 +243,9 @@ html.desk .rgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .add.part{border-style:dashed!important;opacity:.7}
 .item.prt{gap:12px;align-items:center}.item.prt img,.item.prt .noimg{width:72px;aspect-ratio:488/680;border-radius:4px;flex:none;object-fit:cover;box-shadow:0 1px 4px #0005;background:#0002}
 html.desk .item.prt img,html.desk .item.prt .noimg{width:90px}
+.selbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:3;display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--panel,#2a1614f0);color:var(--ink-on,#fff);box-shadow:0 4px 14px #0006}
+.item.csel{width:100%;text-align:left;gap:12px;align-items:center}.item.csel .box{width:26px;height:26px;flex:none;border:2px solid currentColor;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;opacity:.7}
+.item.csel.on .box{background:#2e7d4f;border-color:#2e7d4f;color:#fff;opacity:1}.item.csel .name{flex:1;min-width:0}
 .grid button.on{outline:3px solid var(--accent);outline-offset:-3px}
 #selbar{position:fixed;left:0;right:0;bottom:calc(57px + env(safe-area-inset-bottom,0px));z-index:7;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 16px #0003}
 #selbar .wrap{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-block:8px}
@@ -474,8 +477,9 @@ html.desk .tc.dragging{opacity:.35}
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.16.1';
+const VERSION='5.17.0';
 const NEWS=[
+ ['5.17.0','Nov 28',['Collection: tap Select next to the location filter, tick cards (or All shown to grab everything the search and filters show), then Set location to move them all to a binder or box at once. Clear location removes it.']],
  ['5.16.1','Nov 28',['Printing lists show a picture of each printing, in your collection and in decks, so you can tell borderless, showcase and regular versions apart. Foil prices are marked ✦, and printings with no foil say so.']],
  ['5.16.0','Nov 28',['Scanner finds the card first: it looks for the card\'s edges around the frame (the frame turns blue when it has the card), then reads only the name line, so the art no longer confuses it. If it can\'t find the edges, it falls back to reading the top of the frame.','Old cards: names on marbled or textured bars (like Tempest blues) are now picked out against their background. The scanner tries three ways of reading and sticks with the one that worked while you scan a stack.','Short or partial reads (like "Vex") are never added on their own anymore; they have to be confirmed.']],
  ['5.15.0','Nov 28',['Scanner: much less fussy about position. It now reads the whole top of the card and a little around it, so the card can sit a bit high, low or to the side, and it checks what it reads against every Magic card name instead of asking Scryfall to guess. Older cards scan now too: it tries light-on-dark as well as dark-on-light names, and accepts the old-style lettering. A clear read is added right away; a shaky one is checked twice first. The card name list downloads once (about 0.5 MB) and is kept for a week.']],
@@ -1095,6 +1099,7 @@ async function saveBlob(blob,name,title){const f=new File([blob],name,{type:blob
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title});return'shared'}}catch(e){if(e&&e.name==='AbortError')return'cancel'}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return'downloaded'}catch(e){return'fail'}}
 const collTxt=()=>Object.keys(S.coll).sort((a,b)=>a.localeCompare(b)).map(n=>owned(n)+' '+n).join('\n');
+function cSelBar(){const b=$('.selbar b');if(b)b.textContent=UI.cSel.size;const go=$('[data-act=cSelLoc]');if(go)go.disabled=!UI.cSel.size}
 function collShown(){const q=UI.collQ.toLowerCase();return Object.keys(S.coll).sort().filter(n=>(!q||n.toLowerCase().includes(q))&&(!UI.collColor||colorOf(n)===UI.collColor)&&(!UI.collLoc||(UI.collLoc==='-'?!S.loc[n]:S.loc[n]===UI.collLoc)))}
 function vColl(){
   const names=Object.keys(S.coll);const tot=names.reduce((a,n)=>a+S.coll[n],0);const val=names.reduce((a,n)=>a+ownPrice(n)*S.coll[n],0);
@@ -1103,10 +1108,12 @@ function vColl(){
    <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${names.length}</b><span>Unique</span></div><div class="stat"><b class="num">${tot}</b><span>Cards</span></div><div class="stat"><b class="num">${money(val)}</b><span>Value</span></div></div>
    ${names.length?`<input id="collQ" type="search" placeholder="Find a card you own" value="${esc(UI.collQ)}" aria-label="Find a card you own">
    <div class="chips"><button class="chip ${UI.collColor?'':'on'}" data-act="collColor" data-c="">All</button>${COLORS.map(c=>`<button class="chip ${UI.collColor===c?'on':''}" data-act="collColor" data-c="${c}">${c}</button>`).join('')}</div>
-   <select id="collLocSel" aria-label="Filter by storage location"><option value="">Every location</option>${locs().map(l=>`<option ${UI.collLoc===l?'selected':''}>${esc(l)}</option>`).join('')}<option value="-" ${UI.collLoc==='-'?'selected':''}>No location set</option></select>
+   <div class="row"><select id="collLocSel" class="grow" aria-label="Filter by storage location"><option value="">Every location</option>${locs().map(l=>`<option ${UI.collLoc===l?'selected':''}>${esc(l)}</option>`).join('')}<option value="-" ${UI.collLoc==='-'?'selected':''}>No location set</option></select><button class="sm ${UI.cSel?'pri':''}" data-act="cSelMode">${UI.cSel?'Done':'Select'}</button></div>
+   ${UI.cSel?`<div class="selbar"><span class="grow"><b class="num">${UI.cSel.size}</b> selected</span><button class="sm" data-act="cSelAll">All shown</button><button class="sm" data-act="cSelNone">None</button><button class="sm pri" data-act="cSelLoc" ${UI.cSel.size?'':'disabled'}>Set location</button></div>`:''}
    <div class="list" id="collList">${collRows(collShown())}</div>`:`<div class="empty">Your collection is empty. Tap <b>Scan</b> to add cards with the camera, <b>Add</b> to search by name, or <b>Import</b> for an Excel file, a scanner app's CSV or a pasted list. Cards you own get a green dot in every deck, and each deck has a pull list that tells you where to find them.</div>`}`);
 }
-const collRows=show=>show.slice(0,300).map(n=>`<div class="item"><button class="name ghost" style="text-align:left;color:inherit;padding:0" data-act="collCard" data-n="${esc(n)}">${esc(n)}<br><span class="muted small">${esc(S.loc[n]||'No location')} · ${colorOf(n)}${prtOf(n)?' · '+esc(prtLabel(prtOf(n))):''}</span></button><button class="sm" data-act="collDec" data-n="${esc(n)}" aria-label="Remove one ${esc(n)}">−</button><b class="num" style="min-width:22px;text-align:center">${S.coll[n]}</b><button class="sm" data-act="collInc" data-n="${esc(n)}" aria-label="Add one ${esc(n)}">+</button></div>`).join('')+(show.length>300?`<div class="item muted small">Showing 300 of ${show.length}. Filter to narrow down.</div>`:'')||'<div class="item muted">No matches.</div>';
+const collRows=show=>UI.cSel?show.slice(0,600).map(n=>`<button class="item csel ${UI.cSel.has(n)?'on':''}" data-act="cSelTog" data-n="${esc(n)}" aria-pressed="${UI.cSel.has(n)}"><span class="box" aria-hidden="true">${UI.cSel.has(n)?'✓':''}</span><span class="name">${esc(n)}<br><span class="muted small">${esc(S.loc[n]||'No location')} · ${colorOf(n)}</span></span><b class="num">${S.coll[n]}</b></button>`).join('')+(show.length>600?`<div class="item muted small">Showing 600 of ${show.length}. Filter to narrow down.</div>`:'')||'<div class="item muted">No matches.</div>'
+ :show.slice(0,300).map(n=>`<div class="item"><button class="name ghost" style="text-align:left;color:inherit;padding:0" data-act="collCard" data-n="${esc(n)}">${esc(n)}<br><span class="muted small">${esc(S.loc[n]||'No location')} · ${colorOf(n)}${prtOf(n)?' · '+esc(prtLabel(prtOf(n))):''}</span></button><button class="sm" data-act="collDec" data-n="${esc(n)}" aria-label="Remove one ${esc(n)}">−</button><b class="num" style="min-width:22px;text-align:center">${S.coll[n]}</b><button class="sm" data-act="collInc" data-n="${esc(n)}" aria-label="Add one ${esc(n)}">+</button></div>`).join('')+(show.length>300?`<div class="item muted small">Showing 300 of ${show.length}. Filter to narrow down.</div>`:'')||'<div class="item muted">No matches.</div>';
 
 function vSetup(){storageInfo().then(o=>{const e=$('#stInfo');if(!e)return;const mb=o.used!=null?' Using '+(o.used/1048576).toFixed(1)+' MB.':'';e.textContent=`Saved in the browser's ${STORE==='large'?'large':'small'} storage.${mb}${o.kept===true?' Protected from automatic clearing.':o.kept===false?' The browser may clear it if the device runs low on space, so keep backups.':''}`});
   
@@ -1708,6 +1715,16 @@ const A={
     sheet('Add Game Changers',`<p class="muted small" style="margin:0">Game Changers in your commander's colors, most played first. Each one you add raises the deck's bracket: 1 to 3 Game Changers fits bracket 3, more fits bracket 4.</p><div id="res"></div>`,`<button data-act="gcBack">Back to Game Changers</button>`);
     drawRes();runQuery('is:gamechanger'+idf(d),[{q:'is:gamechanger f:commander',note:'Showing every Game Changer, since none matched your colors.'}])},
   gcBack(){statSheet('gc')},
+  cSelMode(){UI.cSel=UI.cSel?null:new Set();rerender()},
+  cSelTog(e){const n=e.dataset.n;UI.cSel.has(n)?UI.cSel.delete(n):UI.cSel.add(n);const on=UI.cSel.has(n);e.classList.toggle('on',on);e.setAttribute('aria-pressed',on);e.querySelector('.box').textContent=on?'✓':'';cSelBar()},
+  cSelAll(){collShown().forEach(n=>UI.cSel.add(n));rerender()},cSelNone(){UI.cSel.clear();rerender()},
+  cSelLoc(){const k=UI.cSel.size;if(!k)return;const cur=[...new Set([...UI.cSel].map(n=>S.loc[n]||''))];
+    sheet('Location for '+k+' card'+(k===1?'':'s'),`<label for="bulkLoc">Where are they stored?</label><input id="bulkLoc" list="bulkLocs" value="${esc(cur.length===1?cur[0]:'')}" placeholder="e.g. Red binder, Box 2" autocomplete="off"><datalist id="bulkLocs">${locs().map(l=>`<option value="${esc(l)}"></option>`).join('')}</datalist>
+     ${locs().length?`<div class="chips">${locs().slice(0,12).map(l=>`<button class="chip" data-act="bulkLocPick" data-l="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:''}`,
+     `<button data-act="bulkLocClear">Clear location</button><button class="pri" data-act="bulkLocGo">Save</button>`);setTimeout(()=>{const i=$('#bulkLoc');if(i)i.focus()},50)},
+  bulkLocPick(e){$('#bulkLoc').value=e.dataset.l},
+  bulkLocGo(){const v=($('#bulkLoc').value||'').trim();if(!v){toast('Type a location, or use Clear location');return}const k=UI.cSel.size;UI.cSel.forEach(n=>S.loc[n]=v);save();UI.cSel=null;closeSheet();rerender();toast(k+' card'+(k===1?'':'s')+' moved to '+v)},
+  bulkLocClear(){const k=UI.cSel.size;UI.cSel.forEach(n=>delete S.loc[n]);save();UI.cSel=null;closeSheet();rerender();toast('Location cleared for '+k+' card'+(k===1?'':'s'))},
   rPics(){S.resPics=!S.resPics;save();drawRes()},
   dFoil(e){const d=deck();const n=e.dataset.n;const f=!deckFoil(d,n);const c=d.cards.find(k=>k.n===n);if(c)c.foil=f;else{d.cmdFoil=d.cmdFoil||{};d.cmdFoil[n]=f}save();rerender();cardSheet(n);toast(f?'Marked foil in this deck':'Not foil in this deck')},
   async dPrtOpen(e){const n=e.dataset.n;const d=deck();sheet('Printings of '+n,'<div class="empty">Loading printings from Scryfall…</div>');const list=await scPrints(n);
