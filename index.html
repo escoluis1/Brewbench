@@ -492,8 +492,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.33.0';
+const VERSION='5.34.0';
 const NEWS=[
+ ['5.34.0','Nov 29',['Chance of drawing can be narrowed by mana value: tap 2 to see how likely you are to have a two-mana ramp piece by turn 2, or tap 1 and 2 together for your cheap ones. Each chip shows how many of the section\'s cards have that mana value. Picking a single mana value moves By turn to match until you choose a turn yourself.']],
  ['5.33.0','Nov 29',['Chance of drawing: every deck section shows how likely you are to have its cards by a turn, like 72% to draw 1+ by turn 3 (lands default to 3+). Tap it to set how many and by which turn, switch on the play or on the draw, and see a table for turns 1 to 8. Commander\'s free first mulligan is counted: a hand without enough of those cards is shuffled away for a fresh 7. It assumes a full 99-card library while you\'re still building.']],
  ['5.32.0','Nov 29',['Different printings of the same card: when you own copies from different sets, open the card and you see each printing you own with its picture, set, count, foil tag and price. Tap a printing\'s picture to see it big. + Add a different printing (or Some copies are a different printing) moves a copy to another printing. Scanning a second copy from another set now keeps both printings instead of replacing the first. The collection shows how many printings a card has, value counts each printing\'s price, and Export lists each printing on its own row.']],
  ['5.31.0','Nov 29',['Collection: a Pictures button shows your cards as images in a grid, with how many you own, foil tags and − / + under each. Tap a picture for its details. List switches back, and the app remembers your choice.','A card\'s details no longer jump when its picture loads: a card-shaped space is held for the picture from the start.']],
@@ -1085,13 +1086,19 @@ function hypAtLeast(N,K,n,k){if(k<=0)return 1;n=Math.min(n,N);let p=0;for(let i=
 /* N cards in library, K of them in the section, at least k by turn t. Free mulligan: if the opening 7 misses, shuffle and draw a fresh 7 */
 function oddsP(N,K,k,t,onDraw,mull){const seen=7+(t-1)+(onDraw?1:0);const pT=hypAtLeast(N,K,seen,k);if(!mull)return pT;const pH=hypAtLeast(N,K,7,k);return pH+(1-pH)*pT}
 const oddsN=d=>Math.max(cnt(main(d)),100-Math.max(1,d.cmd.length));
-const oddsCfg=(d,s)=>{const o=s.odds||{};return{k:o.k||(/land/i.test(s.name)?3:1),t:o.t||3,draw:d.oddsDraw!==false,mull:d.oddsMull!==false}};
+const oddsCfg=(d,s)=>{const o=s.odds||{};return{k:o.k||(/land/i.test(s.name)?3:1),t:o.t||3,mv:o.mv||[],draw:d.oddsDraw!==false,mull:d.oddsMull!==false}};
+const mvOf=n=>{const c=card(n);return /\bLand\b/.test(c.t||'')&&!/\/\//.test(n)?0:Math.round(c.cmc||0)};
+const mvIn=(n,mv)=>!mv.length||mv.includes(Math.min(6,mvOf(n)));
+const mvLbl=mv=>mv.length?'MV '+mv.slice().sort((a,b)=>a-b).map(v=>v>=6?'6+':v).join('/'):'';
+const oddsK=(d,s,mv)=>cnt(inSec(d,s.id).filter(c=>mvIn(c.n,mv)));
 const pctS=p=>p>=.995&&p<1?'>99%':p<.005&&p>0?'<1%':Math.round(p*100)+'%';
-function oddsLine(d,s){const K=cnt(inSec(d,s.id));if(!K)return'';const c=oddsCfg(d,s);const p=oddsP(oddsN(d),K,c.k,c.t,c.draw,c.mull);
-  return`<button class="ghost small oddsl" data-act="oddsOpen" data-sid="${s.id}"><b class="num">${pctS(p)}</b> to draw ${c.k}+ by turn ${c.t}</button>`}
-function oddsSheet(sid){const d=deck();const s=secOf(d,sid);if(!s)return;const K=cnt(inSec(d,s.id)),N=oddsN(d);const c=oddsCfg(d,s);const P=(k,t)=>oddsP(N,K,k,t,c.draw,c.mull);
+function oddsLine(d,s){if(!cnt(inSec(d,s.id)))return'';const c=oddsCfg(d,s);const K=oddsK(d,s,c.mv);const p=oddsP(oddsN(d),K,c.k,c.t,c.draw,c.mull);
+  return`<button class="ghost small oddsl" data-act="oddsOpen" data-sid="${s.id}"><b class="num">${pctS(p)}</b> to draw ${c.k}+${c.mv.length?' '+mvLbl(c.mv):''} by turn ${c.t}</button>`}
+function oddsSheet(sid){const d=deck();const s=secOf(d,sid);if(!s)return;const c=oddsCfg(d,s);const all=cnt(inSec(d,s.id)),K=oddsK(d,s,c.mv),N=oddsN(d);
+  const mvN=v=>cnt(inSec(d,s.id).filter(x=>Math.min(6,mvOf(x.n))===v));const P=(k,t)=>oddsP(N,K,k,t,c.draw,c.mull);
   const ks=[1,2,3,4].filter(k=>k<=K);const ts=[1,2,3,4,5,6,7,8];
-  sheet('Chance of drawing · '+s.name,`<div style="text-align:center;padding:6px 0"><div class="num" style="font-size:48px;font-weight:700;line-height:1">${pctS(P(c.k,c.t))}</div><div class="muted">to have at least ${c.k} of your ${K} ${esc(s.name)} card${K===1?'':'s'} by turn ${c.t}</div></div>
+  sheet('Chance of drawing · '+s.name,`<div style="text-align:center;padding:6px 0"><div class="num" style="font-size:48px;font-weight:700;line-height:1">${pctS(P(c.k,c.t))}</div><div class="muted">to have at least ${c.k} of ${c.mv.length?`the ${K} ${esc(s.name)} card${K===1?'':'s'} at ${mvLbl(c.mv)}`:`your ${K} ${esc(s.name)} card${K===1?'':'s'}`} by turn ${c.t}</div></div>
+   <label>Mana value <span class="muted small">(tap one or more; none = all ${all})</span></label><div class="chips">${[0,1,2,3,4,5,6].map(v=>`<button class="chip ${c.mv.includes(v)?'on':''}" data-act="oddsMv" data-sid="${sid}" data-v="${v}" aria-pressed="${c.mv.includes(v)}" ${mvN(v)?'':'disabled'}>${v===6?'6+':v} <span class="muted small">·${mvN(v)}</span></button>`).join('')}${c.mv.length?`<button class="chip" data-act="oddsMv" data-sid="${sid}" data-v="-1">All</button>`:''}</div>
    <label>At least</label><div class="chips">${[1,2,3,4,5].map(k=>`<button class="chip ${c.k===k?'on':''}" data-act="oddsSet" data-sid="${sid}" data-f="k" data-v="${k}" ${k>K?'disabled':''}>${k}</button>`).join('')}</div>
    <label>By turn</label><div class="chips">${ts.map(t=>`<button class="chip ${c.t===t?'on':''}" data-act="oddsSet" data-sid="${sid}" data-f="t" data-v="${t}">${t}</button>`).join('')}</div>
    <label>For the whole deck</label><div class="chips"><button class="chip ${c.draw?'':'on'}" data-act="oddsDeck" data-f="draw" data-v="0" data-sid="${sid}">On the play</button><button class="chip ${c.draw?'on':''}" data-act="oddsDeck" data-f="draw" data-v="1" data-sid="${sid}">On the draw</button><button class="chip ${c.mull?'on':''}" data-act="oddsDeck" data-f="mull" data-v="${c.mull?0:1}" data-sid="${sid}" aria-pressed="${c.mull}">Free first mulligan</button></div>
@@ -1843,7 +1850,9 @@ const A={
      ${list.map((x,i)=>`<button class="item prt" data-act="dPrtPick" data-i="${i}">${x.img?`<img loading="lazy" src="${esc(x.img.replace('/normal/','/small/'))}" alt="">`:'<span class="noimg"></span>'}<span class="name" style="white-space:normal"><b>${esc(x.sn)}</b>${cur&&cur.s===x.s&&cur.cn===x.cn?' <span class="pill ok">Showing</span>':''}${prtOf(n)&&prtOf(n).s===x.s&&prtOf(n).cn===x.cn?' <span class="pill">Yours</span>':''}<br><span class="muted small">${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></span><span class="muted small num" style="text-align:right">${x.p?money(x.p):'–'}<br>${x.pf?'✦ '+money(x.pf):'no foil'}</span></button>`).join('')}</div>`,
      `<button data-act="cardSheet" data-n="${esc(n)}">Back</button>`)},
   oddsOpen(e){oddsSheet(e.dataset.sid)},
-  oddsSet(e){const d=deck();const s=secOf(d,e.dataset.sid);if(!s)return;const c=oddsCfg(d,s);s.odds={k:c.k,t:c.t};s.odds[e.dataset.f]=+e.dataset.v;save();rerender();oddsSheet(s.id)},
+  oddsMv(e){const d=deck();const s=secOf(d,e.dataset.sid);if(!s)return;const c=oddsCfg(d,s);const v=+e.dataset.v;let mv=v<0?[]:c.mv.includes(v)?c.mv.filter(x=>x!==v):[...c.mv,v];
+    const tSet=!!(s.odds&&s.odds.tSet);s.odds={k:c.k,t:c.t,mv,tSet};if(mv.length===1&&mv[0]>=1&&mv[0]<=6&&!tSet)s.odds.t=mv[0];const K=oddsK(d,s,mv);if(s.odds.k>K)s.odds.k=Math.max(1,K);save();rerender();oddsSheet(s.id)},
+  oddsSet(e){const d=deck();const s=secOf(d,e.dataset.sid);if(!s)return;const c=oddsCfg(d,s);s.odds={k:c.k,t:c.t,mv:c.mv,tSet:e.dataset.f==='t'||!!(s.odds&&s.odds.tSet)};s.odds[e.dataset.f]=+e.dataset.v;save();rerender();oddsSheet(s.id)},
   oddsDeck(e){const d=deck();if(e.dataset.f==='draw')d.oddsDraw=e.dataset.v==='1';else d.oddsMull=e.dataset.v==='1';save();rerender();oddsSheet(e.dataset.sid)},
   oddsHide(e){S.oddsOff=!S.oddsOff;save();rerender();closeSheet();toast(S.oddsOff?'Chances hidden. Turn them back on from any section\'s menu':'Chances shown on every section')},
   dPrtPick(e){const d=deck();const n=UI.dPrtFor;const i=+e.dataset.i;const p=i<0?null:UI.dPrints[i];const c=d.cards.find(k=>k.n===n);
