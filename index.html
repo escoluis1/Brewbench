@@ -502,8 +502,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.39.1';
+const VERSION='5.39.2';
 const NEWS=[
+ ['5.39.2','Nov 29',['Card velocity: permanents that look at the top cards and put one into your hand when they trigger, like Zurgo and Ojutai, now count as draw (Low engine, about one extra card some turns) instead of selection. Creatures that put a card into your hand when they enter (Coiling Oracle, Satyr Wayfinder, Gravedigger) count as Burst +1. Spells like Impulse are still selection, since the card only replaces the spell.']],
  ['5.39.1','Nov 29',['Color balance looks at your curve and pips, not just shares: for each color it finds the card that\'s hardest to cast on curve (like RR on turn 2) and how many sources that needs to work 9 times in 10, counting the free mulligan. Each color shows how often you can cast its cards on curve, on average, and On track / Close / Short goes by that, so one RR card no longer makes red look short if the rest of your red is single pips later. Cards that are unlikely to be castable even two turns late are flagged as hard to cast. Tap a color to see its hardest cards.']],
  ['5.38.4','Nov 29',['The Card velocity list is easier to read: each card\'s name and rating are on top, a short description under it, and the Auto / High / Med / Low / Sel / None buttons in a full-width row below.']],
  ['5.38.3','Nov 29',['In the Draw section, card tags (High, Low, Burst, Selection, shared) sit under the card name, so long names aren\'t cut off.']],
@@ -1117,7 +1118,7 @@ const oddsK=(d,s,mv)=>cnt(inSec(d,s.id).filter(c=>mvIn(c.n,mv)));
 /* ---- card draw: rate each card, then estimate the extra cards it lets you see by a turn ---- */
 const NUMW={a:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,x:3};
 function drawAuto(n){const c=card(n);if(/\bLand\b/.test(c.t||'')&&!/\/\//.test(n))return null;let o=(c.o||'').toLowerCase().replace(/\([^)]*\)/g,'');
-  o=o.replace(/(target|that|each) opponent draws?[^.]*\./g,'').replace(/target player draws?[^.]*\./g,m=>/you/.test(m)?m:'');if(!/draw|into your hand|recruit|connive|surveil|scry|cycling|exile the top/.test(o))return null;
+  o=o.replace(/(target|that|each) opponent draws?[^.]*\./g,'').replace(/target player draws?[^.]*\./g,m=>/you/.test(m)?m:'');if(!/draw|into your hand|to your hand|recruit|connive|surveil|scry|cycling|exile the top/.test(o))return null;
   const N2=w=>NUMW[w]||+w||1;const trig=t=>/whenever|at the beginning of|\}[^:\n]*:/.test(t);let q;
   /* a one-shot spell uses itself up, and a discard in its cost costs a card too: only a bigger hand afterwards is advantage */
   const spell=/instant|sorcery/i.test(c.t||'');const costDisc=(q=o.match(/additional cost[^.]*?discard (a|one|two|three|\d+) cards?/))?N2(q[1]):0;const spent=(spell?1:0)+costDisc;
@@ -1145,7 +1146,12 @@ function drawAuto(n){const c=card(n);if(/\bLand\b/.test(c.t||'')&&!/\/\//.test(n
   if(/draws? cards equal to/.test(o))return{k:'b',r:3};
   if(!/instant|sorcery/i.test(c.t||'')&&/when[^.]*enters[^.]*draw (?:a|one) card/.test(o))return{k:'b',r:1};
   /* pure selection: scry, surveil, cycling, or look at the top cards and take one */
-  if(/\b(?:scry|surveil) \d|\bcycling\b|look at the top [^\n]*?put (?:one|a card|it|that card)[^\n]*?into your hand/.test(o))return{k:'s'};
+  /* look at the top cards and take one: from a spell it only replaces itself (selection); from a permanent's trigger or ability it's an extra card */
+  if(q=o.match(/([^\n]*?)look at the top [^\n]*?put (?:one|a card|two|it|that card|any number)[^\n]*?into your hand/)){const lead=q[1];
+    if(!spell){if(/at the beginning of your upkeep/.test(lead))return{k:'e',r:1};if(/whenever|at the beginning of/.test(lead))return{k:'e',r:.5};if(/when[^\n]*enters/.test(lead))return{k:'b',r:1};if(/\}[^:]*:/.test(lead))return{k:'e',r:.5}}
+    return{k:'s'}}
+  if(!spell&&/(?:^|\n)when[^\n]*enters[^\n]*(?:into your hand|from your graveyard to your hand)/.test(o))return{k:'b',r:1};
+  if(/\b(?:scry|surveil) \d|\bcycling\b/.test(o))return{k:'s'};
   return null}
 const DRAWLV={H:{k:'e',r:2,l:'High'},M:{k:'e',r:1,l:'Medium'},L:{k:'e',r:.5,l:'Low'},S:{k:'s'}};
 function drawRate(d,n){const ov=(d.drawOv||{})[n];if(ov==='N')return null;const a=drawAuto(n);if(ov==='L'&&a&&a.k==='b')return a;if(ov)return DRAWLV[ov];return a}
