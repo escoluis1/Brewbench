@@ -517,8 +517,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.50.0';
+const VERSION='5.51.0';
 const NEWS=[
+ ['5.51.0','Nov 29',['How they won (also earns badges: 3 wins one way earns its badge, like Silver Tongue for Politics or Unanswerable for Removal check, and Jack of All Trades for winning 5 different ways): when you save a game, tag how the winner won, as many as fit: Did the thing, Combat, Commander damage, Combo, Politics, Removal check, Out-valued, Ramped out, Drain or burn, Alt win, Mill, Topdeck, Others conceded. Tags show on the game, its icons in the game list, a How you win summary on Play, and How they win on each opponent. Games sent to friends keep their tags.']],
  ['5.50.0','Nov 29',['Badges and titles on your player card. Badges come from your logged games: games and wins milestones, Devotee, Master and Champion for commanders you play a lot, Hidden Gem and Deep Cut for winning with commanders few people play (outside EDHREC\'s top 5,000), On Fire for 3 wins in a row, Master of the Five, Well Traveled, Marathon Mage and Lightning Fast. Show up to 3 on the card (as many as fit on one row), and see the ones still to earn with your progress. Titles: a word before your name and an epithet in quotes, like Captain Luis “the Ramp Lord”. Badges you earn work as epithets too. A 🔒 supporter set can be previewed now and will unlock with a supporter tier later.']],
  ['5.49.0','Nov 29',['Fill and Autofill watch your deck stats. Fill results are sorted by how well each card fits the deck right now, with a short reason under it (✓ fills the 2-drop gap, ✓ cheap ramp, ▲ BB is hard to cast with this mana). Add top N re-checks the deck after each card. Autofill does the same as it builds (Watch deck stats, on by default). It follows your deck, not one fixed plan: the curve to aim for is Low, Medium or High, picked from your archetype, Plan themes and commander (or set it yourself), and it blends in the curve you\'ve already built. Draw and ramp count as low against your own Draw and Ramp section targets. Turn 📊 Fit deck stats off in Fill to see the plain search order.']],
  ['5.48.0','Nov 29',['Ramp in Deck stats: how often you have mana ahead of curve. A table shows the chance of having +1 or +2 mana by turns 2 to 5, and your commander gets its own line (like a 4-drop commander on turn 3). It plays the deck out with your rocks, mana creatures and land ramp, counting how much mana each makes (Sol Ring 2). Card sheets add a 🚀 line: the chance you have that card\'s mana on each turn from two early to one late.']],
@@ -1761,6 +1762,7 @@ function vPlay(){
    <button class="secbox" data-act="pcOpen" style="width:100%;text-align:left;padding:12px;display:flex;gap:12px;align-items:center"><span style="font-size:26px">🃏</span><span class="grow"><b>Your player card</b><br><span class="muted small">A picture of your decks and record to share, with a QR code</span></span><span class="muted">›</span></button>
    ${S.pcard&&S.pcard.store&&CL.user?`<button class="secbox" data-act="storeOpen" style="width:100%;text-align:left;padding:12px;display:flex;gap:12px;align-items:center"><span style="font-size:26px">🏪</span><span class="grow"><b>${esc(S.pcard.store)}</b><br><span class="muted small">Who plays at your store</span></span><span class="muted">›</span></button>`:''}
    <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${mine.length}</b><span>Games</span></div><div class="stat"><b class="num">${wins}</b><span>Wins</span></div><div class="stat"><b class="num">${pct(wins,dec.length)}</b><span>Win rate</span></div></div>
+   ${howLine(mine.filter(g=>g.winner==='me'),'How you win:')}
    ${(()=>{const tg=mine.filter(g=>g.turns);if(!tg.length)return'';const t=tg.map(g=>g.turns);return`<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${(t.reduce((a,b)=>a+b,0)/t.length).toFixed(1)}</b><span>Avg turns</span></div><div class="stat"><b class="num">${Math.min(...t)}</b><span>Fastest</span></div><div class="stat"><b class="num">${Math.max(...t)}</b><span>Longest</span></div></div>`})()}
    ${(()=>{const by=[1,2,3,4,5].map(b=>{const gs=mine.filter(g=>g.bracket===b);const dd=gs.filter(g=>g.winner);const tg=gs.filter(g=>g.turns);return{b,n:gs.length,w:dd.filter(g=>g.winner==='me').length,d:dd.length,t:tg.length?(tg.reduce((a,g)=>a+g.turns,0)/tg.length).toFixed(1):'–'}}).filter(x=>x.n);
      return by.length?`<h2>By bracket</h2><div class="list">${by.map(x=>`<div class="item"><span class="name"><b>${x.b} · ${BRACKETS[x.b]}</b><br><span class="muted small">${x.n} game${x.n===1?'':'s'} · avg ${x.t} turns</span></span><span class="num muted">${x.w}–${x.d-x.w}</span><b class="num" style="min-width:44px;text-align:right">${pct(x.w,x.d)}</b></div>`).join('')}</div>`:''})()}
@@ -1770,7 +1772,7 @@ function vPlay(){
    <div class="row"><h2 class="grow">Opponents</h2><button class="sm" data-act="myCode">Your code</button><button class="sm" data-act="addFriend">Add friend</button><button class="sm" data-act="playerNew">Add</button></div>
    ${pl.length>1&&!pl.some(x=>x.p.fav)?'<p class="muted small" style="margin:-6px 0 0">Tap ☆ to keep someone at the top. The rest are sorted by games played with you.</p>':''}
    ${pl.length?`<div class="list">${pl.map(x=>`<div class="item opp" style="padding:0 0 0 0"><button class="star ${x.p.fav?'on':''}" data-act="playerFav" data-id="${x.p.id}" aria-pressed="${!!x.p.fav}" aria-label="${x.p.fav?'Remove '+esc(x.p.name)+' from favorites':'Add '+esc(x.p.name)+' to favorites'}">${x.p.fav?'★':'☆'}</button><button class="oppb" data-act="playerSheet" data-id="${x.p.id}"><span class="name" style="white-space:normal"><b>${esc(x.p.name)}</b>${TAGS[x.p.tag]?` <span class="muted small">${TAGS[x.p.tag][0]} ${TAGS[x.p.tag][1]}</span>`:''}<br><span class="muted small">${(k=>k+' deck'+(k===1?'':'s'))(Object.keys(pdecks(x.p)).filter(k=>k!==NODECK).length)} · ${x.n} game${x.n===1?'':'s'} · they win ${pct(x.tw,x.n)} · you win ${pct(x.mw,x.mn)} at their table</span></span><span class="muted">›</span></button></div>`).join('')}</div>`:'<div class="empty">No opponents yet. Add the people you play with and the decks they bring. They are also added automatically when you start or log a game.</div>'}
-   ${S.games.length?`<h2>Games</h2><div class="list">${S.games.map(g=>`<button class="item" data-act="gameSheet" data-id="${g.id}"><span class="name"><b>${g.winner?esc(pname(g.winner))+' won':'No winner'}</b><br><span class="muted small">${esc(g.date)}${g.bracket?' · B'+g.bracket:''}${g.turns?' · '+g.turns+' turns':''} · ${g.players.map(p=>esc(pname(p.pid))).join(', ')}</span></span><span class="muted">›</span></button>`).join('')}</div>`:''}`);
+   ${S.games.length?`<h2>Games</h2><div class="list">${S.games.map(g=>`<button class="item" data-act="gameSheet" data-id="${g.id}"><span class="name"><b>${g.winner?esc(pname(g.winner))+' won':'No winner'}</b>${(g.how||[]).length?` <span class="muted small">· ${g.how.map(k=>WINHOW.find(x=>x[0]===k)?.[1]||'').join('')}</span>`:''}<br><span class="muted small">${esc(g.date)}${g.bracket?' · B'+g.bracket:''}${g.turns?' · '+g.turns+' turns':''} · ${g.players.map(p=>esc(pname(p.pid))).join(', ')}</span></span><span class="muted">›</span></button>`).join('')}</div>`:''}`);
 }
 let GS=null,RES=null,DELTA={},hold=null;
 function gameSetup(mode){const last=S.games[0];const me=S.players.find(p=>p.id==='me');
@@ -1791,8 +1793,13 @@ function drawGS(){const live=GS.mode==='live';const sb=$('#sheet .body');const t
    <label>Bracket for this game</label>${brChips(GS.bracket,'gsBr')}
    ${live?`<label for="gLife">Starting life</label><input id="gLife" type="number" inputmode="numeric" value="${GS.life}">`:''}`,
    `<button class="pri" data-act="gsGo">${live?'Start game':'Next: who won'}</button>`);if($('#sheet .body'))$('#sheet .body').scrollTop=top}
-function resultSheet(players,def,done){RES={players,done,bracket:def.bracket||0,def};
+const WINHOW=[['thing','🎯','Did the thing'],['combat','⚔️','Combat'],['cmdr','👑','Commander damage'],['combo','♾️','Combo'],['politics','🤝','Politics'],['removal','🧹','Removal check'],['value','📚','Out-valued'],['ramp','🌱','Ramped out'],['drain','🩸','Drain or burn'],['alt','🌀','Alt win'],['mill','🪦','Mill'],['topdeck','🍀','Topdeck'],['scoop','🏳️','Others conceded']];
+const howLbl=k=>{const w=WINHOW.find(x=>x[0]===k);return w?w[1]+' '+w[2]:k};
+function howStats(gs){const c={};gs.forEach(g=>(g.how||[]).forEach(k=>c[k]=(c[k]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1])}
+const howLine=(gs,lead)=>{const h=howStats(gs);return h.length?`<p class="small" style="margin:0"><b>${lead}</b> ${h.slice(0,5).map(([k,n])=>`${esc(howLbl(k))} <span class="muted">${n}</span>`).join(' · ')}</p>`:''};
+function resultSheet(players,def,done){RES={players,done,bracket:def.bracket||0,def,how:[]};
   sheet('Game result',`<label for="gWin">Winner</label><select id="gWin"><option value="?">Choose the winner</option>${players.map(p=>`<option value="${p.pid}" ${def.winner===p.pid?'selected':''}>${esc(pname(p.pid))}</option>`).join('')}<option value="">No winner (draw or unfinished)</option></select>
+   <label>How they won <span class="muted small">(optional · pick any)</span></label><div class="chips">${WINHOW.map(([k,e,l])=>`<button class="chip" data-act="resHow" data-k="${k}" aria-pressed="false">${e} ${l}</button>`).join('')}</div>
    <label for="gDate">Date</label><input id="gDate" type="date" value="${today()}">
    <label for="gTurns">Turns (optional)</label><input id="gTurns" type="number" inputmode="numeric" value="${def.turns||''}">
    <label>Bracket</label><div id="resBr">${brChips(RES.bracket,'resBr')}</div>
@@ -1839,7 +1846,7 @@ function readPlayer(id){const p=S.players.find(p=>p.id===id);p.name=$('#plN').va
 function openPlayer(id){const p=S.players.find(p=>p.id===id);const gs=S.games.filter(g=>g.players.some(x=>x.pid===id));const dk=pdecks(p);const dec=gs.filter(g=>g.winner);
   sheet(p.name,`<button class="${p.fav?'pri':''}" data-act="playerFav" data-id="${id}" data-in="1">${p.fav?'★ Favorite':'☆ Add to favorites'}</button>
    <label for="plN">Name</label><input id="plN" value="${esc(p.name)}" autocomplete="off">
-   ${gs.length?`<p class="muted small" style="margin:0">${gs.length} game${gs.length===1?'':'s'} logged together. They won ${dec.filter(g=>g.winner===id).length}, you won ${dec.filter(g=>g.winner==='me').length}.</p>`:''}
+   ${gs.length?`<p class="muted small" style="margin:0">${gs.length} game${gs.length===1?'':'s'} logged together. They won ${dec.filter(g=>g.winner===id).length}, you won ${dec.filter(g=>g.winner==='me').length}.</p>${howLine(gs.filter(g=>g.winner===id),'How they win:')}`:''}
    <label>Private tag</label><div class="chips">${Object.entries(TAGS).map(([k,[e,l]])=>`<button class="chip ${p.tag===k?'on':''}" data-act="playerTag" data-id="${id}" data-k="${k}">${e} ${l}</button>`).join('')}</div>
    <p class="muted small" style="margin:0">Only shown here and on your opponents list. It never appears in game setup or on the life counter.</p>
    ${p.friend?`<div class="secbox" style="padding:10px 12px;display:flex;gap:8px;align-items:center"><span class="grow small">Friend · code <b class="num">${esc(p.friend.code)}</b><br><span class="muted">Their decks come from their app.</span></span>${p.friend.pc?`<button class="sm" data-act="frPcView" data-id="${id}">Player card</button>`:''}<button class="sm" data-act="frUpdate" data-id="${id}">Update decks</button></div>`:''}
@@ -2232,8 +2239,9 @@ Object.assign(A,{
     S.lastBracket=GS.bracket||0;
     if(GS.mode==='live'){S.live={turn:1,table:false,start:GS.life,bracket:GS.bracket||0,players:players.map(p=>({...p,life:GS.life,poison:0,cd:{},out:false}))};DELTA={};UI.liveOpen=true;save();closeSheet();rerender();drawLive();wake()}
     else resultSheet(players,{bracket:GS.bracket||0},()=>{})},
+  resHow(e){const k=e.dataset.k;const on=!RES.how.includes(k);RES.how=on?[...RES.how,k]:RES.how.filter(x=>x!==k);e.classList.toggle('on',on);e.setAttribute('aria-pressed',on)},
   resSave(){const w=$('#gWin').value;if(w==='?'){toast('Choose the winner, or pick No winner');return}
-    const ng={id:uid(),date:$('#gDate').value||today(),players:RES.players.map(p=>({pid:p.pid,deck:p.deck||''})),winner:w||null,turns:parseInt($('#gTurns').value)||0,bracket:RES.bracket||0,notes:$('#gNotes').value.trim()};S.games.unshift(ng);
+    const ng={id:uid(),date:$('#gDate').value||today(),players:RES.players.map(p=>({pid:p.pid,deck:p.deck||''})),winner:w||null,turns:parseInt($('#gTurns').value)||0,bracket:RES.bracket||0,notes:$('#gNotes').value.trim(),...(w&&RES.how.length?{how:RES.how.slice()}:{})};S.games.unshift(ng);
     S.games.sort((a,b)=>b.date.localeCompare(a.date));RES.done();RES=null;save();closeSheet();location.hash='play';rerender();toast('Game saved');
     gameSend(ng).then(n=>{if(n)toast('Game saved and sent to '+n+' friend'+(n===1?'':'s'))})},
   liveOpen(){UI.liveOpen=true;drawLive();wake()},
@@ -2280,6 +2288,7 @@ Object.assign(A,{
   playerDel(e){S.players=S.players.filter(p=>p.id!==e.dataset.id);save();closeSheet();rerender()},
   gameSheet(e){const g=S.games.find(g=>g.id===e.dataset.id);sheet(g.winner?pname(g.winner)+' won':'No winner',`<p class="muted small" style="margin:0">${esc(g.date)}${g.turns?' · '+g.turns+' turns':''}</p>
      <div class="list">${g.players.map(p=>`<div class="item"><span class="name">${esc(pname(p.pid))}${g.winner===p.pid?' <span class="pill ok">Winner</span>':''}</span><span class="muted small">${esc(p.deck||'Deck not recorded')}</span></div>`).join('')}</div>
+     ${(g.how||[]).length?`<div class="chips">${g.how.map(k=>`<span class="chip on">${esc(howLbl(k))}</span>`).join('')}</div>`:''}
      ${g.bracket?`<p class="small" style="margin:0">Bracket ${g.bracket} · ${BRACKETS[g.bracket]}</p>`:''}${g.notes?`<div class="otext">${esc(g.notes)}</div>`:''}`,`<button class="danger" data-act="gameDel" data-id="${g.id}">Delete this game</button>`)},
   gameDel(e){S.games=S.games.filter(g=>g.id!==e.dataset.id);save();closeSheet();rerender();toast('Game deleted')}
 });
@@ -2736,7 +2745,7 @@ async function gameSend(g){if(!CL.user||!CL.fb)return 0;const fu=p=>p&&(p.friend
   const key=pid=>{if(pid==='me')return'u:'+CL.user.uid;const p=S.players.find(p=>p.id===pid);return fu(p)?'u:'+fu(p):'n:'+((p&&p.name)||'Player')};
   const nm=pid=>pid==='me'?((S.players.find(p=>p.id==='me')||{}).name||'A friend'):pname(pid);
   const body={from:CL.user.uid,fromName:nm('me'),fromCode:S.share&&S.fcode?S.fcode:'',at:Date.now(),
-    game:{id:g.id,date:g.date,turns:g.turns||0,bracket:g.bracket||0,winner:g.winner?key(g.winner):'',players:g.players.map(x=>({key:key(x.pid),name:nm(x.pid),deck:x.deck||''}))}};
+    game:{id:g.id,date:g.date,turns:g.turns||0,bracket:g.bracket||0,how:g.how||[],winner:g.winner?key(g.winner):'',players:g.players.map(x=>({key:key(x.pid),name:nm(x.pid),deck:x.deck||''}))}};
   const{fs}=CL.fb;let n=0;for(const p of fr){try{await fs.setDoc(fs.doc(CL.fb.D,'inbox',fu(p),'items',g.id+'_'+CL.user.uid.slice(0,8)),body);n++}catch(e){}}return n}
 async function inboxCheck(force){if(!CL.user||!CL.fb||INB.busy)return;if(!force&&Date.now()-INB.at<60000)return;INB.busy=true;INB.at=Date.now();
   try{const{fs}=CL.fb;const q=await fs.getDocs(fs.collection(CL.fb.D,'inbox',CL.user.uid,'items'));const had=INB.items.length;
@@ -2756,7 +2765,7 @@ Object.assign(A,{
     const map={};const players=g.players.map(p=>{const pid=inboxPid(p.key,p.name,it);map[p.key]=pid;return{pid,deck:p.deck||''}});
     if(!players.some(p=>p.pid==='me')){toast('You are not in that game');return}
     const mine=players.find(p=>p.pid==='me');if(!mine.deck){const d=g.players.find(p=>p.key==='u:'+CL.user.uid);mine.deck=d&&d.deck||''}
-    learnDecks(players);S.games.unshift({id:gid,date:g.date||today(),players,winner:g.winner?map[g.winner]||null:null,turns:g.turns||0,bracket:g.bracket||0,notes:'Logged by '+it.fromName});
+    learnDecks(players);S.games.unshift({id:gid,date:g.date||today(),players,winner:g.winner?map[g.winner]||null:null,turns:g.turns||0,bracket:g.bracket||0,...((g.how||[]).length?{how:g.how}:{}),notes:'Logged by '+it.fromName});
     S.games.sort((a,b)=>b.date.localeCompare(a.date));save();await inboxDrop(it.id);rerender();toast('Game added')},
   async inbSkip(e){await inboxDrop(e.dataset.id);rerender();toast('Skipped')}
 });
@@ -2826,6 +2835,10 @@ function pcBadges(){const G=myGames();const W=G.filter(g=>g.winner==='me');const
   add('streak','🔥','On Fire','win 3 games in a row',best>=3,`best ${best} in a row`,2);
   const cw=new Set(W.flatMap(g=>gameCmds(g).flatMap(n=>card(n).ci||[])));add('five','🌈','Master of the Five','win with every color across your commanders',cw.size>=5,`${cw.size} of 5 colors`,3);
   const opp=new Set(G.flatMap(g=>g.players.map(p=>p.pid).filter(x=>x!=='me')));add('trav','🧭','Well Traveled','play against 10 different people',opp.size>=10,`${opp.size} of 10`,1);
+  const HB={thing:'Did the Thing',combat:'Warmonger',cmdr:'Twenty-One',combo:'Combo Artist',politics:'Silver Tongue',removal:'Unanswerable',value:'Value Engine',ramp:'Big Mana',drain:'Bloodletter',alt:'Rule Bender',mill:'Library Burner',topdeck:'Lucky Draw',scoop:'Intimidator'};
+  const hc={};W.forEach(g=>(g.how||[]).forEach(k=>hc[k]=(hc[k]||0)+1));
+  WINHOW.forEach(([k,e,l])=>{if(!HB[k]||!hc[k])return;add('how:'+k,e,HB[k],`3 wins by ${l.toLowerCase()}`,hc[k]>=3,`${hc[k]} of 3`,2)});
+  const ways=Object.keys(hc).length;add('ways','🃏','Jack of All Trades','win 5 different ways (tag how you won)',ways>=5,`${ways} of 5`,3);
   add('mara','⏳','Marathon Mage','win a game that went 15 turns or more',W.some(g=>(g.turns||0)>=15),'',2);
   add('quick','⚡','Lightning Fast','win a game in 6 turns or fewer',W.some(g=>g.turns&&g.turns<=6),'',2);
   return B}
