@@ -50,9 +50,18 @@ def main(out='cards.bin', cache='hash-cache.json'):
         full = json.loads(get(ent['uri'])); print('entry detail keys:', sorted(full.keys()), flush=True)
         uri = full.get('download_uri') or full.get('download_url')
     uri = uri or ent.get('download_url')
-    if not uri: raise SystemExit('no download link in ' + json.dumps(ent)[:800])
-    print('downloading', uri, flush=True)
-    cards = json.loads(get(uri))
+    jl = ent.get('jsonl_download_uri')
+    if not uri and not jl: raise SystemExit('no download link in ' + json.dumps(ent)[:800])
+    print('downloading', jl or uri, flush=True)
+    raw = get(jl or uri)
+    if raw[:2] == b'\x1f\x8b':
+        import gzip; raw = gzip.decompress(raw)
+    if jl:
+        cards = [json.loads(l) for l in raw.decode('utf-8').splitlines() if l.strip()]
+    else:
+        cards = json.loads(raw)
+    del raw
+    print(len(cards), 'cards in bulk file', flush=True)
     todo = []
     for c in cards:
         if c.get('lang') != 'en' or c.get('digital') or 'paper' not in c.get('games', []) or c.get('layout') in SKIP_LAYOUTS: continue
