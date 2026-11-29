@@ -486,8 +486,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.29.1';
+const VERSION='5.30.0';
 const NEWS=[
+ ['5.30.0','Nov 29',['New player card design: a big picture up top fading into your name and store, tiles for games, wins and win rate, your decks as clean rows with commander art and record, and the QR beside your stats. Your colors (picked, or from your decks) set the accents.','New game: typing an opponent\'s commander suggests commanders from Scryfall with their art. Tap one to fill it in.']],
  ['5.29.1','Nov 29',['Pinch and double-tap zoom are off, so the bottom menu stays at the bottom. If the page ever ends up zoomed, it snaps back.']],
  ['5.29.0','Nov 29',['Player cards look more arcane: magic circles and runes in the frame, gold filigree corners and gems, glowing gold lettering and trim, and an aged parchment text box. The runes are drawn from your name, so each player\'s card is a little different.']],
  ['5.28.0','Nov 29',['Player cards now look like a Magic card in the app\'s colors: your name and color pips on top, your picture as the art, Legendary Player — your store as the type line, your decks and record in the text box, and a power/toughness box. Pick your colors and power/toughness on your player card, or leave them on Auto: colors come from your decks\' commanders, and power/toughness is your wins / games played (decks / 40 before you have logged a game).']],
@@ -1455,10 +1456,15 @@ function gameSetup(mode){const last=S.games[0];const me=S.players.find(p=>p.id==
   const others=last?last.players.filter(p=>p.pid!=='me'&&S.players.some(x=>x.id===p.pid)).map(p=>({name:pname(p.pid),deck:''})):[{name:'',deck:''},{name:'',deck:''},{name:'',deck:''}];
   GS={mode,life:40,bracket:S.lastBracket||0,rows:[{name:me.name,deck:''},...others]};if(GS.rows.length<2)GS.rows.push({name:'',deck:''});drawGS()}
 function readGS(){document.querySelectorAll('.gsrow').forEach((r,i)=>{GS.rows[i].name=$('.gn',r).value.trim();GS.rows[i].deck=$('.gd',r).value.trim()});if($('#gLife'))GS.life=parseInt($('#gLife').value)||40}
+/* Scryfall commander suggestions while typing an opponent's commander */
+function gsCmdSuggest(v,box){clearTimeout(UI.gcsT);const q=v.trim();if(q.length<2){box.innerHTML='';return}
+  UI.gcsT=setTimeout(async()=>{const tag=UI.gcsQ=q;let L=[];try{const j=await sf('/cards/search?q='+encodeURIComponent(q.replace(/"/g,'')+' is:commander')+'&order=edhrec&unique=cards');L=(j.data||[]).slice(0,6).map(c=>{slim(c);return c.name})}catch(e){}
+    if(UI.gcsQ!==tag||!box.isConnected)return;const i=box.dataset.i;
+    box.innerHTML=L.map(n=>{const im=img(card(n),'art_crop');return`<button class="chip" data-act="gsCmd" data-i="${i}" data-k="${esc(n)}" style="display:inline-flex;align-items:center;gap:6px">${im?`<img src="${esc(im)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">`:''}${esc(n.split(' // ')[0])}</button>`}).join('')||'<span class="muted small">No commander by that name on Scryfall</span>'},350)}
 function drawGS(){const live=GS.mode==='live';const sb=$('#sheet .body');const top=sb?sb.scrollTop:0;const opps=S.players.filter(p=>p.id!=='me');const inGame=p=>GS.rows.some((r,i)=>i>0&&r.name.toLowerCase()===p.name.toLowerCase());const dn=[...new Set([...S.decks.map(d=>d.name),...S.games.flatMap(g=>g.players.map(p=>p.deck)).filter(Boolean)])];
   sheet(live?'New game':'Log a past game',`${opps.length?`<label style="margin-top:0">Tap who is playing</label><div class="chips">${opps.slice().sort(oppSort).map(p=>`<button class="chip ${inGame(p)?'on':''}" data-act="gsPick" data-id="${p.id}">${p.fav?'★ ':''}${esc(p.name)}</button>`).join('')}</div>`:''}
    <p class="muted small" style="margin:0">The first player is you. Type a name to add someone new, then tap one of their decks or type one.</p>
-   ${GS.rows.map((r,i)=>`<div class="secbox gsrow"><div class="secrow" style="grid-template-columns:1fr 38px"><input class="gn" list="${i?'plist':''}" value="${esc(r.name)}" placeholder="${i?'Player name':'Your name'}" aria-label="Player ${i+1} name" autocomplete="off">${i>1?`<button class="sm danger" data-act="gsDel" data-i="${i}" aria-label="Remove player">✕</button>`:'<span></span>'}<input class="gd q" style="font-size:16px" list="dl${i}" value="${esc(r.deck)}" placeholder="${i?'Their commander or deck (optional)':'Your deck'}" aria-label="Player ${i+1} deck" autocomplete="off"><datalist id="dl${i}">${deckOpts(i,r.name)}</datalist>${(ds=>ds.length?`<div class="chips" style="grid-column:1/-1">${ds.slice(0,8).map(k=>`<button class="chip ${r.deck===k?'on':''}" data-act="gsDeck" data-i="${i}" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>`:'')(deckNames(i,r.name)||[])}</div></div>`).join('')}
+   ${GS.rows.map((r,i)=>`<div class="secbox gsrow"><div class="secrow" style="grid-template-columns:1fr 38px"><input class="gn" list="${i?'plist':''}" value="${esc(r.name)}" placeholder="${i?'Player name':'Your name'}" aria-label="Player ${i+1} name" autocomplete="off">${i>1?`<button class="sm danger" data-act="gsDel" data-i="${i}" aria-label="Remove player">✕</button>`:'<span></span>'}<input class="gd q" style="font-size:16px" list="dl${i}" value="${esc(r.deck)}" placeholder="${i?'Their commander or deck (optional)':'Your deck'}" aria-label="Player ${i+1} deck" autocomplete="off"><datalist id="dl${i}">${deckOpts(i,r.name)}</datalist>${i?`<div class="gcs chips" data-i="${i}" style="grid-column:1/-1;margin:0"></div>`:''}${(ds=>ds.length?`<div class="chips" style="grid-column:1/-1">${ds.slice(0,8).map(k=>`<button class="chip ${r.deck===k?'on':''}" data-act="gsDeck" data-i="${i}" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>`:'')(deckNames(i,r.name)||[])}</div></div>`).join('')}
    <datalist id="plist">${S.players.filter(p=>p.id!=='me').map(p=>`<option value="${esc(p.name)}"></option>`).join('')}</datalist>
    ${GS.rows.length<6?'<button data-act="gsAdd">Add a player</button>':''}
    <label>Bracket for this game</label>${brChips(GS.bracket,'gsBr')}
@@ -1832,6 +1838,7 @@ Object.assign(A,{
     else{const ds=deckNames(1,p.name)||[];const row={name:p.name,deck:ds.length===1?ds[0]:''};const empty=GS.rows.findIndex((r,i)=>i>0&&!r.name);
       if(empty>0)GS.rows[empty]=row;else if(GS.rows.length<6)GS.rows.push(row);else{toast('Six players at most');return}}
     drawGS()},
+  gsCmd(e){readGS();const r=GS.rows[+e.dataset.i];r.deck=e.dataset.k;drawGS()},
   gsDeck(e){readGS();const r=GS.rows[+e.dataset.i];r.deck=r.deck===e.dataset.k?'':e.dataset.k;drawGS()},
   gsBr(e){readGS();GS.bracket=+e.dataset.v;drawGS()},
   resBr(e){RES.bracket=+e.dataset.v;$('#resBr').innerHTML=brChips(RES.bracket,'resBr')},
@@ -2291,7 +2298,7 @@ async function myCodeSheet(){if(!CL.user){sheet('Your friend code',needSignIn())
     <p class="muted small" style="margin:0">Shared: your name, each deck's name and commanders, and your player card (its picture, home store and record, if you show them). Not shared: your collection, decks' cards, games, opponents or tags. Anyone you give the code to can see it while sharing is on.</p>
     <button class="pri" data-act="shareOn">Share my decks</button>`);return}
   const c=myCode();sheet('Your friend code',`<div style="text-align:center"><div style="font:700 34px var(--display);letter-spacing:.18em;font-variant-numeric:lining-nums">${c}</div>
-    <img id="myPc" alt="Your player card with your friend code QR" style="width:min(100%,320px);margin:10px auto 4px;display:block;border-radius:14px;aspect-ratio:1080/1508;background:#2a0b0d"><button class="ghost sm" data-act="pcOpen">Edit player card</button></div>
+    <img id="myPc" alt="Your player card with your friend code QR" style="width:min(100%,320px);margin:10px auto 4px;display:block;border-radius:14px;aspect-ratio:1080/1350;background:#2a0b0d"><button class="ghost sm" data-act="pcOpen">Edit player card</button></div>
    <p class="muted small" style="margin:0">Have your friend open Bolt the Bird → Play → Add friend, then scan this or type the code. Your ${S.decks.filter(d=>d.cmd.length).length} decks with a commander are shared and update when you change them.</p>
    <div class="row wrapf"><button data-act="codeCopy">Copy code</button><button data-act="codeShare">Send link</button><button class="danger" data-act="shareOff">Stop sharing</button></div>`);
   try{await friendPublish()}catch(e){toast(cloudErr(e))}
@@ -2330,7 +2337,7 @@ Object.assign(A,{
   async frAdd(e){const card=UI.frCard;if(!card)return;let p=e.dataset.into?S.players.find(x=>x.id===e.dataset.into):null;if(!p){p={id:uid(),name:card.name,decks:[],notes:''};S.players.push(p)}
     await frMerge(p,card);toast(card.name+' added with '+card.decks.length+' deck'+(card.decks.length===1?'':'s'));rerender();openPlayer(p.id)},
   frPcView(e){const p=S.players.find(x=>x.id===e.dataset.id);if(!p||!p.friend||!p.friend.pc)return;
-    sheet((p.friend.pname||p.name)+"'s player card",`<div style="text-align:center"><img id="frPcBig" alt="Player card" style="width:min(100%,380px);border-radius:14px;aspect-ratio:1080/1508;background:#2a0b0d"></div>`,`<button data-act="playerOpen" data-id="${p.id}">Back</button>`);
+    sheet((p.friend.pname||p.name)+"'s player card",`<div style="text-align:center"><img id="frPcBig" alt="Player card" style="width:min(100%,380px);border-radius:14px;aspect-ratio:1080/1350;background:#2a0b0d"></div>`,`<button data-act="playerOpen" data-id="${p.id}">Back</button>`);
     pcShow(friendPc({pc:p.friend.pc,name:p.friend.pname||p.name},p.friend.code),'frPcBig')},
   async frUpdate(e){const p=S.players.find(x=>x.id===e.dataset.id);if(!p||!p.friend)return;if(!CL.user){toast('Sign in first');return}let card=null;try{card=await friendFetch(p.friend.code)}catch(err){toast(cloudErr(err));return}
     if(!card||card.uid!==p.friend.uid){toast(p.name+' stopped sharing, or changed their code');return}const before=p.decks.length;await frMerge(p,{...card,code:p.friend.code});toast(p.decks.length>before?(p.decks.length-before)+' new deck'+(p.decks.length-before===1?'':'s'):'Already up to date');openPlayer(p.id)}
@@ -2445,88 +2452,63 @@ function pcStars(x,X,Y,W,H,n,R){x.save();for(let i=0;i<n;i++){const px=X+R()*W,p
   if(r>2.2){x.globalAlpha=.5;x.strokeStyle='#fff3d6';x.lineWidth=1;x.beginPath();x.moveTo(px-r*4,py);x.lineTo(px+r*4,py);x.moveTo(px,py-r*4);x.lineTo(px,py+r*4);x.stroke()}}x.restore()}
 function pcDivider(x,cx,y,w){x.save();x.strokeStyle='#7a5a2a';x.lineWidth=2;x.beginPath();x.moveTo(cx-w/2,y);x.lineTo(cx-22,y);x.moveTo(cx+22,y);x.lineTo(cx+w/2,y);x.stroke();
   [-1,1].forEach(d=>{x.beginPath();x.moveTo(cx+d*22,y);x.bezierCurveTo(cx+d*40,y-14,cx+d*60,y+10,cx+d*44,y+6);x.stroke()});x.restore();pcGem(x,cx,y,10,'#a8323a')}
-async function pcRender(D){const pc=D||pcData();const W=1080,H=1508;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  try{await Promise.all(['700 64px Cinzel','600 40px Cinzel','500 30px "Sorts Mill Goudy"','italic 500 30px "Sorts Mill Goudy"','600 28px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
+/* sleek player card: big picture, name, stats tiles, deck rows, QR */
+const PACC={W:'#eadfb8',U:'#4a90d9',B:'#a58fc2',R:'#e0533d',G:'#3fa66a'};
+async function pcRender(D){const pc=D||pcData();const W=1080,H=1350;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  try{await Promise.all(['800 96px Inter','600 40px Inter','500 26px Inter','700 64px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
+  const F=(w,sz)=>`${w} ${sz}px Inter, system-ui, -apple-system, sans-serif`;
   const name=pc.name||'Player';const st=pc.st||{games:0,wins:0,dec:0,dk:{}};const decks=pc.decks?(pc.deckList||[]):[];const allDecks=pc.deckList||[];
   const cmds=[...new Set([...allDecks.flatMap(d=>d.cmd),pc.pic==='cmd'&&pc.cmd?pc.cmd:null].filter(Boolean))];const needA=cmds.filter(n=>!card(n).a||!card(n).ci);
   if(needA.length)try{const j=await sf('/cards/collection',{identifiers:needA.map(n=>({name:n}))});(j.data||[]).forEach(slim)}catch(e){}
-  const cols=(pc.colors&&pc.colors.length?pc.colors:pcAutoColors(allDecks,st.dk)).filter(k=>PCLR[k]);const pt=pc.pt&&pc.pt.length===2?pc.pt:pcAutoPT(st,allDecks.length);
-  /* black border, colored frame */
-  x.fillStyle='#0d0405';pcRound(x,0,0,W,H,56);x.fill();
-  const FX=34,FY=34,FW=W-68,FH=H-150;pcRound(x,FX,FY,FW,FH,30);x.fillStyle=pcFrameFill(x,cols,FX,FY,FW,FH);x.fill();
-  const R=pcRng(name+'|'+cols.join(''));x.save();pcRound(x,FX,FY,FW,FH,30);x.clip();
-  const vg=x.createRadialGradient(W/2,FY+FH*.45,FW*.2,W/2,FY+FH*.45,FW*.95);vg.addColorStop(0,'#0000');vg.addColorStop(1,'#000a');x.fillStyle=vg;x.fillRect(FX,FY,FW,FH);
-  pcCircle(x,W/2,172+300,560,'#fff1c8',R,.22);pcCircle(x,FX+40,FY+FH-40,300,'#fff1c8',R,.14);pcCircle(x,FX+FW-30,FY+60,220,'#fff1c8',R,.12);
-  pcStars(x,FX,FY,FW,FH,140,R);x.restore();
-  x.save();x.shadowColor='#f2d49b';x.shadowBlur=14;x.strokeStyle='#f2d49b';x.lineWidth=5;pcRound(x,FX+8,FY+8,FW-16,FH-16,24);x.stroke();x.restore();
-  x.strokeStyle='#f2d49b88';x.lineWidth=1.5;pcRound(x,FX+16,FY+16,FW-32,FH-32,20);x.stroke();
-  /* runes along the left and right edges */x.save();x.strokeStyle='#fff1c8';x.globalAlpha=.55;x.lineWidth=2;x.lineCap='round';for(let yy=FY+150;yy<FY+FH-150;yy+=46){pcRune(x,FX+12+0,yy,9,R);pcRune(x,FX+FW-12,yy+20,9,R)}x.restore();
-  [[FX+4,FY+4,1,1],[FX+FW-4,FY+4,-1,1],[FX+4,FY+FH-4,1,-1],[FX+FW-4,FY+FH-4,-1,-1]].forEach(([a,b,c,d])=>pcFiligree(x,a,b,c,d));
-  const shade=(X,Y,w,h,r)=>{pcRound(x,X,Y,w,h,r);x.fillStyle='#0004';x.fill()};
-  /* bars: dark red app tone with gold trim */
-  const bar=(X,Y,w,h,gems)=>{shade(X+3,Y+5,w,h,h/2);const g=x.createLinearGradient(0,Y,0,Y+h);g.addColorStop(0,'#7a2026');g.addColorStop(.5,'#4a1216');g.addColorStop(1,'#1e0709');pcRound(x,X,Y,w,h,h/2);x.fillStyle=g;x.fill();
-    x.save();pcRound(x,X,Y,w,h,h/2);x.clip();const R2=pcRng(X+'/'+Y);x.strokeStyle='#f2d49b';x.globalAlpha=.1;x.lineWidth=2;for(let i=0;i<Math.floor(w/70);i++)pcRune(x,X+40+i*70+R2()*20,Y+h/2,h*.28,R2);x.restore();
-    x.save();x.shadowColor='#f2d49b';x.shadowBlur=12;x.strokeStyle='#f2d49b';x.lineWidth=4;pcRound(x,X,Y,w,h,h/2);x.stroke();x.restore();x.strokeStyle='#f2d49b55';x.lineWidth=1.5;pcRound(x,X+7,Y+7,w-14,h-14,(h-14)/2);x.stroke();
-    if(gems){pcGem(x,X+2,Y+h/2,12,'#c23a3a');pcGem(x,X+w-2,Y+h/2,12,'#c23a3a')}};
-  const goldText=(t,X,Y,size,font)=>{x.save();const g=x.createLinearGradient(0,Y-size*.6,0,Y+size*.4);g.addColorStop(0,'#fff7df');g.addColorStop(.55,'#f2d49b');g.addColorStop(1,'#c99a4a');x.fillStyle=g;x.shadowColor='#f2b44f';x.shadowBlur=14;x.fillText(t,X,Y);x.shadowBlur=0;x.restore()};
-  const IX=FX+30,IW=FW-60;
-  /* name bar */
-  bar(IX,64,IW,92,1);const pipL=pcPips(x,cols.length?cols:[],IX+IW-30,110,28);
-  pcFit(x,name,pipL-IX-70,{w:700,size:56,f:'Cinzel'});x.textBaseline='middle';goldText(name,IX+36,112,56);x.textBaseline='alphabetic';
-  /* art box */
-  const AX=IX+14,AY=172,AW=IW-28,AH=600;shade(AX+3,AY+5,AW,AH,6);x.save();pcRound(x,AX,AY,AW,AH,6);x.clip();let credit='';
-  const cover=im=>{const sc=Math.max(AW/im.width,AH/im.height);x.drawImage(im,AX+AW/2-im.width*sc/2,AY+AH/2-im.height*sc/2,im.width*sc,im.height*sc)};
+  const cols=(pc.colors&&pc.colors.length?pc.colors:pcAutoColors(allDecks,st.dk)).filter(k=>PACC[k]);const acc=cols.length?cols.map(k=>PACC[k]):['#d9b46a'];const A0=acc[0];
+  /* base */
+  x.save();pcRound(x,0,0,W,H,48);x.clip();x.fillStyle='#0e0a0b';x.fillRect(0,0,W,H);
+  /* hero picture */
+  const HH=660;let credit='';const cover=im=>{const sc=Math.max(W/im.width,HH/im.height);x.drawImage(im,W/2-im.width*sc/2,HH/2-im.height*sc/2,im.width*sc,im.height*sc)};
+  x.save();x.beginPath();x.rect(0,0,W,HH);x.clip();
   if(pc.pic==='photo'&&pc.photo){const im=await pcImg(pc.photo);if(im)cover(im)}
   else if(pc.pic==='cmd'&&pc.cmd){const cc=card(pc.cmd);const im=await pcImg(img(cc,'art_crop'));if(im){cover(im);credit=cc.a||''}}
-  else{const g=x.createRadialGradient(AX+AW/2,AY+AH/2,40,AX+AW/2,AY+AH/2,AW*.7);g.addColorStop(0,'#8a1f24');g.addColorStop(1,'#2a0b0d');x.fillStyle=g;x.fillRect(AX,AY,AW,AH);
-    x.save();x.shadowColor='#f2b44f';x.shadowBlur=24;pcCircle(x,AX+AW/2,AY+AH/2,AH*.46,'#f2d49b',R,.55);x.restore();pcStars(x,AX,AY,AW,AH,70,R);
-    x.font='700 230px Cinzel';x.textAlign='center';x.textBaseline='middle';goldText(name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(),AX+AW/2,AY+AH/2+14,230);x.textAlign='left';x.textBaseline='alphabetic'}
-  const ig=x.createRadialGradient(AX+AW/2,AY+AH/2,AH*.3,AX+AW/2,AY+AH/2,AW*.75);ig.addColorStop(0,'#0000');ig.addColorStop(1,'#0007');x.fillStyle=ig;x.fillRect(AX,AY,AW,AH);
-  x.restore();x.save();x.shadowColor='#f2d49b';x.shadowBlur=20;pcRound(x,AX,AY,AW,AH,6);x.strokeStyle='#f2d49b';x.lineWidth=5;x.stroke();x.restore();
-  pcRound(x,AX-9,AY-9,AW+18,AH+18,12);x.strokeStyle='#f2d49b77';x.lineWidth=1.5;x.stroke();[[AX,AY],[AX+AW,AY],[AX,AY+AH],[AX+AW,AY+AH]].forEach(([a,b])=>pcGem(x,a,b,13,'#2d6fb0'));
-  /* type line */
-  const TY=AY+AH+16;bar(IX,TY,IW,80,1);const typ='Legendary Player — '+(pc.store?pc.store:'Commander');
-  const logo=await pcImg('icon-256.png');if(logo)x.drawImage(logo,IX+IW-92,TY+8,64,64);
-  pcFit(x,typ,IW-150,{w:700,size:40,f:'Cinzel'});x.textBaseline='middle';goldText(typ,IX+36,TY+42,40);x.textBaseline='alphabetic';
-  /* text box */
-  const BX=AX,BY=TY+98,BW=AW,BH=FY+FH-BY-34;shade(BX+3,BY+5,BW,BH,10);const pg=x.createLinearGradient(0,BY,0,BY+BH);pg.addColorStop(0,'#f6ead0');pg.addColorStop(1,'#e8d6b0');pcRound(x,BX,BY,BW,BH,10);x.fillStyle=pg;x.fill();
-  x.save();pcRound(x,BX,BY,BW,BH,10);x.clip();for(let i=0;i<220;i++){x.fillStyle=`rgba(120,80,30,${R()*.06})`;x.beginPath();x.arc(BX+R()*BW,BY+R()*BH,4+R()*40,0,7);x.fill()}
-  const eb=x.createRadialGradient(BX+BW/2,BY+BH/2,Math.min(BW,BH)*.35,BX+BW/2,BY+BH/2,BW*.62);eb.addColorStop(0,'#0000');eb.addColorStop(1,'#6a3a1055');x.fillStyle=eb;x.fillRect(BX,BY,BW,BH);
-  pcCircle(x,BX+BW*.42,BY+BH/2,BH*.62,'#6a4a1a',R,.09);x.restore();
-  x.save();x.shadowColor='#f2d49b';x.shadowBlur=10;pcRound(x,BX,BY,BW,BH,10);x.strokeStyle='#d8b56a';x.lineWidth=4;x.stroke();x.restore();pcRound(x,BX+8,BY+8,BW-16,BH-16,6);x.strokeStyle='#8a6a3a66';x.lineWidth=1.5;x.stroke();
-  const QS=190,hasQ=pc.qr&&pc.qrLink;const RW=BW-48-(hasQ?QS+28:0);let y=BY+24;
-  for(const d of decks.slice(0,3)){const cn=d.cmd[0];const cc=card(cn);const TH=96,TW=132;const im=await pcImg(img(cc,'art_crop'));
-    x.save();pcRound(x,BX+24,y,TW,TH,8);x.clip();if(im){const sc=Math.max(TW/im.width,TH/im.height);x.drawImage(im,BX+24+TW/2-im.width*sc/2,y+TH/2-im.height*sc/2,im.width*sc,im.height*sc)}else{x.fillStyle='#c9b48a';x.fillRect(BX+24,y,TW,TH)}x.restore();
-    pcRound(x,BX+24,y,TW,TH,8);x.strokeStyle='#6a4a2a';x.lineWidth=2;x.stroke();
-    const tx=BX+24+TW+18,tw=RW-TW-18;const r=st.dk[d.name];const rec=pc.stats&&r&&r.n?`${r.w}–${r.d-r.w}`:'';let recW=0;
-    if(rec){x.font='700 30px Inter, sans-serif';recW=x.measureText(rec).width+16;x.fillStyle='#5a1418';x.textAlign='right';x.fillText(rec,BX+24+RW,y+40);x.textAlign='left'}
-    x.fillStyle='#1f0f08';pcFit(x,d.name,tw-recW,{w:700,size:36,f:'Cinzel'});x.fillText(d.name,tx,y+40);
-    const cl=d.cmd.map(n=>n.split(' // ')[0]).join(' + ');x.fillStyle='#4a3420';pcFit(x,cl,tw,{w:500,size:28,f:'"Sorts Mill Goudy", Georgia, serif'});x.fillText(cl,tx,y+80);y+=TH+16}
-  if(!decks.length){x.fillStyle='#4a3420';x.font='500 32px "Sorts Mill Goudy", Georgia, serif';x.fillText('Brews Commander decks.',BX+24,y+40);y+=70}
-  /* flavor: record and store */
-  const fl=[];if(pc.stats&&st.games)fl.push(`${st.games} game${st.games===1?'':'s'} · ${st.wins} win${st.wins===1?'':'s'} · ${pct(st.wins,st.dec)} win rate`);
-  const FYb=BY+BH-34;if(fl.length){pcDivider(x,BX+24+RW/2,FYb-50,RW-80);
-    x.fillStyle='#3a2414';pcFit(x,fl[0],RW-260,{w:'italic 500',size:30,f:'"Sorts Mill Goudy", Georgia, serif'});x.fillText(fl[0],BX+28,FYb)}
-  /* QR inside the text box */
-  if(hasQ){try{await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');const q=qrcode(0,'M');q.addData(pc.qrLink);q.make();const n=q.getModuleCount(),cell=QS/(n+2);const qx=BX+BW-24-QS,qy=BY+24;
-      x.fillStyle='#fff';pcRound(x,qx,qy,QS,QS,10);x.fill();x.fillStyle='#111';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(qx+(k+1)*cell,qy+(r+1)*cell,cell+.6,cell+.6);
-      x.fillStyle='#5a1418';x.textAlign='center';const lb=(pc.qrLabel||'').split(' · ');lb.forEach((t,i)=>{pcFit(x,t,QS+20,{w:600,size:20,f:'Inter, sans-serif'});x.fillText(t,qx+QS/2,qy+QS+28+i*24)});x.textAlign='left'}catch(e){}}
-  /* power / toughness */
-  const PW=210,PH=96,PX=FX+FW-PW-26,PY=FY+FH-PH+14;shade(PX+3,PY+5,PW,PH,18);bar(PX,PY,PW,PH,1);const pts=pt[0]+'/'+pt[1];
-  pcFit(x,pts,PW-40,{w:700,size:58,f:'Cinzel'});x.textAlign='center';x.textBaseline='middle';goldText(pts,PX+PW/2,PY+PH/2+3,58);x.textAlign='left';x.textBaseline='alphabetic';
-  /* info line on the black border */
-  const iy=H-78;x.fillStyle='#f6e7c8';x.font='600 22px Inter, sans-serif';x.fillText((credit?'Illus. '+credit+'  ·  ':'')+'Bolt the Bird player card',56,iy);
-  x.textAlign='right';x.fillStyle='#e9c98f';x.fillText(pc.ptPicked?'':(st.games?'P/T = wins / games':'P/T = decks / 40 life'),W-56,iy);x.textAlign='left';
-  x.fillStyle='#f6e7c899';const lg='Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Art from Scryfall.';
-  const wds=lg.split(' ');let ln='',ly=H-48;x.font='400 15px Inter, sans-serif';for(const w of wds){if(x.measureText(ln+' '+w).width>W-112){x.fillText(ln,56,ly);ly+=19;ln=w}else ln=ln?ln+' '+w:w}x.fillText(ln,56,ly);
-  return c}
+  else{const g=x.createLinearGradient(0,0,W,HH);acc.forEach((a,i)=>g.addColorStop(acc.length>1?i/(acc.length-1):0,a));if(acc.length===1)g.addColorStop(1,'#2a0b0d');x.globalAlpha=.85;x.fillStyle=g;x.fillRect(0,0,W,HH);x.globalAlpha=1;
+    x.fillStyle='#ffffff22';x.font=F(800,420);x.textAlign='center';x.textBaseline='middle';x.fillText(name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(),W/2,HH/2);x.textAlign='left';x.textBaseline='alphabetic'}
+  x.restore();const fade=x.createLinearGradient(0,HH*.35,0,HH+4);fade.addColorStop(0,'#0e0a0b00');fade.addColorStop(.75,'#0e0a0bcc');fade.addColorStop(1,'#0e0a0b');x.fillStyle=fade;x.fillRect(0,0,W,HH+4);
+  const glow=x.createRadialGradient(W*.15,HH,0,W*.15,HH,700);glow.addColorStop(0,A0+'33');glow.addColorStop(1,'#0000');x.fillStyle=glow;x.fillRect(0,HH-300,W,H);
+  /* top chips: app and colors */
+  const chip=(X,Y,w,h)=>{pcRound(x,X,Y,w,h,h/2);x.fillStyle='#0e0a0b99';x.fill();x.strokeStyle='#ffffff22';x.lineWidth=1.5;x.stroke()};
+  const logo=await pcImg('icon-256.png');x.font=F(600,26);const lt='Bolt the Bird';const lw=x.measureText(lt).width;chip(48,48,lw+96,60);if(logo)x.drawImage(logo,60,54,48,48);x.fillStyle='#fff';x.textBaseline='middle';x.fillText(lt,116,79);
+  if(cols.length){const cw=cols.length*34+26;chip(W-48-cw,48,cw,60);cols.forEach((k,i)=>{x.beginPath();x.arc(W-48-cw+30+i*34,78,12,0,7);x.fillStyle=PACC[k];x.fill()})}
+  x.textBaseline='alphabetic';if(credit){x.font=F(500,20);x.fillStyle='#ffffff88';x.textAlign='right';x.fillText('Art: '+credit,W-48,HH-150);x.textAlign='left'}
+  /* name and store */
+  x.fillStyle='#fff';pcFit(x,name,W-96,{w:800,size:104,f:'Inter, system-ui, sans-serif'});x.fillText(name,48,HH-40);
+  const ag=x.createLinearGradient(48,0,48+220,0);acc.forEach((a,i)=>ag.addColorStop(acc.length>1?i/(acc.length-1):0,a));if(acc.length===1)ag.addColorStop(1,A0);x.fillStyle=ag;pcRound(x,48,HH-12,220,8,4);x.fill();
+  x.font=F(500,32);x.fillStyle='#ffffffb3';x.fillText(pc.store?'Plays at '+pc.store:'Commander player',48,HH+44);
+  /* stats tiles + QR */
+  let y=HH+84;const hasQ=pc.qr&&pc.qrLink;const QS=168;const tileH=QS;const tw=W-96-(hasQ?QS+20:0);
+  const tile=(X,Y,w,h)=>{pcRound(x,X,Y,w,h,24);x.fillStyle='#ffffff0d';x.fill();x.strokeStyle='#ffffff1a';x.lineWidth=1.5;x.stroke()};
+  if(pc.stats){const T=[[String(st.games),'GAMES'],[String(st.wins),'WINS'],[st.dec?pct(st.wins,st.dec):'–','WIN RATE']];const gw=(tw-2*16)/3;
+    T.forEach(([v,l],i)=>{const X=48+i*(gw+16);tile(X,y,gw,tileH);x.fillStyle=i===2?A0:'#fff';x.font=F(700,64);x.fillText(v,X+28,y+92);x.fillStyle='#ffffff80';x.font=F(600,20);x.letterSpacing='3px';x.fillText(l,X+28,y+132);x.letterSpacing='0px'})}
+  else if(hasQ){x.fillStyle='#ffffffb3';x.font=F(600,34);x.fillText(pc.qrLabel&&/add/i.test(pc.qrLabel)?'Scan to add me as a friend':'Scan to get the app',48,y+QS/2+12)}
+  if(hasQ){try{await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');const q=qrcode(0,'M');q.addData(pc.qrLink);q.make();const n=q.getModuleCount(),cell=(QS-24)/n;const qx=W-48-QS,qy=y;
+      x.fillStyle='#fff';pcRound(x,qx,qy,QS,QS,24);x.fill();x.fillStyle='#0e0a0b';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(qx+12+k*cell,qy+12+r*cell,cell+.6,cell+.6)}catch(e){}}
+  y+=(pc.stats||hasQ?tileH:0)+36;
+  /* decks */
+  if(decks.length){x.fillStyle='#ffffff80';x.font=F(600,20);x.letterSpacing='3px';x.fillText(decks.length>1?'DECKS':'DECK',48,y+8);x.letterSpacing='0px';y+=26;
+    const room=H-104-y,RH=Math.min(112,Math.floor((room-12*(decks.length-1))/decks.length));
+    for(const d of decks.slice(0,3)){tile(48,y,W-96,RH);const cc=card(d.cmd[0]);const im=await pcImg(img(cc,'art_crop'));const TW=Math.round(RH*1.37)-16,TH=RH-16;
+      x.save();pcRound(x,56,y+8,TW,TH,16);x.clip();if(im){const sc=Math.max(TW/im.width,TH/im.height);x.drawImage(im,56+TW/2-im.width*sc/2,y+8+TH/2-im.height*sc/2,im.width*sc,im.height*sc)}else{x.fillStyle='#ffffff14';x.fillRect(56,y+8,TW,TH)}x.restore();
+      const tx=56+TW+24;const r=st.dk[d.name];const rec=pc.stats&&r&&r.n?`${r.w}–${r.d-r.w}`:'';let recW=0;
+      if(rec){x.font=F(700,28);const w=x.measureText(rec).width+36;recW=w+16;pcRound(x,W-48-20-w,y+RH/2-24,w,48,24);x.fillStyle=A0+'33';x.fill();x.fillStyle='#fff';x.textAlign='center';x.fillText(rec,W-48-20-w/2,y+RH/2+10);x.textAlign='left'}
+      const mw=W-48-20-tx-recW;x.fillStyle='#fff';pcFit(x,d.name,mw,{w:700,size:36,f:'Inter, system-ui, sans-serif'});x.fillText(d.name,tx,y+RH/2-4);
+      const cl=d.cmd.map(n=>n.split(' // ')[0]).join(' + ');x.fillStyle='#ffffff8c';pcFit(x,cl,mw,{w:500,size:26,f:'Inter, system-ui, sans-serif'});x.fillText(cl,tx,y+RH/2+32);y+=RH+12}}
+  /* code and legal */
+  x.fillStyle='#ffffff99';x.font=F(600,22);if(pc.qrLabel&&/·/.test(pc.qrLabel)){x.textAlign='right';x.fillText('Friend code '+pc.qrLabel.split(' · ').pop(),W-48,H-72);x.textAlign='left'}
+  x.fillStyle='#ffffff55';x.font=F(400,15);x.fillText('Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.',48,H-46);x.fillText('Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card art via Scryfall.',48,H-26);
+  x.restore();return c}
 async function pcSheet(){const pc=PC();const decks=S.decks.filter(d=>d.cmd.length);const cmdOpts=[...new Set(decks.flatMap(d=>d.cmd))];
-  sheet('Your player card',`<div style="text-align:center"><img id="pcImg" alt="Your player card" style="width:min(100%,360px);border-radius:14px;box-shadow:0 6px 20px #0008;background:#2a0b0d;aspect-ratio:1080/1508"></div>
+  sheet('Your player card',`<div style="text-align:center"><img id="pcImg" alt="Your player card" style="width:min(100%,360px);border-radius:14px;box-shadow:0 6px 20px #0008;background:#2a0b0d;aspect-ratio:1080/1350"></div>
    <label>Picture</label><div class="chips">${[['photo','Photo'],['cmd','Commander art'],['initials','Initials']].map(([k,l])=>`<button class="chip ${pc.pic===k?'on':''}" data-act="pcPic" data-k="${k}">${l}</button>`).join('')}</div>
    ${pc.pic==='photo'?`<div class="row"><button data-act="pcPhoto">${pc.photo?'Change photo':'Choose photo'}</button><input type="file" id="pcFile" accept="image/*" hidden></div>`:''}
    ${pc.pic==='cmd'?`<select id="pcCmd" aria-label="Commander for your picture">${cmdOpts.map(n=>`<option ${pc.cmd===n?'selected':''}>${esc(n)}</option>`).join('')||'<option value="">Add a deck with a commander first</option>'}</select>`:''}
-   <label>Colors ${pc.colors&&pc.colors.length?'':'<span class="muted small">(from your decks)</span>'}</label><div class="chips">${'WUBRG'.split('').map(k=>`<button class="chip ${(pc.colors||[]).includes(k)?'on':''}" data-act="pcCol" data-k="${k}" aria-pressed="${(pc.colors||[]).includes(k)}">${{W:'⚪ White',U:'🔵 Blue',B:'⚫ Black',R:'🔴 Red',G:'🟢 Green'}[k]}</button>`).join('')}<button class="chip ${pc.colors&&pc.colors.length?'':'on'}" data-act="pcColAuto">Auto</button></div>
-   <label>Power / toughness ${pc.pt?'':'<span class="muted small">(auto: '+(pcStats().games?'wins / games':'decks / 40')+')</span>'}</label><div class="row" style="align-items:center;gap:8px"><input id="pcPow" inputmode="numeric" maxlength="3" style="width:72px;text-align:center" value="${esc(pcData().pt[0])}" aria-label="Power"><b>/</b><input id="pcTou" inputmode="numeric" maxlength="3" style="width:72px;text-align:center" value="${esc(pcData().pt[1])}" aria-label="Toughness">${pc.pt?'<button class="sm" data-act="pcPtAuto">Auto</button>':''}</div>
+   <label>Accent colors ${pc.colors&&pc.colors.length?'':'<span class="muted small">(from your decks)</span>'}</label><div class="chips">${'WUBRG'.split('').map(k=>`<button class="chip ${(pc.colors||[]).includes(k)?'on':''}" data-act="pcCol" data-k="${k}" aria-pressed="${(pc.colors||[]).includes(k)}">${{W:'⚪ White',U:'🔵 Blue',B:'⚫ Black',R:'🔴 Red',G:'🟢 Green'}[k]}</button>`).join('')}<button class="chip ${pc.colors&&pc.colors.length?'':'on'}" data-act="pcColAuto">Auto</button></div>
    <label>Show</label><div class="chips">${[['decks','Decks'],['stats','Win rate'],['qr','QR code']].map(([k,l])=>`<button class="chip ${pc[k]?'on':''}" data-act="pcTog" data-k="${k}">${l}</button>`).join('')}</div>
    ${pc.decks&&decks.length>1?`<label>Decks (up to 3; none picked = your most played)</label><div class="chips">${decks.map(d=>`<button class="chip ${(pc.pick||[]).includes(d.id)?'on':''}" data-act="pcDeck" data-id="${d.id}">${esc(d.name)}</button>`).join('')}</div>`:''}
    <label for="pcStore">Home store (optional)</label><input id="pcStore" list="pcStores" value="${esc(pc.store||'')}" placeholder="e.g. Dragon's Lair Games" autocomplete="off"><datalist id="pcStores"></datalist>
@@ -2594,7 +2576,7 @@ Object.assign(A,{
   storeAdd(e){addFriendSheet(e.dataset.code)},
   async storeCard(e){const code=e.dataset.code;sheet('Player card','<div class="empty">Loading…</div>');let c=null;try{c=await friendFetch(code)}catch(err){}
     if(!c){sheet('Player card','<div class="empty">That player stopped sharing.</div>');return}
-    sheet(c.name+"'s player card",`<div style="text-align:center"><img id="stPc" alt="Player card" style="width:min(100%,380px);border-radius:14px;aspect-ratio:1080/1508;background:#2a0b0d"></div>`,`<button data-act="storeOpen">Back to the store</button>`);
+    sheet(c.name+"'s player card",`<div style="text-align:center"><img id="stPc" alt="Player card" style="width:min(100%,380px);border-radius:14px;aspect-ratio:1080/1350;background:#2a0b0d"></div>`,`<button data-act="storeOpen">Back to the store</button>`);
     pcShow(friendPc(c.pc?c:{...c,pc:{pic:'initials',decks:true,stats:false,deckList:(c.decks||[]).slice(0,3).map(d=>({name:d.name,cmd:d.cmd}))}},code),'stPc')},
   pcCol(e){const pc=PC();const k=e.dataset.k;const c=new Set(pc.colors||[]);c.has(k)?c.delete(k):c.add(k);pc.colors=WUBRG.split('').filter(q=>c.has(q));if(!pc.colors.length)delete pc.colors;save();pcSheet()},
   pcColAuto(){delete PC().colors;save();pcSheet()},
@@ -2910,6 +2892,7 @@ document.addEventListener('change',ev=>{const t=ev.target;
   if(t.dataset.pull!==undefined){const d=deck();d.pulled=d.pulled||{};if(t.checked)d.pulled[t.dataset.pull]=1;else delete d.pulled[t.dataset.pull];save();$('#pullN').textContent=Object.keys(d.pulled).filter(n=>owned(n)).length}
   if(t.id==='pType'){$('#pS').hidden=t.value!=='scryfall';$('#pC').hidden=t.value!=='custom'}});
 document.addEventListener('input',ev=>{if(ev.target.id==='tS'){const q=ev.target.value.trim().toLowerCase();document.querySelectorAll('#tSL .item').forEach(x=>x.hidden=!!q&&!x.dataset.f.includes(q))}
+  if(ev.target.classList.contains('gd')){const row=ev.target.closest('.gsrow');const box=row&&$('.gcs',row);if(box)gsCmdSuggest(ev.target.value,box)}
   if(ev.target.classList.contains('gn')){const i=[...document.querySelectorAll('.gsrow')].indexOf(ev.target.closest('.gsrow'));const dl=$('#dl'+i);if(dl&&i>0)dl.innerHTML=deckOpts(i,ev.target.value.trim())}
   if(ev.target.id==='collQ'){UI.collQ=ev.target.value;const q=UI.collQ.toLowerCase();const l=$('#collList');if(l)l.innerHTML=collRows(collShown())}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if(!$('#peek').hidden)A.unpeek();else if(!$('#sheet').hidden)A.close()}});
