@@ -2,7 +2,7 @@
 <html lang="en" class="bolt drift" data-c="R">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Bolt the Bird">
 <meta name="theme-color" content="#12181a">
@@ -36,6 +36,7 @@ input,select,textarea{width:100%;background:var(--surface);border:1px solid var(
 textarea{min-height:140px;font-size:16px}
 /* iPhone zooms the page into any text box under 16px; keep them all at 16px or more */
 input,select,textarea{font-size:max(16px,1em)!important}
+html,body{touch-action:pan-x pan-y}button,a,.chip,nav.tabs{touch-action:manipulation}
 /* with the keyboard up, a window uses all the space above it */
 body.kb .sheet{max-height:100%;height:100%;border-radius:0}
 label.item{font-size:15px;letter-spacing:0;text-transform:none;color:var(--ink);margin:0}
@@ -485,8 +486,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.29.0';
+const VERSION='5.29.1';
 const NEWS=[
+ ['5.29.1','Nov 29',['Pinch and double-tap zoom are off, so the bottom menu stays at the bottom. If the page ever ends up zoomed, it snaps back.']],
  ['5.29.0','Nov 29',['Player cards look more arcane: magic circles and runes in the frame, gold filigree corners and gems, glowing gold lettering and trim, and an aged parchment text box. The runes are drawn from your name, so each player\'s card is a little different.']],
  ['5.28.0','Nov 29',['Player cards now look like a Magic card in the app\'s colors: your name and color pips on top, your picture as the art, Legendary Player — your store as the type line, your decks and record in the text box, and a power/toughness box. Pick your colors and power/toughness on your player card, or leave them on Auto: colors come from your decks\' commanders, and power/toughness is your wins / games played (decks / 40 before you have logged a game).']],
  ['5.27.0','Nov 29',['Stores on Google: on your player card, Find on Google looks up your home store so everyone who picks it lands on the same page, with its address. Every store page has an Open in Google Maps button.']],
@@ -2920,7 +2922,10 @@ function keepInView(el){if(!el||!el.isConnected||!isField(el)||el.closest('#scan
 document.addEventListener('focusin',e=>{if(!isField(e.target))return;document.body.classList.add('kb');const el=e.target;[60,350,700].forEach(ms=>setTimeout(()=>{if(document.activeElement===el)keepInView(el)},ms))});
 document.addEventListener('focusout',e=>{if(!isField(e.target))return;setTimeout(()=>{if(isField(document.activeElement))return;document.body.classList.remove('kb');window.scrollTo(window.scrollX,window.scrollY)},120)});
 /* sheets fit the part of the screen above the keyboard */
-function fitVV(){const v=window.visualViewport;if(!v)return;const r=document.documentElement.style;r.setProperty('--vh',v.height+'px');r.setProperty('--vt',v.offsetTop+'px')}
+/* no page zoom: pinch-zoom leaves the bottom menu floating mid-screen on iPhone */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest||!e.target.closest('#scan'))e.preventDefault()},{passive:false}));
+function unZoom(){const v=window.visualViewport;if(!v||v.scale<=1.01)return;const m=document.querySelector('meta[name=viewport]');const c=m.content;m.content=c.replace(/maximum-scale=[^,]*/,'maximum-scale=1.0');setTimeout(()=>{m.content=c},300)}
+function fitVV(){unZoom();const v=window.visualViewport;if(!v)return;const r=document.documentElement.style;r.setProperty('--vh',v.height+'px');r.setProperty('--vt',v.offsetTop+'px')}
 try{if(window.visualViewport){visualViewport.addEventListener('scroll',fitVV);fitVV()}}catch(e){}
 try{if(window.visualViewport)visualViewport.addEventListener('resize',()=>{fitVV();const open=visualViewport.height<window.innerHeight*.8;document.body.classList.toggle('kb',open&&isField(document.activeElement));if(open)setTimeout(()=>keepInView(document.activeElement),30);if(!open)window.scrollTo(window.scrollX,window.scrollY)})}catch(e){}
 load().then(()=>{if(/#friend=/i.test(location.hash))setTimeout(()=>window.dispatchEvent(new HashChangeEvent('hashchange')),600);route();hydrate();if(S.cloudUser){CL.state='loading';fbLoad().catch(e=>{CL.state='error';CL.err=cloudErr({code:'unavailable'});cloudRefresh()})}try{if(hasData()&&navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}});
