@@ -485,8 +485,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.23.0';
+const VERSION='5.23.1';
 const NEWS=[
+ ['5.23.1','Nov 28',['Faster scanning: picture matching now takes about four looks a second on its own, and the slower name reading only starts when the picture has found nothing for over a second. Clear matches skip the extra checks, the card shows up before its details finish loading, and the scanner notices a card has left within about a second, so the next card (or another copy) is picked up sooner.']],
  ['5.23.0','Nov 28',['Scanner picture matching (trial): the app downloads a fingerprint of every Magic printing once (a few MB) and recognizes cards by their picture, like dedicated scanner apps, so blurry or stylized names no longer matter and the printing usually comes with it. Reading the name is still there as a backup.']],
  ['5.22.3','Nov 28',['Scanner printings: it keeps the picture from the moment it read the name and matches the printing against that, so moving to the next card no longer loses it. Frames that look very different (Future Sight style, borderless, old frame) are picked automatically more often.','Printing lists in the scanner and in To finish now put the printings closest to your photo first and mark the best match. To finish keeps a photo of just the card.']],
  ['5.22.2','Nov 28',['Scanner: typing a card name no longer flickers. Scanning pauses while you type, the box stays put when the result updates, and the scanner fits above the keyboard instead of scrolling the page behind it. Return runs Find.']],
@@ -1907,7 +1908,7 @@ async function scOpen(to){if(SC.on)return;SC.to=to||'coll';SC.topKey='';SC.on=tr
   ocrWorker().then(()=>{if(SC.on&&SC.stream)scStatus('Point at a card')}).catch(()=>{scStatus('The text reader could not load. Type names below, or use iPhone Scan Text.')});
   try{SC.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}},audio:false});
     const v=$('#scV');v.srcObject=SC.stream;await v.play().catch(()=>{});scStatus(SC.worker?'Point at a card':'Loading the text reader… (first time takes a moment)');
-    SC.timer=setInterval(scTick,650)}
+    SC.timer=setInterval(scTick,650);SC.fpTimer=setInterval(scFpTick,230)}
   catch(e){scStatus('The camera is not available. Allow camera access in Settings, or type names below.')}}
 /* whole-view card search for Auto-fit: separate the card from a plain background and take the biggest card-shaped region */
 function scFindBlob(){const v=$('#scV');if(!v||!v.videoWidth)return null;const vis=scVideoRect(v.getBoundingClientRect());const ax=Math.max(0,vis.x),ay=Math.max(0,vis.y),aw=Math.min(v.videoWidth-ax,vis.w),ah=Math.min(v.videoHeight-ay,vis.h);
@@ -1931,7 +1932,7 @@ function scAdjDraw(){const el=$('#scAdj');if(!el)return;el.innerHTML=SC.adj?`<di
 (function(){let drag=null;document.addEventListener('pointerdown',e=>{if(!SC.adj)return;const b=e.target.closest&&e.target.closest('#scan .sc-bar');if(!b)return;e.preventDefault();const g=S.scanGuide||scGuideNow();const sc=$('#scan').getBoundingClientRect();drag={g:{...g},x0:e.clientX,y0:e.clientY,W:sc.width,H:sc.height};b.setPointerCapture&&b.setPointerCapture(e.pointerId)});
   document.addEventListener('pointermove',e=>{if(!drag)return;scGuideSet({x:drag.g.x+(e.clientX-drag.x0)/drag.W,y:drag.g.y+(e.clientY-drag.y0)/drag.H,w:drag.g.w})});
   document.addEventListener('pointerup',()=>{drag=null})})();
-function scClose(){SC.adj=false;SC.on=false;clearInterval(SC.timer);SC.timer=null;if(SC.stream){SC.stream.getTracks().forEach(t=>t.stop());SC.stream=null}scDraw();rerender();
+function scClose(){SC.adj=false;SC.on=false;clearInterval(SC.timer);clearInterval(SC.fpTimer);SC.fpTimer=null;SC.timer=null;if(SC.stream){SC.stream.getTracks().forEach(t=>t.stop());SC.stream=null}scDraw();rerender();
   const n=SC.list.reduce((a,x)=>a+x.q,0);const d=scDeck();if(n)toast('Added '+n+' card'+(n===1?'':'s')+(d?' to '+d.name+(SC.alsoColl?' and your collection':'')+'. Tap Sort to file them.':' to your collection'))}
 function scGrab(zone,H){zone=zone||'.nz';H=H||96;const v=$('#scV'),bar=$('#scan .sc-bar '+zone);if(!v||!bar||!v.videoWidth)return null;const vw=v.videoWidth,vh=v.videoHeight,cw=v.clientWidth,ch=v.clientHeight;
   const sc=Math.max(cw/vw,ch/vh),ox=(vw*sc-cw)/2,oy=(vh*sc-ch)/2;const r=bar.getBoundingClientRect(),vr=v.getBoundingClientRect();
@@ -2098,24 +2099,31 @@ const FPT={near:25,gap:6,sure:18,sureGap:10,prtGap:4};
 function fpDecide(card){const v=$('#scV');if(!FP.db||!v||!card)return null;let top=null;
   /* the found box can be a few percent off (border, sleeve, shadow): try it slightly smaller and bigger, keep the closest match */
   const tries=[[1,0,0],[.95,0,0],[1.05,0,0],[.9,0,0],[1.1,0,0],[1,.03,0],[1,-.03,0],[1,0,.03],[1,0,-.03]];
-  for(const[s,dx,dy]of tries){const r={w:card.w*s,h:card.h*s};r.x=card.x+(card.w-r.w)/2+card.w*dx;r.y=card.y+(card.h-r.h)/2+card.h*dy;let t;try{t=fpSearch(fpOf(v,r),40)}catch(e){return null}if(t.length&&(!top||t[0].d<top[0].d))top=t}
+  for(const[s,dx,dy]of tries){if(top&&top[0].d<=FPT.sure-2){const o=top.find(t=>t.n!==top[0].n);if(!o||o.d-top[0].d>=FPT.sureGap)break}const r={w:card.w*s,h:card.h*s};r.x=card.x+(card.w-r.w)/2+card.w*dx;r.y=card.y+(card.h-r.h)/2+card.h*dy;let t;try{t=fpSearch(fpOf(v,r),40)}catch(e){return null}if(t.length&&(!top||t[0].d<top[0].d))top=t}
   if(!top||!top.length)return null;
   const b=top[0],other=top.find(t=>t.n!==b.n),same=top.filter(t=>t.n===b.n);const gap=other?other.d-b.d:99;
   const r={n:b.n,d:b.d,gap,top:same.slice(0,3),prt:null,sure:b.d<=FPT.sure&&gap>=FPT.sureGap,ok:b.d<=FPT.near&&gap>=FPT.gap};
   if(r.ok&&(same.length<2||same[1].d-b.d>=FPT.prtGap))r.prt=b.id;SC.fpLast=r;return r}
 async function fpPrints(ids){const got=[];try{const j=await sf('/cards/collection',{identifiers:ids.map(id=>({id}))});(j.data||[]).forEach(c=>{slim(c);got.push(prtFrom(c))})}catch(e){}
   return ids.map(id=>got.find(p=>p.id===id)).filter(Boolean)}
+/* picture loop: about four looks a second; text reading (slow) only runs when pictures have found nothing for over a second */
+async function scFpTick(){if(!SC.on||SC.adj||SC.fpBusy||!FP.db||!$('#sheet').hidden)return;const ae=document.activeElement;if(ae&&(ae.id==='scT'||ae.id==='scLoc'))return;
+  const v=$('#scV');if(!v||!v.videoWidth)return;SC.fpBusy=true;try{
+  const found=scFindCard();const bar0=$('#scan .sc-bar');if(bar0)bar0.classList.toggle('lock',!!found);const gb=bar0&&scVideoRect(bar0.getBoundingClientRect());
+  let box=found||gb;let m=box?fpDecide(box):null;if(found&&gb&&!(m&&m.ok)){const m2=fpDecide(gb);if(m2&&(!m||m2.d<m.d)){m=m2;box=gb}}
+  if(!(m&&m.ok)){if(!SC.fpNoMatch)SC.fpNoMatch=Date.now();
+    /* nothing recognisable in the frame for about a second: the last card has left, so the next one (or another copy) counts again */
+    SC.fpGone=(SC.fpGone||0)+1;if(SC.fpGone>=4&&!found){SC.last='';SC.cand='';SC.votes=[];SC.fpGone=0}return}
+  SC.fpGone=0;SC.fpNoMatch=0;SC.miss=0;SC.fail=0;const now=Date.now();SC.votes=(SC.votes||[]).filter(x=>now-x.t<4000);SC.votes.push({n:m.n,t:now,pic:1});
+  if(!(m.sure||SC.votes.filter(x=>x.n===m.n&&x.pic).length>=2)){if(m.n!==SC.last)scStatus('Checking: '+m.n);return}
+  if(m.n===SC.last)return;SC.last=m.n;SC.cand=m.n;SC.fpPick={n:m.n,prt:m.prt,top:m.top.map(t=>t.id)};scKeep(m.n,found||box);
+  scStatus('Matched by picture: '+m.n);scFound(m.n);if(!CARDS[m.n])byNames([m.n]).then(()=>{if(SC.on&&SC.res===m.n)scDraw()}).catch(()=>{})}
+  catch(e){}finally{SC.fpBusy=false}}
 function scClean(t){t=(t||'').replace(/[^A-Za-z',\- ]+/g,' ').replace(/\s+/g,' ').trim();const w=t.split(' ');while(w.length&&w[0].length<3&&!/^(of|to|an|a)$/i.test(w[0]))w.shift();while(w.length&&w[w.length-1].length<3&&!/^(of|to|an)$/i.test(w[w.length-1]))w.pop();return w.join(' ')}
 async function scLookup(q){const k=q.toLowerCase();if(SC.cache.has(k))return SC.cache.get(k);let n=null;try{const j=await sf('/cards/named?fuzzy='+encodeURIComponent(q));if(j&&j.name){slim(j);n=j.name}}catch(e){}SC.cache.set(k,n);return n}
 async function scTick(){const ae=document.activeElement;if(ae&&(ae.id==='scT'||ae.id==='scLoc'))return;if(!SC.on||SC.adj||SC.busy||SC.prtBusy||!SC.worker||!$('#sheet').hidden)return;if(!NAMES.idx)namesLoad();
   let c=null,found=null;if(!FP.db&&!FP.loading&&!FP.err)fpLoad();if(NAMES.idx||FP.db){found=scFindCard();
-    if(FP.db){const bar0=$('#scan .sc-bar');const gb=bar0&&scVideoRect(bar0.getBoundingClientRect());let box=found||gb;let m=box?fpDecide(box):null;
-      /* edges found but no good match: the edges may be wrong, so also try the frame itself */
-      if(found&&gb&&!(m&&m.ok)){const m2=fpDecide(gb);if(m2&&(!m||m2.d<m.d)){m=m2;box=gb}}
-      if(m&&m.ok){const now=Date.now();SC.votes=(SC.votes||[]).filter(v=>now-v.t<6000);SC.votes.push({n:m.n,t:now,pic:1});
-        if(m.sure||SC.votes.filter(v=>v.n===m.n&&v.pic).length>=2){SC.miss=0;SC.fail=0;if(m.n===SC.last)return;SC.last=m.n;SC.cand=m.n;SC.fpPick={n:m.n,prt:m.prt,top:m.top.map(t=>t.id)};
-          scKeep(m.n,found||box);SC.busy=true;try{if(!CARDS[m.n])await byNames([m.n])}catch(e){}finally{SC.busy=false}if(!SC.on)return;scStatus('Matched by picture: '+m.n);scFound(m.n);return}
-        scStatus('Checking: '+m.n);return}}
+    if(FP.db&&(SC.fpBusy||!SC.fpNoMatch||Date.now()-SC.fpNoMatch<1200))return;
     if(!NAMES.idx)return;
     if(found&&SC.fail>=3&&SC.fail%2===1){SC.busy=true;try{await SC.worker.setParameters({tessedit_char_whitelist:''});const r=await SC.worker.recognize(scGrabBox(found));
         await SC.worker.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',- "});if(!SC.on)return;SC.fail++;scStatus('Reading the rules text…');
