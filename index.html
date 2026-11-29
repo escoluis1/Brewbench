@@ -2484,7 +2484,7 @@ document.addEventListener('change',async ev=>{const t=ev.target;
 const storeSlug=n=>(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['’`]/g,'').replace(/&/g,'and').replace(/\b(the|llc|inc|co)\b/g,'').replace(/[^a-z0-9]+/g,'');
 const STORES={list:null,at:0};
 /* Google Places (New) key: browser key restricted to this site + Places API (New). Empty = no Google lookup (typed names still work). */
-const GKEY='';
+const GKEY='AIzaSyBR-fAR3a8aAyAc6tEQqdiq2UBaxsxQojE';
 const storeKey=pc=>pc&&pc.storePid?'g_'+pc.storePid:storeSlug(pc&&pc.store);
 function storeSetPlace(pc,g){if(g){pc.storePid=g.pid;pc.storeAddr=g.addr||'';pc.storeLoc=g.lat!=null?[g.lat,g.lng]:null}else{delete pc.storePid;delete pc.storeAddr;delete pc.storeLoc}}
 const mapsUrl=(name,addr,pid)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([name,addr].filter(Boolean).join(', '))+(pid?'&query_place_id='+encodeURIComponent(pid):'');
