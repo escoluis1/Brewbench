@@ -492,8 +492,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.35.0';
+const VERSION='5.36.0';
 const NEWS=[
+ ['5.36.0','Nov 29',['Card draw in Chance of drawing: the app rates each draw piece from its text (an engine like Phyrexian Arena is Medium, about 1 extra a turn; 2 a turn is High; occasional draw is Low; spells like Night\'s Whisper are a one-time burst) and rates the whole deck High, Medium or Low by how many extra cards it adds by turn 6, weighting each piece by your chance of having drawn it by then. The draw list also shows your chance of having found any draw piece, or an engine, in your opening hand and by turns 2 to 6. With Count card draw on, the odds include those extra cards. Tap Deck card draw to see every piece and fix any rating. Your commander counts as always available.']],
  ['5.35.0','Nov 29',['Chance of drawing: What if − / + shows the odds with more or fewer of those cards. Target 75–95% works out how many you need (or how many you could cut). Find opens Fill for that section showing only cards at the mana value you picked.']],
  ['5.34.1','Nov 29',['Chance of drawing has an Opening hand choice, before turn 1, and the table starts with an Opening hand row. With the free mulligan on, it counts your first 7 and, if they miss, the fresh 7.']],
  ['5.34.0','Nov 29',['Chance of drawing can be narrowed by mana value: tap 2 to see how likely you are to have a two-mana ramp piece by turn 2, or tap 1 and 2 together for your cheap ones. Each chip shows how many of the section\'s cards have that mana value. Picking a single mana value moves By turn to match until you choose a turn yourself.']],
@@ -1093,26 +1094,67 @@ const mvOf=n=>{const c=card(n);return /\bLand\b/.test(c.t||'')&&!/\/\//.test(n)?
 const mvIn=(n,mv)=>!mv.length||mv.includes(Math.min(6,mvOf(n)));
 const mvLbl=mv=>mv.length?'MV '+mv.slice().sort((a,b)=>a-b).map(v=>v>=6?'6+':v).join('/'):'';
 const oddsK=(d,s,mv)=>cnt(inSec(d,s.id).filter(c=>mvIn(c.n,mv)));
+/* ---- card draw: rate each card, then estimate the extra cards it lets you see by a turn ---- */
+const NUMW={a:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,x:3};
+function drawAuto(n){const c=card(n);if(/\bLand\b/.test(c.t||'')&&!/\/\//.test(n))return null;let o=(c.o||'').toLowerCase().replace(/\([^)]*\)/g,'');
+  o=o.replace(/(target|that|each) opponent draws?[^.]*\./g,'').replace(/target player draws?[^.]*\./g,m=>/you/.test(m)?m:'');if(!/draw|into your hand/.test(o))return null;
+  const cnt=m=>{const x=(m||'').match(/draws? (a|one|two|three|four|five|six|seven|x|\d+) (?:additional )?cards?/);return x?(NUMW[x[1]]||+x[1]||1):1};
+  let m;
+  if(m=o.match(/at the beginning of (?:your|each)[^\n]*?draws? (?:a|one|two|three|x|\d+) (?:additional )?cards?/))return{k:'e',r:/draws? x/.test(m[0])?1:cnt(m[0])};
+  if(/at the beginning of your upkeep[^\n]*?put (?:that card|it|them) into your hand/.test(o))return{k:'e',r:1};
+  if(/unless (?:that player|they) pays?/.test(o)&&/draw/.test(o))return{k:'e',r:1};
+  if(m=o.match(/whenever[^\n]*?(?:you )?draws? (?:a|one|two|three|\d) (?:additional )?cards?/))return{k:'e',r:cnt(m[0])>=2?2:.5};
+  if(/\}[^.:]*: [^.]*draw (?:a|one) card/.test(o))return{k:'e',r:.5};
+  if(m=o.match(/draws? (two|three|four|five|six|seven|x|\d+) cards/))return{k:'b',r:NUMW[m[1]]||+m[1]||2};
+  if(/draws? cards equal to/.test(o))return{k:'b',r:3};
+  if(!/instant|sorcery/i.test(c.t||'')&&/when[^.]*enters[^.]*draw (?:a|one) card/.test(o))return{k:'b',r:1};
+  return null}
+const DRAWLV={H:{k:'e',r:2,l:'High'},M:{k:'e',r:1,l:'Medium'},L:{k:'e',r:.5,l:'Low'}};
+function drawRate(d,n){const ov=(d.drawOv||{})[n];if(ov==='N')return null;const a=drawAuto(n);if(ov==='L'&&a&&a.k==='b')return a;if(ov)return DRAWLV[ov];return a}
+const drawTier=x=>!x?'None':x.k==='e'?(x.r>=2?'High':x.r>=1?'Medium':'Low'):'Low';
+const drawDesc=x=>!x?'':x.k==='e'?(x.r>=1?`about ${x.r} extra a turn`:'an extra card some turns'):`+${x.r} once`;
+const seenBy=(t,onDraw)=>t<1?7:7+(t-1)+(onDraw?1:0);
+/* expected extra cards seen by turn T from the deck's draw pieces; the commander is always available */
+function drawExtra(d,T,onDraw,skip){const N=oddsN(d);let X=0;const items=[...d.cmd.map(n=>({n,q:1,cz:true})),...main(d)];
+  for(const c of items){if(skip&&skip(c.n))continue;const x=drawRate(d,c.n);if(!x)continue;const m=Math.max(1,mvOf(c.n));const have=t=>c.cz?1:Math.min(1,c.q*seenBy(t,onDraw)/N);
+    if(x.k==='e'){for(let u=m+1;u<=T;u++)X+=x.r*have(u-1)}else if(T>=m)X+=x.r*have(T)}return X}
+function deckDraw(d){const x6=drawExtra(d,6,d.oddsDraw!==false);return{x6,tier:x6>=3.5?'High':x6>=1.75?'Medium':x6>0?'Low':'None'}}
+const hypFrac=(N,K,n,k)=>{const f=Math.floor(n),r=n-f;const a=hypAtLeast(N,K,f,k);return r?a+(hypAtLeast(N,K,f+1,k)-a)*r:a};
+function oddsPD(d,K,c,t){if(d.oddsDrawOn===false||t<1)return oddsP(oddsN(d),K,c.k,t,c.draw,c.mull);const N=oddsN(d);const X=drawExtra(d,t,c.draw);const pT=hypFrac(N,K,seenBy(t,c.draw)+X,c.k);if(!c.mull)return pT;const pH=hypAtLeast(N,K,7,c.k);return pH+(1-pH)*pT}
 const oddsNeed=(N,K,c,goal)=>{for(let k2=K;k2<=N;k2++)if(oddsP(N,k2,c.k,c.t,c.draw,c.mull)>=goal)return k2;return null};
 const byT=t=>t<1?'in your opening hand':'by turn '+t;
 const pctS=p=>p>=.995&&p<1?'>99%':p<.005&&p>0?'<1%':Math.round(p*100)+'%';
-function oddsLine(d,s){if(!cnt(inSec(d,s.id)))return'';const c=oddsCfg(d,s);const K=oddsK(d,s,c.mv);const p=oddsP(oddsN(d),K,c.k,c.t,c.draw,c.mull);
+function oddsLine(d,s){if(!cnt(inSec(d,s.id)))return'';const c=oddsCfg(d,s);const K=oddsK(d,s,c.mv);const p=oddsPD(d,K,c,c.t);
   return`<button class="ghost small oddsl" data-act="oddsOpen" data-sid="${s.id}"><b class="num">${pctS(p)}</b> to draw ${c.k}+${c.mv.length?' '+mvLbl(c.mv):''} ${byT(c.t)}</button>`}
 function oddsSheet(sid){if(UI.oddsFor!==sid){UI.oddsFor=sid;UI.oddsDelta=0}const d=deck();const s=secOf(d,sid);if(!s)return;const c=oddsCfg(d,s);const all=cnt(inSec(d,s.id)),K=oddsK(d,s,c.mv),N=oddsN(d);
-  const mvN=v=>cnt(inSec(d,s.id).filter(x=>Math.min(6,mvOf(x.n))===v));const P=(k,t)=>oddsP(N,K,k,t,c.draw,c.mull);
+  const mvN=v=>cnt(inSec(d,s.id).filter(x=>Math.min(6,mvOf(x.n))===v));const P=(k,t)=>oddsPD(d,K,{...c,k},t);const PK=(K2,t)=>oddsPD(d,K2,c,t);
   const ks=[1,2,3,4].filter(k=>k<=K);const ts=[0,1,2,3,4,5,6,7,8];
   sheet('Chance of drawing · '+s.name,`<div style="text-align:center;padding:6px 0"><div class="num" style="font-size:48px;font-weight:700;line-height:1">${pctS(P(c.k,c.t))}</div><div class="muted">to have at least ${c.k} of ${c.mv.length?`the ${K} ${esc(s.name)} card${K===1?'':'s'} at ${mvLbl(c.mv)}`:`your ${K} ${esc(s.name)} card${K===1?'':'s'}`} ${byT(c.t)}</div></div>
    <label>Mana value <span class="muted small">(tap one or more; none = all ${all})</span></label><div class="chips">${[0,1,2,3,4,5,6].map(v=>`<button class="chip ${c.mv.includes(v)?'on':''}" data-act="oddsMv" data-sid="${sid}" data-v="${v}" aria-pressed="${c.mv.includes(v)}" ${mvN(v)?'':'disabled'}>${v===6?'6+':v} <span class="muted small">·${mvN(v)}</span></button>`).join('')}${c.mv.length?`<button class="chip" data-act="oddsMv" data-sid="${sid}" data-v="-1">All</button>`:''}</div>
    <label>At least</label><div class="chips">${[1,2,3,4,5].map(k=>`<button class="chip ${c.k===k?'on':''}" data-act="oddsSet" data-sid="${sid}" data-f="k" data-v="${k}" ${k>K?'disabled':''}>${k}</button>`).join('')}</div>
    <label>When</label><div class="chips">${ts.map(t=>`<button class="chip ${c.t===t?'on':''}" data-act="oddsSet" data-sid="${sid}" data-f="t" data-v="${t}">${t?t:'Opening hand'}</button>`).join('')}</div>
-   <label>For the whole deck</label><div class="chips"><button class="chip ${c.draw?'':'on'}" data-act="oddsDeck" data-f="draw" data-v="0" data-sid="${sid}">On the play</button><button class="chip ${c.draw?'on':''}" data-act="oddsDeck" data-f="draw" data-v="1" data-sid="${sid}">On the draw</button><button class="chip ${c.mull?'on':''}" data-act="oddsDeck" data-f="mull" data-v="${c.mull?0:1}" data-sid="${sid}" aria-pressed="${c.mull}">Free first mulligan</button></div>
-   ${(()=>{const dl=UI.oddsDelta&&UI.oddsFor===sid?UI.oddsDelta:0;const K2=Math.max(0,K+dl);const p0=P(c.k,c.t),p1=oddsP(N,K2,c.k,c.t,c.draw,c.mull);const goal=(s.odds&&s.odds.goal)||0;const need=goal?oddsNeed(N,K,c,goal/100):null;const more=need==null?null:need-K;const what=c.mv.length?mvLbl(c.mv)+' '+esc(s.name):esc(s.name);
+   <label>For the whole deck</label><div class="chips"><button class="chip ${c.draw?'':'on'}" data-act="oddsDeck" data-f="draw" data-v="0" data-sid="${sid}">On the play</button><button class="chip ${c.draw?'on':''}" data-act="oddsDeck" data-f="draw" data-v="1" data-sid="${sid}">On the draw</button><button class="chip ${c.mull?'on':''}" data-act="oddsDeck" data-f="mull" data-v="${c.mull?0:1}" data-sid="${sid}" aria-pressed="${c.mull}">Free first mulligan</button><button class="chip ${d.oddsDrawOn!==false?'on':''}" data-act="oddsDeck" data-f="dr" data-v="${d.oddsDrawOn!==false?0:1}" data-sid="${sid}" aria-pressed="${d.oddsDrawOn!==false}">Count card draw</button></div>
+   ${(()=>{const dd=deckDraw(d);const xt=c.t>=1?drawExtra(d,c.t,c.draw):0;return`<button class="secbox" data-act="drawOpen" data-sid="${sid}" style="text-align:left;padding:10px 12px;width:100%;display:flex;gap:10px;align-items:center"><span class="grow"><b>Deck card draw: ${dd.tier}</b><br><span class="muted small">about +${dd.x6.toFixed(1)} extra cards by turn 6${d.oddsDrawOn!==false&&c.t>=1?` · +${xt.toFixed(1)} by turn ${c.t}, counted above`:d.oddsDrawOn===false?' · not counted':''}. Tap to see and rate each draw piece.</span></span><span class="muted">›</span></button>`})()}
+   ${(()=>{const dl=UI.oddsDelta&&UI.oddsFor===sid?UI.oddsDelta:0;const K2=Math.max(0,K+dl);const p0=P(c.k,c.t),p1=PK(K2,c.t);const goal=(s.odds&&s.odds.goal)||0;const need=goal?(()=>{for(let k2=K;k2<=N;k2++)if(PK(k2,c.t)>=goal/100)return k2;return null})():null;const more=need==null?null:need-K;const what=c.mv.length?mvLbl(c.mv)+' '+esc(s.name):esc(s.name);
      return`<label>What if</label><div class="row" style="align-items:center;gap:8px"><button class="sm" data-act="oddsDelta" data-sid="${sid}" data-v="-1" ${K2<=0?'disabled':''} aria-label="One fewer card">−</button><b class="num" style="min-width:64px;text-align:center">${dl>0?'+':''}${dl} card${Math.abs(dl)===1?'':'s'}</b><button class="sm" data-act="oddsDelta" data-sid="${sid}" data-v="1" aria-label="One more card">+</button>
        <span class="grow">${dl?`<b class="num">${pctS(p1)}</b> <span class="muted small">with ${K2} ${what} card${K2===1?'':'s'} (${p1>=p0?'+':''}${Math.round((p1-p0)*100)} pts)</span>`:'<span class="muted small">Tap + or − to see the odds with more or fewer of these cards</span>'}</span></div>
      <label>Target</label><div class="chips">${[75,80,85,90,95].map(g=>`<button class="chip ${goal===g?'on':''}" data-act="oddsGoal" data-sid="${sid}" data-v="${goal===g?0:g}" aria-pressed="${goal===g}">${g}%</button>`).join('')}</div>
-     ${goal?`<div class="secbox" style="padding:10px 12px">${need==null?`<b>Can't reach ${goal}%</b> <span class="muted small">even with every card in the deck. Try a later turn or fewer cards needed.</span>`:more<=0?`<b>You're there.</b> <span class="muted small">${pctS(p0)} with ${K}. ${need<K?'':''}${(()=>{let k3=K;while(k3>0&&oddsP(N,k3-1,c.k,c.t,c.draw,c.mull)>=goal/100)k3--;return k3<K?`You could cut ${K-k3} and still be at ${goal}%.`:'One fewer would drop you below it.'})()}</span>`:`<b>${more} more</b> <span class="muted small">${what} card${more===1?'':'s'} gets you to ${pctS(oddsP(N,need,c.k,c.t,c.draw,c.mull))} (${need} in all).</span><div class="row" style="margin-top:8px"><button class="pri grow" data-act="oddsFind" data-sid="${sid}" data-n="${more}">Find ${more} ${c.mv.length?mvLbl(c.mv)+' ':''}card${more===1?'':'s'} for ${esc(s.name)}</button></div>`}</div>`:''}`})()}
+     ${goal?`<div class="secbox" style="padding:10px 12px">${need==null?`<b>Can't reach ${goal}%</b> <span class="muted small">even with every card in the deck. Try a later turn or fewer cards needed.</span>`:more<=0?`<b>You're there.</b> <span class="muted small">${pctS(p0)} with ${K}. ${need<K?'':''}${(()=>{let k3=K;while(k3>0&&PK(k3-1,c.t)>=goal/100)k3--;return k3<K?`You could cut ${K-k3} and still be at ${goal}%.`:'One fewer would drop you below it.'})()}</span>`:`<b>${more} more</b> <span class="muted small">${what} card${more===1?'':'s'} gets you to ${pctS(PK(need,c.t))} (${need} in all).</span><div class="row" style="margin-top:8px"><button class="pri grow" data-act="oddsFind" data-sid="${sid}" data-n="${more}">Find ${more} ${c.mv.length?mvLbl(c.mv)+' ':''}card${more===1?'':'s'} for ${esc(s.name)}</button></div>`}</div>`:''}`})()}
    <div class="tblwrap"><table class="odds"><thead><tr><th>Turn</th>${ks.map(k=>`<th>${k}+</th>`).join('')}</tr></thead><tbody>${ts.map(t=>`<tr class="${t===c.t?'on':''}"><td>${t?t:'Opening hand'}</td>${ks.map(k=>`<td class="num ${t===c.t&&k===c.k?'hit':''}">${pctS(P(k,t))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
    <p class="muted small" style="margin:0">${K} of ${N} cards in your library${cnt(main(d))<N?` (the deck has ${cnt(main(d))} so far, counted as a full ${N})`:''}. You see 7 cards, then one more each turn${c.draw?', including turn 1 on the draw':' after turn 1'}.${c.mull?' With the free mulligan, a hand without enough of these is shuffled away for a fresh 7.':''} Cards counted in more than one section count here too.</p>`)}
+function drawSheet(sid){const d=deck();UI.drawBack=sid;const dd=deckDraw(d);const onD=d.oddsDraw!==false;
+  const items=[...d.cmd.map(n=>({n,q:1,cz:true})),...main(d)];const rated=items.map(c=>({...c,x:drawRate(d,c.n),a:drawAuto(c.n),ov:(d.drawOv||{})[c.n]}));
+  const shown=rated.filter(c=>c.x||c.ov||(UI.drawAll&&!/\bLand\b/.test(card(c.n).t||''))).sort((a,b)=>(b.x?drawExtra(d,6,onD,n=>n!==b.n):0)-(a.x?drawExtra(d,6,onD,n=>n!==a.n):0)||a.n.localeCompare(b.n));
+  const ch=(c,v,l)=>`<button class="chip ${(c.ov||'A')===v?'on':''}" style="padding:4px 8px;min-height:30px;font-size:13px" data-act="drawSet" data-n="${esc(c.n)}" data-v="${v}">${l}</button>`;
+  sheet('Card draw · '+dd.tier,`<p style="margin:0">Your draw pieces add about <b>+${dd.x6.toFixed(1)} cards by turn 6</b>${onD?' on the draw':' on the play'}. High is +3.5 or more, Medium +1.75 or more. Each piece only counts as much as your chance of having drawn it by then.</p>
+   <p class="muted small" style="margin:0">Each card is rated from its text: an engine that draws every turn (High 2 a turn, Medium 1, Low now and then) or a one-time burst. Tap a rating to fix one, Auto puts the app's guess back. It assumes you cast each piece on the turn matching its mana value, and your commander is always available.</p>
+   ${(()=>{const N=oddsN(d),mull=d.oddsMull!==false;const pcs=rated.filter(c=>!c.cz&&c.x);const Ka=cnt(pcs),Ke=cnt(pcs.filter(c=>c.x.k==='e'));const cz=rated.filter(c=>c.cz&&c.x);const T=[0,2,3,4,5,6];
+     const row=(l,K)=>`<tr><td>${l} <span class="muted small">(${K})</span></td>${T.map(t=>`<td class="num">${K?pctS(oddsP(N,K,1,t,onD,mull)):'–'}</td>`).join('')}</tr>`;
+     return`<label>Chance of having found one</label><div class="tblwrap"><table class="odds"><thead><tr><th></th>${T.map(t=>`<th>${t?'T'+t:'Hand'}</th>`).join('')}</tr></thead><tbody>${row('Any draw piece',Ka)}${row('An engine',Ke)}</tbody></table></div>
+     ${cz.length?`<p class="muted small" style="margin:0">Plus your commander${cz.length>1?'s':''} (${esc(cz.map(c=>c.n.split(',')[0]).join(' and '))}), always available from the command zone.</p>`:''}`})()}
+   <div class="list">${shown.map(c=>{const e6=c.x?drawExtra(d,6,onD,n=>n!==c.n):0;return`<div class="item" style="flex-wrap:wrap;gap:6px"><span class="name grow" style="white-space:normal"><b>${esc(c.n)}</b>${c.cz?' <span class="pill plain">Commander</span>':''}<br><span class="muted small">${c.x?`${drawTier(c.x)} · ${drawDesc(c.x)} · +${e6.toFixed(1)} by turn 6`:'Not counted'}${c.ov?' · your rating':c.a?' · auto':''}</span></span>
+     <span class="chips" style="flex:none;margin:0">${ch(c,'A','Auto')}${ch(c,'H','High')}${ch(c,'M','Med')}${ch(c,'L','Low')}${ch(c,'N','None')}</span></div>`}).join('')||'<div class="empty">No draw pieces found.</div>'}</div>
+   <button class="ghost small" data-act="drawAll">${UI.drawAll?'Show only draw pieces':'Rate another card in this deck'}</button>`,`<button data-act="oddsOpen" data-sid="${esc(sid||'')}">Back to chance of drawing</button>`)}
 function secHtml(d,s){
   const cs=inSec(d,s.id).sort((a,b)=>a.n.localeCompare(b.n));const n=cnt(cs);const special=s.id==='u'||s.id==='m';
   const cls=special||s.flex?'plain':n<s.target?'under':n===s.target?'ok':'over';const closed=UI.closed[d.id+s.id];
@@ -1860,6 +1902,9 @@ const A={
      ${list.map((x,i)=>`<button class="item prt" data-act="dPrtPick" data-i="${i}">${x.img?`<img loading="lazy" src="${esc(x.img.replace('/normal/','/small/'))}" alt="">`:'<span class="noimg"></span>'}<span class="name" style="white-space:normal"><b>${esc(x.sn)}</b>${cur&&cur.s===x.s&&cur.cn===x.cn?' <span class="pill ok">Showing</span>':''}${prtOf(n)&&prtOf(n).s===x.s&&prtOf(n).cn===x.cn?' <span class="pill">Yours</span>':''}<br><span class="muted small">${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></span><span class="muted small num" style="text-align:right">${x.p?money(x.p):'–'}<br>${x.pf?'✦ '+money(x.pf):'no foil'}</span></button>`).join('')}</div>`,
      `<button data-act="cardSheet" data-n="${esc(n)}">Back</button>`)},
   oddsOpen(e){oddsSheet(e.dataset.sid)},
+  drawOpen(e){drawSheet(e.dataset.sid)},
+  drawSet(e){const d=deck();d.drawOv=d.drawOv||{};const n=e.dataset.n,v=e.dataset.v;if(v==='A')delete d.drawOv[n];else d.drawOv[n]=v;save();rerender();drawSheet(UI.drawBack)},
+  drawAll(){UI.drawAll=!UI.drawAll;drawSheet(UI.drawBack)},
   oddsDelta(e){const sid=e.dataset.sid;if(UI.oddsFor!==sid){UI.oddsFor=sid;UI.oddsDelta=0}UI.oddsDelta=(UI.oddsDelta||0)+(+e.dataset.v);oddsSheet(sid)},
   oddsGoal(e){const d=deck();const s=secOf(d,e.dataset.sid);if(!s)return;const c=oddsCfg(d,s);s.odds={...(s.odds||{}),k:c.k,t:c.t,mv:c.mv,goal:+e.dataset.v||0};save();oddsSheet(s.id)},
   oddsFind(e){const d=deck();const s=secOf(d,e.dataset.sid);if(!s)return;const c=oddsCfg(d,s);UI.fillMv=c.mv.length?{sid:s.id,mv:c.mv,n:+e.dataset.n}:{sid:s.id,mv:[],n:+e.dataset.n};openFill(s.id)},
@@ -1867,7 +1912,7 @@ const A={
   oddsMv(e){const d=deck();const s=secOf(d,e.dataset.sid);if(!s)return;const c=oddsCfg(d,s);const v=+e.dataset.v;let mv=v<0?[]:c.mv.includes(v)?c.mv.filter(x=>x!==v):[...c.mv,v];
     const tSet=!!(s.odds&&s.odds.tSet);s.odds={...(s.odds||{}),k:c.k,t:c.t,mv,tSet};if(mv.length===1&&mv[0]>=1&&mv[0]<=6&&!tSet)s.odds.t=mv[0];const K=oddsK(d,s,mv);if(s.odds.k>K)s.odds.k=Math.max(1,K);save();rerender();oddsSheet(s.id)},
   oddsSet(e){const d=deck();const s=secOf(d,e.dataset.sid);if(!s)return;const c=oddsCfg(d,s);s.odds={...(s.odds||{}),k:c.k,t:c.t,mv:c.mv,tSet:e.dataset.f==='t'||!!(s.odds&&s.odds.tSet)};s.odds[e.dataset.f]=+e.dataset.v;save();rerender();oddsSheet(s.id)},
-  oddsDeck(e){const d=deck();if(e.dataset.f==='draw')d.oddsDraw=e.dataset.v==='1';else d.oddsMull=e.dataset.v==='1';save();rerender();oddsSheet(e.dataset.sid)},
+  oddsDeck(e){const d=deck();if(e.dataset.f==='draw')d.oddsDraw=e.dataset.v==='1';else if(e.dataset.f==='dr')d.oddsDrawOn=e.dataset.v==='1';else d.oddsMull=e.dataset.v==='1';save();rerender();oddsSheet(e.dataset.sid)},
   oddsHide(e){S.oddsOff=!S.oddsOff;save();rerender();closeSheet();toast(S.oddsOff?'Chances hidden. Turn them back on from any section\'s menu':'Chances shown on every section')},
   dPrtPick(e){const d=deck();const n=UI.dPrtFor;const i=+e.dataset.i;const p=i<0?null:UI.dPrints[i];const c=d.cards.find(k=>k.n===n);
     if(c){if(p)c.prt=p;else delete c.prt}else{d.cmdPrt=d.cmdPrt||{};if(p)d.cmdPrt[n]=p;else delete d.cmdPrt[n]}save();rerender();cardSheet(n)},
