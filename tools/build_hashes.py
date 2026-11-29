@@ -43,7 +43,14 @@ def fingerprint(im):
 
 def main(out='cards.bin', cache='hash-cache.json'):
     meta = json.loads(get('https://api.scryfall.com/bulk-data'))
-    uri = next(b['download_uri'] for b in meta['data'] if b['type'] == 'default_cards')
+    ent = next(b for b in meta['data'] if b.get('type') == 'default_cards')
+    print('bulk entry keys:', sorted(ent.keys()), flush=True)
+    uri = ent.get('download_uri')
+    if not uri and ent.get('uri'):
+        full = json.loads(get(ent['uri'])); print('entry detail keys:', sorted(full.keys()), flush=True)
+        uri = full.get('download_uri') or full.get('download_url')
+    uri = uri or ent.get('download_url')
+    if not uri: raise SystemExit('no download link in ' + json.dumps(ent)[:800])
     print('downloading', uri, flush=True)
     cards = json.loads(get(uri))
     todo = []
