@@ -247,6 +247,9 @@ html.desk .item.prt img,html.desk .item.prt .noimg{width:90px}
 .item.csel{width:100%;text-align:left;gap:12px;align-items:center}.item.csel .box{width:26px;height:26px;flex:none;border:2px solid currentColor;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;opacity:.7}
 .item.csel.on .box{background:#2e7d4f;border-color:#2e7d4f;color:#fff;opacity:1}.item.csel .name{flex:1;min-width:0}
 .item button.arm{background:#b3261e!important;border-color:#b3261e!important;color:#fff!important;min-width:84px;transition:opacity .2s}.item button.arm.wait{opacity:.55}
+.sc-res{flex-wrap:wrap}.sc-top3{flex-basis:100%;order:5;display:flex;flex-direction:column;gap:6px;margin-top:4px}.sc-top3 .row{gap:8px;flex-wrap:nowrap}
+.sc-top3 button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;border-radius:8px;background:#ffffff14;border:2px solid transparent;color:#eee;font-size:12px}
+.sc-top3 button.on{border-color:#7be08a}.sc-top3 img{width:100%;max-width:84px;border-radius:5px}.sc-top3 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .grid button.on{outline:3px solid var(--accent);outline-offset:-3px}
 #selbar{position:fixed;left:0;right:0;bottom:calc(57px + env(safe-area-inset-bottom,0px));z-index:7;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 16px #0003}
 #selbar .wrap{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-block:8px}
@@ -478,8 +481,9 @@ html.desk .tc.dragging{opacity:.35}
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.20.0';
+const VERSION='5.20.1';
 const NEWS=[
+ ['5.20.1','Nov 28',['Scanner printings: it only picks a printing by picture when one is clearly the closest, since reprints like Counterspell share the same art. After a scan it shows the three closest printings as pictures under the card, so a wrong or missing printing is one tap to fix.']],
  ['5.20.0','Nov 28',['Scanner: when the name is hard to read (blur, sleeve glare, old lettering), it takes the few card names the reading could be and compares the card\'s picture with each one\'s artwork, adding the card only when the picture clearly matches. Wrong guesses from a bad read are thrown out the same way, and the scanner says when it isn\'t sure instead of adding the wrong card.']],
  ['5.19.0','Nov 28',['Foil and regular copies of the same card: each card in your collection now keeps how many of your copies are foil. Tap a card in Collection and use Foil copies − / + (for example 1 of 3). The list shows ✦ 1 foil, and the collection value prices foil and regular copies separately.','Scanner: ✦ marks the copy you just scanned, so scanning a foil and a regular copy of the same card records one of each.','Export writes foil and regular copies on separate rows (and *F* in the plain list), and Import reads them back, including *F* from Moxfield-style lists. Cards you had marked foil carry over.']],
  ['5.18.1','Nov 28',['Scanner: foil is now per card. After a card is scanned, tap ✦ Foil on it, or the ✦ next to any card in Scanned this time. The Foil switch at the top still sets the starting choice for the next cards. It works for your collection and for decks.']],
@@ -1883,6 +1887,7 @@ function scDraw(){const el=$('#scan');if(!SC.on){el.hidden=true;el.innerHTML='';
      ${SC.to==='coll'||SC.alsoColl?`<input id="scLoc" placeholder="Where are these stored? (optional)" value="${esc(UI.lastLoc||'')}" aria-label="Location for scanned cards">`:''}<button class="sm" data-act="scFoil" aria-pressed="${!!SC.foil}">${SC.foil?'Foil ✓':'Foil'}</button><button class="sm" data-act="scAuto" aria-pressed="${SC.auto}">${SC.auto?'Auto add':'Ask first'}</button>`}
   const tot=SC.list.reduce((a,x)=>a+x.q,0);const r=SC.res;el.classList.toggle('has-res',!!(r||SC.list.length));
   $('#scBot').innerHTML=`${r?`<div class="sc-res">${card(r).img?`<img alt="" src="${esc(img(card(r),'small'))}">`:''}<div class="grow" style="min-width:0"><b>${esc(r)}</b><div class="small" style="color:#bbb">${SC.resAdded&&!SC.resDup?(SC.prt?`<b style="color:#f2d49b">${esc(SC.prt.s.toUpperCase())} #${esc(SC.prt.cn)}</b> ${esc(SC.prt.sn)}${scFoilOf(r)?' · foil':''} · `:SC.prtState==='reading'?'Reading the set… · ':SC.prtState==='later'?'Printing saved for later · ':''):''}${SC.resDup?'Already in this deck':SC.resAdded?(SC.to==='coll'?'Added · you own '+owned(r):'Added to Unsorted'+(SC.alsoColl?' and your collection':'')):'Found'}</div></div>
+     ${SC.resAdded&&!SC.resDup&&SC.prtTop&&SC.prtTop.length>1&&SC.prtState!=='reading'?`<div class="sc-top3"><span class="small">${SC.prtState==='auto'?'Not this one? Closest printings:':'Closest printings, tap yours:'}</span><div class="row">${SC.prtTop.map((x,i)=>`<button class="${SC.prt&&SC.prt.s===x.s&&SC.prt.cn===x.cn?'on':''}" data-act="scTopPick" data-i="${i}" aria-label="${esc(x.sn)} ${esc(x.s.toUpperCase())} number ${esc(x.cn)}">${x.img?`<img src="${esc(x.img.replace('/normal/','/small/'))}" alt="">`:''}<span>${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></button>`).join('')}</div></div>`:''}
      ${SC.resDup?`<button class="sm" data-act="scSkip">OK</button>`:SC.resAdded?`${SC.prtState&&SC.prtState!=='reading'?`<button class="sm" data-act="scPick">${SC.prt?'Change':'Pick now'}</button>`:''}<button class="sm ${scFoilOf(r)?'on':''}" data-act="scResFoil" aria-pressed="${scFoilOf(r)}">${scFoilOf(r)?'✦ Foil ✓':'✦ Foil'}</button>${SC.to==='coll'||isBasic(r)?'<button class="sm" data-act="scMore">+1 more</button>':''}<button class="sm" data-act="scUndo">Undo</button>`:`<button class="sm go" data-act="scAdd">Add</button><button class="sm" data-act="scSkip">Skip</button>`}</div>`:''}
    ${SC.list.length?`<div class="sc-list"><div class="r"><b class="grow">Scanned this time · ${tot}</b></div>${SC.list.slice().reverse().map(x=>`<div class="r"><span class="grow">${x.q>1?x.q+'× ':''}${esc(x.n)}${x.fq?' <span style="color:#f2d49b">✦'+(x.q>1?x.fq:'')+'</span>':''}</span><button class="sm ${x.last?'on':''}" data-act="scRowFoil" data-n="${esc(x.n)}" aria-pressed="${!!x.last}" aria-label="${x.last?'Last copy not foil':'Last copy foil'}: ${esc(x.n)}">✦</button><button class="sm" data-act="scMinus" data-n="${esc(x.n)}" aria-label="Remove one ${esc(x.n)}">−</button></div>`).join('')}</div>`:''}
    <div class="sc-man"><input id="scT" type="text" autocomplete="off" autocapitalize="words" placeholder="Type a name, or use iPhone Scan Text" aria-label="Card name"><button class="sm" data-act="scLook">Find</button><button class="sm" data-act="scLater" title="Save a photo of this card to identify later">Later</button></div>
@@ -1974,7 +1979,9 @@ async function scMatchPrinting(prints){const v=$('#scV');if(!v||!v.videoWidth||p
   const list=prints.filter(p=>p.img).slice(0,36);const timer=new Promise(r=>setTimeout(()=>r('late'),2500));
   const got=await Promise.race([Promise.all(list.map(p=>phLoad(p.img.replace('/normal/','/small/')).then(h=>({p,d:phDist(cam,h)}),()=>null))),timer]);
   if(got==='late'||!SC.on)return null;const ok=got.filter(Boolean).sort((a,b)=>a.d-b.d);if(!ok.length)return null;const best=ok[0],next=ok[1];
-  if(best.d>1.15)return null;if(next&&best.d>next.d*.8)return null;return best.p}
+  /* the closest few, for a one-tap fix; only auto-pick when one is far ahead (same-art reprints usually are not) */
+  SC.prtTop=ok.filter(x=>x.d<1.2).slice(0,3).map(x=>x.p);
+  if(best.d>.9)return null;if(next&&best.d>next.d*.6)return null;return best.p}
 /* ---- When the name read is shaky: take the few names it could be, and let the picture decide ---- */
 function nameTop(text,k){const lines=(text||'').split(/\n+/).map(l=>l.replace(/[^A-Za-z',\- ]+/g,' ').trim()).filter(l=>l.replace(/[^A-Za-z]/g,'').length>=4);const tries=[];
   lines.forEach(l=>{tries.push(l);const w=l.split(/\s+/).filter(Boolean);for(let i=0;i<w.length;i++)for(let j=i+1;j<=Math.min(w.length,i+5);j++){const sp=w.slice(i,j);if(sp.join('').length<4)continue;tries.push(sp.join(' '));if(j-i>1)tries.push(sp.join(''))}});
@@ -2016,7 +2023,7 @@ function scParse(text,prints){const T=(text||'').toUpperCase();const toks=T.spli
   const nums=new Set(),sets=new Set();toks.forEach(t=>{const n=toD(t.split('/')[0]);if(/^\d{1,4}[A-Z]?$/.test(n)||/^\d{1,4}$/.test(n.replace(/[A-Z]$/,'')))nums.add(n.replace(/^0+(?=\d)/,''));if(/^[A-Z0-9]{3,5}$/.test(t)&&/[A-Z]/.test(t)&&!/^(EN|TM|LLC)$/.test(t))sets.add(toL(t))});
   let best=null,bs=0;prints.forEach(p=>{const sc=(sets.has(toL(p.s.toUpperCase()))?2:0)+(nums.has(String(p.cn).toUpperCase().replace(/^0+(?=\d)/,''))?1:0);if(sc>bs){bs=sc;best=p}});
   if(bs>=2)return best;if(bs===1&&prints.filter(p=>nums.has(String(p.cn).toUpperCase().replace(/^0+(?=\d)/,''))).length===1)return best;return null}
-async function scReadPrinting(n){const prints=await scPrints(n);if(!SC.on||prints.length===0)return null;if(prints.length===1)return prints[0];
+async function scReadPrinting(n){SC.prtTop=null;const prints=await scPrints(n);if(!SC.on||prints.length===0)return null;if(prints.length===1)return prints[0];
   try{const m=await scMatchPrinting(prints);if(m)return m}catch(e){}if(!SC.on)return null;
   await SC.worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/. '});
   try{for(let i=0;i<4&&SC.on;i++){const c=scGrab('.sz',150);if(c){const r=await SC.worker.recognize(c);const p=scParse(r.data.text,prints);if(p)return p}await wait(250)}}
@@ -2054,6 +2061,7 @@ Object.assign(A,{
      <div class="grid pgrid">${list.map((x,i)=>`<button data-act="scPickGo" data-i="${i}" title="${esc(x.sn)}">${x.img?`<img loading="lazy" alt="${esc(x.sn)}" src="${esc(x.img.replace('/normal/','/small/'))}">`:''}<span class="small" style="display:block;line-height:1.2;padding:3px 2px">${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></button>`).join('')}</div>`)},
   scPickGo(e){const n=SC.res;const p=(SCP.get(n)||[])[+e.dataset.i];if(!p)return;SC.prtState='picked';scSetPrinting(n,p);closeSheet();scDraw()},
   scAuto(){SC.auto=!SC.auto;scDraw()},
+  scTopPick(e){const n=SC.res;const p=(SC.prtTop||[])[+e.dataset.i];if(!n||!p)return;SC.prtState='picked';scSetPrinting(n,p);scDraw();toast(p.s.toUpperCase()+' #'+p.cn+' saved')},
   scResFoil(){const n=SC.res;if(!n)return;scSetFoil(n,!scFoilOf(n));scDraw()},
   scRowFoil(e){const n=e.dataset.n;scSetFoil(n,!scFoilOf(n));scDraw();toast(scFoilOf(n)?'Last '+n+' marked foil':'Last '+n+' marked not foil')},
   scAdd(){if(SC.res)scAddOne(SC.res)},scMore(){if(SC.res)scAddOne(SC.res)},
