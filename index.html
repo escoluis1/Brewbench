@@ -485,8 +485,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.23.2';
+const VERSION='5.24.0';
 const NEWS=[
+ ['5.24.0','Nov 28',['Player card: Play → Your player card makes a picture to share, with your photo, a commander\'s art or your initials, up to three decks with their commander art and record, your win rate, your home store and a QR code that adds you as a friend (or opens the app). Share it straight from your phone or save the image. Artists are credited on the card.']],
  ['5.23.2','Nov 28',['Searches and card lookups now follow Scryfall\'s current speed limit (two a second), so the app stays in good standing with Scryfall.']],
  ['5.23.1','Nov 28',['Faster scanning: picture matching now takes about four looks a second on its own, and the slower name reading only starts when the picture has found nothing for over a second. Clear matches skip the extra checks, the card shows up before its details finish loading, and the scanner notices a card has left within about a second, so the next card (or another copy) is picked up sooner.']],
  ['5.23.0','Nov 28',['Scanner picture matching (trial): the app downloads a fingerprint of every Magic printing once (a few MB) and recognizes cards by their picture, like dedicated scanner apps, so blurry or stylized names no longer matter and the printing usually comes with it. Reading the name is still there as a backup.']],
@@ -764,7 +765,7 @@ function slim(c){
   const f=(c.card_faces&&c.card_faces[0])||{};const iu=c.image_uris||f.image_uris||{};const pr=c.prices||{};
   return CARDS[c.name]={n:c.name,mc:c.mana_cost||f.mana_cost||'',cmc:c.cmc||0,t:c.type_line||'',
     o:c.oracle_text||(c.card_faces||[]).map(x=>x.name+'\n'+(x.oracle_text||'')).join('\n\n'),
-    ci:c.color_identity||[],img:iu.normal||'',p:+(pr.usd||pr.usd_foil||0),pf:+(pr.usd_foil||pr.usd_etched||0),gc:!!c.game_changer,pm:c.produced_mana||[],img2:(c.card_faces&&c.card_faces[1]&&c.card_faces[1].image_uris&&c.card_faces[1].image_uris.normal)||'',
+    ci:c.color_identity||[],a:c.artist||f.artist||'',img:iu.normal||'',p:+(pr.usd||pr.usd_foil||0),pf:+(pr.usd_foil||pr.usd_etched||0),gc:!!c.game_changer,pm:c.produced_mana||[],img2:(c.card_faces&&c.card_faces[1]&&c.card_faces[1].image_uris&&c.card_faces[1].image_uris.normal)||'',
     fx:(c.card_faces&&c.card_faces.length>1?c.card_faces:[c]).map(x=>({n:x.name||c.name,mc:x.mana_cost||'',t:x.type_line||'',o:x.oracle_text||'',pt:x.power!=null?x.power+'/'+x.toughness:x.loyalty!=null?'Loyalty '+x.loyalty:x.defense!=null?'Defense '+x.defense:''}))};
 }
 async function search(q){const j=await sf('/cards/search?order=edhrec&q='+encodeURIComponent(q));return j.data.map(slim)}
@@ -1428,6 +1429,7 @@ function vPlay(){
     return{p,n:gs.length,tw:gs.filter(g=>g.winner===p.id).length,mn:wm.length,mw:wm.filter(g=>g.winner==='me').length}}).sort((a,b)=>oppSort(a.p,b.p));
   page('<h1>Play</h1>',S.live?'<button class="pri" data-act="liveOpen">Resume game</button>':'<button data-act="gameLog">Log a game</button><button class="pri" data-act="gameNew">New game</button>',`
    ${S.live?`<div class="empty">A game is in progress on turn ${S.live.turn}. Tap <b>Resume game</b> to go back to the life counter.</div>`:''}
+   <button class="secbox" data-act="pcOpen" style="width:100%;text-align:left;padding:12px;display:flex;gap:12px;align-items:center"><span style="font-size:26px">🃏</span><span class="grow"><b>Your player card</b><br><span class="muted small">A picture of your decks and record to share, with a QR code</span></span><span class="muted">›</span></button>
    <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${mine.length}</b><span>Games</span></div><div class="stat"><b class="num">${wins}</b><span>Wins</span></div><div class="stat"><b class="num">${pct(wins,dec.length)}</b><span>Win rate</span></div></div>
    ${(()=>{const tg=mine.filter(g=>g.turns);if(!tg.length)return'';const t=tg.map(g=>g.turns);return`<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${(t.reduce((a,b)=>a+b,0)/t.length).toFixed(1)}</b><span>Avg turns</span></div><div class="stat"><b class="num">${Math.min(...t)}</b><span>Fastest</span></div><div class="stat"><b class="num">${Math.max(...t)}</b><span>Longest</span></div></div>`})()}
    ${(()=>{const by=[1,2,3,4,5].map(b=>{const gs=mine.filter(g=>g.bracket===b);const dd=gs.filter(g=>g.winner);const tg=gs.filter(g=>g.turns);return{b,n:gs.length,w:dd.filter(g=>g.winner==='me').length,d:dd.length,t:tg.length?(tg.reduce((a,g)=>a+g.turns,0)/tg.length).toFixed(1):'–'}}).filter(x=>x.n);
@@ -2376,6 +2378,85 @@ async function similarSheet(n){const d=deck();const e=d&&d.cards.find(k=>k.n===n
   const w=$('#simWhy');if(w)w.innerHTML=`Cards that are also <b>${tags.map(t=>esc(t[1])).join(' + ')}</b>${mainT?' ('+esc(mainT.toLowerCase())+(mv!=null?', close to '+mv+' mana':'')+')':''} in your commander's colors, most played first. + adds to ${esc(sec)}.`;
   await runQuery(list[0].q,list.slice(1),list[0])}
 Object.assign(A,{simOf(e){const p=$('#peek');if(p)p.hidden=true;similarSheet(e.dataset.n)}});
+/* ---- Player card: a shareable image with your picture, decks, record, home store and a QR code ---- */
+const PC=()=>{S.pcard=S.pcard||{pic:'initials',decks:true,stats:true,qr:true,store:'',pick:[]};return S.pcard};
+function pcStats(){const mine=S.games.filter(g=>g.players.some(p=>p.pid==='me'));const dec=mine.filter(g=>g.winner);const wins=dec.filter(g=>g.winner==='me').length;
+  const dk={};mine.forEach(g=>{const k=(g.players.find(p=>p.pid==='me')||{}).deck;if(!k)return;dk[k]=dk[k]||{n:0,w:0,d:0};dk[k].n++;if(g.winner){dk[k].d++;if(g.winner==='me')dk[k].w++}});
+  return{games:mine.length,wins,dec:dec.length,dk}}
+function pcDecks(){const pc=PC(),st=pcStats();const all=S.decks.filter(d=>d.cmd.length);
+  const chosen=(pc.pick||[]).map(id=>all.find(d=>d.id===id)).filter(Boolean);if(chosen.length)return chosen.slice(0,3);
+  return all.slice().sort((a,b)=>((st.dk[b.name]||{}).n||0)-((st.dk[a.name]||{}).n||0)).slice(0,3)}
+const pcImg=src=>new Promise(res=>{if(!src)return res(null);const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src});
+function pcFit(x,t,max,font){let s=font.size;do{x.font=`${font.w} ${s}px ${font.f}`;s-=2}while(x.measureText(t).width>max&&s>12);return t}
+function pcRound(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()}
+async function pcRender(){const pc=PC();const W=1080,H=1350;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  try{await Promise.all(['700 64px Cinzel','600 40px Cinzel','500 30px "Sorts Mill Goudy"','600 28px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
+  const me=S.players.find(p=>p.id==='me')||{name:'Player'};const name=(me.name&&me.name!=='Me'?me.name:'Player');const st=pcStats();const decks=pc.decks?pcDecks():[];
+  const cmds=[...new Set([...decks.flatMap(d=>d.cmd),pc.pic==='cmd'&&pc.cmd?pc.cmd:null].filter(Boolean))];const needA=cmds.filter(n=>!card(n).a);
+  if(needA.length)try{const j=await sf('/cards/collection',{identifiers:needA.map(n=>({name:n}))});(j.data||[]).forEach(slim)}catch(e){}
+  /* background */
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#5a1418');g.addColorStop(.55,'#2a0b0d');g.addColorStop(1,'#120607');x.fillStyle=g;x.fillRect(0,0,W,H);
+  for(let i=0;i<900;i++){x.fillStyle=`rgba(255,${200+Math.random()*55|0},${180+Math.random()*60|0},${Math.random()*.035})`;x.fillRect(Math.random()*W,Math.random()*H,2+Math.random()*30,2+Math.random()*30)}
+  x.strokeStyle='#f2d49b';x.lineWidth=6;pcRound(x,24,24,W-48,H-48,36);x.stroke();x.strokeStyle='#f2d49b55';x.lineWidth=2;pcRound(x,40,40,W-80,H-80,28);x.stroke();
+  /* picture */
+  const AV=230,ax=80,ay=90;x.save();x.beginPath();x.arc(ax+AV/2,ay+AV/2,AV/2,0,7);x.closePath();x.fillStyle='#3b1214';x.fill();x.clip();let credit='';
+  if(pc.pic==='photo'&&pc.photo){const im=await pcImg(pc.photo);if(im)x.drawImage(im,ax,ay,AV,AV)}
+  else if(pc.pic==='cmd'&&pc.cmd){const cc=card(pc.cmd);const im=await pcImg(img(cc,'art_crop'));if(im){const s=Math.max(AV/im.width,AV/im.height);x.drawImage(im,ax+AV/2-im.width*s/2,ay+AV/2-im.height*s/2,im.width*s,im.height*s);credit=cc.a?'Picture: '+pc.cmd.split(' // ')[0]+' · art by '+cc.a:''}}
+  else{x.fillStyle='#8a1f24';x.fillRect(ax,ay,AV,AV);x.fillStyle='#f6e7c8';x.font='700 110px Cinzel';x.textAlign='center';x.textBaseline='middle';x.fillText(name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(),ax+AV/2,ay+AV/2+6)}
+  x.restore();x.strokeStyle='#f2d49b';x.lineWidth=6;x.beginPath();x.arc(ax+AV/2,ay+AV/2,AV/2,0,7);x.stroke();
+  /* name, store */
+  x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle='#fbefd8';pcFit(x,name,W-ax-AV-120,{w:700,size:76,f:'Cinzel'});x.shadowColor='#000a';x.shadowBlur=12;x.fillText(name,ax+AV+44,ay+105);x.shadowBlur=0;
+  x.font='500 34px "Sorts Mill Goudy", Georgia, serif';x.fillStyle='#e9c98f';x.fillText(pc.store?'Plays at '+pc.store:'Commander player',ax+AV+46,ay+160);
+  if(pc.stats&&st.games){x.font='600 30px Inter, sans-serif';x.fillStyle='#f6e7c8cc';x.fillText(`${st.games} game${st.games===1?'':'s'} · ${st.wins} win${st.wins===1?'':'s'} · ${pct(st.wins,st.dec)} win rate`,ax+AV+46,ay+210)}
+  /* decks */
+  let y=ay+AV+70;if(decks.length){x.font='600 34px Cinzel';x.fillStyle='#f2d49b';x.fillText(decks.length>1?'Decks':'Deck',80,y);y+=24;
+    const DW=W-160,room=(H-380)-y,DH=Math.min(decks.length===1?360:300,Math.floor((room-22*(decks.length-1))/decks.length));
+    for(const d of decks){const cn=d.cmd[0];const cc=card(cn);pcRound(x,80,y,DW,DH,22);x.fillStyle='#1b0809';x.fill();
+      const im=await pcImg(img(cc,'art_crop'));const artW=Math.round(DH*626/457);
+      if(im){x.save();pcRound(x,80,y,artW,DH,22);x.clip();x.drawImage(im,80,y,artW,DH);x.restore()}
+      const tx=80+artW+28,tw=DW-artW-48;const r=st.dk[d.name];const rec=pc.stats&&r&&r.n?`${r.w}–${r.d-r.w}${r.d?' · '+pct(r.w,r.d):''}`:'';
+      let recW=0;if(rec){x.font='600 30px Inter, sans-serif';recW=x.measureText(rec).width+20;x.fillStyle='#f6e7c8';x.textAlign='right';x.fillText(rec,80+DW-24,y+DH*.38);x.textAlign='left'}
+      x.fillStyle='#fbefd8';pcFit(x,d.name,tw-recW,{w:700,size:44,f:'Cinzel'});x.fillText(d.name,tx,y+DH*.38);
+      const cl=d.cmd.map(n=>n.split(' // ')[0]).join(' + ');x.fillStyle='#e9c98f';pcFit(x,cl,tw,{w:500,size:30,f:'"Sorts Mill Goudy", Georgia, serif'});x.fillText(cl,tx,y+DH*.66);
+      if(cc.a){x.fillStyle='#f6e7c899';pcFit(x,'Art: '+cc.a,tw,{w:500,size:20,f:'Inter, sans-serif'});x.fillText('Art: '+cc.a,tx,y+DH-16)}
+      pcRound(x,80,y,DW,DH,22);x.strokeStyle='#f2d49b66';x.lineWidth=2;x.stroke();y+=DH+22}}
+  /* QR and footer */
+  const qy=H-350;if(pc.qr){const link=S.share&&S.fcode?friendLink(S.fcode):location.origin+location.pathname;
+    try{await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');const q=qrcode(0,'M');q.addData(link);q.make();const n=q.getModuleCount(),sz=200,cell=sz/(n+4);
+      x.fillStyle='#fff';pcRound(x,W-80-sz,qy,sz,sz,14);x.fill();x.fillStyle='#111';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(W-80-sz+(k+2)*cell,qy+(r+2)*cell,cell+.6,cell+.6);
+      x.textAlign='right';x.font='600 26px Inter, sans-serif';x.fillStyle='#f2d49b';x.fillText(S.share&&S.fcode?'Scan to add me · '+S.fcode:'Scan to get the app',W-80,qy+sz+36);x.textAlign='left'}catch(e){}}
+  const logo=await pcImg('icon-256.png');if(logo)x.drawImage(logo,80,H-300,120,120);x.font='700 50px Cinzel';x.fillStyle='#fbefd8';x.fillText('Bolt the Bird',214,H-232);
+  x.font='500 26px Inter, sans-serif';x.fillStyle='#e9c98f';x.fillText('Commander decks, collection & games',216,H-192);
+  x.font='400 17px Inter, sans-serif';x.fillStyle='#f6e7c880';const fl=['Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials','used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card art from Scryfall.'+(credit?' '+credit+'.':'')];
+  fl.forEach((t,i)=>{pcFit(x,t,W-160,{w:400,size:17,f:'Inter, sans-serif'});x.fillText(t,80,H-92+i*24)});
+  return c}
+async function pcSheet(){const pc=PC();const decks=S.decks.filter(d=>d.cmd.length);const cmdOpts=[...new Set(decks.flatMap(d=>d.cmd))];
+  sheet('Your player card',`<div style="text-align:center"><img id="pcImg" alt="Your player card" style="width:min(100%,360px);border-radius:14px;box-shadow:0 6px 20px #0008;background:#2a0b0d;aspect-ratio:1080/1350"></div>
+   <label>Picture</label><div class="chips">${[['photo','Photo'],['cmd','Commander art'],['initials','Initials']].map(([k,l])=>`<button class="chip ${pc.pic===k?'on':''}" data-act="pcPic" data-k="${k}">${l}</button>`).join('')}</div>
+   ${pc.pic==='photo'?`<div class="row"><button data-act="pcPhoto">${pc.photo?'Change photo':'Choose photo'}</button><input type="file" id="pcFile" accept="image/*" hidden></div>`:''}
+   ${pc.pic==='cmd'?`<select id="pcCmd" aria-label="Commander for your picture">${cmdOpts.map(n=>`<option ${pc.cmd===n?'selected':''}>${esc(n)}</option>`).join('')||'<option value="">Add a deck with a commander first</option>'}</select>`:''}
+   <label>Show</label><div class="chips">${[['decks','Decks'],['stats','Win rate'],['qr','QR code']].map(([k,l])=>`<button class="chip ${pc[k]?'on':''}" data-act="pcTog" data-k="${k}">${l}</button>`).join('')}</div>
+   ${pc.decks&&decks.length>1?`<label>Decks (up to 3; none picked = your most played)</label><div class="chips">${decks.map(d=>`<button class="chip ${(pc.pick||[]).includes(d.id)?'on':''}" data-act="pcDeck" data-id="${d.id}">${esc(d.name)}</button>`).join('')}</div>`:''}
+   <label for="pcStore">Home store (optional)</label><input id="pcStore" value="${esc(pc.store||'')}" placeholder="e.g. Dragon's Lair Games" autocomplete="off">
+   ${pc.qr&&!(S.share&&S.fcode)?`<p class="muted small" style="margin:0">The QR code opens the app. Turn on sharing in Play → Your code and it adds you as a friend instead.</p>`:''}`,
+   `<div class="row"><button class="grow" data-act="pcSave">Save image</button><button class="pri grow" data-act="pcShare">Share</button></div>`);pcDraw()}
+async function pcDraw(){const el=$('#pcImg');if(!el)return;const t=UI.pcT=Date.now();try{const c=await pcRender();if(UI.pcT!==t)return;UI.pcCanvas=c;const e2=$('#pcImg');if(e2)e2.src=c.toDataURL('image/jpeg',.85)}catch(e){toast('Could not draw the card: '+e.message)}}
+const pcBlob=()=>new Promise(r=>UI.pcCanvas?UI.pcCanvas.toBlob(r,'image/png'):r(null));
+Object.assign(A,{
+  pcOpen(){pcSheet()},pcPic(e){PC().pic=e.dataset.k;if(e.dataset.k==='cmd'&&!PC().cmd){const d=S.decks.find(d=>d.cmd.length);if(d)PC().cmd=d.cmd[0]}save();pcSheet()},
+  pcTog(e){const k=e.dataset.k;PC()[k]=!PC()[k];save();pcSheet()},
+  pcDeck(e){const pc=PC();pc.pick=pc.pick||[];const id=e.dataset.id;if(pc.pick.includes(id))pc.pick=pc.pick.filter(x=>x!==id);else{if(pc.pick.length>=3){toast('Up to 3 decks');return}pc.pick.push(id)}save();pcSheet()},
+  pcPhoto(){$('#pcFile').click()},
+  async pcSave(){const b=await pcBlob();if(!b)return;const r=await saveBlob(b,'player-card.png','My player card');if(r==='downloaded')toast('Saved')},
+  async pcShare(){const b=await pcBlob();if(!b)return;const f=new File([b],'player-card.png',{type:'image/png'});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My player card',text:'Add me on Bolt the Bird'});return}}catch(err){if(err&&err.name==='AbortError')return}
+    await saveBlob(b,'player-card.png','My player card');toast('Saved. Post it from your photos')}
+});
+document.addEventListener('change',async ev=>{const t=ev.target;
+  if(t.id==='pcFile'&&t.files&&t.files[0]){const im=await pcImg(URL.createObjectURL(t.files[0]));if(!im){toast('Could not open that picture');return}const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=360;
+    c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,360,360);PC().photo=c.toDataURL('image/jpeg',.82);PC().pic='photo';save();pcSheet()}
+  if(t.id==='pcCmd'){PC().cmd=t.value;save();pcDraw()}
+  if(t.id==='pcStore'){PC().store=t.value.trim();save();pcDraw()}});
 /* ================= deck tester ================= */
 let T=null;const TOK={};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
