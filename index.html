@@ -243,9 +243,10 @@ html.desk .rgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .add.part{border-style:dashed!important;opacity:.7}
 .item.prt{gap:12px;align-items:center}.item.prt img,.item.prt .noimg{width:72px;aspect-ratio:488/680;border-radius:4px;flex:none;object-fit:cover;box-shadow:0 1px 4px #0005;background:#0002}
 html.desk .item.prt img,html.desk .item.prt .noimg{width:90px}
-.selbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:3;display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--panel,#2a1614f0);color:var(--ink-on,#fff);box-shadow:0 4px 14px #0006}
+.selbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--panel,#2a1614f0);color:var(--ink-on,#fff);box-shadow:0 4px 14px #0006}
 .item.csel{width:100%;text-align:left;gap:12px;align-items:center}.item.csel .box{width:26px;height:26px;flex:none;border:2px solid currentColor;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;opacity:.7}
 .item.csel.on .box{background:#2e7d4f;border-color:#2e7d4f;color:#fff;opacity:1}.item.csel .name{flex:1;min-width:0}
+.item button.arm{background:#b3261e!important;border-color:#b3261e!important;color:#fff!important;min-width:84px;transition:opacity .2s}.item button.arm.wait{opacity:.55}
 .grid button.on{outline:3px solid var(--accent);outline-offset:-3px}
 #selbar{position:fixed;left:0;right:0;bottom:calc(57px + env(safe-area-inset-bottom,0px));z-index:7;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 16px #0003}
 #selbar .wrap{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-block:8px}
@@ -477,8 +478,9 @@ html.desk .tc.dragging{opacity:.35}
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.17.0';
+const VERSION='5.17.1';
 const NEWS=[
+ ['5.17.1','Nov 28',['Collection: tapping − on your last copy no longer removes the card right away. The button turns red and says Remove, and only a second tap after a short pause removes it. It resets on its own if you leave it.','Select mode has a Delete button for removing many cards at once. It lists what will go and waits two seconds before the Remove button works.']],
  ['5.17.0','Nov 28',['Collection: tap Select next to the location filter, tick cards (or All shown to grab everything the search and filters show), then Set location to move them all to a binder or box at once. Clear location removes it.']],
  ['5.16.1','Nov 28',['Printing lists show a picture of each printing, in your collection and in decks, so you can tell borderless, showcase and regular versions apart. Foil prices are marked ✦, and printings with no foil say so.']],
  ['5.16.0','Nov 28',['Scanner finds the card first: it looks for the card\'s edges around the frame (the frame turns blue when it has the card), then reads only the name line, so the art no longer confuses it. If it can\'t find the edges, it falls back to reading the top of the frame.','Old cards: names on marbled or textured bars (like Tempest blues) are now picked out against their background. The scanner tries three ways of reading and sticks with the one that worked while you scan a stack.','Short or partial reads (like "Vex") are never added on their own anymore; they have to be confirmed.']],
@@ -1099,7 +1101,8 @@ async function saveBlob(blob,name,title){const f=new File([blob],name,{type:blob
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title});return'shared'}}catch(e){if(e&&e.name==='AbortError')return'cancel'}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return'downloaded'}catch(e){return'fail'}}
 const collTxt=()=>Object.keys(S.coll).sort((a,b)=>a.localeCompare(b)).map(n=>owned(n)+' '+n).join('\n');
-function cSelBar(){const b=$('.selbar b');if(b)b.textContent=UI.cSel.size;const go=$('[data-act=cSelLoc]');if(go)go.disabled=!UI.cSel.size}
+function collDrop(ns){ns.forEach(n=>{delete S.coll[n];delete S.loc[n];delete S.prt[n]})}
+function cSelBar(){const b=$('.selbar b');if(b)b.textContent=UI.cSel.size;const go=$('[data-act=cSelLoc]');if(go)go.disabled=!UI.cSel.size;const dl=$('[data-act=cSelDel]');if(dl)dl.disabled=!UI.cSel.size}
 function collShown(){const q=UI.collQ.toLowerCase();return Object.keys(S.coll).sort().filter(n=>(!q||n.toLowerCase().includes(q))&&(!UI.collColor||colorOf(n)===UI.collColor)&&(!UI.collLoc||(UI.collLoc==='-'?!S.loc[n]:S.loc[n]===UI.collLoc)))}
 function vColl(){
   const names=Object.keys(S.coll);const tot=names.reduce((a,n)=>a+S.coll[n],0);const val=names.reduce((a,n)=>a+ownPrice(n)*S.coll[n],0);
@@ -1109,7 +1112,7 @@ function vColl(){
    ${names.length?`<input id="collQ" type="search" placeholder="Find a card you own" value="${esc(UI.collQ)}" aria-label="Find a card you own">
    <div class="chips"><button class="chip ${UI.collColor?'':'on'}" data-act="collColor" data-c="">All</button>${COLORS.map(c=>`<button class="chip ${UI.collColor===c?'on':''}" data-act="collColor" data-c="${c}">${c}</button>`).join('')}</div>
    <div class="row"><select id="collLocSel" class="grow" aria-label="Filter by storage location"><option value="">Every location</option>${locs().map(l=>`<option ${UI.collLoc===l?'selected':''}>${esc(l)}</option>`).join('')}<option value="-" ${UI.collLoc==='-'?'selected':''}>No location set</option></select><button class="sm ${UI.cSel?'pri':''}" data-act="cSelMode">${UI.cSel?'Done':'Select'}</button></div>
-   ${UI.cSel?`<div class="selbar"><span class="grow"><b class="num">${UI.cSel.size}</b> selected</span><button class="sm" data-act="cSelAll">All shown</button><button class="sm" data-act="cSelNone">None</button><button class="sm pri" data-act="cSelLoc" ${UI.cSel.size?'':'disabled'}>Set location</button></div>`:''}
+   ${UI.cSel?`<div class="selbar"><span class="grow"><b class="num">${UI.cSel.size}</b> selected</span><button class="sm" data-act="cSelAll">All shown</button><button class="sm" data-act="cSelNone">None</button><button class="sm danger" data-act="cSelDel" ${UI.cSel.size?'':'disabled'}>Delete</button><button class="sm pri" data-act="cSelLoc" ${UI.cSel.size?'':'disabled'}>Set location</button></div>`:''}
    <div class="list" id="collList">${collRows(collShown())}</div>`:`<div class="empty">Your collection is empty. Tap <b>Scan</b> to add cards with the camera, <b>Add</b> to search by name, or <b>Import</b> for an Excel file, a scanner app's CSV or a pasted list. Cards you own get a green dot in every deck, and each deck has a pull list that tells you where to find them.</div>`}`);
 }
 const collRows=show=>UI.cSel?show.slice(0,600).map(n=>`<button class="item csel ${UI.cSel.has(n)?'on':''}" data-act="cSelTog" data-n="${esc(n)}" aria-pressed="${UI.cSel.has(n)}"><span class="box" aria-hidden="true">${UI.cSel.has(n)?'✓':''}</span><span class="name">${esc(n)}<br><span class="muted small">${esc(S.loc[n]||'No location')} · ${colorOf(n)}</span></span><b class="num">${S.coll[n]}</b></button>`).join('')+(show.length>600?`<div class="item muted small">Showing 600 of ${show.length}. Filter to narrow down.</div>`:'')||'<div class="item muted">No matches.</div>'
@@ -1693,7 +1696,11 @@ const A={
   cxCopy(){copyNow(collTxt());toast('List copied')},
   collPasteGo(){const l=$('#impLoc').value.trim();UI.lastLoc=l;importList($('#imp').value,'coll',l)},
   collInc(e){S.coll[e.dataset.n]++;save();rerender()},
-  collDec(e){const n=e.dataset.n;if(S.coll[n]>1)S.coll[n]--;else{delete S.coll[n];delete S.loc[n];delete S.prt[n]}save();rerender()},
+  collDec(e){const n=e.dataset.n;if(S.coll[n]>1){S.coll[n]--;save();rerender();return}
+    /* last copy: first tap arms the button (red), it only works after a short pause, and disarms itself after a few seconds */
+    if(!e.classList.contains('arm')){e.classList.add('arm','wait');e.textContent='Remove';e.setAttribute('aria-label','Tap again to remove '+n+' from your collection');
+      setTimeout(()=>e.classList.remove('wait'),700);clearTimeout(e._t);e._t=setTimeout(()=>{e.classList.remove('arm','wait');e.textContent='−';e.setAttribute('aria-label','Remove one '+n)},4000);return}
+    if(e.classList.contains('wait'))return;clearTimeout(e._t);collDrop([n]);save();rerender();toast(n+' removed from your collection')},
   collColor(e){UI.collColor=e.dataset.c;rerender()},
   collCard(e){const n=e.dataset.n;const c=card(n);const x=prtOf(n);const im=ownImg(n);
     sheet(n,`${im?`<img class="cardimg" alt="${esc(n)}" src="${esc(im)}">`:''}<div class="row wrapf"><b class="grow">${esc(c.t)}</b>${pips(c.mc)}${ownPrice(n)?`<span class="muted num">${money(ownPrice(n))}</span>`:''}</div>
@@ -1722,6 +1729,12 @@ const A={
     sheet('Location for '+k+' card'+(k===1?'':'s'),`<label for="bulkLoc">Where are they stored?</label><input id="bulkLoc" list="bulkLocs" value="${esc(cur.length===1?cur[0]:'')}" placeholder="e.g. Red binder, Box 2" autocomplete="off"><datalist id="bulkLocs">${locs().map(l=>`<option value="${esc(l)}"></option>`).join('')}</datalist>
      ${locs().length?`<div class="chips">${locs().slice(0,12).map(l=>`<button class="chip" data-act="bulkLocPick" data-l="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:''}`,
      `<button data-act="bulkLocClear">Clear location</button><button class="pri" data-act="bulkLocGo">Save</button>`);setTimeout(()=>{const i=$('#bulkLoc');if(i)i.focus()},50)},
+  cSelDel(){const ns=[...UI.cSel];const k=ns.length;if(!k)return;const copies=ns.reduce((a,n)=>a+(S.coll[n]||0),0);
+    sheet('Remove '+k+' card'+(k===1?'':'s')+'?',`<p style="margin:0">This removes <b>${k}</b> card${k===1?'':'s'} (${copies} cop${copies===1?'y':'ies'}) from your collection, with their locations and printings. It can't be undone.</p>
+     <div class="list" style="max-height:38vh;overflow:auto">${ns.slice(0,60).map(n=>`<div class="item"><span class="name">${esc(n)}</span><b class="num">${S.coll[n]}</b></div>`).join('')}${k>60?`<div class="item muted small">and ${k-60} more</div>`:''}</div>`,
+     `<button data-act="close">Keep them</button><button class="danger" id="bulkDelGo" data-act="bulkDelGo" disabled>Remove in 2…</button>`);
+    let t=2;const tick=()=>{const b=$('#bulkDelGo');if(!b)return;t--;if(t>0){b.textContent='Remove in '+t+'…';setTimeout(tick,1000)}else{b.disabled=false;b.textContent='Remove '+k+' card'+(k===1?'':'s')}};setTimeout(tick,1000)},
+  bulkDelGo(){const ns=[...UI.cSel];collDrop(ns);save();UI.cSel=null;closeSheet();rerender();toast(ns.length+' card'+(ns.length===1?'':'s')+' removed from your collection')},
   bulkLocPick(e){$('#bulkLoc').value=e.dataset.l},
   bulkLocGo(){const v=($('#bulkLoc').value||'').trim();if(!v){toast('Type a location, or use Clear location');return}const k=UI.cSel.size;UI.cSel.forEach(n=>S.loc[n]=v);save();UI.cSel=null;closeSheet();rerender();toast(k+' card'+(k===1?'':'s')+' moved to '+v)},
   bulkLocClear(){const k=UI.cSel.size;UI.cSel.forEach(n=>delete S.loc[n]);save();UI.cSel=null;closeSheet();rerender();toast('Location cleared for '+k+' card'+(k===1?'':'s'))},
