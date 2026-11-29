@@ -485,8 +485,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.24.0';
+const VERSION='5.25.0';
 const NEWS=[
+ ['5.25.0','Nov 28',['Player cards travel with friend codes: Play → Your code now shows your player card with the QR built in, a friend who looks up your code sees your card before adding you, and friends you have added get a Player card button on their profile (Update decks refreshes it). Your card is only shared while sharing is on, and a photo is shared small.']],
  ['5.24.0','Nov 28',['Player card: Play → Your player card makes a picture to share, with your photo, a commander\'s art or your initials, up to three decks with their commander art and record, your win rate, your home store and a QR code that adds you as a friend (or opens the app). Share it straight from your phone or save the image. Artists are credited on the card.']],
  ['5.23.2','Nov 28',['Searches and card lookups now follow Scryfall\'s current speed limit (two a second), so the app stays in good standing with Scryfall.']],
  ['5.23.1','Nov 28',['Faster scanning: picture matching now takes about four looks a second on its own, and the slower name reading only starts when the picture has found nothing for over a second. Clear matches skip the extra checks, the card shows up before its details finish loading, and the scanner notices a card has left within about a second, so the next card (or another copy) is picked up sooner.']],
@@ -1507,7 +1508,7 @@ function openPlayer(id){const p=S.players.find(p=>p.id===id);const gs=S.games.fi
    ${gs.length?`<p class="muted small" style="margin:0">${gs.length} game${gs.length===1?'':'s'} logged together. They won ${dec.filter(g=>g.winner===id).length}, you won ${dec.filter(g=>g.winner==='me').length}.</p>`:''}
    <label>Private tag</label><div class="chips">${Object.entries(TAGS).map(([k,[e,l]])=>`<button class="chip ${p.tag===k?'on':''}" data-act="playerTag" data-id="${id}" data-k="${k}">${e} ${l}</button>`).join('')}</div>
    <p class="muted small" style="margin:0">Only shown here and on your opponents list. It never appears in game setup or on the life counter.</p>
-   ${p.friend?`<div class="secbox" style="padding:10px 12px;display:flex;gap:8px;align-items:center"><span class="grow small">Friend · code <b class="num">${esc(p.friend.code)}</b><br><span class="muted">Their decks come from their app.</span></span><button class="sm" data-act="frUpdate" data-id="${id}">Update decks</button></div>`:''}
+   ${p.friend?`<div class="secbox" style="padding:10px 12px;display:flex;gap:8px;align-items:center"><span class="grow small">Friend · code <b class="num">${esc(p.friend.code)}</b><br><span class="muted">Their decks come from their app.</span></span>${p.friend.pc?`<button class="sm" data-act="frPcView" data-id="${id}">Player card</button>`:''}<button class="sm" data-act="frUpdate" data-id="${id}">Update decks</button></div>`:''}
    <label for="plD">Decks they play</label>
    ${Object.keys(dk).length?`<div class="list">${Object.entries(dk).map(([k,v])=>{const a=artOf(id,k);return`<div class="item" style="min-height:66px;${a?`background:linear-gradient(90deg,var(--surface) 42%,transparent),url('${esc(a)}') right center/58% auto no-repeat`:''}"><span class="name"><b>${esc(k)}</b><br><span class="muted small num">${v.n?v.n+' game'+(v.n===1?'':'s')+' · '+v.w+' win'+(v.w===1?'':'s'):'No games yet'}</span></span>${v.saved&&!v.n?`<button class="sm danger" data-act="playerDeckDel" data-id="${id}" data-k="${esc(k)}" aria-label="Remove ${esc(k)}">✕</button>`:''}</div>`}).join('')}</div>`:''}
    <button class="pri" data-act="playerDeckSearch" data-id="${id}">Find their commander on Scryfall</button>
@@ -2264,25 +2265,30 @@ const FCODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode(){let c='';crypto.getRandomValues(new Uint8Array(6)).forEach(x=>c+=FCODE_CH[x%FCODE_CH.length]);return c}
 function myCode(){if(!S.fcode){S.fcode=newCode();save()}return S.fcode}
 const deckLabel=d=>d.cmd.map(n=>n.split(' // ')[0]).join(' + ');
-function friendCard(){const me=S.players.find(p=>p.id==='me');return{uid:CL.user.uid,name:(me&&me.name&&me.name!=='Me'?me.name:'')||'A friend',decks:S.decks.filter(d=>d.cmd.length).map(d=>({label:deckLabel(d),name:d.name,cmd:d.cmd})).slice(0,80),at:Date.now()}}
-async function friendPublish(force){if(!S.share||!CL.user||!CL.fb)return;const card=friendCard();const sig=JSON.stringify([card.name,card.decks]);if(!force&&sig===S.shareSig)return;const{fs}=CL.fb;
+async function pcSmallPhoto(src){const im=await pcImg(src);if(!im)return'';const c=document.createElement('canvas');c.width=c.height=200;c.getContext('2d').drawImage(im,0,0,200,200);return c.toDataURL('image/jpeg',.75)}
+function friendCard(){const me=S.players.find(p=>p.id==='me');const d=pcData();
+  return{uid:CL.user.uid,name:(me&&me.name&&me.name!=='Me'?me.name:'')||'A friend',decks:S.decks.filter(d=>d.cmd.length).map(d=>({label:deckLabel(d),name:d.name,cmd:d.cmd})).slice(0,80),at:Date.now(),
+    pc:{pic:d.pic==='photo'?(d.photo?'photo':'initials'):d.pic,cmd:d.cmd||'',store:d.store||'',stats:!!d.stats,decks:!!d.decks,st:d.stats?{games:d.st.games,wins:d.st.wins,dec:d.st.dec,dk:Object.fromEntries(d.deckList.map(x=>[x.name,d.st.dk[x.name]||{n:0,w:0,d:0}]))}:null,deckList:d.deckList,photoKey:d.pic==='photo'&&d.photo?d.photo.length:0}}}
+async function friendPublish(force){if(!S.share||!CL.user||!CL.fb)return;const card=friendCard();if(card.pc.pic==='photo')card.pc.photo=await pcSmallPhoto(PC().photo);delete card.pc.photoKey;const sig=JSON.stringify([card.name,card.decks,card.pc]);if(!force&&sig===S.shareSig)return;const{fs}=CL.fb;
   try{await fs.setDoc(fs.doc(CL.fb.D,'profiles',myCode()),card)}catch(e){if(/permission/i.test((e&&e.code)||'')&&!force){S.fcode=newCode();await fs.setDoc(fs.doc(CL.fb.D,'profiles',S.fcode),card)}else throw e}
   S.shareSig=sig;save(false)}
 async function friendUnpublish(){if(!CL.user||!CL.fb||!S.fcode)return;const{fs}=CL.fb;try{await fs.deleteDoc(fs.doc(CL.fb.D,'profiles',S.fcode))}catch(e){}S.shareSig=''}
 async function friendFetch(code){const fb=CL.fb;const d=await fb.fs.getDoc(fb.fs.doc(fb.D,'profiles',code));return d.exists()?d.data():null}
 const friendLink=c=>location.origin+location.pathname+'#friend='+c;
+const friendPc=(card,code)=>card&&card.pc?{...card.pc,name:card.name,qr:true,qrLink:friendLink(code),qrLabel:'Scan to add '+card.name+' · '+code,st:card.pc.st||{games:0,wins:0,dec:0,dk:{}}}:null;
+async function pcShow(data,id){const el=document.getElementById(id);if(!el||!data)return;try{const c=await pcRender(data);const e2=document.getElementById(id);if(e2){e2.src=c.toDataURL('image/jpeg',.85);e2.hidden=false}}catch(e){}}
 const needSignIn=()=>`<p style="margin:0">Friend codes need an account, so sign in first in Setup → Account and sync. It's free.</p><button class="pri" data-act="goSetup">Go to Setup</button>`;
 async function qrSvg(text){await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:6,margin:3,scalable:true})}
 async function myCodeSheet(){if(!CL.user){sheet('Your friend code',needSignIn());return}
   if(!S.share){sheet('Your friend code',`<p style="margin:0">Turn on sharing to get a code friends can use to add you and your decks.</p>
-    <p class="muted small" style="margin:0">Shared: your name and each deck's name and commanders. Not shared: your collection, decks' cards, games, opponents or tags. Anyone you give the code to can see it while sharing is on.</p>
+    <p class="muted small" style="margin:0">Shared: your name, each deck's name and commanders, and your player card (its picture, home store and record, if you show them). Not shared: your collection, decks' cards, games, opponents or tags. Anyone you give the code to can see it while sharing is on.</p>
     <button class="pri" data-act="shareOn">Share my decks</button>`);return}
   const c=myCode();sheet('Your friend code',`<div style="text-align:center"><div style="font:700 34px var(--display);letter-spacing:.18em;font-variant-numeric:lining-nums">${c}</div>
-    <div id="qrBox" style="width:min(240px,70vw);margin:8px auto;background:#fff;border-radius:10px;padding:4px"><div class="empty">Making the QR code…</div></div></div>
+    <img id="myPc" alt="Your player card with your friend code QR" style="width:min(100%,320px);margin:10px auto 4px;display:block;border-radius:14px;aspect-ratio:1080/1350;background:#2a0b0d"><button class="ghost sm" data-act="pcOpen">Edit player card</button></div>
    <p class="muted small" style="margin:0">Have your friend open Bolt the Bird → Play → Add friend, then scan this or type the code. Your ${S.decks.filter(d=>d.cmd.length).length} decks with a commander are shared and update when you change them.</p>
    <div class="row wrapf"><button data-act="codeCopy">Copy code</button><button data-act="codeShare">Send link</button><button class="danger" data-act="shareOff">Stop sharing</button></div>`);
   try{await friendPublish()}catch(e){toast(cloudErr(e))}
-  try{const svg=await qrSvg(friendLink(c));const b=$('#qrBox');if(b)b.innerHTML=svg}catch(e){const b=$('#qrBox');if(b)b.innerHTML='<div class="empty">The QR code could not load. Use the code above.</div>'}}
+  pcShow({...pcData(),qr:true},'myPc')}
 function addFriendSheet(code){if(!CL.user){sheet('Add a friend',needSignIn());return}
   sheet('Add a friend',`<p class="muted small" style="margin:0">Ask your friend for their code: Play → Your code in their app.</p>
    <div class="row"><input id="frC" class="grow" value="${esc(code||'')}" placeholder="Friend code" autocapitalize="characters" autocomplete="off" maxlength="12" style="text-transform:uppercase;letter-spacing:.12em" aria-label="Friend code"><button class="pri" data-act="frFind">Find</button></div>
@@ -2291,10 +2297,11 @@ async function frShow(code){const out=$('#frOut');out.innerHTML='<div class="emp
   if(!card){out.innerHTML='<div class="empty">No one is sharing with that code. Check it, or ask them to turn on sharing.</div>';return}
   if(card.uid===CL.user.uid){out.innerHTML='<div class="empty">That\'s your own code.</div>';return}
   UI.frCard={...card,code};const same=S.players.find(p=>p.id!=='me'&&(p.friend&&p.friend.uid===card.uid||p.name.toLowerCase()===card.name.toLowerCase()));
-  out.innerHTML=`<div class="secbox" style="padding:12px;display:flex;flex-direction:column;gap:8px"><b style="font-size:18px">${esc(card.name)}</b><span class="muted small">${card.decks.length} deck${card.decks.length===1?'':'s'}</span>
+  out.innerHTML=`<div class="secbox" style="padding:12px;display:flex;flex-direction:column;gap:8px">${card.pc?'<img id="frPc" hidden alt="Their player card" style="width:min(100%,300px);align-self:center;border-radius:12px">':''}<b style="font-size:18px">${esc(card.name)}</b><span class="muted small">${card.decks.length} deck${card.decks.length===1?'':'s'}</span>
    <div class="chips">${card.decks.map(d=>`<span class="chip" style="cursor:default">${esc(d.label)}</span>`).join('')}</div>
-   ${same?`<button class="pri" data-act="frAdd" data-into="${same.id}">Link to your opponent ${esc(same.name)}</button><button data-act="frAdd">Add as a new opponent</button>`:`<button class="pri" data-act="frAdd">Add ${esc(card.name)}</button>`}</div>`}
-async function frMerge(p,card){p.friend={code:card.code,uid:card.uid,at:Date.now()};card.decks.forEach(d=>{if(!p.decks.some(x=>x.toLowerCase()===d.label.toLowerCase()))p.decks.push(d.label)});
+   ${''}${same?`<button class="pri" data-act="frAdd" data-into="${same.id}">Link to your opponent ${esc(same.name)}</button><button data-act="frAdd">Add as a new opponent</button>`:`<button class="pri" data-act="frAdd">Add ${esc(card.name)}</button>`}</div>`;_frShowPc()}
+const _frShowPc=()=>{const c=UI.frCard;if(c&&c.pc)pcShow(friendPc(c,c.code),'frPc')};
+async function frMerge(p,card){p.friend={code:card.code,uid:card.uid,at:Date.now(),pc:card.pc||null,pname:card.name};card.decks.forEach(d=>{if(!p.decks.some(x=>x.toLowerCase()===d.label.toLowerCase()))p.decks.push(d.label)});
   save();try{await byNames([...new Set(card.decks.flatMap(d=>d.cmd))])}catch(e){}}
 /* QR scanning inside the app (the iPhone camera app would open Safari, which keeps separate data) */
 const FRQ={stream:null,t:null};
@@ -2315,6 +2322,9 @@ Object.assign(A,{
   frScan(){frScanStart()},frScanStop(){frScanStop();addFriendSheet('')},
   async frAdd(e){const card=UI.frCard;if(!card)return;let p=e.dataset.into?S.players.find(x=>x.id===e.dataset.into):null;if(!p){p={id:uid(),name:card.name,decks:[],notes:''};S.players.push(p)}
     await frMerge(p,card);toast(card.name+' added with '+card.decks.length+' deck'+(card.decks.length===1?'':'s'));rerender();openPlayer(p.id)},
+  frPcView(e){const p=S.players.find(x=>x.id===e.dataset.id);if(!p||!p.friend||!p.friend.pc)return;
+    sheet((p.friend.pname||p.name)+"'s player card",`<div style="text-align:center"><img id="frPcBig" alt="Player card" style="width:min(100%,380px);border-radius:14px;aspect-ratio:1080/1350;background:#2a0b0d"></div>`,`<button data-act="playerOpen" data-id="${p.id}">Back</button>`);
+    pcShow(friendPc({pc:p.friend.pc,name:p.friend.pname||p.name},p.friend.code),'frPcBig')},
   async frUpdate(e){const p=S.players.find(x=>x.id===e.dataset.id);if(!p||!p.friend)return;if(!CL.user){toast('Sign in first');return}let card=null;try{card=await friendFetch(p.friend.code)}catch(err){toast(cloudErr(err));return}
     if(!card||card.uid!==p.friend.uid){toast(p.name+' stopped sharing, or changed their code');return}const before=p.decks.length;await frMerge(p,{...card,code:p.friend.code});toast(p.decks.length>before?(p.decks.length-before)+' new deck'+(p.decks.length-before===1?'':'s'):'Already up to date');openPlayer(p.id)}
 });
@@ -2389,9 +2399,13 @@ function pcDecks(){const pc=PC(),st=pcStats();const all=S.decks.filter(d=>d.cmd.
 const pcImg=src=>new Promise(res=>{if(!src)return res(null);const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src});
 function pcFit(x,t,max,font){let s=font.size;do{x.font=`${font.w} ${s}px ${font.f}`;s-=2}while(x.measureText(t).width>max&&s>12);return t}
 function pcRound(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()}
-async function pcRender(){const pc=PC();const W=1080,H=1350;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+/* everything a player card shows, for you (or, via the friend code, for a friend) */
+function pcData(){const pc=PC();const me=S.players.find(p=>p.id==='me')||{};const st=pcStats();const dl=pcDecks();const share=S.share&&S.fcode;
+  return{name:me.name&&me.name!=='Me'?me.name:'Player',pic:pc.pic,photo:pc.photo,cmd:pc.cmd,store:pc.store,stats:pc.stats,decks:pc.decks,qr:pc.qr,st,deckList:dl.map(d=>({name:d.name,cmd:d.cmd})),
+    qrLink:share?friendLink(S.fcode):location.origin+location.pathname,qrLabel:share?'Scan to add me · '+S.fcode:'Scan to get the app'}}
+async function pcRender(D){const pc=D||pcData();const W=1080,H=1350;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   try{await Promise.all(['700 64px Cinzel','600 40px Cinzel','500 30px "Sorts Mill Goudy"','600 28px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
-  const me=S.players.find(p=>p.id==='me')||{name:'Player'};const name=(me.name&&me.name!=='Me'?me.name:'Player');const st=pcStats();const decks=pc.decks?pcDecks():[];
+  const name=pc.name||'Player';const st=pc.st||{games:0,wins:0,dec:0,dk:{}};const decks=pc.decks?(pc.deckList||[]):[];
   const cmds=[...new Set([...decks.flatMap(d=>d.cmd),pc.pic==='cmd'&&pc.cmd?pc.cmd:null].filter(Boolean))];const needA=cmds.filter(n=>!card(n).a);
   if(needA.length)try{const j=await sf('/cards/collection',{identifiers:needA.map(n=>({name:n}))});(j.data||[]).forEach(slim)}catch(e){}
   /* background */
@@ -2421,10 +2435,10 @@ async function pcRender(){const pc=PC();const W=1080,H=1350;const c=document.cre
       if(cc.a){x.fillStyle='#f6e7c899';pcFit(x,'Art: '+cc.a,tw,{w:500,size:20,f:'Inter, sans-serif'});x.fillText('Art: '+cc.a,tx,y+DH-16)}
       pcRound(x,80,y,DW,DH,22);x.strokeStyle='#f2d49b66';x.lineWidth=2;x.stroke();y+=DH+22}}
   /* QR and footer */
-  const qy=H-350;if(pc.qr){const link=S.share&&S.fcode?friendLink(S.fcode):location.origin+location.pathname;
+  const qy=H-350;if(pc.qr&&pc.qrLink){const link=pc.qrLink;
     try{await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');const q=qrcode(0,'M');q.addData(link);q.make();const n=q.getModuleCount(),sz=200,cell=sz/(n+4);
       x.fillStyle='#fff';pcRound(x,W-80-sz,qy,sz,sz,14);x.fill();x.fillStyle='#111';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(W-80-sz+(k+2)*cell,qy+(r+2)*cell,cell+.6,cell+.6);
-      x.textAlign='right';x.font='600 26px Inter, sans-serif';x.fillStyle='#f2d49b';x.fillText(S.share&&S.fcode?'Scan to add me · '+S.fcode:'Scan to get the app',W-80,qy+sz+36);x.textAlign='left'}catch(e){}}
+      x.textAlign='right';x.font='600 26px Inter, sans-serif';x.fillStyle='#f2d49b';x.fillText(pc.qrLabel||'',W-80,qy+sz+36);x.textAlign='left'}catch(e){}}
   const logo=await pcImg('icon-256.png');if(logo)x.drawImage(logo,80,H-300,120,120);x.font='700 50px Cinzel';x.fillStyle='#fbefd8';x.fillText('Bolt the Bird',214,H-232);
   x.font='500 26px Inter, sans-serif';x.fillStyle='#e9c98f';x.fillText('Commander decks, collection & games',216,H-192);
   x.font='400 17px Inter, sans-serif';x.fillStyle='#f6e7c880';const fl=['Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials','used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card art from Scryfall.'+(credit?' '+credit+'.':'')];
@@ -2443,7 +2457,8 @@ async function pcSheet(){const pc=PC();const decks=S.decks.filter(d=>d.cmd.lengt
 async function pcDraw(){const el=$('#pcImg');if(!el)return;const t=UI.pcT=Date.now();try{const c=await pcRender();if(UI.pcT!==t)return;UI.pcCanvas=c;const e2=$('#pcImg');if(e2)e2.src=c.toDataURL('image/jpeg',.85)}catch(e){toast('Could not draw the card: '+e.message)}}
 const pcBlob=()=>new Promise(r=>UI.pcCanvas?UI.pcCanvas.toBlob(r,'image/png'):r(null));
 Object.assign(A,{
-  pcOpen(){pcSheet()},pcPic(e){PC().pic=e.dataset.k;if(e.dataset.k==='cmd'&&!PC().cmd){const d=S.decks.find(d=>d.cmd.length);if(d)PC().cmd=d.cmd[0]}save();pcSheet()},
+  pcOpen(){pcSheet()},
+  playerOpen(e){openPlayer(e.dataset.id)},pcPic(e){PC().pic=e.dataset.k;if(e.dataset.k==='cmd'&&!PC().cmd){const d=S.decks.find(d=>d.cmd.length);if(d)PC().cmd=d.cmd[0]}save();pcSheet()},
   pcTog(e){const k=e.dataset.k;PC()[k]=!PC()[k];save();pcSheet()},
   pcDeck(e){const pc=PC();pc.pick=pc.pick||[];const id=e.dataset.id;if(pc.pick.includes(id))pc.pick=pc.pick.filter(x=>x!==id);else{if(pc.pick.length>=3){toast('Up to 3 decks');return}pc.pick.push(id)}save();pcSheet()},
   pcPhoto(){$('#pcFile').click()},
