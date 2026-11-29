@@ -485,8 +485,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.26.0';
+const VERSION='5.27.0';
 const NEWS=[
+ ['5.27.0','Nov 29',['Stores on Google: on your player card, Find on Google looks up your home store so everyone who picks it lands on the same page, with its address. Every store page has an Open in Google Maps button.']],
  ['5.26.0','Nov 28',['Stores: players who set the same home store on their player card are listed together (spelling and capitals don\'t matter, so Pat\'s Games and pats games match, and existing stores are suggested as you type). Play → your store shows everyone there with their decks, their player card and an Add button. You are listed only while sharing is on and List me on my store\'s page is on.']],
  ['5.25.0','Nov 28',['Player cards travel with friend codes: Play → Your code now shows your player card with the QR built in, a friend who looks up your code sees your card before adding you, and friends you have added get a Player card button on their profile (Update decks refreshes it). Your card is only shared while sharing is on, and a photo is shared small.']],
  ['5.24.0','Nov 28',['Player card: Play → Your player card makes a picture to share, with your photo, a commander\'s art or your initials, up to three decks with their commander art and record, your win rate, your home store and a QR code that adds you as a friend (or opens the app). Share it straight from your phone or save the image. Artists are credited on the card.']],
@@ -2454,10 +2455,12 @@ async function pcSheet(){const pc=PC();const decks=S.decks.filter(d=>d.cmd.lengt
    <label>Show</label><div class="chips">${[['decks','Decks'],['stats','Win rate'],['qr','QR code']].map(([k,l])=>`<button class="chip ${pc[k]?'on':''}" data-act="pcTog" data-k="${k}">${l}</button>`).join('')}</div>
    ${pc.decks&&decks.length>1?`<label>Decks (up to 3; none picked = your most played)</label><div class="chips">${decks.map(d=>`<button class="chip ${(pc.pick||[]).includes(d.id)?'on':''}" data-act="pcDeck" data-id="${d.id}">${esc(d.name)}</button>`).join('')}</div>`:''}
    <label for="pcStore">Home store (optional)</label><input id="pcStore" list="pcStores" value="${esc(pc.store||'')}" placeholder="e.g. Dragon's Lair Games" autocomplete="off"><datalist id="pcStores"></datalist>
+   ${GKEY?`<div class="row"><button class="grow" data-act="gFind">🔎 Find on Google</button></div><div id="gRes"></div>`:''}
+   ${pc.storeAddr?`<p class="muted small" style="margin:0">📍 ${esc(pc.storeAddr)} <span style="opacity:.7">(confirmed on Google)</span></p>`:''}
    ${pc.store?`<div class="chips"><button class="chip ${pc.listed===false?'':'on'}" data-act="pcListed" aria-pressed="${pc.listed!==false}">List me on my store's page</button>${CL.user?`<button class="chip" data-act="storeOpen">See who plays at ${esc(pc.store)}</button>`:''}</div>`:''}
    ${pc.qr&&!(S.share&&S.fcode)?`<p class="muted small" style="margin:0">The QR code opens the app. Turn on sharing in Play → Your code and it adds you as a friend instead.</p>`:''}`,
    `<div class="row"><button class="grow" data-act="pcSave">Save image</button><button class="pri grow" data-act="pcShare">Share</button></div>`);pcDraw();
-  storeList().then(l=>{const dl=$('#pcStores');if(dl)dl.innerHTML=l.map(x=>`<option value="${esc(x.name)}"></option>`).join('')})}
+  storeList().then(l=>{const dl=$('#pcStores');if(dl)dl.innerHTML=l.map(x=>`<option value="${esc(x.name)}">${esc(x.addr||'')}</option>`).join('')})}
 async function pcDraw(){const el=$('#pcImg');if(!el)return;const t=UI.pcT=Date.now();try{const c=await pcRender();if(UI.pcT!==t)return;UI.pcCanvas=c;const e2=$('#pcImg');if(e2)e2.src=c.toDataURL('image/jpeg',.85)}catch(e){toast('Could not draw the card: '+e.message)}}
 const pcBlob=()=>new Promise(r=>UI.pcCanvas?UI.pcCanvas.toBlob(r,'image/png'):r(null));
 Object.assign(A,{
@@ -2475,27 +2478,43 @@ document.addEventListener('change',async ev=>{const t=ev.target;
   if(t.id==='pcFile'&&t.files&&t.files[0]){const im=await pcImg(URL.createObjectURL(t.files[0]));if(!im){toast('Could not open that picture');return}const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=360;
     c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,360,360);PC().photo=c.toDataURL('image/jpeg',.82);PC().pic='photo';save();pcSheet()}
   if(t.id==='pcCmd'){PC().cmd=t.value;save();pcDraw()}
-  if(t.id==='pcStore'){let v=t.value.trim();const hit=(STORES.list||[]).find(x=>storeSlug(x.name)===storeSlug(v));if(hit)v=hit.name;PC().store=v;save();setTimeout(pcSheet,0)}});
+  if(t.id==='pcStore'){const pc=PC();let v=t.value.trim();if(v===pc.store)return;const L=STORES.list||[];const hit=L.find(x=>x.name===v&&x.pid)||L.find(x=>storeSlug(x.name)===storeSlug(v)&&x.pid)||L.find(x=>storeSlug(x.name)===storeSlug(v));
+    pc.store=hit?hit.name:v;storeSetPlace(pc,hit&&hit.pid?hit:null);save();setTimeout(pcSheet,0)}});
 /* ---- Stores: players who set the same home store are listed together (opt-in, while sharing) ---- */
 const storeSlug=n=>(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['’`]/g,'').replace(/&/g,'and').replace(/\b(the|llc|inc|co)\b/g,'').replace(/[^a-z0-9]+/g,'');
 const STORES={list:null,at:0};
+/* Google Places (New) key: browser key restricted to this site + Places API (New). Empty = no Google lookup (typed names still work). */
+const GKEY='';
+const storeKey=pc=>pc&&pc.storePid?'g_'+pc.storePid:storeSlug(pc&&pc.store);
+function storeSetPlace(pc,g){if(g){pc.storePid=g.pid;pc.storeAddr=g.addr||'';pc.storeLoc=g.lat!=null?[g.lat,g.lng]:null}else{delete pc.storePid;delete pc.storeAddr;delete pc.storeLoc}}
+const mapsUrl=(name,addr,pid)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([name,addr].filter(Boolean).join(', '))+(pid?'&query_place_id='+encodeURIComponent(pid):'');
+async function gPlaces(q){const r=await fetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':GKEY,'X-Goog-FieldMask':'places.id,places.displayName,places.formattedAddress,places.location'},body:JSON.stringify({textQuery:q,pageSize:6})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('Google said '+r.status));
+  return(j.places||[]).map(p=>({pid:p.id,name:(p.displayName&&p.displayName.text)||'',addr:p.formattedAddress||'',lat:p.location&&p.location.latitude,lng:p.location&&p.location.longitude}))}
 async function storeList(){if(!CL.user||!CL.fb)return[];if(STORES.list&&Date.now()-STORES.at<120000)return STORES.list;try{const{fs}=CL.fb;const q=await fs.getDocs(fs.collection(CL.fb.D,'stores'));
   STORES.list=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.name);STORES.at=Date.now()}catch(e){STORES.list=STORES.list||[]}return STORES.list}
 /* keep my entry on my store's page in step with my player card */
-async function storePublish(){if(!CL.user||!CL.fb)return;const pc=PC();const{fs}=CL.fb;const want=S.share&&S.fcode&&pc.store&&pc.listed!==false?storeSlug(pc.store):'';
+async function storePublish(){if(!CL.user||!CL.fb)return;const pc=PC();const{fs}=CL.fb;const want=S.share&&S.fcode&&pc.store&&pc.listed!==false?storeKey(pc):'';
   if(S.storePub&&S.storePub!==want){try{await fs.deleteDoc(fs.doc(CL.fb.D,'stores',S.storePub,'players',CL.user.uid))}catch(e){}S.storePub=''}
   if(!want)return;const me=S.players.find(p=>p.id==='me')||{};
-  try{await fs.setDoc(fs.doc(CL.fb.D,'stores',want),{name:pc.store,at:Date.now()});
+  try{await fs.setDoc(fs.doc(CL.fb.D,'stores',want),pc.storePid?{name:pc.store,pid:pc.storePid,addr:pc.storeAddr||'',loc:pc.storeLoc||null,at:Date.now()}:{name:pc.store,at:Date.now()},{merge:true});
     await fs.setDoc(fs.doc(CL.fb.D,'stores',want,'players',CL.user.uid),{uid:CL.user.uid,name:me.name&&me.name!=='Me'?me.name:'Player',code:S.fcode,decks:S.decks.filter(d=>d.cmd.length).slice(0,6).map(deckLabel),at:Date.now()});S.storePub=want;save(false)}catch(e){}}
-async function storeSheet(slug,label){if(!CL.user){sheet('Store',needSignIn());return}const fb=CL.fb;
+async function storeSheet(slug,label,info){info=info||{};if(!CL.user){sheet('Store',needSignIn());return}const fb=CL.fb;
   sheet(label||'Store','<div class="empty">Loading who plays here…</div>');let rows=[];
   try{const q=await fb.fs.getDocs(fb.fs.collection(fb.D,'stores',slug,'players'));rows=q.docs.map(d=>d.data()).filter(r=>r&&r.code).sort((a,b)=>(b.at||0)-(a.at||0))}catch(e){sheet(label||'Store',`<div class="empty">${esc(cloudErr(e))}</div>`);return}
   const fr=uid=>S.players.find(p=>p.id!=='me'&&((p.friend&&p.friend.uid===uid)||p.fuid===uid));
-  sheet(label||'Store',`<p class="muted small" style="margin:0">${rows.length} player${rows.length===1?'':'s'} list ${rows.length===1?'this':'this'} as their store. Players show up here when they share their code and set this as their home store.</p>
+  const mapBtn=`<div class="row" style="align-items:center;gap:10px">${info.addr?`<span class="grow muted small">📍 ${esc(info.addr)}</span>`:'<span class="grow"></span>'}<a class="btn sm" href="${esc(mapsUrl(label,info.addr,info.pid))}" target="_blank" rel="noopener">Open in Google Maps</a></div>`;
+  sheet(label||'Store',`${mapBtn}<p class="muted small" style="margin:0">${rows.length} player${rows.length===1?'':'s'} list ${rows.length===1?'this':'this'} as their store. Players show up here when they share their code and set this as their home store.</p>
    <div class="list">${rows.map(r=>{const me=r.uid===CL.user.uid,f=!me&&fr(r.uid);return`<div class="item" style="gap:10px"><span class="name" style="white-space:normal"><b>${esc(r.name)}${me?' (you)':''}</b><br><span class="muted small">${esc((r.decks||[]).slice(0,3).join(' · '))}${(r.decks||[]).length>3?' · …':''}</span></span>
      <span class="row" style="flex:none;gap:6px"><button class="sm" data-act="storeCard" data-code="${esc(r.code)}">Card</button>${me?'':f?`<button class="sm" data-act="playerOpen" data-id="${f.id}">Friend ✓</button>`:`<button class="sm pri" data-act="storeAdd" data-code="${esc(r.code)}">Add</button>`}</span></div>`}).join('')||'<div class="empty">No one yet.</div>'}</div>`)}
 Object.assign(A,{
-  storeOpen(){const pc=PC();if(!pc.store){toast('Set your home store on your player card first');pcSheet();return}storeSheet(storeSlug(pc.store),pc.store)},
+  storeOpen(){const pc=PC();if(!pc.store){toast('Set your home store on your player card first');pcSheet();return}storeSheet(storeKey(pc),pc.store,{addr:pc.storeAddr,pid:pc.storePid})},
+  async gFind(){const pc=PC();let inp=$('#pcStore');const q=(inp&&inp.value.trim())||pc.store||'';
+    await new Promise(r=>setTimeout(r,60));/* the name box's change event may have just redrawn the sheet */inp=$('#pcStore');const box=$('#gRes');if(!box)return;
+    if(!q){toast('Type your store name first, with the town if it is a common name');inp&&inp.focus();return}
+    box.innerHTML='<div class="empty">Looking on Google…</div>';let L=[];try{L=await gPlaces(q)}catch(e){box.innerHTML=`<div class="empty">Google lookup failed: ${esc(e.message)}</div>`;return}
+    UI.gRes=L;box.innerHTML=L.length?`<p class="muted small" style="margin:6px 0">Tap your store:</p><div class="list">${L.map((g,i)=>`<button class="item" style="text-align:left;width:100%" data-act="gPick" data-i="${i}"><span class="name" style="white-space:normal"><b>${esc(g.name)}</b><br><span class="muted small">${esc(g.addr)}</span></span></button>`).join('')}</div>`:'<div class="empty">Google found nothing. Try adding the town.</div>'},
+  gPick(e){const g=(UI.gRes||[])[+e.dataset.i];if(!g)return;const pc=PC();pc.store=g.name;storeSetPlace(pc,g);UI.gRes=null;save();storePublish();toast('Home store set to '+g.name);pcSheet()},
   storeAdd(e){addFriendSheet(e.dataset.code)},
   async storeCard(e){const code=e.dataset.code;sheet('Player card','<div class="empty">Loading…</div>');let c=null;try{c=await friendFetch(code)}catch(err){}
     if(!c){sheet('Player card','<div class="empty">That player stopped sharing.</div>');return}
