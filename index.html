@@ -518,8 +518,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.52.0';
+const VERSION='5.53.0';
 const NEWS=[
+ ['5.53.0','Nov 29',['New deck on one screen: type the name and search the commander (up to two for partners) in the same sheet; leave the name blank to use the commander\'s. Then Create deck, 📷 Create and scan cards (opens the scanner straight into the new deck), or 📋 Create and paste a list. Scanning or pasting your commander into the deck is skipped, since it\'s already the commander.']],
  ['5.52.0','Nov 29',['Simple view (on by default): Deck stats shows a small grid of tiles, one rating each (Curve, Ramp, Color balance, Card draw, Chance of drawing, Card velocity); tap one for its details. Sections show just a 🎲 chance next to the count instead of the lines under the bar, and Draw cards skip their rating tags. An empty primer hides (Menu → 📖 Primer opens it). Switch to Detailed in the Deck stats header for everything as before.']],
  ['5.51.0','Nov 29',['How they won (also earns badges: 3 wins one way earns its badge, like Silver Tongue for Politics or Unanswerable for Removal check, and Jack of All Trades for winning 5 different ways): when you save a game, tag how the winner won, as many as fit: Did the thing, Combat, Commander damage, Combo, Politics, Removal check, Out-valued, Ramped out, Drain or burn, Alt win, Mill, Topdeck, Others conceded. Tags show on the game, its icons in the game list, a How you win summary on Play, and How they win on each opponent. Games sent to friends keep their tags.']],
  ['5.50.0','Nov 29',['Badges and titles on your player card. Badges come from your logged games: games and wins milestones, Devotee, Master and Champion for commanders you play a lot, Hidden Gem and Deep Cut for winning with commanders few people play (outside EDHREC\'s top 5,000), On Fire for 3 wins in a row, Master of the Five, Well Traveled, Marathon Mage and Lightning Fast. Show up to 3 on the card (as many as fit on one row), and see the ones still to earn with your progress. Titles: a word before your name and an epithet in quotes, like Captain Luis “the Ramp Lord”. Badges you earn work as epithets too. A 🔒 supporter set can be previewed now and will unlock with a supporter tier later.']],
@@ -898,7 +899,7 @@ const cnt=cs=>cs.reduce((a,c)=>a+c.q,0);
 const main=d=>d.cards.filter(c=>c.s!=='m');
 const total=d=>d.cmd.length+cnt(main(d));
 const inDeck=(d,n)=>d.cmd.includes(n)||d.cards.some(c=>c.n===n);
-function addCard(d,n,sid){if(sid!=='u'&&sid!=='m'&&!isBasic(n))queueShare(d,n);const e=d.cards.find(c=>c.n===n);if(e){if(isBasic(n))e.q++;else{e.s=sid;e.x=(e.x||[]).filter(i=>i!==sid)}}else d.cards.push({n,s:sid,q:1});save()}
+function addCard(d,n,sid){if(sid==='u'&&d.cmd.includes(n))return;if(sid!=='u'&&sid!=='m'&&!isBasic(n))queueShare(d,n);const e=d.cards.find(c=>c.n===n);if(e){if(isBasic(n))e.q++;else{e.s=sid;e.x=(e.x||[]).filter(i=>i!==sid)}}else d.cards.push({n,s:sid,q:1});save()}
 function removeCard(d,n){d.cards=d.cards.filter(c=>c.n!==n);save()}
 const pips=mc=>'<span class="pips">'+(mc.match(/\{[^}]+\}/g)||[]).map(s=>{s=s.slice(1,-1);return`<span class="pip ${/^[WUBRG]$/.test(s)?s:''}">${esc(s.replace('/',''))}</span>`}).join('')+'</span>';
 /* mana a card makes, as pips; colors the current deck cannot use are dimmed */
@@ -1782,10 +1783,19 @@ function gameSetup(mode){const last=S.games[0];const me=S.players.find(p=>p.id==
   GS={mode,life:40,bracket:S.lastBracket||0,rows:[{name:me.name,deck:''},...others]};if(GS.rows.length<2)GS.rows.push({name:'',deck:''});drawGS()}
 function readGS(){document.querySelectorAll('.gsrow').forEach((r,i)=>{GS.rows[i].name=$('.gn',r).value.trim();GS.rows[i].deck=$('.gd',r).value.trim()});if($('#gLife'))GS.life=parseInt($('#gLife').value)||40}
 /* Scryfall commander suggestions while typing an opponent's commander */
-function gsCmdSuggest(v,box){clearTimeout(UI.gcsT);const q=v.trim();if(q.length<2){box.innerHTML='';return}
+function ndRead(){if(!UI.nd)return;const n=$('#dName');if(n)UI.nd.name=n.value.trim()}
+function ndDraw(clearQ){const nd=UI.nd;const ph=nd.cmd.length?nd.cmd.map(n=>shortCmd(n)).join(' + '):'e.g. Neriv go-wide';
+  sheet('New deck',`<label for="dName">Deck name</label><input id="dName" value="${esc(nd.name)}" placeholder="${esc(ph)}" autocomplete="off">
+   <label for="ndQ">Commander <span class="muted small">(up to two, for partners)</span></label>
+   ${nd.cmd.length?`<div class="chips">${nd.cmd.map(n=>{const im=img(card(n),'art_crop');return`<button class="chip on" data-act="ndCmdDel" data-n="${esc(n)}" style="display:inline-flex;align-items:center;gap:6px">${im?`<img src="${esc(im)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">`:''}${esc(n.split(' // ')[0])} ✕</button>`}).join('')}</div>`:''}
+   ${nd.cmd.length<2?`<input id="ndQ" placeholder="${nd.cmd.length?'Add a partner (optional)':'Start typing a commander'}" autocomplete="off" autocapitalize="words"><div id="ndBox" class="chips" style="margin-top:6px"></div>`:''}
+   <p class="muted small" style="margin:0">${nd.cmd.length?'Leave the name blank to use the commander\'s.':'You can also pick the commander later.'} Then pick the deck's themes. Every deck starts with the same sections, which you can change.</p>`,
+   `<div style="display:grid;gap:8px"><button class="pri" data-act="createDeck">Create deck</button><div class="row"><button class="grow" data-act="createDeck" data-then="scan">📷 Create and scan cards</button><button class="grow" data-act="createDeck" data-then="paste">📋 Create and paste a list</button></div></div>`);
+  const q=$('#ndQ');if(q){q.addEventListener('input',()=>gsCmdSuggest(q.value,$('#ndBox'),'ndCmd'));if(clearQ||nd.cmd.length)q.focus();else $('#dName').focus()}else $('#dName').focus()}
+function gsCmdSuggest(v,box,act){act=act||'gsCmd';clearTimeout(UI.gcsT);const q=v.trim();if(q.length<2){box.innerHTML='';return}
   UI.gcsT=setTimeout(async()=>{const tag=UI.gcsQ=q;let L=[];try{const j=await sf('/cards/search?q='+encodeURIComponent(q.replace(/"/g,'')+' is:commander')+'&order=edhrec&unique=cards');L=(j.data||[]).slice(0,6).map(c=>{slim(c);return c.name})}catch(e){}
     if(UI.gcsQ!==tag||!box.isConnected)return;const i=box.dataset.i;
-    box.innerHTML=L.map(n=>{const im=img(card(n),'art_crop');return`<button class="chip" data-act="gsCmd" data-i="${i}" data-k="${esc(n)}" style="display:inline-flex;align-items:center;gap:6px">${im?`<img src="${esc(im)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">`:''}${esc(n.split(' // ')[0])}</button>`}).join('')||'<span class="muted small">No commander by that name on Scryfall</span>'},350)}
+    box.innerHTML=L.map(n=>{const im=img(card(n),'art_crop');return`<button class="chip" data-act="${act}" data-i="${i}" data-k="${esc(n)}" style="display:inline-flex;align-items:center;gap:6px">${im?`<img src="${esc(im)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">`:''}${esc(n.split(' // ')[0])}</button>`}).join('')||'<span class="muted small">No commander by that name on Scryfall</span>'},350)}
 function drawGS(){const live=GS.mode==='live';const sb=$('#sheet .body');const top=sb?sb.scrollTop:0;const opps=S.players.filter(p=>p.id!=='me');const inGame=p=>GS.rows.some((r,i)=>i>0&&r.name.toLowerCase()===p.name.toLowerCase());const dn=[...new Set([...S.decks.map(d=>d.name),...S.games.flatMap(g=>g.players.map(p=>p.deck)).filter(Boolean)])];
   sheet(live?'New game':'Log a past game',`${opps.length?`<label style="margin-top:0">Tap who is playing</label><div class="chips">${opps.slice().sort(oppSort).map(p=>`<button class="chip ${inGame(p)?'on':''}" data-act="gsPick" data-id="${p.id}">${p.fav?'★ ':''}${esc(p.name)}</button>`).join('')}</div>`:''}
    <p class="muted small" style="margin:0">The first player is you. Type a name to add someone new, then tap one of their decks or type one.</p>
@@ -1917,10 +1927,14 @@ const A={
   flipImg(e){const im=$('#sheet .cardimg');if(!im)return;const b=im.getAttribute('src')===e.dataset.a;im.setAttribute('src',b?e.dataset.b:e.dataset.a);e.textContent=b?'Show front side':'Show other side'},
   news(){S.seen=VERSION;save();sheet("What's new",`<p class="muted small" style="margin:0">You are on <span class="vn" style="margin:0">v${VERSION}</span></p>`+newsHtml(NEWS))},
   openDeck(e){UI.deck=e.dataset.id;location.hash='deck';route()},
-  newDeck(){sheet('New deck',`<label for="dName">Deck name</label><input id="dName" placeholder="e.g. Neriv go-wide">
-    <p class="muted small" style="margin:0">Next you pick the commander, then the themes the deck is built around. Every deck starts with the same sections, which you can change.</p>`,`<button class="pri" data-act="createDeck">Create deck</button>`);$('#dName').focus()},
-  createDeck(){const d={id:uid(),name:$('#dName').value.trim()||'Untitled deck',cmd:[],arch:'',themes:[],sections:withLands(S.template.map(x=>({...x,id:uid()}))),cards:[]};
-    S.decks.unshift(d);save();closeSheet();UI.deck=d.id;location.hash='deck';route();A.setCmd()},
+  newDeck(){UI.nd={name:'',cmd:[]};ndDraw()},
+  ndCmd(e){ndRead();const n=e.dataset.k;const c=UI.nd.cmd;if(!c.includes(n)){if(c.length>=2)c.shift();c.push(n)}ndDraw(true)},
+  ndCmdDel(e){ndRead();UI.nd.cmd=UI.nd.cmd.filter(n=>n!==e.dataset.n);ndDraw()},
+  createDeck(e){ndRead();const nd=UI.nd||{name:'',cmd:[]};const then=e&&e.dataset&&e.dataset.then;
+    const d={id:uid(),name:nd.name||(nd.cmd.length?nd.cmd.map(shortCmd).join(' + '):'Untitled deck'),cmd:nd.cmd.slice(),arch:'',themes:[],sections:withLands(S.template.map(x=>({...x,id:uid()}))),cards:[]};
+    S.decks.unshift(d);UI.nd=null;save();closeSheet();UI.deck=d.id;location.hash='deck';route();
+    if(then==='scan'){scOpen(d.id);return}if(then==='paste'){A.pasteOpen({dataset:{sid:'u'}});return}
+    if(!d.cmd.length)A.setCmd();else themeSheet()},
   themes(){themeSheet()},
   thTog(e){const d=deck();const c=UI.cats[+e.dataset.i];const k=c.name.toLowerCase();if(d.themes.some(t=>t.name.toLowerCase()===k))d.themes=d.themes.filter(t=>t.name.toLowerCase()!==k);
     else{const cov=secCovering(d,c.name);if(cov&&!e.dataset.force){thCovAsk(d,c.name,c.q||'',cov);return}d.themes.push({name:c.name,q:c.q||''})}save();themeSheet()},
