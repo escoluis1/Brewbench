@@ -38,7 +38,7 @@ textarea{min-height:140px;font-size:16px}
 input,select,textarea{font-size:max(16px,1em)!important}
 html,body{touch-action:pan-x pan-y}button,a,.chip,nav.tabs{touch-action:manipulation}
 /* with the keyboard up, a window uses all the space above it */
-body.kb .sheet{max-height:100%;height:100%;border-radius:0}
+body.kb .sheet{max-height:100%;height:100%;border-radius:0}body.kb .sheet.nd>.body:last-child:not(:first-of-type){display:none}
 label.item{font-size:15px;letter-spacing:0;text-transform:none;color:var(--ink);margin:0}
 .item input[type=checkbox]{width:20px;height:20px;flex:none}
 label{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px}
@@ -518,8 +518,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.53.1';
+const VERSION='5.53.2';
 const NEWS=[
+ ['5.53.2','Nov 29',['New deck: the commander search comes first and its suggestions show as a list right under the box while you type, with each commander\'s art and colors. The create buttons step aside while the keyboard is up, so they no longer cover the suggestions.']],
  ['5.53.1','Nov 29',['The commander art at the top of a deck shows the whole picture (the same shape as the card\'s art) instead of a thin strip that cut off heads.']],
  ['5.53.0','Nov 29',['New deck on one screen: type the name and search the commander (up to two for partners) in the same sheet; leave the name blank to use the commander\'s. Then Create deck, 📷 Create and scan cards (opens the scanner straight into the new deck), or 📋 Create and paste a list. Scanning or pasting your commander into the deck is skipped, since it\'s already the commander.']],
  ['5.52.0','Nov 29',['Simple view (on by default): Deck stats shows a small grid of tiles, one rating each (Curve, Ramp, Color balance, Card draw, Chance of drawing, Card velocity); tap one for its details. Sections show just a 🎲 chance next to the count instead of the lines under the bar, and Draw cards skip their rating tags. An empty primer hides (Menu → 📖 Primer opens it). Switch to Detailed in the Deck stats header for everything as before.']],
@@ -1786,13 +1787,18 @@ function readGS(){document.querySelectorAll('.gsrow').forEach((r,i)=>{GS.rows[i]
 /* Scryfall commander suggestions while typing an opponent's commander */
 function ndRead(){if(!UI.nd)return;const n=$('#dName');if(n)UI.nd.name=n.value.trim()}
 function ndDraw(clearQ){const nd=UI.nd;const ph=nd.cmd.length?nd.cmd.map(n=>shortCmd(n)).join(' + '):'e.g. Neriv go-wide';
-  sheet('New deck',`<label for="dName">Deck name</label><input id="dName" value="${esc(nd.name)}" placeholder="${esc(ph)}" autocomplete="off">
-   <label for="ndQ">Commander <span class="muted small">(up to two, for partners)</span></label>
+  sheet('New deck',`<label for="ndQ" style="margin-top:0">Commander <span class="muted small">(up to two, for partners)</span></label>
    ${nd.cmd.length?`<div class="chips">${nd.cmd.map(n=>{const im=img(card(n),'art_crop');return`<button class="chip on" data-act="ndCmdDel" data-n="${esc(n)}" style="display:inline-flex;align-items:center;gap:6px">${im?`<img src="${esc(im)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">`:''}${esc(n.split(' // ')[0])} ✕</button>`}).join('')}</div>`:''}
-   ${nd.cmd.length<2?`<input id="ndQ" placeholder="${nd.cmd.length?'Add a partner (optional)':'Start typing a commander'}" autocomplete="off" autocapitalize="words"><div id="ndBox" class="chips" style="margin-top:6px"></div>`:''}
-   <p class="muted small" style="margin:0">${nd.cmd.length?'Leave the name blank to use the commander\'s.':'You can also pick the commander later.'} Then pick the deck's themes. Every deck starts with the same sections, which you can change.</p>`,
+   ${nd.cmd.length<2?`<input id="ndQ" type="text" placeholder="${nd.cmd.length?'Add a partner (optional)':'Start typing a commander'}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="search"><div id="ndBox" class="list" style="margin-top:6px"></div>`:''}
+   <label for="dName">Deck name</label><input id="dName" value="${esc(nd.name)}" placeholder="${esc(ph)}" autocomplete="off" enterkeyhint="done">
+   <p class="muted small" style="margin:0">${nd.cmd.length?'Leave the name blank to use the commander\'s.':'You can also pick the commander later.'} Then pick the deck's themes.</p>`,
    `<div style="display:grid;gap:8px"><button class="pri" data-act="createDeck">Create deck</button><div class="row"><button class="grow" data-act="createDeck" data-then="scan">📷 Create and scan cards</button><button class="grow" data-act="createDeck" data-then="paste">📋 Create and paste a list</button></div></div>`);
-  const q=$('#ndQ');if(q){q.addEventListener('input',()=>gsCmdSuggest(q.value,$('#ndBox'),'ndCmd'));if(clearQ||nd.cmd.length)q.focus();else $('#dName').focus()}else $('#dName').focus()}
+  const sh=$('#sheet .sheet');if(sh)sh.classList.add('nd');
+  const q=$('#ndQ');if(q){q.addEventListener('input',()=>{ndSuggest(q.value)});if(clearQ||!nd.cmd.length)q.focus()}}
+function ndSuggest(v){const box=$('#ndBox');if(!box)return;clearTimeout(UI.ndT);const q=v.trim();if(q.length<2){box.innerHTML='';return}box.innerHTML='<p class="muted small" style="margin:4px 0">Searching…</p>';
+  UI.ndT=setTimeout(async()=>{const tag=UI.ndQ=q;let L=[];try{const j=await sf('/cards/search?q='+encodeURIComponent(q.replace(/"/g,'')+' is:commander')+'&order=edhrec&unique=cards');L=(j.data||[]).slice(0,6).map(c=>{slim(c);return c.name})}catch(e){}
+    if(UI.ndQ!==tag||!box.isConnected)return;
+    box.innerHTML=L.map(n=>{const im=img(card(n),'art_crop');return`<button class="item" data-act="ndCmd" data-k="${esc(n)}" style="display:flex;align-items:center;gap:10px;min-height:52px">${im?`<img src="${esc(im)}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none">`:''}<span class="name">${esc(n.split(' // ')[0])}<br><span class="muted small">${esc((card(n).ci||[]).join('')||'Colorless')}</span></span></button>`}).join('')||'<p class="muted small" style="margin:4px 0">No commander by that name on Scryfall</p>';const qi=$('#ndQ');if(qi)qi.scrollIntoView({block:'start'})},300)}
 function gsCmdSuggest(v,box,act){act=act||'gsCmd';clearTimeout(UI.gcsT);const q=v.trim();if(q.length<2){box.innerHTML='';return}
   UI.gcsT=setTimeout(async()=>{const tag=UI.gcsQ=q;let L=[];try{const j=await sf('/cards/search?q='+encodeURIComponent(q.replace(/"/g,'')+' is:commander')+'&order=edhrec&unique=cards');L=(j.data||[]).slice(0,6).map(c=>{slim(c);return c.name})}catch(e){}
     if(UI.gcsQ!==tag||!box.isConnected)return;const i=box.dataset.i;
