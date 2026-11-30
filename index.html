@@ -519,8 +519,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.54.0';
+const VERSION='5.54.1';
 const NEWS=[
+ ['5.54.1','Nov 29',['The commander picture on the Decks list uses the printing you picked for the deck, matching the art at the top of the deck.']],
  ['5.54.0','Nov 29',['Decks list: each deck shows its commander art (both, for partners), color pips, bracket and how many games you\'ve played with it and won. The bracket comes from your last logged game with the deck, or set it yourself with ⋯ → Bracket.']],
  ['5.53.2','Nov 29',['New deck: the commander search comes first and its suggestions show as a list right under the box while you type, with each commander\'s art and colors. The create buttons step aside while the keyboard is up, so they no longer cover the suggestions.']],
  ['5.53.1','Nov 29',['The commander art at the top of a deck shows the whole picture (the same shape as the card\'s art) instead of a thin strip that cut off heads.']],
@@ -941,7 +942,7 @@ function vDecks(){
   (S.seen!==VERSION?`<button class="empty" style="width:100%;color:var(--ink);border-style:solid;border-color:var(--accent)" data-act="news">Bolt the Bird updated to version ${VERSION}. <b style="color:var(--accent)">See what's new</b></button>`:'')+(
   S.decks.length?`<div class="list">${S.decks.map(d=>{const st=deckGames(d);const br=deckBracket(d,st.gs);const ci=ident(d);const WUBRG='WUBRG'.split('').filter(c=>ci.includes(c));
     return`<div class="item dkrow" style="padding:0 6px 0 0"><button class="item grow" style="border:0;min-width:0;align-items:center;gap:12px" data-act="openDeck" data-id="${d.id}">
-     <span class="dkart">${d.cmd.length?d.cmd.slice(0,2).map(n=>{const im=img(card(n),'art_crop');return im?`<img src="${esc(im)}" alt="" loading="lazy">`:`<i>${esc(n[0])}</i>`}).join(''):'<i>?</i>'}</span>
+     <span class="dkart">${d.cmd.length?d.cmd.slice(0,2).map(n=>{const im=dImg(d,n,'art_crop');return im?`<img src="${esc(im)}" alt="" loading="lazy">`:`<i>${esc(n[0])}</i>`}).join(''):'<i>?</i>'}</span>
      <span class="name" style="min-width:0"><b>${esc(d.name)}</b><br><span class="muted small dkc">${esc(d.cmd.map(n=>n.split(' // ')[0]).join(' + ')||'No commander yet')}</span>
       <span class="dkm">${WUBRG.length?`<span class="pips">${WUBRG.map(c=>`<span class="pip ${c}">${c}</span>`).join('')}</span>`:d.cmd.length?'<span class="pips"><span class="pip">C</span></span>':''}${br?`<span class="pill plain">B${br} ${BRACKETS[br]}</span>`:''}${st.gs.length?`<span class="small muted">${st.gs.length} game${st.gs.length===1?'':'s'} · ${st.w}W</span>`:''}</span></span>
      <span class="num muted small" style="flex:none">${total(d)}/100</span></button><button data-act="deckActs" data-id="${d.id}" aria-label="Options for ${esc(d.name)}" style="font-weight:700;letter-spacing:.1em">⋯</button></div>`}).join('')}</div>`
