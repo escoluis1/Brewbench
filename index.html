@@ -148,6 +148,7 @@ body.kb #collList{min-height:100vh}
 button.ghost.oddsl{color:var(--ink)}:root.bolt button.ghost.oddsl{font-size:14px}label .small{text-transform:none;letter-spacing:0}
 .fitw{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px;font-size:12.5px}.fitw .fp{color:var(--hi,#3fa66a)}.fitw .fm{color:var(--warn)}
 .dkart{display:flex;flex:none;width:76px}.dkrow .name{overflow:visible;white-space:normal;flex:1}.dkm{padding-bottom:2px}.dkart img,.dkart i{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--line);background:var(--sunk);display:grid;place-items:center;font-style:normal;font-weight:700}.dkart>*+*{margin-left:-16px}.dkm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:4px}.dkm .pill{font-size:11px;padding:1px 7px}.dkc{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dtabs{flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 -2px 8px;padding:2px;scrollbar-width:none}.dtabs::-webkit-scrollbar{display:none}.dtabs .chip{flex:none;min-height:36px;padding:4px 12px;font-size:14px;white-space:nowrap}
 .ohero{text-align:center;padding:2px 0 8px}.ohero .num{font-size:44px;font-weight:700;line-height:1.05}.ohero .muted{font-size:15px}
 .ogrid{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:start;margin-bottom:6px}.olab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:9px;white-space:nowrap}.ogrid .chips{gap:5px}.ogrid .chip{min-height:34px;padding:3px 9px;font-size:14px}.chip.on .small,.chip.on .muted{color:inherit;opacity:.85}
 .oddsl.odd{border:1px solid var(--line);border-left:3px solid #4a90d9;background:#4a90d914}.oddsl.odd .ic{background:#4a90d933}
@@ -519,8 +520,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.57.0';
+const VERSION='5.58.0';
 const NEWS=[
+ ['5.58.0','Dec 1',['Deck folders: tabs on the Decks page for ✏️ In progress, ⭐ Core and 📦 Retired, plus All (everything but retired). Decks sort themselves (99+ cards = Core, fewer = In progress) until you pick a folder with ⋯ → Folder. Retired decks stay out of the way but keep their history and games.']],
  ['5.57.0','Nov 30',['Deck history: Menu → 🕘 History and recently removed lists every change from now on (cards added, removed, moved to the Maybeboard, grouped by when you made them), and Recently removed puts any card back into the section it came from with one tap. Deleted decks now go to 🗑 Recently deleted at the bottom of the Decks page for 30 days, where you can restore them.']],
  ['5.56.0','Nov 30',['Play from the top counts as draw, reduced: Courser of Kruphix, Oracle of Mul Daya, Future Sight, Bolas\'s Citadel, Vizier of the Menagerie, Mystic Forge, Augur of Autumn, Garruk\'s Horde, Experimental Frenzy and others. Each turn it\'s out, it adds the share of your deck it lets you play, with lands at 60% (you still need a land drop) and spells at 40% (you still need the mana); a condition like coven halves it, and Experimental Frenzy (no playing from hand) counts less again. It counts half in Card draw. Just looking at the top card isn\'t counted.']],
  ['5.55.0','Nov 30',['Sort your collection: Name, Newest or Oldest added, Price high to low or low to high, or Value (price × copies). The app starts remembering when each card is added from now on; cards you already had keep the order they were added in.']],
@@ -962,17 +964,22 @@ function route(){if(!S)return;if(!DSNAP._i){DSNAP={_i:1};for(const d of S.decks)
 const rerender=()=>route();
 const page=(title,actions,body)=>{$('#app').innerHTML=`<div class="top"><div class="wrap">${title}${actions||''}</div></div><main class="wrap">${body}</main>`};
 
+const DFOLD=[['draft','✏️','In progress'],['core','⭐','Core'],['retired','📦','Retired']];
+const deckList=()=>{const t=S.deckTab||'all';return S.decks.filter(d=>t==='all'?dStatus(d)!=='retired':dStatus(d)===t)};
+const dStatus=d=>d.status||(total(d)>=99?'core':'draft');
 function vDecks(){
   page('<h1 class="brand"><img class="logo" src="icon-256.png" alt="">Decks</h1>','<button data-act="deckImport">Import</button><button class="pri" data-act="newDeck">New deck</button>',
   (hasData()&&dirty()&&Date.now()-(S.lastBackup||0)>7*864e5&&Date.now()-(S.snooze||0)>3*864e5?`<div class="secbox" style="padding:12px;display:flex;flex-direction:column;gap:8px"><span><b>You have changes that are not backed up.</b> Last backup: ${ago(S.lastBackup)}.</span><div class="row"><button class="pri grow" data-act="export">Back up now</button><button data-act="snooze">Later</button></div></div>`:'')+
   (S.seen!==VERSION?`<button class="empty" style="width:100%;color:var(--ink);border-style:solid;border-color:var(--accent)" data-act="news">Bolt the Bird updated to version ${VERSION}. <b style="color:var(--accent)">See what's new</b></button>`:'')+(
-  S.decks.length?`<div class="list">${S.decks.map(d=>{const st=deckGames(d);const br=deckBracket(d,st.gs);const ci=ident(d);const WUBRG='WUBRG'.split('').filter(c=>ci.includes(c));
+  (S.decks.length?(()=>{const tab=S.deckTab||'all';const n=k=>S.decks.filter(d=>dStatus(d)===k).length;
+    return`<div class="chips dtabs" role="tablist"><button class="chip ${tab==='all'?'on':''}" data-act="deckTab" data-v="all" role="tab" aria-selected="${tab==='all'}">All ${S.decks.filter(d=>dStatus(d)!=='retired').length}</button>${DFOLD.map(([k,ic,l])=>`<button class="chip ${tab===k?'on':''}" data-act="deckTab" data-v="${k}" role="tab" aria-selected="${tab===k}">${ic} ${l} ${n(k)}</button>`).join('')}</div>`})():'')+
+  (S.decks.length&&!deckList().length?`<div class="empty">${S.deckTab==='retired'?'No retired decks. Move a deck here with ⋯ → Folder when you take it apart or stop playing it.':S.deckTab==='draft'?'No decks in progress.':'No core decks yet. Decks with 99+ cards land here, or move one with ⋯ → Folder.'}</div>`:'')+
+  (deckList().length?`<div class="list">${deckList().map(d=>{const st=deckGames(d);const br=deckBracket(d,st.gs);const ci=ident(d);const WUBRG='WUBRG'.split('').filter(c=>ci.includes(c));
     return`<div class="item dkrow" style="padding:0 6px 0 0"><button class="item grow" style="border:0;min-width:0;align-items:center;gap:12px" data-act="openDeck" data-id="${d.id}">
      <span class="dkart">${d.cmd.length?d.cmd.slice(0,2).map(n=>{const im=dImg(d,n,'art_crop');return im?`<img src="${esc(im)}" alt="" loading="lazy">`:`<i>${esc(n[0])}</i>`}).join(''):'<i>?</i>'}</span>
      <span class="name" style="min-width:0"><b>${esc(d.name)}</b><br><span class="muted small dkc">${esc(d.cmd.map(n=>n.split(' // ')[0]).join(' + ')||'No commander yet')}</span>
-      <span class="dkm">${WUBRG.length?`<span class="pips">${WUBRG.map(c=>`<span class="pip ${c}">${c}</span>`).join('')}</span>`:d.cmd.length?'<span class="pips"><span class="pip">C</span></span>':''}${br?`<span class="pill plain">B${br} ${BRACKETS[br]}</span>`:''}${st.gs.length?`<span class="small muted">${st.gs.length} game${st.gs.length===1?'':'s'} · ${st.w}W</span>`:''}</span></span>
-     <span class="num muted small" style="flex:none">${total(d)}/100</span></button><button data-act="deckActs" data-id="${d.id}" aria-label="Options for ${esc(d.name)}" style="font-weight:700;letter-spacing:.1em">⋯</button></div>`}).join('')}</div>`
-  :`<div class="empty">No decks yet. Tap <b>New deck</b>, pick your commander, then choose the themes it is built around.</div>`)+((S.trash||[]).length?`<button class="ghost small" style="margin:8px auto;display:block" data-act="trashOpen">🗑 Recently deleted (${S.trash.length})</button>`:''));
+      <span class="dkm">${WUBRG.length?`<span class="pips">${WUBRG.map(c=>`<span class="pip ${c}">${c}</span>`).join('')}</span>`:d.cmd.length?'<span class="pips"><span class="pip">C</span></span>':''}${(S.deckTab||'all')==='all'&&dStatus(d)==='draft'?'<span class="pill plain">✏️ In progress</span>':''}${br?`<span class="pill plain">B${br} ${BRACKETS[br]}</span>`:''}${st.gs.length?`<span class="small muted">${st.gs.length} game${st.gs.length===1?'':'s'} · ${st.w}W</span>`:''}</span></span>
+     <span class="num muted small" style="flex:none">${total(d)}/100</span></button><button data-act="deckActs" data-id="${d.id}" aria-label="Options for ${esc(d.name)}" style="font-weight:700;letter-spacing:.1em">⋯</button></div>`}).join('')}</div>`:'')+(S.decks.length?'':`<div class="empty">No decks yet. Tap <b>New deck</b>, pick your commander, then choose the themes it is built around.</div>`))+((S.trash||[]).length?`<button class="ghost small" style="margin:8px auto;display:block" data-act="trashOpen">🗑 Recently deleted (${S.trash.length})</button>`:''));
 }
 
 /* themes that can be added to a deck as sections: [name, target, Scryfall search, pattern that suggests it from the commander's text] */
@@ -3341,9 +3348,12 @@ function deckFile(d){const cards={};[...d.cmd,...d.cards.map(c=>c.n)].forEach(n=
 function addDeckFromFile(j){const d=j.deck;if(!d||!Array.isArray(d.cards)||!Array.isArray(d.sections))throw 0;Object.entries(j.cards||{}).forEach(([n,c])=>{if(!CARDS[n])CARDS[n]=c});
   const nd={...d,id:uid(),themes:d.themes||[],cmd:d.cmd||[],pulled:{}};nd.sections.forEach(applyRole);if(S.decks.some(x=>x.name===nd.name))nd.name+=' (imported)';S.decks.unshift(nd);save();return nd}
 Object.assign(A,{
+  deckTab(e){S.deckTab=e.dataset.v;save(false);rerender()},
+  deckFold(e){const d=deck();const v=e.dataset.v;d.status=d.status===v?'':v;save();rerender();toast(d.status?'Moved to '+DFOLD.find(f=>f[0]===v)[2]:'Folder set automatically');A.deckActs({dataset:{id:d.id}})},
   deckBr(e){const d=deck();const v=+e.dataset.v;d.bracket=d.bracket===v?0:v;save();rerender();A.deckActs({dataset:{id:d.id}})},
   deckActs(e){UI.deck=e.dataset.id;const d=deck();const top=S.decks[0]===d;
     sheet(d.name,`<p class="muted small" style="margin:0">${esc(d.cmd.join(' + ')||'No commander yet')} · ${total(d)}/100 cards</p>
+     <label style="margin-top:8px">Folder <span class="muted small">(${d.status?'set by you':'automatic: Core at 99+ cards'})</span></label><div class="chips">${DFOLD.map(([k,ic,l])=>`<button class="chip ${dStatus(d)===k?'on':''}" data-act="deckFold" data-v="${k}">${ic} ${l}</button>`).join('')}</div>
      <label style="margin-top:8px">Bracket <span class="muted small">(${d.bracket?'set by you':deckBracket(d)?'from your last game with it':'not set'})</span></label><div class="chips">${[1,2,3,4,5].map(b=>`<button class="chip ${deckBracket(d)===b?'on':''}" data-act="deckBr" data-v="${b}">${b} ${BRACKETS[b]}</button>`).join('')}</div><div class="list">
      <button class="item" data-act="openDeck" data-id="${d.id}">Open</button>
      <button class="item" data-act="test">Test deck</button>
