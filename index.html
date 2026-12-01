@@ -384,6 +384,7 @@ html.desk .wrap{max-width:1180px}
 html.desk #app{padding-left:200px}
 html.desk nav.tabs{top:0;bottom:0;right:auto;width:200px;flex-direction:column;justify-content:flex-start;gap:2px;padding:76px 10px 10px;border-top:0;border-right:1px solid var(--line);display:flex}
 html.desk nav.tabs::before{content:"";position:absolute;top:12px;left:12px;width:52px;height:52px;background:url(icon-256.png) center/contain no-repeat}
+html.desk.work nav.tabs::before{display:none}html.desk.work nav.tabs::after{left:16px;font:700 15px var(--body);color:#217346}html.desk.work nav.tabs a:hover{background:#e6f2ea}
 html.desk nav.tabs::after{content:"Bolt the Bird";position:absolute;top:28px;left:70px;font:700 17px var(--display);color:var(--ink)}
 html.desk nav.tabs a{flex:none;text-align:left;padding:10px 14px;border-radius:8px}
 html.desk nav.tabs a:hover{background:#ffffff12}
@@ -543,8 +544,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.59.0';
+const VERSION='5.59.1';
 const NEWS=[
+ ['5.59.1','Dec 1',['At work on a computer: the sidebar logo is hidden (just the text stays) and the browser tab icon becomes a plain green grid. The look is set per device, so pick At work on each device you use at work.']],
  ['5.59.0','Dec 1',['📊 At work look (Setup → Look): the app looks like a plain spreadsheet, with a white grid, green header, square corners, a spreadsheet font and sheet-style tabs at the bottom. Card pictures, commander art, player cards and icons are hidden, picture views show as lists, and the browser tab is titled Inventory.xlsx. Switch back any time.']],
  ['5.58.0','Dec 1',['Deck folders: tabs on the Decks page for ✏️ In progress, ⭐ Core and 📦 Retired, plus All (everything but retired). Decks sort themselves (99+ cards = Core, fewer = In progress) until you pick a folder with ⋯ → Folder. Retired decks stay out of the way but keep their history and games.']],
  ['5.57.0','Nov 30',['Deck history: Menu → 🕘 History and recently removed lists every change from now on (cards added, removed, moved to the Maybeboard, grouped by when you made them), and Recently removed puts any card back into the section it came from with one tap. Deleted decks now go to 🗑 Recently deleted at the bottom of the Decks page for 30 days, where you can restore them.']],
@@ -979,7 +981,7 @@ const money=v=>'$'+v.toFixed(2);
 const isDesk=()=>S&&S.device==='pc'?true:S&&S.device==='phone'?false:!!(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches&&innerWidth>=900);
 function applyDevice(){const r=document.documentElement,was=r.classList.contains('desk'),now=isDesk();r.classList.toggle('desk',now);if(was!==now&&S){if(T)drawTest();if(location.hash)rerender()}}
 window.addEventListener('resize',()=>{clearTimeout(window.__dv);window.__dv=setTimeout(applyDevice,200)});
-function applyLook(){applyDevice();const w=S.look==='work';const b=S.look!=='plain'&&!w;const r=document.documentElement;r.classList.toggle('work',w);if(w){if(!UI.realTitle)UI.realTitle=document.title;document.title='Inventory.xlsx'}else if(UI.realTitle){document.title=UI.realTitle;UI.realTitle=''}r.classList.toggle('bolt',b);r.classList.toggle('drift',b&&S.drift!==false);r.classList.toggle('oldtext',b&&!!S.oldText);r.dataset.c=LOOKS[S.look]?S.look:'R';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=w?'#217346':b?getComputedStyle(r).getPropertyValue('--theme').trim()||'#5e1a1e':'#12181a'}
+function applyLook(){applyDevice();const w=S.look==='work';const b=S.look!=='plain'&&!w;const r=document.documentElement;r.classList.toggle('work',w);if(w){if(!UI.realTitle)UI.realTitle=document.title;document.title='Inventory.xlsx'}else if(UI.realTitle){document.title=UI.realTitle;UI.realTitle=''}{const fi=document.querySelector('link[rel=icon]');if(fi)fi.href=w?"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23217346'/%3E%3Cpath d='M3 4h10M3 8h10M3 12h10M8 4v8' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E":'icon-256.png'}r.classList.toggle('bolt',b);r.classList.toggle('drift',b&&S.drift!==false);r.classList.toggle('oldtext',b&&!!S.oldText);r.dataset.c=LOOKS[S.look]?S.look:'R';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=w?'#217346':b?getComputedStyle(r).getPropertyValue('--theme').trim()||'#5e1a1e':'#12181a'}
 const LOOKS={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'};
 function route(){if(!S)return;if(!DSNAP._i){DSNAP={_i:1};for(const d of S.decks)DSNAP[d.id]=snapOf(d)}applyLook();if(UI.sel&&(location.hash!=='#deck'||UI.selDeck!==UI.deck))selEnd(true);const h=location.hash.slice(1)||'decks';const v=['decks','deck','packages','collection','play','setup'].includes(h)?h:'decks';
   if(v==='deck'&&!deck()){location.hash='decks';return}
