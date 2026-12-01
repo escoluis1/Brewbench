@@ -519,8 +519,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.56.0';
+const VERSION='5.57.0';
 const NEWS=[
+ ['5.57.0','Nov 30',['Deck history: Menu → 🕘 History and recently removed lists every change from now on (cards added, removed, moved to the Maybeboard, grouped by when you made them), and Recently removed puts any card back into the section it came from with one tap. Deleted decks now go to 🗑 Recently deleted at the bottom of the Decks page for 30 days, where you can restore them.']],
  ['5.56.0','Nov 30',['Play from the top counts as draw, reduced: Courser of Kruphix, Oracle of Mul Daya, Future Sight, Bolas\'s Citadel, Vizier of the Menagerie, Mystic Forge, Augur of Autumn, Garruk\'s Horde, Experimental Frenzy and others. Each turn it\'s out, it adds the share of your deck it lets you play, with lands at 60% (you still need a land drop) and spells at 40% (you still need the mana); a condition like coven halves it, and Experimental Frenzy (no playing from hand) counts less again. It counts half in Card draw. Just looking at the top card isn\'t counted.']],
  ['5.55.0','Nov 30',['Sort your collection: Name, Newest or Oldest added, Price high to low or low to high, or Value (price × copies). The app starts remembering when each card is added from now on; cards you already had keep the order they were added in.']],
  ['5.54.1','Nov 29',['The commander picture on the Decks list uses the printing you picked for the deck, matching the art at the top of the deck.']],
@@ -755,8 +756,29 @@ function writeNow(){clearTimeout(saveT);saveT=null;if(!S)return;
   idbSet('state',str).then(ok=>{if(ok)return;try{localStorage.setItem(KEY,str)}catch(e){toast('Could not save. Export a backup in Setup now.')}})}
 /* save(false) stores without counting as a change that needs backing up */
 let STAMP0=0;
+function histSheet(){const d=deck();const H=d.hist||[];const secN=sid=>sid==='u'?'Unsorted':sid==='m'?'Maybeboard':sid==='cmd'?'Commander':(secOf(d,sid)||{}).name||'a section';
+  const live=n=>d.cards.some(c=>c.n===n)||d.cmd.includes(n);
+  const rem=[];const seen=new Set();for(const e of H){if(e.q<0&&e.s!=='cmd'&&!seen.has(e.n)&&!live(e.n)){seen.add(e.n);rem.push(e)}else seen.add(e.n)}
+  const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})+', '+new Date(t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+  const groups=[];for(const e of H){const g=groups[groups.length-1];if(g&&Math.abs(g.t-e.t)<60000)g.ev.push(e);else groups.push({t:e.t,ev:[e]})}
+  sheet('🕘 '+d.name+' history',`<h4 class="grp" style="margin:0 0 4px">Recently removed${rem.length?' · '+rem.length:''}</h4>
+   ${rem.length?`<div class="list">${rem.slice(0,40).map(e=>`<div class="item"><button class="name ghost" style="text-align:left;color:inherit;padding:0" data-act="cardSheet" data-n="${esc(e.n)}">${esc(e.n)}<br><span class="muted small">from ${esc(secN(e.s))} · ${day(e.t)}</span></button><button class="sm" data-act="histRestore" data-n="${esc(e.n)}" data-s="${esc(e.s)}" data-q="${-e.q}">Put back</button></div>`).join('')}</div>`:'<p class="muted small" style="margin:0">Nothing removed yet.</p>'}
+   <h4 class="grp" style="margin:14px 0 4px">All changes</h4>
+   ${groups.length?groups.slice(0,40).map(g=>{const add=g.ev.filter(e=>e.q>0),rm=g.ev.filter(e=>e.q<0),mv=g.ev.filter(e=>e.mv);const ln=(L,sign)=>L.slice(0,8).map(e=>`${sign}${Math.abs(e.q)>1?Math.abs(e.q)+' ':''}${esc(e.n)}`).join(', ')+(L.length>8?` and ${L.length-8} more`:'');
+     return`<div class="secbox" style="padding:8px 12px;margin-bottom:6px"><span class="muted small">${day(g.t)}</span>${add.length?`<div class="small"><b style="color:var(--hi,#3fa66a)">Added ${add.reduce((a,e)=>a+e.q,0)}</b> · ${ln(add,'')}</div>`:''}${rm.length?`<div class="small"><b style="color:var(--warn)">Removed ${-rm.reduce((a,e)=>a+e.q,0)}</b> · ${ln(rm,'')}</div>`:''}${mv.length?`<div class="small"><b>Moved</b> · ${mv.slice(0,8).map(e=>esc(e.n)+' to '+(e.mv==='maybe'?'Maybeboard':'the deck')).join(', ')}</div>`:''}</div>`}).join(''):'<p class="muted small" style="margin:0">Changes you make from now on show up here: cards added, removed and moved to the Maybeboard.</p>'}
+   <p class="muted small" style="margin:8px 0 0">Keeps the last ${HMAX} changes.</p>`)}
+function trashSheet(){const T=S.trash||[];sheet('🗑 Recently deleted',T.length?`<div class="list">${T.map((x,i)=>`<div class="item"><span class="name">${esc(x.deck.name)}<br><span class="muted small">${esc(x.deck.cmd.join(' + ')||'No commander')} · deleted ${new Date(x.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · gone for good in ${Math.max(1,30-Math.floor((Date.now()-x.at)/864e5))} days</span></span><button class="sm pri" data-act="trashRestore" data-i="${i}">Restore</button></div>`).join('')}</div><p class="muted small">Deleted decks stay here for 30 days.</p>`:'<p class="muted">Nothing here.</p>',T.length?`<button class="danger" data-act="trashEmptyAsk">Delete all for good</button>`:'')}
 function stampAdded(){if(!S||!S.coll)return;if(!S.addedSince)S.addedSince=Date.now();STAMP0=S.addedSince+60000;const A0=S.addedAt||(S.addedAt={});const now=Date.now();for(const n in S.coll)if(!A0[n])A0[n]=now;for(const n in A0)if(!(n in S.coll))delete A0[n]}
-function save(changed){try{pxFixAll();stampAdded()}catch(e){}if(changed!==false&&S){S.changed=Date.now();if(CL.user)cloudQueue()}clearTimeout(saveT);saveT=setTimeout(writeNow,250)}
+/* deck history: compare each deck with how it looked at the last save and log what changed */
+let DSNAP={};const HMAX=250;
+const snapOf=d=>{const m={};for(const c of d.cards)m[c.n]={q:c.q||1,s:c.s};for(const n of d.cmd)m[n]={q:1,s:'cmd'};return m};
+function trackDecks(){if(!S||!S.decks)return;const now=Date.now();for(const d of S.decks){const cur=snapOf(d);const old=DSNAP[d.id];DSNAP[d.id]=cur;if(!old)continue;const ev=[];
+  for(const n in old){const a=old[n],b=cur[n];if(!b)ev.push({t:now,n,q:-a.q,s:a.s});else if(b.q<a.q)ev.push({t:now,n,q:b.q-a.q,s:a.s});else if((a.s==='m')!==(b.s==='m'))ev.push({t:now,n,q:0,s:b.s,mv:b.s==='m'?'maybe':'main'})}
+  for(const n in cur){const a=old[n],b=cur[n];if(!a)ev.push({t:now,n,q:b.q,s:b.s});else if(b.q>a.q)ev.push({t:now,n,q:b.q-a.q,s:b.s})}
+  if(ev.length){d.hist=[...ev,...(d.hist||[])].slice(0,HMAX)}}
+  for(const id in DSNAP)if(id!=='_i'&&!S.decks.some(d=>d.id===id))delete DSNAP[id];
+  if(S.trash)S.trash=S.trash.filter(x=>now-x.at<30*864e5)}
+function save(changed){try{pxFixAll();stampAdded();trackDecks()}catch(e){}if(changed!==false&&S){S.changed=Date.now();if(CL.user)cloudQueue()}clearTimeout(saveT);saveT=setTimeout(writeNow,250)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&saveT)writeNow()});
 
 /* ---- Cloud sync (Firebase). Each signed-in person's data is stored at users/<their id>/sync, and the database rules let only them read or write it.
@@ -788,7 +810,7 @@ async function cloudPush(){const{fs}=CL.fb;const str=cloudPayload();const N=6000
   parts.forEach((p,i)=>b.set(partRef(i),{s:p}));for(let i=parts.length;i<old;i++)b.delete(partRef(i));
   const meta={n:parts.length,at,dev:devName(),size:str.length};b.set(metaRef(),meta);await b.commit();CL.meta=meta;S.syncAt=at;save(false);writeNow();if(S.share)friendPublish().catch(()=>{})}
 async function cloudPull(meta){const{fs}=CL.fb;let str='';for(let i=0;i<meta.n;i++){const d=await fs.getDoc(partRef(i));if(!d.exists())throw new Error('Part of the online copy is missing. Try Sync now.');str+=d.data().s}
-  const j=JSON.parse(str);const keep={};LOCAL_ONLY.forEach(k=>{if(S[k]!==undefined)keep[k]=S[k]});S=Object.assign(j,keep);norm();S.cards=CARDS;S.syncAt=meta.at;S.changed=meta.at;CL.meta=meta;
+  const j=JSON.parse(str);const keep={};LOCAL_ONLY.forEach(k=>{if(S[k]!==undefined)keep[k]=S[k]});S=Object.assign(j,keep);norm();DSNAP={};S.cards=CARDS;S.syncAt=meta.at;S.changed=meta.at;CL.meta=meta;
   save(false);writeNow();applyLook&&applyLook();if($('#sheet').hidden)rerender();hydrate()}
 async function cloudCheck(why){if(!CL.user||!CL.fb)return;if(CL.busy){CL.again=true;return}CL.busy=true;CL.state='syncing';cloudRefresh();
   try{const snap=await CL.fb.fs.getDoc(metaRef());const meta=snap.exists()?snap.data():null;CL.meta=meta;const local=(S.changed||0)>(S.syncAt||0);
@@ -933,7 +955,7 @@ function applyDevice(){const r=document.documentElement,was=r.classList.contains
 window.addEventListener('resize',()=>{clearTimeout(window.__dv);window.__dv=setTimeout(applyDevice,200)});
 function applyLook(){applyDevice();const b=S.look!=='plain';const r=document.documentElement;r.classList.toggle('bolt',b);r.classList.toggle('drift',b&&S.drift!==false);r.classList.toggle('oldtext',b&&!!S.oldText);r.dataset.c=LOOKS[S.look]?S.look:'R';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=b?getComputedStyle(r).getPropertyValue('--theme').trim()||'#5e1a1e':'#12181a'}
 const LOOKS={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'};
-function route(){if(!S)return;applyLook();if(UI.sel&&(location.hash!=='#deck'||UI.selDeck!==UI.deck))selEnd(true);const h=location.hash.slice(1)||'decks';const v=['decks','deck','packages','collection','play','setup'].includes(h)?h:'decks';
+function route(){if(!S)return;if(!DSNAP._i){DSNAP={_i:1};for(const d of S.decks)DSNAP[d.id]=snapOf(d)}applyLook();if(UI.sel&&(location.hash!=='#deck'||UI.selDeck!==UI.deck))selEnd(true);const h=location.hash.slice(1)||'decks';const v=['decks','deck','packages','collection','play','setup'].includes(h)?h:'decks';
   if(v==='deck'&&!deck()){location.hash='decks';return}
   $('#tabs').innerHTML=[['decks','Decks'],['packages','Packages'],['collection','Collection'],['play','Play'],['setup','Setup']].map(([k,l])=>`<a href="#${k}" class="${(v===k||(v==='deck'&&k==='decks'))?'on':''}"><b>${l}</b></a>`).join('');
   ({decks:vDecks,deck:vDeck,packages:vPkgs,collection:vColl,play:vPlay,setup:vSetup})[v]();}
@@ -950,7 +972,7 @@ function vDecks(){
      <span class="name" style="min-width:0"><b>${esc(d.name)}</b><br><span class="muted small dkc">${esc(d.cmd.map(n=>n.split(' // ')[0]).join(' + ')||'No commander yet')}</span>
       <span class="dkm">${WUBRG.length?`<span class="pips">${WUBRG.map(c=>`<span class="pip ${c}">${c}</span>`).join('')}</span>`:d.cmd.length?'<span class="pips"><span class="pip">C</span></span>':''}${br?`<span class="pill plain">B${br} ${BRACKETS[br]}</span>`:''}${st.gs.length?`<span class="small muted">${st.gs.length} game${st.gs.length===1?'':'s'} · ${st.w}W</span>`:''}</span></span>
      <span class="num muted small" style="flex:none">${total(d)}/100</span></button><button data-act="deckActs" data-id="${d.id}" aria-label="Options for ${esc(d.name)}" style="font-weight:700;letter-spacing:.1em">⋯</button></div>`}).join('')}</div>`
-  :`<div class="empty">No decks yet. Tap <b>New deck</b>, pick your commander, then choose the themes it is built around.</div>`));
+  :`<div class="empty">No decks yet. Tap <b>New deck</b>, pick your commander, then choose the themes it is built around.</div>`)+((S.trash||[]).length?`<button class="ghost small" style="margin:8px auto;display:block" data-act="trashOpen">🗑 Recently deleted (${S.trash.length})</button>`:''));
 }
 
 /* themes that can be added to a deck as sections: [name, target, Scryfall search, pattern that suggests it from the commander's text] */
@@ -2084,6 +2106,7 @@ const A={
     <button class="item" data-act="basics">Add basic lands</button>
     <button class="item" data-act="importDeck">Import a card list</button>
     <button class="item" data-act="askOpen">Ask Claude for recommendations</button>
+    <button class="item" data-act="histOpen">🕘 History and recently removed</button>
     <button class="item" data-act="primView">📖 Primer</button>
     <button class="item" data-act="printOpen">Print playtest proxies</button>
     <button class="item" data-act="exportDeck">Export card list</button>
@@ -2116,8 +2139,15 @@ const A={
   exportDeck(){const d=deck();const txt=[...d.cmd.map(n=>'1 '+n),...main(d).map(c=>c.q+' '+c.n)].join('\n');sheet('Export card list',`<textarea readonly id="exp">${esc(txt)}</textarea>`,`<button class="pri" data-act="copyExp">Copy</button>`)},
   copyExp(){copy($('#exp').value)},
   ownAll(){const d=deck();d.cmd.forEach(n=>{if(!owned(n))S.coll[n]=1});main(d).forEach(c=>{if(owned(c.n)<c.q)S.coll[c.n]=c.q});save();closeSheet();rerender();toast('Added to your collection')},
-  delDeckAsk(){confirmSheet('Delete deck','This removes <b>'+esc(deck().name)+'</b> for good. Your collection is not affected.','delDeck','Delete deck')},
-  delDeck(){S.decks=S.decks.filter(d=>d.id!==UI.deck);save();closeSheet();location.hash='decks';route()},
+  histOpen(){histSheet()},
+  histRestore(e){const d=deck();const n=e.dataset.n;let sid=e.dataset.s;if(sid!=='u'&&sid!=='m'&&!secOf(d,sid))sid='u';const q=Math.max(1,+e.dataset.q||1);
+    if(isBasic(n)){const x=d.cards.find(c=>c.n===n);if(x)x.q+=q;else d.cards.push({n,s:sid,q})}else addCard(d,n,sid);save();rerenderBehind();toast('Put back '+n);histSheet()},
+  trashOpen(){trashSheet()},
+  trashRestore(e){const i=+e.dataset.i;const x=(S.trash||[])[i];if(!x)return;const d=x.deck;if(S.decks.some(y=>y.id===d.id))d.id=uid();S.decks.unshift(d);S.trash.splice(i,1);save();rerender();toast('Restored '+d.name);if(S.trash.length)trashSheet();else closeSheet()},
+  trashEmptyAsk(){confirmSheet('Delete for good','This permanently deletes the '+S.trash.length+' deck'+(S.trash.length===1?'':'s')+' in Recently deleted. This can\'t be undone.','trashEmpty','Delete for good')},
+  trashEmpty(){S.trash=[];save();closeSheet();rerender()},
+  delDeckAsk(){confirmSheet('Delete deck','This moves <b>'+esc(deck().name)+'</b> to Recently deleted on the Decks page, where you can bring it back for 30 days. Your collection is not affected.','delDeck','Delete deck')},
+  delDeck(){const dd=S.decks.find(d=>d.id===UI.deck);if(dd)(S.trash=S.trash||[]).unshift({at:Date.now(),deck:JSON.parse(JSON.stringify(dd))});S.decks=S.decks.filter(d=>d.id!==UI.deck);save();closeSheet();location.hash='decks';route()},
   /* packages */
   newPkg(){pkgSheet({id:'',name:'',type:'scryfall',q:'',cards:[]})},
   editPkg(e){pkgSheet(S.packages.find(p=>p.id===e.dataset.id))},
