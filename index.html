@@ -545,8 +545,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.62.0';
+const VERSION='5.62.1';
 const NEWS=[
+ ['5.62.1','Dec 3',['Move cards between versions: a card\'s sheet in a deck with versions shows In versions, with a chip for each version (✓ where it\'s in). Tap one to put the card in that version or take it out, without switching versions.']],
  ['5.62.0','Dec 3',['Deck versions: Menu → 🔀 Versions keeps a main list plus versions that store only their swaps, like a Bracket 4 upgrade, a casual Bracket 3 build, or the same deck with another commander. A Version row at the top of the deck switches between them, and Deck stats, colors, odds and price all follow the version you\'re on. Edit a version like any deck; its swaps save as you go, and changes to the main list carry into every version. Switching shows exactly which physical cards to take out and put in, with tick boxes, and each version can be copied as a full list.']],
  ['5.61.0','Dec 2',['Conditional draw is its own kind now. Any draw that hangs on a trigger (whenever…, when it dies), a condition (if…, coven, delirium, threshold…), a resource cost (sacrifice, discard, pay life) or a board count (for each…) is marked Conditional and counted at a quiet-table floor: one trigger every other turn, starting a turn later when it needs setup like an equip cost. Skullclamp drops from 2 cards a turn to 1. Each deck\'s ⚡ Card velocity sheet asks how often triggers fire (Quiet, Typical, Built for it) and shows the range up to twice a round. Steady draw (Phyrexian Arena, Rhystic Study, Esper Sentinel) is unchanged.']],
  ['5.60.3','Dec 2',['The ✎ adjust note in Card velocity now shows on every draw that hangs on a "whenever" trigger, like Morbid Opportunist, Midnight Reaper, Grim Haruspex and Skullclamp, not just explore.']],
@@ -1280,6 +1281,19 @@ function vList(d,id){const base=vBase(d);if(!id)return{cards:base.cards,cmd:base
 function vPull(d,from,to){const a=qmap(vList(d,from).cards),b=qmap(vList(d,to).cards);const out=[],inn=[];for(const n in a){const k=a[n]-(b[n]||0);if(k>0)out.push([n,k])}for(const n in b){const k=b[n]-(a[n]||0);if(k>0)inn.push([n,k])}
   return{out:out.sort((x,y)=>x[0].localeCompare(y[0])),inn:inn.sort((x,y)=>x[0].localeCompare(y[0]))}}
 function vName(d,id){if(!id)return(d.vbaseName||'Main');const v=(d.vars||[]).find(x=>x.id===id);return v?v.name:'Main'}
+/* which versions a card is in, and putting it in or taking it out of any version without switching */
+const vHas=(d,id,n)=>vList(d,id).cards.some(c=>c.n===n&&c.s!=='m');
+function verChips(d,n){const ids=['',...d.vars.map(v=>v.id)];
+  return`<label>In versions</label><div class="chips">${ids.map(id=>{const on=vHas(d,id,n);return`<button class="chip ${on?'on':''}" data-act="varCard" data-v="${id}" data-n="${esc(n)}" aria-pressed="${on}">${on?'✓ ':''}${esc(vName(d,id))}${(d.av||'')===id?' <span class="small">(showing)</span>':''}</button>`}).join('')}</div>
+   <p class="muted small" style="margin:4px 0 0">Tap a version to put this card in it or take it out. Taking it out of ${esc(vName(d,''))} takes it out of every version that hasn't swapped it in on its own.</p>`}
+function vSetCard(d,id,n,want,sid){vSync(d);const base=d.av?d.vbase:{cards:vclone(d.cards),cmd:d.cmd.slice(),bracket:d.bracket||0};
+  const edit=cards=>{let cs=cards.filter(c=>!(c.n===n&&want===false));if(want&&!cs.some(c=>c.n===n))cs=[...cs,{n,q:1,s:sid||'u'}];return cs};
+  if(!id){base.cards=edit(base.cards);
+    /* main list changes carry into every version: a card added to Main no longer needs adding in a version, and one taken out no longer needs taking out */
+    for(const v of d.vars){if(want){v.add=(v.add||[]).filter(x=>x.n!==n);if(v.rem)delete v.rem[n]}else if(v.rem)delete v.rem[n]}
+    if(d.av){d.vbase=base;const m=vApply(d,base,vCur(d));d.cards=m.cards}else d.cards=base.cards}
+  else{const v=d.vars.find(x=>x.id===id);const L=vApply(d,base,v);L.cards=edit(L.cards);const df=vDiff(base,L.cards,L.cmd);v.rem=df.rem;v.add=df.add;if(d.av===id)d.cards=L.cards}
+  if(typeof DSNAP!=='undefined'&&!d.av&&!id){}}
 function varBar(d){if(!(d.vars||[]).length)return'';const ch=(id,label,sub)=>`<button class="chip ${(d.av||'')===id?'on':''}" data-act="varPick" data-v="${id}" aria-pressed="${(d.av||'')===id}">${esc(label)}${sub?` <span class="small">${sub}</span>`:''}</button>`;
   return`<div class="chips vbar dtabs" style="align-items:center"><span class="grp" style="margin:0">Version</span>${ch('',vName(d,''),'')}${d.vars.map(v=>ch(v.id,v.name,vCount(v)?'±'+vCount(v):'')).join('')}<button class="chip" data-act="varOpen">Edit</button></div>`}
 function varSheet(){const d=deck();vSync(d);const V=d.vars||[];
@@ -1858,6 +1872,7 @@ function cardSheet(n){const d=deck();const c=card(n);const e=d.cards.find(k=>k.n
    <div class="otext">${esc(c.o)||'<span class="muted">No rules text.</span>'}</div>
    ${(c.pm||[]).length?`<div class="row"><span class="muted small">Makes</span>${prodPips(c)}</div>`:''}
    <button data-act="simOf" data-n="${esc(n)}">Similar cards</button>
+   ${e&&(d.vars||[]).length?verChips(d,n):''}
    ${e?`<label for="mv">Section</label><select id="mv" data-n="${esc(n)}">${opts.map(s=>`<option value="${s.id}" ${e.s===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select>${e.s!=='m'&&d.sections.some(s=>s.id!==e.s)?`<label>Also counts toward</label><div class="chips">${d.sections.filter(s=>s.id!==e.s).map(s=>`<button class="chip ${(e.x||[]).includes(s.id)?'on':''}" data-act="xTog" data-n="${esc(n)}" data-sid="${s.id}">${esc(s.name)}</button>`).join('')}</div>`:''}`:'<p class="muted small" style="margin:0">This is your commander.</p>'}
    <div class="row wrapf"><span class="grow">Copies you own</span><button class="sm" data-act="ownDec" data-n="${esc(n)}" aria-label="Own one fewer">−</button><b class="num" id="ownN" style="min-width:22px;text-align:center">${owned(n)}</b><button class="sm" data-act="ownInc" data-n="${esc(n)}" aria-label="Own one more">+</button></div>
    ${e&&isBasic(n)?`<div class="row"><span class="grow">Copies in deck</span><button class="sm" data-act="qDec" data-n="${esc(n)}" aria-label="One fewer in deck">−</button><b class="num" style="min-width:22px;text-align:center">${e.q}</b><button class="sm" data-act="qInc" data-n="${esc(n)}" aria-label="One more in deck">+</button></div>`:''}
@@ -2260,6 +2275,8 @@ const A={
     if(isBasic(n)){const x=d.cards.find(c=>c.n===n);if(x)x.q+=q;else d.cards.push({n,s:sid,q})}else addCard(d,n,sid);save();rerenderBehind();toast('Put back '+n);histSheet()},
   trigSet(e){const d=deck();d.trig=e.dataset.v==='quiet'?'':e.dataset.v;save();rerenderBehind();drawSheet(UI.drawSid)},
   varOpen(){varSheet()},
+  varCard(e){const d=deck();const id=e.dataset.v,n=e.dataset.n;const cur=d.cards.find(c=>c.n===n);const on=vHas(d,id,n);vSetCard(d,id,n,!on,cur?cur.s:'u');save();rerenderBehind();
+    toast((on?'Took '+n+' out of ':'Put '+n+' in ')+vName(d,id));if(d.cards.some(c=>c.n===n))A.cardSheet({dataset:{n}});else closeSheet()},
   varPick(e){const d=deck();const id=e.dataset.v;const from=d.av||'';if(from===id)return;vSwitch(d,id);save();rerender();const p=vPull(d,from,id);if(p.out.length+p.inn.length)varPullSheet(d,from,id,'Now showing '+vName(d,id));else toast('Showing '+vName(d,id))},
   varNew(){const d=deck();const nm=$('#vNew').value.trim();if(!nm){toast('Name the version');return}vSync(d);const cur=d.av?vCur(d):null;d.vars=d.vars||[];
     const v={id:uid(),name:nm,rem:cur?{...cur.rem}:{},add:cur?cur.add.map(a=>({...a})):[],cmd:cur&&cur.cmd?cur.cmd.slice():null,bracket:d.bracket||0};d.vars.push(v);vSwitch(d,v.id);save();closeSheet();rerender();toast('Made '+nm+'. Swap cards, change its commander or set its bracket; the swaps save as you go')},
