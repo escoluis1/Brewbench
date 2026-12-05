@@ -233,7 +233,8 @@ body.kb nav.tabs{display:none}
 .tcards{display:flex;gap:6px;overflow-x:auto;min-height:93px;align-items:center;touch-action:pan-x pan-y}
 .tc{flex:none;width:64px;height:89px;min-height:0;border-radius:5px;position:relative;font-size:10px;display:flex;align-items:flex-end;padding:3px;overflow:hidden;border:0;text-align:left}
 .tc.tap{transform:rotate(90deg) scale(.72);opacity:.8}
-.tc .badge{position:absolute;top:2px;right:2px;background:#000000cc;border-radius:6px;padding:0 5px;font-weight:700;font-size:11px}
+.tc .badge{position:absolute;top:26px;left:2px;background:#000000cc;color:#fff;border-radius:6px;padding:0 5px;font-weight:700;font-size:11px;line-height:1.35;text-align:left}
+.tc{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.tc .tmore{position:absolute;top:2px;right:2px;width:26px;height:22px;display:grid;place-items:center;background:#000000b8;color:#fff;border-radius:6px;font-weight:700;font-size:14px;line-height:1;cursor:pointer}
 .tc .nm{background:#000000aa;border-radius:3px;padding:1px 3px;line-height:1.2}
 .thand{border-top:1px solid #2c373a;padding:6px 6px 4px}
 .thand .tcards{min-height:130px}
@@ -563,8 +564,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.63.0';
+const VERSION='5.64.0';
 const NEWS=[
+ ['5.64.0','Dec 5',['Deck tester: every battlefield card has a ⋯ button for its options, so counters no longer need a press-and-hold. Counters come in types (+1/+1, -1/-1, Loyalty, Charge, Shield, Stun, Oil, Lore, Time, Poison or your own), show on the card, and creatures show their new power and toughness. Creatures can Explore. The library adds Scry and Surveil (pick top, bottom or graveyard for each card and the order on top) and Play with the top card revealed, which shows the top card on the Library button.']],
  ['5.63.0','Dec 5',['New ✨ Arcane look: a night sky of slowly drifting stars over deep cobalt, glassy panels, gold buttons and crystal-blue highlights. The colored card-frame looks are now one choice, 🖼 Retro frame, and its color picker (White, Blue, Black, Red, Green) appears once you pick it. Setup → Look.']],
  ['5.62.1','Dec 3',['Move cards between versions: a card\'s sheet in a deck with versions shows In versions, with a chip for each version (✓ where it\'s in). Tap one to put the card in that version or take it out, without switching versions.']],
  ['5.62.0','Dec 3',['Deck versions: Menu → 🔀 Versions keeps a main list plus versions that store only their swaps, like a Bracket 4 upgrade, a casual Bracket 3 build, or the same deck with another commander. A Version row at the top of the deck switches between them, and Deck stats, colors, odds and price all follow the version you\'re on. Edit a version like any deck; its swaps save as you go, and changes to the main list carry into every version. Switching shows exactly which physical cards to take out and put in, with tick boxes, and each version can be copied as a full list.']],
@@ -3319,19 +3321,24 @@ const backOf=n=>{const k=card(n);const bt=k.t.split(' // ')[1]||'';return k.img2
 const tCard=c=>c.token?c.tk:(c.flip&&backOf(c.n))||card(c.n);
 const tType=c=>{const t=frontOf(tCard(c).t||'');return /Land/.test(t)?'land':/Creature/.test(t)?'creature':'other'};
 function tTile(c,tag,attrs){const k=tCard(c);const im=k.img?img(k,'small'):'';
-  return`<${tag} class="tc ${c.tapped?'tap':''}" ${attrs} ${document.documentElement.classList.contains('desk')?'draggable="true"':''} title="${esc(k.n)}" style="background:#26323a ${im?`url('${esc(im)}')`:''} center/cover">${im?'':`<span class="nm">${esc(k.n)}${k.pt?' '+esc(k.pt):''}</span>`}${c.ctr?`<span class="badge">${c.ctr>0?'+':''}${c.ctr}</span>`:''}</${tag}>`}
+  return`<${tag} class="tc ${c.tapped?'tap':''}" ${attrs} ${document.documentElement.classList.contains('desk')?'draggable="true"':''} title="${esc(k.n)}" style="background:#26323a ${im?`url('${esc(im)}')`:''} center/cover">${im?'':`<span class="nm">${esc(k.n)}${k.pt?' '+esc(k.pt):''}</span>`}${tBadges(c)}${/data-bf=/.test(attrs)?`<span class="tmore" data-act="tBfOpen" data-id="${c.id}" role="button" aria-label="Options and counters for ${esc(k.n)}">⋯</span>`:''}</${tag}>`}
+const CTRS=[['+1/+1','+'],['-1/-1','−'],['Loyalty','L'],['Charge','C'],['Shield','Sh'],['Stun','St'],['Oil','O'],['Lore','Lo'],['Time','T'],['Poison','P']];
+const ctrOf=c=>{const m={...(c.cs||{})};if(c.ctr)m['+1/+1']=(m['+1/+1']||0)+c.ctr;return m};
+function tBadges(c){const m=ctrOf(c);const net=(m['+1/+1']||0)-(m['-1/-1']||0);const out=[];if(net)out.push((net>0?'+':'')+net+'/'+(net>0?'+':'')+net);
+  for(const[k,n]of Object.entries(m)){if(!n||k==='+1/+1'||k==='-1/-1')continue;const ab=(CTRS.find(x=>x[0]===k)||[0,k.slice(0,2)])[1];out.push(ab+' '+n)}
+  return out.length?`<span class="badge">${out.slice(0,3).map(esc).join('<br>')}</span>`:''}
 function drawTest(){const el=$('#test');if(!T){el.hidden=true;el.innerHTML='';return}
   const sc={};el.querySelectorAll('[data-sc]').forEach(x=>sc[x.dataset.sc]=x.scrollLeft);const oz=$('.tzone',el);const zt=oz?oz.scrollTop:0;el.hidden=false;
   const d=S.decks.find(x=>x.id===T.deck);const id=d?ident(d):[];const pool=[...['W','U','B','R','G'].filter(x=>id.includes(x)),'C'];
   const rows=[['other','Artifacts, enchantments and others'],['creature','Creatures'],['land','Lands']];
   el.innerHTML=`<div class="tbar"><button class="sm" data-act="tExit">‹ Exit</button><span class="grow" style="text-align:center">Turn <b class="num">${T.turn}</b></span>
      <button class="sm" data-act="tLife" data-d="-1" aria-label="Lose 1 life">−</button><b class="num" style="min-width:30px;text-align:center" title="Life total">${T.life}</b><button class="sm" data-act="tLife" data-d="1" aria-label="Gain 1 life">+</button><button class="sm" data-act="tMenu">Menu</button></div>
-   <div class="tbar" style="padding-top:0"><button class="sm" data-act="tLib" data-drop="lib">Library ${T.lib.length}</button><button class="sm" data-act="tPile" data-z="gy" data-drop="gy">Graveyard ${T.gy.length}</button><button class="sm" data-act="tPile" data-z="ex" data-drop="ex">Exile ${T.ex.length}</button>
+   <div class="tbar" style="padding-top:0"><button class="sm" data-act="tLib" data-drop="lib">Library ${T.lib.length}${T.reveal&&T.lib[0]?' · top: '+esc(T.lib[0].n.split(',')[0]):''}</button><button class="sm" data-act="tPile" data-z="gy" data-drop="gy">Graveyard ${T.gy.length}</button><button class="sm" data-act="tPile" data-z="ex" data-drop="ex">Exile ${T.ex.length}</button>
      ${T.cmd.map(c=>`<button class="sm go" data-act="tCast" data-id="${c.id}">Cast ${esc(frontOf(c.n).split(',')[0])}${T.tax[c.n]?' (+'+T.tax[c.n]+')':''}</button>`).join('')}</div>
    ${T.phase==='open'?`<div class="tbar" style="padding-top:0"><span class="grow">${T.mull?'Mulligan '+T.mull+(T.mull>1?': you will put '+(T.mull-1)+' on the bottom':': free'):'Opening hand'}</span><button class="sm" data-act="tMull">Mulligan</button><button class="sm go" data-act="tKeep">Keep</button></div>`
      :T.bottom>0?`<div class="tbar" style="padding-top:0"><span>Put ${T.bottom} card${T.bottom===1?'':'s'} from your hand on the bottom of your library. Tap a card, then Bottom of library.</span></div>`:''}
    <div class="tzone">${rows.map(([k,l])=>{const cs=T.bf.filter(c=>tType(c)===k);return`<div class="trow" data-drop="bf"><h3>${l} · ${cs.length}</h3><div class="tcards" data-sc="${k}">${cs.map(c=>tTile(c,'div',`data-bf="${c.id}" role="button" tabindex="0"`)).join('')||'<span class="small tdim">Empty</span>'}</div></div>`}).join('')}
-     <p class="small tdim" style="margin:0;text-align:center">${document.documentElement.classList.contains('desk')?'Click a card to tap or untap it. Right-click for more. Drag cards between your hand, the battlefield, graveyard, exile and library. Double-click a card in hand to play it. Keys: D draw · U untap · N next turn · Esc exit.':'Tap a card to tap or untap it. Press and hold for more.'}</p></div>
+     <p class="small tdim" style="margin:0;text-align:center">${document.documentElement.classList.contains('desk')?'Click a card to tap or untap it. Right-click for more. Drag cards between your hand, the battlefield, graveyard, exile and library. Double-click a card in hand to play it. Keys: D draw · U untap · N next turn · Esc exit.':'Tap a card to tap or untap it. Tap ⋯ on a card for counters and more.'}</p></div>
    <div class="tbar" style="padding-bottom:0">${pool.map(x=>`<button class="sm" data-act="tMana" data-c="${x}" aria-label="${x} mana in pool"><span class="pip ${x==='C'?'':x}">${x}</span> <b class="num">${T.mana[x]||0}</b></button>`).join('')}<button class="sm" data-act="tManaMode" aria-pressed="${T.minus}">${T.minus?'Taps spend':'Taps add'}</button></div>
    <div class="thand" data-drop="hand"><div class="tbar" style="padding:0 2px 6px"><b class="grow">Hand · ${T.hand.length}</b><button class="sm" data-act="tToken">Token</button><button class="sm" data-act="tUntap">Untap</button><button class="sm" data-act="tDraw1">Draw</button><button class="sm go" data-act="tNext">Next turn</button></div>
      <div class="tcards" data-sc="hand">${T.hand.map(c=>tTile(c,'button',`data-act="tHand" data-id="${c.id}"`)).join('')||'<span class="small tdim">No cards in hand</span>'}</div></div>`;
@@ -3341,15 +3348,24 @@ function tHandSheet(id){const f=tFind(id);if(!f)return;const k=tCard(f.c);const 
   sheet(k.n,`${k.img?`<img class="cardimg" alt="${esc(k.n)}" src="${esc(k.img)}">`:''}${flipBtn(k)}<div class="row wrapf"><b class="grow">${esc(k.t)}</b>${pips(k.mc||'')}</div>
    <div class="list">${tBtn(/Land/.test(t)?'Play land':spell?'Cast (goes to the graveyard)':'Play to the battlefield',id,spell?'gy':'bf')}${bk?tBtn((/Land/.test(bk.t)?'Play the other side as a land: ':'Play the other side: ')+esc(bk.n),id,'bf','data-flip="1"'):''}${spell?tBtn('Put onto the battlefield',id,'bf'):''}${tBtn('Discard',id,'gy')}${tBtn('Exile',id,'ex')}${tBtn('Top of library',id,'lib')}${tBtn('Bottom of library',id,'lib','data-b="1"')}</div>`)}
 function tBfSheet(id){const f=tFind(id);if(!f||f.z!=='bf')return;const c=f.c;const k=tCard(c);
-  sheet(k.n+(k.pt?' '+k.pt:''),`<div class="row"><span class="grow">Counters</span><button class="sm" data-act="tCtr" data-id="${id}" data-d="-1" aria-label="Remove a counter">−</button><b class="num" style="min-width:26px;text-align:center">${c.ctr}</b><button class="sm" data-act="tCtr" data-id="${id}" data-d="1" aria-label="Add a counter">+</button></div>
-   <div class="list"><button class="item" data-act="tTapOne" data-id="${id}">${c.tapped?'Untap':'Tap'}</button>${!c.token&&backOf(c.n)?`<button class="item" data-act="tFlip" data-id="${id}">Flip to the other side</button>`:''}
+  const m=ctrOf(c);const net=(m['+1/+1']||0)-(m['-1/-1']||0);const pt=k.pt&&/^\d+\/\d+$/.test(k.pt)&&net?k.pt.split('/').map(x=>+x+net).join('/'):'';const isCr=/Creature/.test(tCard(c).t||'');
+  const have=Object.entries(m).filter(([,n])=>n);
+  sheet(k.n+(k.pt?' '+(pt||k.pt):''),`${pt?`<p class="muted small" style="margin:0">${esc(k.pt)} with counters → <b>${pt}</b></p>`:''}
+   <label style="margin-top:4px">Counters</label>${have.map(([t,n])=>`<div class="row"><span class="grow">${esc(t)}</span><button class="sm" data-act="tCtr" data-id="${id}" data-t="${esc(t)}" data-d="-1" aria-label="Remove a ${esc(t)} counter">−</button><b class="num" style="min-width:26px;text-align:center">${n}</b><button class="sm" data-act="tCtr" data-id="${id}" data-t="${esc(t)}" data-d="1" aria-label="Add a ${esc(t)} counter">+</button></div>`).join('')}
+   <div class="chips" style="margin-top:4px">${CTRS.filter(([t])=>!m[t]).map(([t])=>`<button class="chip" data-act="tCtr" data-id="${id}" data-t="${esc(t)}" data-d="1">+ ${esc(t)}</button>`).join('')}<button class="chip" data-act="tCtrNew" data-id="${id}">+ Other…</button></div>
+   <div class="list" style="margin-top:8px"><button class="item" data-act="tTapOne" data-id="${id}">${c.tapped?'Untap':'Tap'}</button>${isCr?`<button class="item" data-act="tExplore" data-id="${id}">Explore <span class="muted small">reveal the top card: a land goes to your hand, anything else gives a +1/+1 counter</span></button>`:''}${!c.token&&backOf(c.n)?`<button class="item" data-act="tFlip" data-id="${id}">Flip to the other side</button>`:''}
    ${c.token?`<button class="item" data-act="tTokCopy" data-id="${id}">Make another one</button>${tBtn('Remove token',id,'gy')}`
      :`${tBtn('To the graveyard',id,'gy')}${tBtn('Exile',id,'ex')}${tBtn('Return to hand',id,'hand')}${T.cmdNames.includes(c.n)?tBtn('Return to the command zone',id,'cmd'):''}${tBtn('Top of library',id,'lib')}${tBtn('Bottom of library',id,'lib','data-b="1"')}<button class="item" data-act="peek" data-n="${esc(c.n)}">Read the card</button>`}</div>`)}
 function tPileSheet(z){const nm=z==='gy'?'Graveyard':'Exile';const cs=T[z];
   sheet(nm+' · '+cs.length,cs.length?`<div class="list">${cs.map(c=>`<button class="item" data-act="tPileCard" data-id="${c.id}" data-z="${z}"><span class="name">${esc(c.n)}</span><span class="muted small">${esc(frontOf(card(c.n).t))}</span></button>`).join('')}</div>`:`<div class="empty">Nothing in ${nm.toLowerCase()}.</div>`)}
+function tSSSheet(){const ss=T.ss;const sc=ss.mode==='scry';const opts=sc?[['top','Top'],['bottom','Bottom']]:[['top','Top'],['gy','Graveyard']];
+  sheet((sc?'Scry ':'Surveil ')+ss.ids.length,`<p class="muted small" style="margin:0">Top card first. Pick where each one goes; cards you keep on top stay in this order (↑ moves one up).</p>
+   <div class="list">${ss.ids.map((id,i)=>{const c=T.lib.find(x=>x.id===id);if(!c)return'';const to=ss.to[id]||'top';return`<div class="item" style="gap:8px;flex-wrap:wrap"><button class="name ghost" style="text-align:left;color:inherit;padding:0;flex:1 1 140px" data-act="peek" data-n="${esc(c.n)}">${esc(c.n)}<br><span class="muted small">${esc(frontOf(card(c.n).t))}</span></button><span class="row" style="gap:4px">${i?`<button class="sm" data-act="tSSup" data-id="${id}" aria-label="Move up">↑</button>`:''}${opts.map(([v,l])=>`<button class="sm ${to===v?'pri':''}" data-act="tSSto" data-id="${id}" data-v="${v}" aria-pressed="${to===v}">${l}</button>`).join('')}</span></div>`}).join('')}</div>`,
+   `<button class="pri" data-act="tSSdone">Done</button>`)}
 function tLibSheet(){const top=T.lib.slice(0,T.look);const all=[...T.lib].sort((a,b)=>a.n.localeCompare(b.n));
   sheet('Library · '+T.lib.length,`<div class="row wrapf"><button data-act="tDraw1" data-back="lib">Draw</button><button data-act="tShuffle">Shuffle</button></div>
-   <label for="tN">Look at, or mill, the top cards</label><div class="row"><input id="tN" type="number" inputmode="numeric" min="1" value="${T.look||1}" style="width:80px"><button data-act="tLook">Look</button><button data-act="tMill">Mill</button></div>
+   <label for="tN">The top cards</label><div class="row wrapf"><input id="tN" type="number" inputmode="numeric" min="1" value="${T.look||1}" style="width:70px"><button data-act="tLook">Look</button><button data-act="tSS" data-m="scry">Scry</button><button data-act="tSS" data-m="surveil">Surveil</button><button data-act="tMill">Mill</button></div>
+   <div class="row" style="margin-top:6px"><span class="grow small">Play with the top card revealed${T.reveal&&T.lib[0]?`: <b>${esc(T.lib[0].n)}</b>`:''}<br><span class="muted small">For Courser of Kruphix, Future Sight and similar. Shows the top card on the Library button.</span></span><button class="sm" data-act="tReveal" aria-pressed="${!!T.reveal}">${T.reveal?'On':'Off'}</button></div>
    ${top.length?`<p class="muted small" style="margin:0">Top card first. Leave a card alone to keep it on top.</p><div class="list">${top.map(c=>`<div class="res"><button class="info" data-act="peek" data-n="${esc(c.n)}"><div>${esc(c.n)}</div><div class="muted small">${esc(frontOf(card(c.n).t))}</div></button><button class="sm" data-act="tGo" data-id="${c.id}" data-to="hand" data-back="lib" data-lk="1">Hand</button><button class="sm" data-act="tGo" data-id="${c.id}" data-to="lib" data-b="1" data-back="lib" data-lk="1">Bottom</button><button class="sm" data-act="tGo" data-id="${c.id}" data-to="gy" data-back="lib" data-lk="1">Yard</button></div>`).join('')}</div>`:''}
    <label for="tS">Search the library</label><input id="tS" type="search" placeholder="Card name or type" autocomplete="off">
    <div class="list" id="tSL">${all.map(c=>`<button class="item" data-act="tPileCard" data-id="${c.id}" data-z="lib" data-f="${esc((c.n+' '+card(c.n).t).toLowerCase())}"><span class="name">${esc(c.n)}</span><span class="muted small">${esc(frontOf(card(c.n).t))}</span></button>`).join('')}</div>`)}
@@ -3361,7 +3377,7 @@ async function loadTokens(d){const key=d.id;if(TOK[key])return;TOK[key]='loading
       const pt=c.power!=null?c.power+'/'+c.toughness:'';const k=c.name+'|'+c.type_line+'|'+pt;if(seen.has(k))return;seen.add(k);out.push({n:c.name,t:c.type_line||'Token',pt,img:iu.normal||''})})}
     TOK[key]=out.sort((a,b)=>a.n.localeCompare(b.n))}catch(e){TOK[key]=[]}
   if(T&&T.deck===key&&UI.tokOpen)A.tToken()}
-function tMakeToken(tk){T.bf.push({id:'t'+(T.k++),token:true,tk,tapped:false,ctr:0});drawTest();toast('Created '+tk.n+(tk.pt?' '+tk.pt:''))}
+function tMakeToken(tk){T.bf.push({id:'t'+(T.k++),token:true,tk,tapped:false,ctr:0,cs:{}});drawTest();toast('Created '+tk.n+(tk.pt?' '+tk.pt:''))}
 /* computer: hover over any card name to see the card */
 let hovT=null,hovN='';
 function hovName(e){const x=e.closest&&e.closest('[data-n],[data-bf],.tc[data-id],.tc[title]');if(!x)return'';if(x.dataset.n)return x.dataset.n;const id=x.dataset.bf||x.dataset.id;if(id&&T){const f=tFind(id);if(f)return tCard(f.c).n}return x.getAttribute('title')||''}
@@ -3384,7 +3400,7 @@ document.addEventListener('keydown',ev=>{if(!deskT()||!$('#sheet').hidden||/INPU
   if(k==='d'){tDraw(1);drawTest()}else if(k==='u'){A.tUntap()}else if(k==='n'){A.tNext()}else if(k==='escape'){A.tExit()}else return;ev.preventDefault()});
 /* battlefield cards: a quick tap taps or untaps, a held press opens the options */
 let th=null;
-document.addEventListener('pointerdown',ev=>{const e=ev.target.closest('[data-bf]');if(!e||!T||ev.button>0)return;const id=e.dataset.bf;th={id,x:ev.clientX,y:ev.clientY,held:false};th.t=setTimeout(()=>{if(th){th.held=true;tBfSheet(id)}},450)});
+document.addEventListener('pointerdown',ev=>{const e=ev.target.closest('[data-bf]');if(!e||!T||ev.button>0||ev.target.closest('.tmore'))return;const id=e.dataset.bf;th={id,x:ev.clientX,y:ev.clientY,held:false};th.t=setTimeout(()=>{if(th){th.held=true;tBfSheet(id)}},450)});
 document.addEventListener('pointermove',ev=>{if(th&&(Math.abs(ev.clientX-th.x)>10||Math.abs(ev.clientY-th.y)>10)){clearTimeout(th.t);th=null}});
 document.addEventListener('pointerup',()=>{if(!th)return;clearTimeout(th.t);if(!th.held&&T){const f=tFind(th.id);if(f&&f.z==='bf'){f.c.tapped=!f.c.tapped;drawTest()}}th=null});
 document.addEventListener('pointercancel',()=>{if(th){clearTimeout(th.t);th=null}});
@@ -3407,7 +3423,23 @@ Object.assign(A,{
   tHand(e){const id=e.dataset.id;if(deskT()){clearTimeout(window.__th);window.__th=setTimeout(()=>tHandSheet(id),260);return}tHandSheet(id)},
   tGo(e){const f=tFind(e.dataset.id);if(!f)return;const d=e.dataset;if(f.z==='hand'&&d.to==='lib'&&d.b&&T.bottom>0)T.bottom--;if(d.lk&&T.look>0)T.look--;
     tMove(d.id,d.to,!!d.b);if(d.flip)f.c.flip=true;if(d.shuf){shuffle(T.lib);toast('Library shuffled')}drawTest();if(d.back==='lib')tLibSheet();else if(d.back)tPileSheet(d.back);else closeSheet()},
-  tCtr(e){const f=tFind(e.dataset.id);if(!f)return;f.c.ctr+=+e.dataset.d;drawTest();tBfSheet(f.c.id)},
+  tCtr(e){const f=tFind(e.dataset.id);if(!f)return;const c=f.c;const t=e.dataset.t||'+1/+1';c.cs=c.cs||{};if(c.ctr){c.cs['+1/+1']=(c.cs['+1/+1']||0)+c.ctr;c.ctr=0}c.cs[t]=Math.max(0,(c.cs[t]||0)+(+e.dataset.d));if(!c.cs[t])delete c.cs[t];drawTest();tBfSheet(c.id)},
+  tCtrNew(e){sheet('Another counter',`<input id="tCn" placeholder="e.g. Quest, Ki, Fade" autocomplete="off">`,`<button class="pri" data-act="tCtrNewGo" data-id="${e.dataset.id}">Add</button>`);setTimeout(()=>$('#tCn').focus(),50)},
+  tCtrNewGo(e){const t=$('#tCn').value.trim();if(!t)return;A.tCtr({dataset:{id:e.dataset.id,t,d:1}})},
+  tBfOpen(e){tBfSheet(e.dataset.id)},
+  tExplore(e){const f=tFind(e.dataset.id);if(!f)return;const top=T.lib[0];if(!top){toast('Your library is empty');return}const k=card(top.n);
+    if(/Land/.test(frontOf(k.t||''))){T.hand.push(T.lib.shift());drawTest();closeSheet();toast('Explored: '+top.n+' (a land) went to your hand');return}
+    f.c.cs=f.c.cs||{};f.c.cs['+1/+1']=(f.c.cs['+1/+1']||0)+1;drawTest();
+    sheet('Explore: '+top.n,`${k.img?`<img class="cardimg" alt="${esc(top.n)}" src="${esc(k.img)}">`:''}<p class="muted small" style="margin:0">Not a land, so ${esc(tCard(f.c).n)} got a +1/+1 counter. Keep this card on top or put it in your graveyard.</p>`,
+      `<div class="row"><button class="grow" data-act="tExKeep">Keep on top</button><button class="grow pri" data-act="tExYard">Graveyard</button></div>`)},
+  tExKeep(){closeSheet()},tExYard(){if(T.lib.length)T.gy.push(T.lib.shift());drawTest();closeSheet();toast('Put in your graveyard')},
+  tSS(e){const mode=e.dataset.m;const n=Math.max(1,Math.min(T.lib.length,parseInt($('#tN').value)||1));T.ss={mode,ids:T.lib.slice(0,n).map(c=>c.id),to:{}};tSSSheet()},
+  tSSto(e){T.ss.to[e.dataset.id]=e.dataset.v;tSSSheet()},
+  tSSup(e){const a=T.ss.ids,i=a.indexOf(e.dataset.id);if(i>0){[a[i-1],a[i]]=[a[i],a[i-1]]}tSSSheet()},
+  tSSdone(){const ss=T.ss;const by=id=>T.lib.find(c=>c.id===id);const cs=ss.ids.map(by).filter(Boolean);T.lib=T.lib.filter(c=>!ss.ids.includes(c.id));
+    const top=cs.filter(c=>!ss.to[c.id]||ss.to[c.id]==='top'),bot=cs.filter(c=>ss.to[c.id]==='bottom'),gy=cs.filter(c=>ss.to[c.id]==='gy');
+    T.lib=[...top,...T.lib,...bot];T.gy.push(...gy);T.ss=null;T.look=0;drawTest();closeSheet();toast((ss.mode==='scry'?'Scried ':'Surveilled ')+cs.length+(bot.length?' · '+bot.length+' to the bottom':'')+(gy.length?' · '+gy.length+' to the graveyard':''))},
+  tReveal(){T.reveal=!T.reveal;drawTest();tLibSheet()},
   tFlip(e){const f=tFind(e.dataset.id);if(!f)return;f.c.flip=!f.c.flip;drawTest();closeSheet()},
   tTapOne(e){const f=tFind(e.dataset.id);if(!f)return;f.c.tapped=!f.c.tapped;drawTest();closeSheet()},
   tTokCopy(e){const f=tFind(e.dataset.id);if(f)tMakeToken(f.c.tk)},
