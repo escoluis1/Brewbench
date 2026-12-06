@@ -234,7 +234,8 @@ body.kb nav.tabs{display:none}
 .tc{flex:none;width:64px;height:89px;min-height:0;border-radius:5px;position:relative;font-size:10px;display:flex;align-items:flex-end;padding:3px;overflow:hidden;border:0;text-align:left}
 .tc.tap{transform:rotate(90deg) scale(.72);opacity:.8}
 .tc .badge{position:absolute;top:26px;left:2px;background:#000000cc;color:#fff;border-radius:6px;padding:0 5px;font-weight:700;font-size:11px;line-height:1.35;text-align:left}
-.tc{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.tc .tsick{position:absolute;bottom:18px;right:3px;background:#000000b8;color:#cfe0ff;border-radius:5px;padding:0 4px;font-size:10px;font-weight:700}
+.tc{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.tc{touch-action:pan-x}.tghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;opacity:.92;box-shadow:0 10px 30px #000a;transition:none}.tc.dragging{opacity:.35}#test .tdrop{outline:2px dashed var(--accent);outline-offset:-2px}
+.tc .tsick{position:absolute;bottom:18px;right:3px;background:#000000b8;color:#cfe0ff;border-radius:5px;padding:0 4px;font-size:10px;font-weight:700}
 .tc .tmore{position:absolute;top:2px;right:2px;width:26px;height:22px;display:grid;place-items:center;background:#000000b8;color:#fff;border-radius:6px;font-weight:700;font-size:14px;line-height:1;cursor:pointer}
 .tc .nm{background:#000000aa;border-radius:3px;padding:1px 3px;line-height:1.2}
 .thand{border-top:1px solid #2c373a;padding:6px 6px 4px}
@@ -565,8 +566,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.65.0';
+const VERSION='5.66.0';
 const NEWS=[
+ ['5.66.0','Dec 6',['Deck tester: drag and drop on your phone. Drag a card up or down to the battlefield, your hand, or the Library, Graveyard or Exile buttons (sideways still scrolls). Mulligan rules: tap Rules on the opening hand to set the fewest and most lands, how many early plays you need and how early, whether ramp counts, whether you also need ramp or draw, whether the commander should be in reach, and whether the first mulligan is free. The opening hand shows your chance of a keepable 7, and the sheet suggests deck tweaks that raise it (more lands, swapping expensive spells for 2-mana rocks or plays) with the new chance for each. Rules are saved per deck, the hand read says Keep or why to mulligan, and it shows how often this list deals a keepable 7 (and after mulligans) from 1,500 sample hands.']],
  ['5.65.0','Dec 5',['Deck tester: ↶ Undo for the last steps. The opening hand gets a quick read (lands, ramp, draw, cheap spells, and whether it looks keepable). Tapping a land or mana rock adds its mana to the pool, asking which color when it makes several (switch off in the tester menu). A Land ✓ marker shows when you\'ve played your land this turn, and creatures that just came in show zZ. Draw several cards at once from the library, make a token copy of anything on the battlefield, and ⚔ tracks the damage you deal each turn with a goal (40, 80 or 120) to find your goldfish kill turn. Counters now clear when a card leaves the battlefield.']],
  ['5.64.0','Dec 5',['Deck tester: every battlefield card has a ⋯ button for its options, so counters no longer need a press-and-hold. Counters come in types (+1/+1, -1/-1, Loyalty, Charge, Shield, Stun, Oil, Lore, Time, Poison or your own), show on the card, and creatures show their new power and toughness. Creatures can Explore. The library adds Scry and Surveil (pick top, bottom or graveyard for each card and the order on top) and Play with the top card revealed, which shows the top card on the Library button.']],
  ['5.63.0','Dec 5',['New ✨ Arcane look: a night sky of slowly drifting stars over deep cobalt, glassy panels, gold buttons and crystal-blue highlights. The colored card-frame looks are now one choice, 🖼 Retro frame, and its color picker (White, Blue, Black, Red, Green) appears once you pick it. Setup → Look.']],
@@ -3346,10 +3348,10 @@ function drawTest(){const el=$('#test');if(!T){el.hidden=true;el.innerHTML='';re
    <div class="tbar" style="padding-top:0"><button class="sm" data-act="tLib" data-drop="lib">Library ${T.lib.length}${T.reveal&&T.lib[0]?' · top: '+esc(T.lib[0].n.split(',')[0]):''}</button><button class="sm" data-act="tPile" data-z="gy" data-drop="gy">Graveyard ${T.gy.length}</button><button class="sm" data-act="tPile" data-z="ex" data-drop="ex">Exile ${T.ex.length}</button>
      <button class="sm" data-act="tUndo" ${TU.length?'':'disabled'} aria-label="Undo">↶ Undo</button><button class="sm" data-act="tDmgOpen" title="Damage dealt to opponents">⚔ ${T.dmg||0}</button>${T.phase!=='open'?`<span class="small tdim">Land ${T.drops?'✓':'○'}</span>`:''}
      ${T.cmd.map(c=>`<button class="sm go" data-act="tCast" data-id="${c.id}">Cast ${esc(frontOf(c.n).split(',')[0])}${T.tax[c.n]?' (+'+T.tax[c.n]+')':''}</button>`).join('')}</div>
-   ${T.phase==='open'?`<div class="tbar" style="padding-top:0"><span class="grow">${T.mull?'Mulligan '+T.mull+(T.mull>1?': you will put '+(T.mull-1)+' on the bottom':': free'):'Opening hand'}<br><span class="small">${tHandRead()}</span></span><button class="sm" data-act="tMull">Mulligan</button><button class="sm go" data-act="tKeep">Keep</button></div>`
+   ${T.phase==='open'?`<div class="tbar" style="padding-top:0"><span class="grow">${(()=>{const fr=keepOf(S.decks.find(x=>x.id===T.deck)).free;const bt=T.mull-(fr?1:0);return T.mull?'Mulligan '+T.mull+(bt>0?': you will put '+bt+' on the bottom':': free'):'Opening hand'})()}<br><span class="small">${tHandRead()}</span>${(()=>{const k=keepChance(S.decks.find(x=>x.id===T.deck));return k?`<br><span class="small tdim">Chance of a keepable 7 with this list: <b>${pctS(k.p)}</b></span>`:''})()}</span><button class="sm" data-act="keepOpen">Rules and tweaks</button><button class="sm" data-act="tMull">Mulligan</button><button class="sm go" data-act="tKeep">Keep</button></div>`
      :T.bottom>0?`<div class="tbar" style="padding-top:0"><span>Put ${T.bottom} card${T.bottom===1?'':'s'} from your hand on the bottom of your library. Tap a card, then Bottom of library.</span></div>`:''}
    <div class="tzone">${rows.map(([k,l])=>{const cs=T.bf.filter(c=>tType(c)===k);return`<div class="trow" data-drop="bf"><h3>${l} · ${cs.length}</h3><div class="tcards" data-sc="${k}">${cs.map(c=>tTile(c,'div',`data-bf="${c.id}" role="button" tabindex="0"`)).join('')||'<span class="small tdim">Empty</span>'}</div></div>`}).join('')}
-     <p class="small tdim" style="margin:0;text-align:center">${document.documentElement.classList.contains('desk')?'Click a card to tap or untap it. Right-click for more. Drag cards between your hand, the battlefield, graveyard, exile and library. Double-click a card in hand to play it. Keys: D draw · U untap · N next turn · Esc exit.':'Tap a card to tap or untap it (lands and rocks add their mana). Tap ⋯ on a card for counters and more. ↶ Undo takes back the last step.'}</p></div>
+     <p class="small tdim" style="margin:0;text-align:center">${document.documentElement.classList.contains('desk')?'Click a card to tap or untap it. Right-click for more. Drag cards between your hand, the battlefield, graveyard, exile and library. Double-click a card in hand to play it. Keys: D draw · U untap · N next turn · Esc exit.':'Tap a card to tap or untap it (lands and rocks add their mana). Drag a card up or down to move it: onto the battlefield, to your hand, or onto Library, Graveyard or Exile. Tap ⋯ for counters and more. ↶ Undo takes back the last step.'}</p></div>
    <div class="tbar" style="padding-bottom:0">${pool.map(x=>`<button class="sm" data-act="tMana" data-c="${x}" aria-label="${x} mana in pool"><span class="pip ${x==='C'?'':x}">${x}</span> <b class="num">${T.mana[x]||0}</b></button>`).join('')}<button class="sm" data-act="tManaMode" aria-pressed="${T.minus}">${T.minus?'Taps spend':'Taps add'}</button></div>
    <div class="thand" data-drop="hand"><div class="tbar" style="padding:0 2px 6px"><b class="grow">Hand · ${T.hand.length}</b><button class="sm" data-act="tToken">Token</button><button class="sm" data-act="tUntap">Untap</button><button class="sm" data-act="tDraw1">Draw</button><button class="sm go" data-act="tNext">Next turn</button></div>
      <div class="tcards" data-sc="hand">${T.hand.map(c=>tTile(c,'button',`data-act="tHand" data-id="${c.id}"`)).join('')||'<span class="small tdim">No cards in hand</span>'}</div></div>`;
@@ -3373,9 +3375,48 @@ function tSSSheet(){const ss=T.ss;const sc=ss.mode==='scry';const opts=sc?[['top
   sheet((sc?'Scry ':'Surveil ')+ss.ids.length,`<p class="muted small" style="margin:0">Top card first. Pick where each one goes; cards you keep on top stay in this order (↑ moves one up).</p>
    <div class="list">${ss.ids.map((id,i)=>{const c=T.lib.find(x=>x.id===id);if(!c)return'';const to=ss.to[id]||'top';return`<div class="item" style="gap:8px;flex-wrap:wrap"><button class="name ghost" style="text-align:left;color:inherit;padding:0;flex:1 1 140px" data-act="peek" data-n="${esc(c.n)}">${esc(c.n)}<br><span class="muted small">${esc(frontOf(card(c.n).t))}</span></button><span class="row" style="gap:4px">${i?`<button class="sm" data-act="tSSup" data-id="${id}" aria-label="Move up">↑</button>`:''}${opts.map(([v,l])=>`<button class="sm ${to===v?'pri':''}" data-act="tSSto" data-id="${id}" data-v="${v}" aria-pressed="${to===v}">${l}</button>`).join('')}</span></div>`}).join('')}</div>`,
    `<button class="pri" data-act="tSSdone">Done</button>`)}
-function tHandRead(){const H=T.hand.map(c=>c.n);const lands=H.filter(n=>/Land/.test(frontOf(card(n).t||''))).length;const ramp=H.filter(n=>!/Land/.test(frontOf(card(n).t||''))&&isRampC(n)).length;const draw=H.filter(n=>isAdv(n)).length;
-  const cheap=H.filter(n=>!/Land/.test(frontOf(card(n).t||''))&&mvOf(n)<=3).length;const ok=lands>=2&&lands<=5&&(cheap>=1||ramp>=1);
-  return `${lands} land${lands===1?'':'s'} · ${ramp} ramp · ${draw} draw · ${cheap} spell${cheap===1?'':'s'} at 3 or less · <b>${lands<2?'Too few lands':lands>5?'Too many lands':ok?'Looks keepable':'Slow start'}</b>`}
+const KEEP0={minL:2,maxL:5,early:1,mv:3,ramp:true,need:'none',free:true,cmd:false};
+const keepOf=d=>({...KEEP0,...((d&&d.keep)||{})});
+/* how one hand measures up against the deck's keep rules */
+function handCheck(names,r,d){const isL=n=>/Land/.test(frontOf(card(n).t||''));const lands=names.filter(isL).length;const sp=names.filter(n=>!isL(n));
+  const ramp=sp.filter(isRampC).length,draw=sp.filter(isAdv).length,early=sp.filter(n=>mvOf(n)<=r.mv&&(r.ramp||!isRampC(n))).length+(r.ramp?0:0);
+  const why=[];if(lands<r.minL)why.push('too few lands');if(lands>r.maxL)why.push('too many lands');if(early<r.early)why.push(r.early===1?'no early play':'fewer than '+r.early+' early plays');
+  if(r.need==='ramp'&&!ramp)why.push('no ramp');if(r.need==='draw'&&!draw)why.push('no draw');if(r.need==='either'&&!ramp&&!draw)why.push('no ramp or draw');
+  if(r.cmd&&d&&d.cmd.length){const cmv=Math.min(...d.cmd.map(mvNum));const src=lands+ramp;if(src<Math.min(cmv-1,4))why.push('commander out of reach')}
+  return{lands,ramp,draw,early,ok:!why.length,why}}
+function tHandRead(){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);const h=handCheck(T.hand.map(c=>c.n),r,d);
+  return `${h.lands} land${h.lands===1?'':'s'} · ${h.ramp} ramp · ${h.draw} draw · ${h.early} early play${h.early===1?'':'s'} · <b>${h.ok?'Keep':'Mulligan: '+h.why.join(', ')}</b>`}
+/* deal many sample hands to see how often this deck has a keep under the rules */
+const keepPool=d=>{const pool=[];main(d).forEach(c=>{if(c.s==='m')return;for(let i=0;i<c.q;i++)pool.push(c.n)});return pool};
+function keepSim(d,r,n,pool0){const pool=pool0||keepPool(d);if(pool.length<7)return null;let ok=0;const rnd=pcRng(1234);
+  for(let g=0;g<n;g++){const a=pool.slice();for(let i=0;i<7;i++){const j=i+Math.floor(rnd()*(a.length-i));[a[i],a[j]]=[a[j],a[i]]}if(handCheck(a.slice(0,7),r,d).ok)ok++}const p=ok/n;
+  return{p,p2:1-(1-p)**2,p3:1-(1-p)**3}}
+const KC={};function keepChance(d){const r=keepOf(d);const k=d.id+JSON.stringify(r)+cnt(main(d));if(!KC[k])KC[k]=keepSim(d,r,1500);return KC[k]}
+/* try small deck changes and keep the ones that raise the chance of a keepable 7 */
+function keepTweaks(d,r,base){if(!base)return[];const pool=keepPool(d);const isL=n=>/Land/.test(frontOf(card(n).t||''));const sp=pool.filter(n=>!isL(n));const lands=pool.filter(isL);
+  const byMv=[...new Set(sp)].sort((a,b)=>mvOf(b)-mvOf(a));const top=byMv.filter(n=>mvOf(n)>=5);const basic=lands.find(isBasic)||lands[0];
+  const ROCK='(a 2-mana rock)',EARLY='(a 2-mana spell)';CARDS[ROCK]={n:ROCK,t:'Artifact',o:'{T}: Add one mana of any color.',mc:'{2}',cmc:2,ci:[],pm:['W','U','B','R','G']};CARDS[EARLY]={n:EARLY,t:'Creature',o:'',mc:'{1}{C}',cmc:2,ci:[]};
+  const swap=(outs,ins)=>{const p=pool.slice();for(const o of outs){const i=p.lastIndexOf(o);if(i<0)return null;p.splice(i,1)}return[...p,...ins]};const out=[];
+  const tryIt=(label,outs,ins)=>{const p=swap(outs,ins);if(!p)return;const x=keepSim(d,r,1500,p);if(x&&x.p-base.p>=.02)out.push({label,p:x.p,gain:x.p-base.p})};
+  if(basic&&top[0])tryIt(`Add 1 land, cut ${top[0]} (${mvOf(top[0])} mana)`,[top[0]],[basic]);
+  if(basic&&top[1])tryIt(`Add 2 lands, cut ${top[0]} and ${top[1]}`,[top[0],top[1]],[basic,basic]);
+  if(top[0])tryIt(`Swap ${top[0]} for a 2-mana rock`,[top[0]],[ROCK]);
+  if(top[1])tryIt(`Swap ${top[0]} and ${top[1]} for two 2-mana rocks`,[top[0],top[1]],[ROCK,ROCK]);
+  if(top[0])tryIt(`Swap ${top[0]} for a 2-mana spell`,[top[0]],[EARLY]);
+  if(lands.length>36&&byMv[0])tryIt(`Cut 1 land for a 2-mana rock`,[basic],[ROCK]);
+  delete CARDS[ROCK];delete CARDS[EARLY];return out.sort((a,b)=>b.p-a.p).slice(0,4)}
+function keepSheet(){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);const sim=keepChance(d);const tw=keepTweaks(d,r,sim);
+  const step=(k,lbl,min,max)=>`<div class="row"><span class="grow">${lbl}</span><button class="sm" data-act="keepSet" data-k="${k}" data-d="-1" ${r[k]<=min?'disabled':''} aria-label="Less">−</button><b class="num" style="min-width:26px;text-align:center">${r[k]}</b><button class="sm" data-act="keepSet" data-k="${k}" data-d="1" ${r[k]>=max?'disabled':''} aria-label="More">+</button></div>`;
+  const tog=(k,lbl,sub)=>`<div class="row"><span class="grow">${lbl}${sub?`<br><span class="muted small">${sub}</span>`:''}</span><button class="sm" data-act="keepTog" data-k="${k}" aria-pressed="${!!r[k]}">${r[k]?'On':'Off'}</button></div>`;
+  sheet('Mulligan rules · '+d.name,`<p class="muted small" style="margin:0">What a keepable 7 looks like for this deck. The tester's hand read uses these, and they're saved with the deck.</p>
+   ${sim?`<div class="secbox" style="padding:10px 12px;margin:8px 0"><span class="muted small">Chance of a keepable hand</span><br><b class="num" style="font-size:28px">${pctS(sim.p)}</b> <span class="muted">of opening 7s</span><br><span class="small">${r.free?`With your free mulligan: <b>${pctS(sim.p2)}</b> · and one more (to 6): <b>${pctS(sim.p3)}</b>`:`After one mulligan (to 6): <b>${pctS(sim.p2)}</b> · two: <b>${pctS(sim.p3)}</b>`}</span><br><span class="muted small">From 1,500 sample hands of this list.</span></div>
+   <h4 class="grp" style="margin:8px 0 4px">Suggested tweaks</h4>${tw.length?`<div class="list">${tw.map(t=>`<div class="item"><span class="name">${esc(t.label)}</span><span class="num"><b>${pctS(t.p)}</b> <span class="small" style="color:var(--hi,#3fa66a)">+${Math.round(t.gain*100)}</span></span></div>`).join('')}</div><p class="muted small" style="margin:4px 0 0">Each is a small change to the deck list, tested on the same 1,500 hands. Your rules below matter too: if a rule is stricter than how you really play, loosening it is the honest fix.</p>`:'<p class="muted small" style="margin:0">No single small change raises it by 2 points or more. The list fits these rules well.</p>'}`:''}
+   ${step('minL','Fewest lands',0,7)}${step('maxL','Most lands',r.minL,7)}${step('early','Early plays needed',0,5)}${step('mv','Early means mana value up to',1,6)}
+   ${tog('ramp','Ramp counts as an early play')}
+   <label>Also needs</label><div class="chips">${[['none','Nothing else'],['ramp','A ramp piece'],['draw','A draw piece'],['either','Ramp or draw']].map(([k,l])=>`<button class="chip ${r.need===k?'on':''}" data-act="keepNeed" data-v="${k}">${l}</button>`).join('')}</div>
+   ${tog('cmd','Can reach the commander','Lands plus ramp in hand get close to casting your commander on curve')}
+   ${tog('free','First mulligan is free','The usual Commander house rule: your first mulligan doesn\'t put a card on the bottom')}`,
+   `<div class="row"><button class="grow" data-act="keepReset">Reset to defaults</button><button class="grow pri" data-act="close">Done</button></div>`)}
 function tDmgSheet(){const turns=Object.keys(T.dlog).map(Number).sort((a,b)=>a-b);const goal=S.tGoal||120;
   sheet('⚔ Damage dealt',`<p class="muted small" style="margin:0">Goldfish: how much damage you deal each turn, and when you'd have won. Goal ${goal} (three opponents at 40).</p>
    <div style="text-align:center;margin:8px 0"><b class="num" style="font-size:40px">${T.dmg}</b><span class="muted"> / ${goal}</span>${T.dmg>=goal?`<div><b>Won on turn ${T.won||T.turn}</b></div>`:''}</div>
@@ -3410,10 +3451,22 @@ const deskT=()=>T&&document.documentElement.classList.contains('desk');
 document.addEventListener('dragstart',ev=>{const e=ev.target.closest&&ev.target.closest('#test .tc');if(!e||!deskT())return;const id=e.dataset.bf||e.dataset.id;if(!id)return;ev.dataTransfer.setData('text/plain',id);ev.dataTransfer.effectAllowed='move';e.classList.add('dragging');$('#hov').style.display='none'});
 document.addEventListener('dragend',ev=>{document.querySelectorAll('#test .dragging,#test .tdrop').forEach(x=>x.classList.remove('dragging','tdrop'))});
 const dropZone=t=>t.closest&&t.closest('#test [data-drop]');
+function tDropTo(id,to){const f=tFind(id);if(!f||!to)return;if(f.z===to&&to!=='lib')return;tSnap();if(f.z==='hand'&&to==='lib'&&T.bottom>0){T.bottom--;tMove(id,'lib',true)}else tMove(id,to);if(to==='bf'&&f.z!=='bf'&&T.auto===false){}drawTest()}
+/* touch drag: drag a card up or down to another zone (sideways still scrolls the row) */
+let tdg=null,tdgAt=0;
+document.addEventListener('pointerdown',ev=>{if(!T||ev.pointerType==='mouse'||ev.target.closest('.tmore'))return;const e=ev.target.closest('#test .tc');if(!e)return;const id=e.dataset.bf||e.dataset.id;if(!id)return;tdg={id,x:ev.clientX,y:ev.clientY,el:e,on:false}},true);
+document.addEventListener('pointermove',ev=>{if(!tdg)return;const dx=ev.clientX-tdg.x,dy=ev.clientY-tdg.y;
+  if(!tdg.on){if(Math.abs(dy)<14||Math.abs(dy)<Math.abs(dx))return;tdg.on=true;if(typeof th!=='undefined'&&th){clearTimeout(th.t);th=null}clearTimeout(window.__th);
+    const r=tdg.el.getBoundingClientRect();const g=tdg.el.cloneNode(true);g.className='tc tghost';g.style.width=r.width+'px';g.style.height=r.height+'px';document.body.appendChild(g);tdg.g=g;tdg.w=r.width;tdg.h=r.height;tdg.el.classList.add('dragging')}
+  ev.preventDefault();tdg.g.style.transform=`translate(${ev.clientX-tdg.w/2}px,${ev.clientY-tdg.h*.6}px) rotate(-4deg)`;
+  const z=dropZone(document.elementFromPoint(ev.clientX,ev.clientY)||document.body);document.querySelectorAll('#test .tdrop').forEach(x=>{if(x!==z)x.classList.remove('tdrop')});if(z)z.classList.add('tdrop')},{passive:false});
+function tdgEnd(ev,cancel){if(!tdg)return;const d=tdg;tdg=null;if(!d.on)return;tdgAt=Date.now();d.g.remove();d.el.classList.remove('dragging');document.querySelectorAll('#test .tdrop').forEach(x=>x.classList.remove('tdrop'));
+  if(cancel)return;const z=dropZone(document.elementFromPoint(ev.clientX,ev.clientY)||document.body);if(z)tDropTo(d.id,z.dataset.drop)}
+document.addEventListener('pointerup',ev=>tdgEnd(ev),true);document.addEventListener('pointercancel',ev=>tdgEnd(ev,true),true);
+document.addEventListener('click',ev=>{if(Date.now()-tdgAt<400&&ev.target.closest('#test')){ev.stopPropagation();ev.preventDefault()}},true);
 document.addEventListener('dragover',ev=>{const z=dropZone(ev.target);if(!z||!deskT())return;ev.preventDefault();ev.dataTransfer.dropEffect='move';document.querySelectorAll('#test .tdrop').forEach(x=>{if(x!==z)x.classList.remove('tdrop')});z.classList.add('tdrop')});
 document.addEventListener('dragleave',ev=>{const z=dropZone(ev.target);if(z&&!z.contains(ev.relatedTarget))z.classList.remove('tdrop')});
-document.addEventListener('drop',ev=>{const z=dropZone(ev.target);if(!z||!deskT())return;ev.preventDefault();const id=ev.dataTransfer.getData('text/plain');const f=tFind(id);if(!f)return;tSnap();const to=z.dataset.drop;
-  if(f.z===to&&to!=='lib')return;if(f.z==='hand'&&to==='lib'&&T.bottom>0){T.bottom--;tMove(id,'lib',true)}else tMove(id,to);drawTest()});
+document.addEventListener('drop',ev=>{const z=dropZone(ev.target);if(!z||!deskT())return;ev.preventDefault();tDropTo(ev.dataTransfer.getData('text/plain'),z.dataset.drop)});
 document.addEventListener('contextmenu',ev=>{const e=ev.target.closest&&ev.target.closest('#test .tc');if(!e||!deskT())return;ev.preventDefault();if(e.dataset.bf)tBfSheet(e.dataset.bf);else if(e.dataset.id)tHandSheet(e.dataset.id)});
 document.addEventListener('dblclick',ev=>{const e=ev.target.closest&&ev.target.closest('#test .thand .tc');if(!e||!deskT())return;clearTimeout(window.__th);const f=tFind(e.dataset.id);if(!f||f.z!=='hand')return;closeSheet();const t=frontOf(tCard(f.c).t||'');tMove(f.c.id,/Instant|Sorcery/.test(t)?'gy':'bf');drawTest()});
 document.addEventListener('keydown',ev=>{if(!deskT()||!$('#sheet').hidden||/INPUT|TEXTAREA|SELECT/.test((ev.target.tagName||''))||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=ev.key.toLowerCase();
@@ -3433,7 +3486,7 @@ Object.assign(A,{
   tQuit(){closeSheet();T=null;drawTest()},
   tLife(e){T.life+=+e.dataset.d;drawTest()},
   tMull(){T.mull++;T.lib.push(...T.hand.splice(0));shuffle(T.lib);tDraw(7);drawTest()},
-  tKeep(){T.phase='play';T.bottom=Math.max(0,T.mull-1);drawTest()},
+  tKeep(){T.phase='play';T.bottom=Math.max(0,T.mull-(keepOf(S.decks.find(x=>x.id===T.deck)).free?1:0));drawTest()},
   tDraw1(e){tDraw(1);drawTest();if(e.dataset.back)tLibSheet()},
   tNext(){T.turn++;T.bf.forEach(c=>c.tapped=false);T.mana={};T.drops=0;T.phase='play';tDraw(1);drawTest()},
   tUntap(){T.bf.forEach(c=>c.tapped=false);drawTest()},
@@ -3447,6 +3500,11 @@ Object.assign(A,{
   tCtrNew(e){sheet('Another counter',`<input id="tCn" placeholder="e.g. Quest, Ki, Fade" autocomplete="off">`,`<button class="pri" data-act="tCtrNewGo" data-id="${e.dataset.id}">Add</button>`);setTimeout(()=>$('#tCn').focus(),50)},
   tCtrNewGo(e){const t=$('#tCn').value.trim();if(!t)return;A.tCtr({dataset:{id:e.dataset.id,t,d:1}})},
   tBfOpen(e){tBfSheet(e.dataset.id)},
+  keepOpen(){keepSheet()},
+  keepSet(e){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);const k=e.dataset.k;r[k]+= +e.dataset.d;if(r.maxL<r.minL)r.maxL=r.minL;d.keep=r;save();drawTest();keepSheet()},
+  keepTog(e){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);r[e.dataset.k]=!r[e.dataset.k];d.keep=r;save();drawTest();keepSheet()},
+  keepNeed(e){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);r.need=e.dataset.v;d.keep=r;save();drawTest();keepSheet()},
+  keepReset(){const d=S.decks.find(x=>x.id===T.deck);delete d.keep;save();drawTest();keepSheet()},
   tUndo(){const s0=TU.pop();if(!s0)return;T=JSON.parse(s0);closeSheet();drawTest();toast('Undone')},
   tTapMana(e){const x=e.dataset.c;T.mana[x]=(T.mana[x]||0)+(+e.dataset.n||1);drawTest();closeSheet()},
   tDrawN(){const n=Math.max(1,parseInt($('#tN').value)||1);tDraw(n);drawTest();tLibSheet();toast('Drew '+n)},
