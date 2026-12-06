@@ -235,6 +235,19 @@ body.kb nav.tabs{display:none}
 .tc.tap{transform:rotate(90deg) scale(.72);opacity:.8}
 .tc .badge{position:absolute;top:26px;left:2px;background:#000000cc;color:#fff;border-radius:6px;padding:0 5px;font-weight:700;font-size:11px;line-height:1.35;text-align:left}
 .tc{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.tc{touch-action:pan-x}.tghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;opacity:.92;box-shadow:0 10px 30px #000a;transition:none}.tc.dragging{opacity:.35}#test .tdrop{outline:2px dashed var(--accent);outline-offset:-2px}
+.topen{position:absolute;inset:0;z-index:5;background:#0c1113;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+:root.bolt .topen{background:var(--marble-l),var(--marble-d),var(--frame)}
+.ohead{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:18px}.obody{flex:1;overflow-y:auto;padding:4px 14px 14px}
+.overd{display:flex;flex-direction:column;align-items:center;gap:2px;margin:4px 0 10px;padding:12px;border-radius:12px;text-align:center;font-size:15px}.overd b{font-size:24px}
+.overd.good{background:#2e8a4a33;border:1px solid #57c27a88}.overd.good b{color:#8fe0a8}.overd.bad{background:#b0503033;border:1px solid #e0886088}.overd.bad b{color:#ffb38a}
+.ostats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}.ostat{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:10px;background:#ffffff0d;border:1px solid #ffffff1a}
+.ostat b{font-size:22px;line-height:1.1}.ostat span{font-size:12px;opacity:.75}.ostat.bad{border-color:#e08860aa;background:#b0503022}.ostat.bad b{color:#ffb38a}
+.ohand{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.ocard{position:relative;aspect-ratio:488/680;border-radius:7px;border:0;padding:0;background:#26323a center/cover;color:#fff;font-size:12px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;min-height:0}
+.ocard span{background:#000a;padding:2px 4px;border-radius:3px;margin:4px}.ocard.sel{outline:3px solid #ffb38a;outline-offset:-3px;filter:brightness(.6)}.ocard i{position:absolute;top:40%;left:0;right:0;text-align:center;font-style:normal;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
+.ocurve{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;justify-content:center;cursor:pointer}.ochip{padding:3px 9px;border-radius:999px;font-size:13px;font-weight:600;background:#ffffff12}.ochip.oc-curve{background:#2e8a4a44;color:#8fe0a8}.ochip.oc-part{background:#c9952e33;color:#f6cf7a}.ochip.oc-miss{background:#b0503033;color:#ffb38a}
+#test .topen .chip.on{background:var(--accent,#4fc2a6)!important;color:var(--accent-ink,#06231c)!important;border-color:var(--accent,#4fc2a6)!important;font-weight:600}
+.kq{display:flex;flex-direction:column;gap:4px;margin:0 0 12px}.kq b{font-size:15px}.kq .chips{margin-top:2px}
+.ofoot{display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0))}.ofoot button{min-height:52px;font-size:17px}
 .tc .tsick{position:absolute;bottom:18px;right:3px;background:#000000b8;color:#cfe0ff;border-radius:5px;padding:0 4px;font-size:10px;font-weight:700}
 .tc .tmore{position:absolute;top:2px;right:2px;width:26px;height:22px;display:grid;place-items:center;background:#000000b8;color:#fff;border-radius:6px;font-weight:700;font-size:14px;line-height:1;cursor:pointer}
 .tc .nm{background:#000000aa;border-radius:3px;padding:1px 3px;line-height:1.2}
@@ -566,8 +579,10 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.67.0';
+const VERSION='5.68.1';
 const NEWS=[
+ ['5.68.1','Dec 6',['The first time you test a deck, a short mulligan setup asks how you keep hands: fewest and most lands, early plays and how early, whether you also need ramp or draw, whether the commander should be in reach, and whether your first mulligan is free. It shows how often the list deals a keepable 7 as you answer. Saved with the deck; change it under Rules.']],
+ ['5.68.0','Dec 6',['The deck tester starts with an opening-hand screen: a big ✓ Keep or ✗ Mulligan verdict with the reasons, four tiles (lands, early plays, ramp, draw), your hand in large cards, the curve for the next 5 turns, and how often the list deals a keepable 7. Keep starts the game. After a mulligan that bottoms cards, you tap the cards to put on the bottom right there before you start.']],
  ['5.67.0','Dec 6',['Deck tester: 📈 Curve plans your next 5 turns from the cards you have: one land a turn from your hand, mana rocks on the battlefield and the ones you\'d cast, your commander from the command zone with its tax, and the colors your lands make. Each turn shows On curve, Some mana unused or Nothing to cast, what you\'d cast, cards that are short on colors, and the chance of drawing the land you need once your hand runs out. The opening hand shows a one-line version (T1 ✗ · T2 ✓ · T3 ✓…).']],
  ['5.66.0','Dec 6',['Deck tester: drag and drop on your phone. Drag a card up or down to the battlefield, your hand, or the Library, Graveyard or Exile buttons (sideways still scrolls). Mulligan rules: tap Rules on the opening hand to set the fewest and most lands, how many early plays you need and how early, whether ramp counts, whether you also need ramp or draw, whether the commander should be in reach, and whether the first mulligan is free. The opening hand shows your chance of a keepable 7, and the sheet suggests deck tweaks that raise it (more lands, swapping expensive spells for 2-mana rocks or plays) with the new chance for each. Rules are saved per deck, the hand read says Keep or why to mulligan, and it shows how often this list deals a keepable 7 (and after mulligans) from 1,500 sample hands.']],
  ['5.65.0','Dec 5',['Deck tester: ↶ Undo for the last steps. The opening hand gets a quick read (lands, ramp, draw, cheap spells, and whether it looks keepable). Tapping a land or mana rock adds its mana to the pool, asking which color when it makes several (switch off in the tester menu). A Land ✓ marker shows when you\'ve played your land this turn, and creatures that just came in show zZ. Draw several cards at once from the library, make a token copy of anything on the battlefield, and ⚔ tracks the damage you deal each turn with a goal (40, 80 or 120) to find your goldfish kill turn. Counters now clear when a card leaves the battlefield.']],
@@ -3314,7 +3329,7 @@ Object.assign(A,{
 /* ================= deck tester ================= */
 let T=null;const TOK={};
 /* undo: actions that change the game save a snapshot first */
-const T_UNDO=new Set(['tLife','tMull','tKeep','tDraw1','tNext','tUntap','tMana','tCast','tGo','tCtr','tCtrNewGo','tFlip','tTapOne','tTokCopy','tShuffle','tMill','tTokDeck','tTokQuick','tTokNew','tExplore','tExYard','tSSdone','tDrawN','tClone','tDmg','tTapMana']);
+const T_UNDO=new Set(['tLife','tMull','tKeep','tBotGo','tDraw1','tNext','tUntap','tMana','tCast','tGo','tCtr','tCtrNewGo','tFlip','tTapOne','tTokCopy','tShuffle','tMill','tTokDeck','tTokQuick','tTokNew','tExplore','tExYard','tSSdone','tDrawN','tClone','tDmg','tTapMana']);
 let TU=[];function tSnap(){if(!T)return;const {snapshot,...rest}=T;TU.push(JSON.stringify(rest));if(TU.length>40)TU.shift()}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function testStart(d){let k=0;const mkc=n=>({id:'c'+(k++),n,tapped:false,ctr:0});const lib=[];main(d).forEach(c=>{for(let i=0;i<c.q;i++)lib.push(mkc(c.n))});
@@ -3349,8 +3364,8 @@ function drawTest(){const el=$('#test');if(!T){el.hidden=true;el.innerHTML='';re
    <div class="tbar" style="padding-top:0"><button class="sm" data-act="tLib" data-drop="lib">Library ${T.lib.length}${T.reveal&&T.lib[0]?' · top: '+esc(T.lib[0].n.split(',')[0]):''}</button><button class="sm" data-act="tPile" data-z="gy" data-drop="gy">Graveyard ${T.gy.length}</button><button class="sm" data-act="tPile" data-z="ex" data-drop="ex">Exile ${T.ex.length}</button>
      <button class="sm" data-act="tUndo" ${TU.length?'':'disabled'} aria-label="Undo">↶ Undo</button><button class="sm" data-act="tDmgOpen" title="Damage dealt to opponents">⚔ ${T.dmg||0}</button><button class="sm" data-act="tCurveOpen" title="Curve plan">📈 Curve</button>${T.phase!=='open'?`<span class="small tdim">Land ${T.drops?'✓':'○'}</span>`:''}
      ${T.cmd.map(c=>`<button class="sm go" data-act="tCast" data-id="${c.id}">Cast ${esc(frontOf(c.n).split(',')[0])}${T.tax[c.n]?' (+'+T.tax[c.n]+')':''}</button>`).join('')}</div>
-   ${T.phase==='open'?`<div class="tbar" style="padding-top:0"><span class="grow">${(()=>{const fr=keepOf(S.decks.find(x=>x.id===T.deck)).free;const bt=T.mull-(fr?1:0);return T.mull?'Mulligan '+T.mull+(bt>0?': you will put '+bt+' on the bottom':': free'):'Opening hand'})()}<br><span class="small">${tHandRead()}</span>${(()=>{const k=keepChance(S.decks.find(x=>x.id===T.deck));return (k?`<br><span class="small tdim">Chance of a keepable 7 with this list: <b>${pctS(k.p)}</b></span>`:'')+`<br><span class="small tdim">Curve: ${tCurveLine()}</span>`})()}</span><button class="sm" data-act="keepOpen">Rules and tweaks</button><button class="sm" data-act="tMull">Mulligan</button><button class="sm go" data-act="tKeep">Keep</button></div>`
-     :T.bottom>0?`<div class="tbar" style="padding-top:0"><span>Put ${T.bottom} card${T.bottom===1?'':'s'} from your hand on the bottom of your library. Tap a card, then Bottom of library.</span></div>`:''}
+   ${T.bottom>0&&T.phase==='play'?`<div class="tbar" style="padding-top:0"><span>Put ${T.bottom} card${T.bottom===1?'':'s'} from your hand on the bottom of your library. Tap a card, then Bottom of library.</span></div>`:''}
+   ${T.phase==='open'||T.phase==='bottom'?tOpenScreen():''}
    <div class="tzone">${rows.map(([k,l])=>{const cs=T.bf.filter(c=>tType(c)===k);return`<div class="trow" data-drop="bf"><h3>${l} · ${cs.length}</h3><div class="tcards" data-sc="${k}">${cs.map(c=>tTile(c,'div',`data-bf="${c.id}" role="button" tabindex="0"`)).join('')||'<span class="small tdim">Empty</span>'}</div></div>`}).join('')}
      <p class="small tdim" style="margin:0;text-align:center">${document.documentElement.classList.contains('desk')?'Click a card to tap or untap it. Right-click for more. Drag cards between your hand, the battlefield, graveyard, exile and library. Double-click a card in hand to play it. Keys: D draw · U untap · N next turn · Esc exit.':'Tap a card to tap or untap it (lands and rocks add their mana). Drag a card up or down to move it: onto the battlefield, to your hand, or onto Library, Graveyard or Exile. Tap ⋯ for counters and more. ↶ Undo takes back the last step.'}</p></div>
    <div class="tbar" style="padding-bottom:0">${pool.map(x=>`<button class="sm" data-act="tMana" data-c="${x}" aria-label="${x} mana in pool"><span class="pip ${x==='C'?'':x}">${x}</span> <b class="num">${T.mana[x]||0}</b></button>`).join('')}<button class="sm" data-act="tManaMode" aria-pressed="${T.minus}">${T.minus?'Taps spend':'Taps add'}</button></div>
@@ -3385,6 +3400,35 @@ function handCheck(names,r,d){const isL=n=>/Land/.test(frontOf(card(n).t||''));c
   if(r.need==='ramp'&&!ramp)why.push('no ramp');if(r.need==='draw'&&!draw)why.push('no draw');if(r.need==='either'&&!ramp&&!draw)why.push('no ramp or draw');
   if(r.cmd&&d&&d.cmd.length){const cmv=Math.min(...d.cmd.map(mvNum));const src=lands+ramp;if(src<Math.min(cmv-1,4))why.push('commander out of reach')}
   return{lands,ramp,draw,early,ok:!why.length,why}}
+/* the opening hand gets its own screen: verdict, quick stats, the hand, curve and keep chance, then Keep starts the game */
+function tKeepWizard(d){const r={...keepOf(d),...(T.kw||{})};const k=keepSim(d,r,1200);
+  const q=(title,key,opts,sub)=>`<div class="kq"><b>${title}</b>${sub?`<span class="small tdim">${sub}</span>`:''}<div class="chips">${opts.map(([v,l])=>`<button class="chip ${JSON.stringify(r[key])===JSON.stringify(v)?'on':''}" data-act="kwSet" data-k="${key}" data-v='${JSON.stringify(v)}'>${l}</button>`).join('')}</div></div>`;
+  return`<div class="topen" role="dialog" aria-label="Mulligan setup"><div class="ohead"><button class="sm" data-act="tExit">‹ Exit</button><b class="grow" style="text-align:center">Mulligan setup · ${esc(d.name)}</b></div>
+   <div class="obody"><p class="small tdim" style="margin:0 0 8px">A few questions so the tester judges your opening hands the way you would. Saved with this deck; change them any time under Rules.</p>
+    ${q('Fewest lands you\'d keep','minL',[[1,'1'],[2,'2'],[3,'3']])}
+    ${q('Most lands you\'d keep','maxL',[[4,'4'],[5,'5'],[6,'6']])}
+    ${q('Early plays you want','early',[[0,'None needed'],[1,'At least 1'],[2,'At least 2']],'Spells you can cast in the first turns')}
+    ${q('Early means castable by','mv',[[2,'Turn 2'],[3,'Turn 3'],[4,'Turn 4']])}
+    ${q('Does the hand also need…','need',[['none','Nothing else'],['ramp','Ramp'],['draw','Card draw'],['either','Ramp or draw']])}
+    ${q('Want your commander castable on curve?','cmd',[[false,'Not needed'],[true,'Yes']],d.cmd.length?'Lands plus ramp in hand get close to casting '+esc(d.cmd.map(n=>n.split(',')[0]).join(' and ')):'')}
+    ${q('Is your first mulligan free?','free',[[true,'Yes (common house rule)'],[false,'No']])}
+    ${k?`<div class="overd good" style="margin-top:10px"><span class="small">With these answers, this list deals a keepable 7</span><b>${pctS(k.p)}</b><span class="small">${r.free?pctS(k.p2)+' with your free mulligan':pctS(k.p2)+' after one mulligan'}</span></div>`:''}
+   </div><div class="ofoot"><button class="grow" data-act="kwSkip">Use defaults</button><button class="go grow" data-act="kwSave">Save and deal</button></div></div>`}
+function tOpenScreen(){const d=S.decks.find(x=>x.id===T.deck);if(!d.keep&&T.phase==='open'&&!T.kwDone)return tKeepWizard(d);const r=keepOf(d);const h=handCheck(T.hand.map(c=>c.n),r,d);const k=keepChance(d);const cv=tCurve(5);
+  const bt=T.mull-(r.free?1:0);const bot=T.phase==='bottom';const sel=T.botSel||[];
+  const tile=(v,l,warn)=>`<div class="ostat ${warn?'bad':''}"><b class="num">${v}</b><span>${l}</span></div>`;
+  return`<div class="topen" role="dialog" aria-label="Opening hand">
+   <div class="ohead"><button class="sm" data-act="tExit">‹ Exit</button><b class="grow" style="text-align:center">${bot?'Put '+T.bottom+' on the bottom':T.mull?'Mulligan '+T.mull:'Opening hand'}</b><button class="sm" data-act="keepOpen">Rules</button></div>
+   <div class="obody">
+    ${bot?`<p class="overd" style="background:#ffffff10">Tap ${T.bottom} card${T.bottom===1?'':'s'} to put on the bottom of your library <b class="num">${sel.length}/${T.bottom}</b></p>`
+      :`<div class="overd ${h.ok?'good':'bad'}"><b>${h.ok?'✓ Keep':'✗ Mulligan'}</b>${h.ok?'':`<span>${esc(h.why.join(' · '))}</span>`}</div>
+    <div class="ostats">${tile(h.lands,'Lands',h.lands<r.minL||h.lands>r.maxL)}${tile(h.early,'Early plays',h.early<r.early)}${tile(h.ramp,'Ramp')}${tile(h.draw,'Draw')}</div>`}
+    <div class="ohand">${T.hand.map(c=>{const kk=tCard(c);const im=kk.img?img(kk,'normal'):'';const on=sel.includes(c.id);return`<button class="ocard ${on?'sel':''}" data-act="${bot?'tBotPick':'peek'}" data-id="${c.id}" data-n="${esc(c.n)}" aria-pressed="${on}" style="${im?`background-image:url('${esc(im)}')`:''}">${im?'':`<span>${esc(kk.n)}</span>`}${on?'<i>Bottom</i>':''}</button>`}).join('')}</div>
+    ${bot?'':`<div class="ocurve" data-act="tCurveOpen" role="button"><span class="small tdim">Curve</span>${cv.map(x=>`<span class="ochip oc-${x.st}">T${x.turn} ${x.st==='curve'?'✓':x.st==='part'?'~':'✗'}</span>`).join('')}</div>
+    ${k?`<p class="small tdim" style="margin:8px 0 0;text-align:center">This list deals a keepable 7 <b>${pctS(k.p)}</b> of the time${r.free?` · <b>${pctS(k.p2)}</b> with your free mulligan`:''}</p>`:''}
+    ${T.mull?`<p class="small tdim" style="margin:4px 0 0;text-align:center">${bt>0?'Keeping puts '+bt+' card'+(bt===1?'':'s')+' on the bottom':'This mulligan is free'}</p>`:''}`}
+   </div>
+   <div class="ofoot">${bot?`<button class="go grow" data-act="tBotGo" ${sel.length===T.bottom?'':'disabled'}>Put on bottom and start</button>`:`<button class="grow" data-act="tMull">Mulligan</button><button class="go grow" data-act="tKeep">Keep</button>`}</div></div>`}
 function tHandRead(){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);const h=handCheck(T.hand.map(c=>c.n),r,d);
   return `${h.lands} land${h.lands===1?'':'s'} · ${h.ramp} ramp · ${h.draw} draw · ${h.early} early play${h.early===1?'':'s'} · <b>${h.ok?'Keep':'Mulligan: '+h.why.join(', ')}</b>`}
 /* deal many sample hands to see how often this deck has a keep under the rules */
@@ -3511,7 +3555,12 @@ Object.assign(A,{
   tQuit(){closeSheet();T=null;drawTest()},
   tLife(e){T.life+=+e.dataset.d;drawTest()},
   tMull(){T.mull++;T.lib.push(...T.hand.splice(0));shuffle(T.lib);tDraw(7);drawTest()},
-  tKeep(){T.phase='play';T.bottom=Math.max(0,T.mull-(keepOf(S.decks.find(x=>x.id===T.deck)).free?1:0));drawTest()},
+  tKeep(){T.bottom=Math.max(0,T.mull-(keepOf(S.decks.find(x=>x.id===T.deck)).free?1:0));T.phase=T.bottom?'bottom':'play';T.botSel=[];drawTest()},
+  kwSet(e){T.kw=T.kw||{};T.kw[e.dataset.k]=JSON.parse(e.dataset.v);const d=S.decks.find(x=>x.id===T.deck);const r={...keepOf(d),...T.kw};if(r.maxL<r.minL)T.kw.maxL=r.minL;drawTest()},
+  kwSave(){const d=S.decks.find(x=>x.id===T.deck);d.keep={...keepOf(d),...(T.kw||{})};T.kwDone=true;save();drawTest()},
+  kwSkip(){const d=S.decks.find(x=>x.id===T.deck);d.keep={...KEEP0};T.kwDone=true;save();drawTest()},
+  tBotPick(e){const id=e.dataset.id;const a=T.botSel||(T.botSel=[]);const i=a.indexOf(id);if(i>=0)a.splice(i,1);else if(a.length<T.bottom)a.push(id);else{a.shift();a.push(id)}drawTest()},
+  tBotGo(){if((T.botSel||[]).length!==T.bottom)return;for(const id of T.botSel)tMove(id,'lib',true);T.bottom=0;T.botSel=[];T.phase='play';drawTest()},
   tDraw1(e){tDraw(1);drawTest();if(e.dataset.back)tLibSheet()},
   tNext(){T.turn++;T.bf.forEach(c=>c.tapped=false);T.mana={};T.drops=0;T.phase='play';tDraw(1);drawTest()},
   tUntap(){T.bf.forEach(c=>c.tapped=false);drawTest()},
