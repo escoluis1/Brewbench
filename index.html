@@ -177,6 +177,11 @@ button.ghost.oddsl{color:var(--ink)}:root.bolt button.ghost.oddsl{font-size:14px
 .pctabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pctabs .chip{flex:none}
 .pctog{width:100%;text-align:left;gap:12px}.pctog .name{white-space:normal}.pctog .sw{flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;transition:background .15s}
 .pctog .sw::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:left .15s}.pctog .sw.on{background:var(--accent)}.pctog .sw.on::after{left:21px}
+.trentry{text-align:left;padding:12px;display:flex;gap:10px;align-items:center;width:100%}
+.trrow .name{white-space:normal;flex:1;min-width:0;text-align:left;color:inherit;padding:0;min-height:0}
+.trstep{display:flex;align-items:center;gap:6px;flex:none}.trq{min-width:20px;text-align:center}
+.trside{padding:12px;display:flex;flex-direction:column;gap:8px}.trside .list{margin:0}
+.trbal{padding:12px}.trbal.up b{color:var(--accent)}.trbal.down b{color:var(--warn)}
 .qsay{margin:4px 2px 0;font-size:13px;color:var(--muted);line-height:1.35}.qsay:empty{display:none}
 .sec>header .ttl{min-height:36px}
 select.half{min-width:0;flex:1 1 0}
@@ -599,8 +604,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.77.0';
+const VERSION='5.78.0';
 const NEWS=[
+ ['5.78.0','Dec 7',['Trading, in Collection → Trade. For trade: mark cards from your collection you\'d trade away, or let the app add copies none of your decks use. Wants: cards you\'re looking for, found by name or added from what a deck is missing (Deck value has an Add to wants button too).','Make a trade: put what you give and what you get side by side with market prices and see who comes out ahead. Pick from your trade list, anything you own, your wants, a friend\'s list, or any card. Complete trade updates your collection, your trade list and your wants, and keeps a history you can undo for a day. Copy summary gives a text version to send.','Friends: turn on Share my trade list and friends who have your code see what you have and want. Their lists show how many cards match both ways; Trade opens a trade with them and adds the matches. Update fetches their latest list. A friend\'s profile and player card have a Trade button too.','Player card: What it shows has a Trade list switch that adds a line like Trading 32 cards · Looking for 14. Each card in your collection has a For trade counter.']],
  ['5.77.0','Dec 7',['Player card editor: the card preview stays at the top while you change things, and the settings are split into three tabs: Look, Title & badges, and What it shows.','Titles are two dropdowns (before your name, and an epithet) instead of a long wall of buttons. Supporter titles are in their own group and still preview when you pick one.','What it shows uses on/off switches with a line saying what each one adds: Stats (games, wins and win rate), Decks, and the QR code, which says whether it adds you as a friend or just opens the app.','On the card: with three decks and badges, the picture area gives up room so deck rows no longer squeeze and overlap; partner decks show short commander names; the color marker in the corner shows proper W U B R G symbols.']],
  ['5.76.0','Dec 7',['Theme searches now include the cards that pay a theme off. Spellslinger finds cards that reward casting instants and sorceries (Young Pyromancer, Talrand, Archmage Emeritus, prowess, magecraft, cost reducers, spell copiers) instead of only instants and sorceries costing 2 or less; that search is its own theme now, Cheap Spells. Artifacts, Enchantments, Equipment, Tokens, Lifegain, Landfall and Poison also find their payoffs. Decks using the old searches were updated.','New themes: Cheap Spells, Aristocrats, Auras, Voltron, Storm, Cascade, Wheels, Superfriends, Extra Turns and Theft. EDHREC themes such as Reanimator, Clones, Enchantress, Lands Matter and Spells Matter now match the app\'s own themes, so they come with a working search.','Section names understand card types and costs: Cheap instants and sorceries, Removal instants, Artifacts that cost 3 or less, Noncreature spells, Pirates and Shapeshifters. Before, names like these could end up searching card text for the words.','Every search has a plain-English line under it in Edit sections and in a Plan theme\'s settings, like Instants or sorceries · mana value 2 or less.']],
  ['5.75.0','Dec 7',['Phone layout pass. Deck sections: the Unsorted buttons (Search, Scan, Paste, Sort) sit on their own row, so the section name is no longer hidden, and section names are easier to tap to fold.','Long deck names wrap onto two lines at the top of the deck page instead of being cut off.','Deck list: the card count joined the line with games played, so names and tags have room, and partner commanders show as short names (Malcolm + Francisco).','Collection: Import and Export moved into the ⋯ button so the title fits; rows no longer have an empty line; colors scroll in one row and sort and role sit side by side, so your cards start higher up.','Pop-up sheets: drag the top bar down to close them.','Deck tester: empty zones shrink so the board and your hand fit on screen.','Play: the button that adds a player without an account is now + Player, and the buttons wrap on small screens.']],
@@ -1064,10 +1070,10 @@ window.addEventListener('resize',()=>{clearTimeout(window.__dv);window.__dv=setT
 function applyLook(){applyDevice();const w=S.look==='work';const b=S.look!=='plain'&&!w;const r=document.documentElement;r.classList.toggle('work',w);if(w){if(!UI.realTitle)UI.realTitle=document.title;document.title='Inventory.xlsx'}else if(UI.realTitle){document.title=UI.realTitle;UI.realTitle=''}{const fi=document.querySelector('link[rel=icon]');if(fi)fi.href=w?"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23217346'/%3E%3Cpath d='M3 4h10M3 8h10M3 12h10M8 4v8' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E":'icon-256.png'}r.classList.toggle('bolt',b);r.classList.toggle('drift',b&&S.drift!==false);r.classList.toggle('oldtext',b&&!!S.oldText);r.dataset.c=LOOKS[S.look]?S.look:S.look==='A'?'A':'R';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=w?'#217346':b?getComputedStyle(r).getPropertyValue('--theme').trim()||'#5e1a1e':'#12181a'}
 const LOOKS={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'};
 const lookKind=()=>S.look==='plain'?'plain':S.look==='work'?'work':S.look==='A'?'A':'frame';
-function route(){if(!S)return;if(!DSNAP._i){DSNAP={_i:1};for(const d of S.decks)DSNAP[d.id]=snapOf(d)}applyLook();if(UI.sel&&(location.hash!=='#deck'||UI.selDeck!==UI.deck))selEnd(true);const h=location.hash.slice(1)||'decks';const v=['decks','deck','packages','collection','play','setup'].includes(h)?h:'decks';
+function route(){if(!S)return;if(!DSNAP._i){DSNAP={_i:1};for(const d of S.decks)DSNAP[d.id]=snapOf(d)}applyLook();if(UI.sel&&(location.hash!=='#deck'||UI.selDeck!==UI.deck))selEnd(true);const h=location.hash.slice(1)||'decks';const v=['decks','deck','packages','collection','play','setup','trade'].includes(h)?h:'decks';
   if(v==='deck'&&!deck()){location.hash='decks';return}
-  $('#tabs').innerHTML=[['decks','Decks'],['packages','Packages'],['collection','Collection'],['play','Play'],['setup','Setup']].map(([k,l])=>`<a href="#${k}" class="${(v===k||(v==='deck'&&k==='decks'))?'on':''}"><b>${l}</b></a>`).join('');
-  ({decks:vDecks,deck:vDeck,packages:vPkgs,collection:vColl,play:vPlay,setup:vSetup})[v]();}
+  $('#tabs').innerHTML=[['decks','Decks'],['packages','Packages'],['collection','Collection'],['play','Play'],['setup','Setup']].map(([k,l])=>`<a href="#${k}" class="${(v===k||(v==='deck'&&k==='decks')||(v==='trade'&&k==='collection'))?'on':''}"><b>${l}</b></a>`).join('');
+  ({decks:vDecks,deck:vDeck,packages:vPkgs,collection:vColl,play:vPlay,setup:vSetup,trade:vTrade})[v]();}
 const rerender=()=>route();
 const page=(title,actions,body)=>{$('#app').innerHTML=`<div class="top"><div class="wrap">${title}${actions||''}</div></div><main class="wrap">${body}</main>`};
 
@@ -1199,7 +1205,7 @@ function buyBox(d){const rows=buyRows(d);const tg=`<div class="row"><span class=
   return`<div class="secbox" style="padding:12px;display:flex;flex-direction:column;gap:8px"><b>Order ${n} card${n>1?'s':''}${ex?` (${ex} you already own)`:' you don\'t own'} · about ${money(cost)}</b>
    <div class="buy">${SHOPS.map(([l,u],i)=>`<a class="btn pri" href="${u}" target="_blank" rel="noopener" data-act="buyGo" data-i="${i}">${l} ↗</a>`).join('')}</div>
    <p class="muted small" style="margin:0">Tapping a store copies the list. On the store's page, tap the big text box and choose Paste.</p>
-   <div class="row"><span class="grow small">Skip basic lands</span><button class="sm" data-act="buyBasics" aria-pressed="${UI.skipBasics!==false}">${UI.skipBasics!==false?'On':'Off'}</button><button class="sm" data-act="buyCopy">Copy list</button></div>${tg}</div>`}
+   <div class="row"><span class="grow small">Skip basic lands</span><button class="sm" data-act="buyBasics" aria-pressed="${UI.skipBasics!==false}">${UI.skipBasics!==false?'On':'Off'}</button><button class="sm" data-act="buyCopy">Copy list</button></div>${tg}<div class="row"><span class="grow small muted">Trading for them instead?</span><button class="sm" data-act="buyWant">Add to wants</button></div></div>`}
 function copyNow(t){const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.append(ta);ta.select();ta.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();if(!ok&&navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{});return true}
 function statSheet(k){const d=deck();UI.stat=k;const rows=deckRows(d);let body='';
   if(k==='cards'){const by={};rows.forEach(r=>{(by[typeOf(r.n)]=by[typeOf(r.n)]||[]).push(r)});const t=total(d);
@@ -1743,6 +1749,7 @@ function vColl(){
   const names=Object.keys(S.coll);const tot=names.reduce((a,n)=>a+S.coll[n],0);const val=names.reduce((a,n)=>a+ownVal(n),0);
   page('<h1>Collection</h1>','<button class="sm wideonly" data-act="collImport">Import</button><button class="sm wideonly" data-act="collExport">Export</button><button class="sm phoneonly" data-act="collMore" aria-label="More: import, export">⋯</button><button class="sm" data-act="collAdd">Add</button><button class="sm pri" data-act="scan">Scan</button>',`
    ${(S.todo||[]).length?`<button class="secbox todo" data-act="todoOpen" style="text-align:left;padding:12px;display:flex;gap:10px;align-items:center;width:100%"><span class="grow"><b>To finish · ${S.todo.length}</b><br><span class="muted small">${[todoN('name')&&todoN('name')+' card'+(todoN('name')>1?'s':'')+' to identify',todoN('print')&&todoN('print')+' printing'+(todoN('print')>1?'s':'')+' to pick'].filter(Boolean).join(' · ')}</span></span><span class="muted">›</span></button>`:''}
+   ${(()=>{const h=trN(trHaves().map(n=>[n,trHave(n)])),w=trN(trWants().map(n=>[n,TR().want[n]]));return`<button class="secbox trentry" data-act="tradeOpen"><span class="ei" style="font-size:24px" aria-hidden="true">🤝</span><span class="grow"><b>Trade</b><br><span class="muted small">${h||w?`${h} for trade · ${w} wanted`:"Mark cards for trade, keep a wants list and work out trades"}</span></span><span class="muted">›</span></button>`})()}
    <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${names.length}</b><span>Unique</span></div><div class="stat"><b class="num">${tot}</b><span>Cards</span></div><div class="stat"><b class="num">${money(val)}</b><span>Value</span></div></div>
    ${names.length?`<input id="collQ" type="search" placeholder="Find a card you own" value="${esc(UI.collQ)}" aria-label="Find a card you own">
    <div class="chips dtabs"><button class="chip ${UI.collColor?'':'on'}" data-act="collColor" data-c="">All</button>${COLORS.map(c=>`<button class="chip ${UI.collColor===c?'on':''}" data-act="collColor" data-c="${c}">${c}</button>`).join('')}</div>
@@ -1859,6 +1866,7 @@ function status(c){const x=R.ctx;const d=deck();
   if(x.k==='cmd')return d.cmd.includes(c.n)?{l:'✓',on:1}:{l:'Pick'};
   if(x.k==='opp')return{l:'Pick'};
   if(x.k==='coll')return owned(c.n)?{l:'×'+owned(c.n),on:1}:{l:'+'};
+  if(x.k==='want'||x.k==='tget'){const q=TR()[x.k==='want'?'want':'get'][c.n]||0;return q?{l:'×'+q,on:1}:{l:'+'}}
   if(x.k==='pkg'){const p=S.packages.find(p=>p.id===x.pid);return p.cards.includes(c.n)?{l:'✓',on:1}:{l:'+'}}
 }
 function fitTags(n){const w=fitOn()&&R.fitWhy&&R.fitWhy[n];if(!w||!w.length)return'';return`<div class="fitw">${w.slice(0,2).map(([k,t])=>`<span class="${k==='+'?'fp':'fm'}">${k==='+'?'✓':'▲'} ${esc(t)}</span>`).join('')}</div>`}
@@ -1961,6 +1969,7 @@ function pick(n){const x=R.ctx;const d=deck();
     else if(sp)removeCard(d,n);
     else{e.x=e.x||[];if(e.s===x.sid){if(e.x.length)e.s=e.x.shift();else removeCard(d,n)}else if(e.x.includes(x.sid))e.x=e.x.filter(i=>i!==x.sid);else if(e.s==='u'||e.s==='m')e.s=x.sid;else{e.x.push(x.sid);const sn=(secOf(d,x.sid)||{}).name;if(sn)toast(n+' now also counts toward '+sn)}save()}}
   else if(x.k==='cmd'){if(d.cmd.includes(n))d.cmd=d.cmd.filter(k=>k!==n);else{if(d.cmd.length>=2)d.cmd.shift();d.cmd.push(n);removeCard(d,n)}save()}
+  else if(x.k==='want'||x.k==='tget'){const o=TR()[x.k==='want'?'want':'get'];o[n]=(o[n]||0)+1;save();if(x.k==='want')trPub()}
   else if(x.k==='coll'){S.coll[n]=owned(n)+1;const l=$('#addLoc')&&$('#addLoc').value.trim();if(l)S.loc[n]=l;save()}
   else if(x.k==='pkg'){const p=S.packages.find(p=>p.id===x.pid);p.cards=p.cards.includes(n)?p.cards.filter(k=>k!==n):[...p.cards,n];save()}
   drawRes();
@@ -2210,7 +2219,7 @@ function openPlayer(id){const p=S.players.find(p=>p.id===id);const gs=S.games.fi
    ${gs.length?`<p class="muted small" style="margin:0">${gs.length} game${gs.length===1?'':'s'} logged together. They won ${dec.filter(g=>g.winner===id).length}, you won ${dec.filter(g=>g.winner==='me').length}.</p>${howLine(gs.filter(g=>g.winner===id),'How they win:')}`:''}
    <label>Private tag</label><div class="chips">${Object.entries(TAGS).map(([k,[e,l]])=>`<button class="chip ${p.tag===k?'on':''}" data-act="playerTag" data-id="${id}" data-k="${k}">${e} ${l}</button>`).join('')}</div>
    <p class="muted small" style="margin:0">Only shown here and on your opponents list. It never appears in game setup or on the life counter.</p>
-   ${p.friend?`<div class="secbox" style="padding:10px 12px;display:flex;gap:8px;align-items:center"><span class="grow small">Friend · code <b class="num">${esc(p.friend.code)}</b><br><span class="muted">Their decks come from their app.</span></span>${p.friend.pc?`<button class="sm" data-act="frPcView" data-id="${id}">Player card</button>`:''}<button class="sm" data-act="frUpdate" data-id="${id}">Update decks</button></div>`:''}
+   ${p.friend?`<div class="secbox" style="padding:10px 12px;display:flex;gap:8px;align-items:center"><span class="grow small">Friend · code <b class="num">${esc(p.friend.code)}</b><br><span class="muted">Their decks come from their app.</span></span>${p.friend.pc?`<button class="sm" data-act="frPcView" data-id="${id}">Player card</button>`:''}<button class="sm" data-act="frUpdate" data-id="${id}">Update decks</button>${p.friend.trade?`<button class="sm pri" data-act="trWith" data-id="${id}">Trade</button>`:''}</div>`:''}
    <label for="plD">Decks they play</label>
    ${Object.keys(dk).length?`<div class="list">${Object.entries(dk).map(([k,v])=>{const a=artOf(id,k);return`<div class="item" style="min-height:66px;${a?`background:linear-gradient(90deg,var(--surface) 42%,transparent),url('${esc(a)}') right center/58% auto no-repeat`:''}"><span class="name"><b>${esc(k)}</b><br><span class="muted small num">${v.n?v.n+' game'+(v.n===1?'':'s')+' · '+v.w+' win'+(v.w===1?'':'s'):'No games yet'}</span></span>${v.saved&&!v.n?`<button class="sm danger" data-act="playerDeckDel" data-id="${id}" data-k="${esc(k)}" aria-label="Remove ${esc(k)}">✕</button>`:''}</div>`}).join('')}</div>`:''}
    <button class="pri" data-act="playerDeckSearch" data-id="${id}">Find their commander on Scryfall</button>
@@ -2502,7 +2511,7 @@ const A={
     const copies=`<label>Your copies · ${owned(n)} across ${G.length+1} printing${G.length?'s':''}</label><div class="list">${[{p:x,q:mainQ(n),f:mainF(n)},...G].map(cpRow).join('')}</div>
       <div class="row"><button class="grow" data-act="prtOpen" data-n="${esc(n)}" data-mode="add">+ Add a different printing</button>${x?`<button data-act="prtOpen" data-n="${esc(n)}">Change main</button>`:''}</div>`;
     sheet(n,`${im?`<img class="cardimg" alt="${esc(n)}" src="${esc(im)}">`:`<div class="cardimg cardph">${esc(n)}</div>`}<div class="row wrapf"><b class="grow">${esc(c.t)}</b>${pips(c.mc)}${ownPrice(n)?`<span class="muted num">${money(ownPrice(n))}</span>`:''}</div>
-    <div class="row">${favBtn(n)}</div>
+    <div class="row">${favBtn(n)}<span class="grow"></span><span class="small muted">🤝 For trade</span>${trStep('trHqC',n,trHave(n))}</div>
     ${(x=>x?`<div class="row" style="gap:8px;align-items:center"><span class="dsi" aria-hidden="true">⚡</span><span class="small">Draw: <span class="vt ${drawCls(x)}">${drawLbl(x)}</span> <span class="muted">${esc(drawDesc(x))}</span></span></div>`:'')(drawAuto(n))}
     ${G.length?copies:`<label>Printing</label><div class="row wrapf"><span class="grow">${x?esc(x.sn||x.s.toUpperCase())+' <span class="muted small">'+esc(prtLabel(x))+'</span>':'<span class="muted">Not chosen. Using a typical price and picture.</span>'}</span><button data-act="prtOpen" data-n="${esc(n)}">${x?'Change':'Choose printing'}</button></div>
     <label>Foil copies</label><div class="row"><button class="sm" data-act="fqDec" data-n="${esc(n)}" aria-label="One fewer foil" ${foilQ(n)?'':'disabled'}>−</button><b class="num" style="min-width:64px;text-align:center">${foilQ(n)} of ${owned(n)}</b><button class="sm" data-act="fqInc" data-n="${esc(n)}" aria-label="One more foil" ${foilQ(n)<owned(n)?'':'disabled'}>+</button><span class="muted small grow">${owned(n)-foilQ(n)} regular${x&&x.p&&x.pf?` · ${money(x.p)} each, foil ${money(x.pf)}`:''}</span></div>
@@ -3083,8 +3092,8 @@ async function pcSmallPhoto(src){const im=await pcImg(src);if(!im)return'';const
 function friendCard(){const me=S.players.find(p=>p.id==='me');const d=pcData();
   return{uid:CL.user.uid,name:(me&&me.name&&me.name!=='Me'?me.name:'')||'A friend',decks:S.decks.filter(d=>d.cmd.length).map(d=>({label:deckLabel(d),name:d.name,cmd:d.cmd})).slice(0,80),at:Date.now(),
     pc:{pic:d.pic==='photo'?(d.photo?'photo':'initials'):d.pic,cmd:d.cmd||'',store:d.store||'',stats:!!d.stats,decks:!!d.decks,st:d.stats?{games:d.st.games,wins:d.st.wins,dec:d.st.dec,dk:Object.fromEntries(d.deckList.map(x=>[x.name,d.st.dk[x.name]||{n:0,w:0,d:0}]))}:null,deckList:d.deckList,colors:d.colors,pt:d.pt,ptPicked:d.ptPicked,photoKey:d.pic==='photo'&&d.photo?d.photo.length:0}}}
-async function friendPublish(force){if(!S.share||!CL.user||!CL.fb)return;const card=friendCard();if(card.pc.pic==='photo')card.pc.photo=await pcSmallPhoto(PC().photo);delete card.pc.photoKey;const sig=JSON.stringify([card.name,card.decks,card.pc]);if(!force&&sig===S.shareSig)return;const{fs}=CL.fb;
-  try{await fs.setDoc(fs.doc(CL.fb.D,'profiles',myCode()),card)}catch(e){if(/permission/i.test((e&&e.code)||'')&&!force){S.fcode=newCode();await fs.setDoc(fs.doc(CL.fb.D,'profiles',S.fcode),card)}else throw e}
+async function friendPublish(force){if(!S.share||!CL.user||!CL.fb)return;const card=friendCard();if(card.pc.pic==='photo')card.pc.photo=await pcSmallPhoto(PC().photo);delete card.pc.photoKey;const sig=JSON.stringify([card.name,card.decks,card.pc,card.trade||null]);if(!force&&sig===S.shareSig)return;const{fs}=CL.fb;
+  try{await fs.setDoc(fs.doc(CL.fb.D,'profiles',myCode()),card)}catch(e){if(card.trade&&/permission|invalid/i.test((e&&e.code)||'')){/* a database that doesn't take the trade list yet: share the rest, keep the same code */delete card.trade;await fs.setDoc(fs.doc(CL.fb.D,'profiles',myCode()),card);toast('Your trade list could not be shared yet. Your decks and player card still are.');S.shareSig='';save(false);return}if(/permission/i.test((e&&e.code)||'')&&!force){S.fcode=newCode();await fs.setDoc(fs.doc(CL.fb.D,'profiles',S.fcode),card)}else throw e}
   S.shareSig=sig;save(false);storePublish()}
 async function friendUnpublish(){if(!CL.user||!CL.fb||!S.fcode)return;const{fs}=CL.fb;try{await fs.deleteDoc(fs.doc(CL.fb.D,'profiles',S.fcode))}catch(e){}S.shareSig='';const sh=S.share;S.share=false;await storePublish();S.share=sh}
 async function friendFetch(code){const fb=CL.fb;const d=await fb.fs.getDoc(fb.fs.doc(fb.D,'profiles',code));return d.exists()?d.data():null}
@@ -3095,7 +3104,7 @@ const needSignIn=()=>`<p style="margin:0">Friend codes need an account, so sign 
 async function qrSvg(text){await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:6,margin:3,scalable:true})}
 async function myCodeSheet(){if(!CL.user){sheet('Your friend code',needSignIn());return}
   if(!S.share){sheet('Your friend code',`<p style="margin:0">Turn on sharing to get a code friends can use to add you and your decks.</p>
-    <p class="muted small" style="margin:0">Shared: your name, each deck's name and commanders, and your player card (its picture, home store and record, if you show them). Not shared: your collection, decks' cards, games, opponents or tags. Anyone you give the code to can see it while sharing is on.</p>
+    <p class="muted small" style="margin:0">Shared: your name, each deck's name and commanders, and your player card (its picture, home store and record, if you show them). Not shared: your collection (except your trade list, if you share it in Collection → Trade), decks' cards, games, opponents or tags. Anyone you give the code to can see it while sharing is on.</p>
     <button class="pri" data-act="shareOn">Share my decks</button>`);return}
   const c=myCode();sheet('Your friend code',`<div style="text-align:center"><div style="font:700 34px var(--display);letter-spacing:.18em;font-variant-numeric:lining-nums">${c}</div>
     <img id="myPc" alt="Your player card with your friend code QR" style="width:min(100%,320px);margin:10px auto 4px;display:block;border-radius:14px;aspect-ratio:1080/1350;background:#2a0b0d"><button class="ghost sm" data-act="pcOpen">Edit player card</button></div>
@@ -3115,7 +3124,7 @@ async function frShow(code){const out=$('#frOut');out.innerHTML='<div class="emp
    <div class="chips">${card.decks.map(d=>`<span class="chip" style="cursor:default">${esc(d.label)}</span>`).join('')}</div>
    ${''}${same?`<button class="pri" data-act="frAdd" data-into="${same.id}">Link to your opponent ${esc(same.name)}</button><button data-act="frAdd">Add as a new opponent</button>`:`<button class="pri" data-act="frAdd">Add ${esc(card.name)}</button>`}</div>`;_frShowPc()}
 const _frShowPc=()=>{const c=UI.frCard;if(c&&c.pc)pcShow(friendPc(c,c.code),'frPc')};
-async function frMerge(p,card){p.friend={code:card.code,uid:card.uid,at:Date.now(),pc:card.pc||null,pname:card.name};card.decks.forEach(d=>{if(!p.decks.some(x=>x.toLowerCase()===d.label.toLowerCase()))p.decks.push(d.label)});
+async function frMerge(p,card){p.friend={code:card.code,uid:card.uid,at:Date.now(),pc:card.pc||null,pname:card.name,trade:card.trade||null};card.decks.forEach(d=>{if(!p.decks.some(x=>x.toLowerCase()===d.label.toLowerCase()))p.decks.push(d.label)});
   save();try{await byNames([...new Set(card.decks.flatMap(d=>d.cmd))])}catch(e){}}
 /* QR scanning inside the app (the iPhone camera app would open Safari, which keeps separate data) */
 const FRQ={stream:null,t:null};
@@ -3137,10 +3146,10 @@ Object.assign(A,{
   async frAdd(e){const card=UI.frCard;if(!card)return;let p=e.dataset.into?S.players.find(x=>x.id===e.dataset.into):null;if(!p){p={id:uid(),name:card.name,decks:[],notes:''};S.players.push(p)}
     await frMerge(p,card);toast(card.name+' added with '+card.decks.length+' deck'+(card.decks.length===1?'':'s'));rerender();openPlayer(p.id)},
   frPcView(e){const p=S.players.find(x=>x.id===e.dataset.id);if(!p||!p.friend||!p.friend.pc)return;
-    sheet((p.friend.pname||p.name)+"'s player card",`<div style="text-align:center"><img id="frPcBig" alt="Player card" style="width:min(100%,380px);border-radius:14px;aspect-ratio:1080/1350;background:#2a0b0d"></div>`,`<button data-act="playerOpen" data-id="${p.id}">Back</button>`);
+    sheet((p.friend.pname||p.name)+"'s player card",`<div style="text-align:center"><img id="frPcBig" alt="Player card" style="width:min(100%,380px);border-radius:14px;aspect-ratio:1080/1350;background:#2a0b0d"></div>`,`<div class="row"><button class="grow" data-act="playerOpen" data-id="${p.id}">Back</button>${p.friend.trade?`<button class="pri grow" data-act="trWith" data-id="${p.id}">Trade</button>`:''}</div>`);
     pcShow(friendPc({pc:p.friend.pc,name:p.friend.pname||p.name},p.friend.code),'frPcBig')},
   async frUpdate(e){const p=S.players.find(x=>x.id===e.dataset.id);if(!p||!p.friend)return;if(!CL.user){toast('Sign in first');return}let card=null;try{card=await friendFetch(p.friend.code)}catch(err){toast(cloudErr(err));return}
-    if(!card||card.uid!==p.friend.uid){toast(p.name+' stopped sharing, or changed their code');return}const before=p.decks.length;await frMerge(p,{...card,code:p.friend.code});toast(p.decks.length>before?(p.decks.length-before)+' new deck'+(p.decks.length-before===1?'':'s'):'Already up to date');openPlayer(p.id)}
+    if(!card||card.uid!==p.friend.uid){toast(p.name+' stopped sharing, or changed their code');return}const before=p.decks.length;await frMerge(p,{...card,code:p.friend.code});if(e.dataset.back==='trade'){toast(p.friend.trade?'Updated '+p.name+'\'s trade list':p.name+' hasn\'t shared a trade list');rerender();return}toast(p.decks.length>before?(p.decks.length-before)+' new deck'+(p.decks.length-before===1?'':'s'):'Already up to date');openPlayer(p.id)}
 });
 const _sheetClose=closeSheet;closeSheet=function(){frScanStop();return _sheetClose.apply(this,arguments)};
 window.addEventListener('hashchange',()=>{const m=/#friend=([A-Z0-9]{6})/i.exec(location.hash);if(m){history.replaceState(null,'',location.pathname+'#play');rerender();setTimeout(()=>addFriendSheet(m[1].toUpperCase()),300)}});
@@ -3256,7 +3265,7 @@ function pcData(){const pc=PC();const me=S.players.find(p=>p.id==='me')||{};cons
   const allD=S.decks.filter(d=>d.cmd.length).map(d=>({name:d.name,cmd:d.cmd}));
   const tt=UI.pcTry||pc.title||{};const bs=pcBadges().filter(b=>b.got);const showB=(pc.badges&&pc.badges.length?pc.badges.map(id=>bs.find(b=>b.id===id)).filter(Boolean):bs.slice().sort((a,b)=>b.tier-a.tier)).slice(0,3);
   return{pre:tt.pre||'',suf:tt.suf||'',badges:pc.showBadges===false?[]:showB.map(b=>({ic:b.ic,name:b.name})),name:me.name&&me.name!=='Me'?me.name:'Player',pic:pc.pic,photo:pc.photo,cmd:pc.cmd,store:pc.store,stats:pc.stats,decks:pc.decks,qr:pc.qr,st,deckList:dl.map(d=>({name:d.name,cmd:d.cmd})),
-    colors:pc.colors&&pc.colors.length?pc.colors:pcAutoColors(allD,st.dk),pt:pc.pt||pcAutoPT(st,allD.length),ptPicked:!!pc.pt,
+    trN:pc.trade!==false?(o=>o.h||o.w?o:null)({h:trN(trHaves().map(n=>[n,trHave(n)])),w:trN(trWants().map(n=>[n,TR().want[n]]))}):null,colors:pc.colors&&pc.colors.length?pc.colors:pcAutoColors(allD,st.dk),pt:pc.pt||pcAutoPT(st,allD.length),ptPicked:!!pc.pt,
     qrLink:share?friendLink(S.fcode):location.origin+location.pathname,qrLabel:share?'Scan to add me · '+S.fcode:'Scan to get the app'}}
 /* MTG-style player card: colors and power/toughness are the player's pick, or worked out from their decks */
 const PCLR={W:['#efe6c8','#d9c98f'],U:['#2d6fb0','#1d4f86'],B:['#4a4040','#2a2424'],R:['#c8452f','#962f1f'],G:['#2f8050','#1f5a37']};
@@ -3337,6 +3346,8 @@ async function pcRender(D){const pc=D||pcData();const W=1080,H=1350;const c=docu
     for(const b of pc.badges){const t=b.ic+' '+b.name;let w=x.measureText(t).width+40;if(w>maxW)w=maxW;if(bx>48&&bx+w>48+maxW)continue;
       pcRound(x,bx,y-6,w,52,26);x.fillStyle=A0+'26';x.fill();x.strokeStyle=A0+'80';x.lineWidth=1.5;x.stroke();x.fillStyle='#fff';x.fillText(t,bx+20,y+20);bx+=w+12}
     x.textBaseline='alphabetic';y+=70}
+  /* trade line */
+  if(pc.trN&&(pc.trN.h||pc.trN.w)){tile(48,y,W-96,66);x.font=F(600,28);x.textBaseline='middle';x.fillStyle='#fff';x.fillText([pc.trN.h?'🤝 Trading '+pc.trN.h+' card'+(pc.trN.h===1?'':'s'):'',pc.trN.w?'🔎 Looking for '+pc.trN.w:''].filter(Boolean).join('    ·    '),72,y+34);x.textBaseline='alphabetic';y+=82}
   /* decks */
   if(decks.length){x.fillStyle='#ffffff80';x.font=F(600,20);x.letterSpacing='3px';x.fillText(decks.length>1?'DECKS':'DECK',48,y+8);x.letterSpacing='0px';y+=26;
     const room=H-104-y,RH=Math.min(112,Math.floor((room-12*(decks.length-1))/decks.length));
@@ -3374,7 +3385,7 @@ async function pcSheet(){const pc=PC();if(pc.showBadges===undefined)pc.showBadge
    ${pc.pic==='cmd'?`<select id="pcCmd" aria-label="Commander for your picture">${cmdOpts.map(n=>`<option ${pc.cmd===n?'selected':''}>${esc(n)}</option>`).join('')||'<option value="">Add a deck with a commander first</option>'}</select>`:''}
    <label>Colors</label><p class="muted small" style="margin:0">Used for the stripe, highlights and the symbols in the corner. Auto picks them from the decks you play most.</p>
    <div class="chips">${'WUBRG'.split('').map(k=>`<button class="chip ${(pc.colors||[]).includes(k)?'on':''}" data-act="pcCol" data-k="${k}" aria-pressed="${(pc.colors||[]).includes(k)}">${{W:'⚪ White',U:'🔵 Blue',B:'⚫ Black',R:'🔴 Red',G:'🟢 Green'}[k]}</button>`).join('')}<button class="chip ${pc.colors&&pc.colors.length?'':'on'}" data-act="pcColAuto">Auto</button></div>`;
-  const show=`<div class="list">${pcSw('stats','Stats','Games, wins and win rate',pc.stats)}${pcSw('decks','Decks','Up to three, with their records',pc.decks)}${pcSw('qr','QR code',shared?'Scanning it adds you as a friend':'Scanning it opens the app. Turn on sharing in Play → Your code to make it add you as a friend',pc.qr)}</div>
+  const show=`<div class="list">${pcSw('stats','Stats','Games, wins and win rate',pc.stats)}${pcSw('decks','Decks','Up to three, with their records',pc.decks)}${pcSw('trade','Trade list',(o=>o.h||o.w?`Trading ${o.h} · looking for ${o.w}`:'How many cards you trade and want. Add them in Collection → Trade')({h:trN(trHaves().map(n=>[n,trHave(n)])),w:trN(trWants().map(n=>[n,TR().want[n]]))}),pc.trade!==false)}${pcSw('qr','QR code',shared?'Scanning it adds you as a friend':'Scanning it opens the app. Turn on sharing in Play → Your code to make it add you as a friend',pc.qr)}</div>
    ${pc.decks&&decks.length>1?`<label>Which decks</label><p class="muted small" style="margin:0">Pick up to 3. With none picked, your most played show.</p><div class="chips">${decks.map(d=>`<button class="chip ${(pc.pick||[]).includes(d.id)?'on':''}" data-act="pcDeck" data-id="${d.id}">${esc(d.name)}</button>`).join('')}</div>`:''}
    <label for="pcStore">Home store (optional)</label><input id="pcStore" list="pcStores" value="${esc(pc.store||'')}" placeholder="e.g. Dragon's Lair Games" autocomplete="off"><datalist id="pcStores"></datalist>
    ${GKEY?`<div class="row"><button class="grow" data-act="gFind">🔎 Find on Google</button></div><div id="gRes"></div>`:''}
@@ -3389,7 +3400,7 @@ async function pcSheet(){const pc=PC();if(pc.showBadges===undefined)pc.showBadge
 async function pcDraw(){const el=$('#pcImg');if(!el)return;const t=UI.pcT=Date.now();try{const c=await pcRender();if(UI.pcT!==t)return;UI.pcCanvas=c;UI.pcLast=c.toDataURL('image/jpeg',.85);const e2=$('#pcImg');if(e2)e2.src=UI.pcLast}catch(e){toast('Could not draw the card: '+e.message)}}
 const pcBlob=()=>new Promise(r=>UI.pcCanvas?UI.pcCanvas.toBlob(r,'image/png'):r(null));
 Object.assign(A,{
-  collMore(){sheet('Collection',`<div class="list"><button class="item" data-act="collImport"><span class="name"><b>Import</b><br><span class="muted small">An Excel file, a scanner app's CSV or a pasted list</span></span><span class="muted">›</span></button><button class="item" data-act="collExport"><span class="name"><b>Export</b><br><span class="muted small">Your collection as a CSV file</span></span><span class="muted">›</span></button></div>`)},
+  collMore(){sheet('Collection',`<div class="list"><button class="item" data-act="tradeOpen"><span class="name"><b>Trade</b><br><span class="muted small">Your trade list, wants and trades with friends</span></span><span class="muted">›</span></button><button class="item" data-act="collImport"><span class="name"><b>Import</b><br><span class="muted small">An Excel file, a scanner app's CSV or a pasted list</span></span><span class="muted">›</span></button><button class="item" data-act="collExport"><span class="name"><b>Export</b><br><span class="muted small">Your collection as a CSV file</span></span><span class="muted">›</span></button></div>`)},
 });
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.matches)return;if(t.matches('.secbox input.q')){const p=t.closest('.secbox').querySelector('.qsay');if(p)p.textContent=qSay(t.value)}else if(t.id==='thQ'){const p=$('#thSay');if(p)p.textContent=qSay(t.value)}});
 /* phone: drag a sheet's top bar down to close it */
@@ -3401,7 +3412,7 @@ document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.matches)retur
 Object.assign(A,{
   pcOpen(){pcSheet()},
   playerOpen(e){openPlayer(e.dataset.id)},pcPic(e){PC().pic=e.dataset.k;if(e.dataset.k==='cmd'&&!PC().cmd){const d=S.decks.find(d=>d.cmd.length);if(d)PC().cmd=d.cmd[0]}save();pcSheet()},
-  pcTog(e){const k=e.dataset.k;const pc=PC();if(k==='listed'||k==='showBadges')pc[k]=pc[k]===false;else pc[k]=!pc[k];save();pcSheet();if(k==='listed')storePublish()},
+  pcTog(e){const k=e.dataset.k;const pc=PC();if(k==='listed'||k==='showBadges'||k==='trade')pc[k]=pc[k]===false;else pc[k]=!pc[k];save();pcSheet();if(k==='listed')storePublish()},
   pcTab(e){UI.pcTab=e.dataset.k;pcSheet();const b=$('#sheet .body');if(b)b.scrollTop=0},
   pcTitle(e){const pc=PC();const k=e.dataset.k,v=e.dataset.v;if(e.dataset.lock){UI.pcTry={...(pc.title||{}),[k]:v};pcSheet();return}UI.pcTry=null;pc.title={...(pc.title||{}),[k]:v};save();pcSheet()},
   pcTryOff(){UI.pcTry=null;pcSheet()},
@@ -3421,6 +3432,121 @@ document.addEventListener('change',async ev=>{const t=ev.target;
   if(t.id==='pcPow'||t.id==='pcTou'){const clean=v=>(v||'').trim().replace(/[^0-9*+\-X]/gi,'').slice(0,3)||'0';const pc=PC();const cur=pcData().pt;const p=t.id==='pcPow'?clean(t.value):cur[0],q=t.id==='pcTou'?clean(t.value):cur[1];pc.pt=[p,q];save();setTimeout(pcSheet,0)}
   if(t.id==='pcStore'){const pc=PC();let v=t.value.trim();if(v===pc.store)return;const L=STORES.list||[];const hit=L.find(x=>x.name===v&&x.pid)||L.find(x=>storeSlug(x.name)===storeSlug(v)&&x.pid)||L.find(x=>storeSlug(x.name)===storeSlug(v));
     pc.store=hit?hit.name:v;storeSetPlace(pc,hit&&hit.pid?hit:null);save();setTimeout(pcSheet,0)}});
+/* ---- Trading: cards you'd trade away (part of your collection), cards you want, and a trade calculator.
+   Friends who have your code see your lists when you share them; the player card can show how many you trade and want. ---- */
+const TR=()=>{const t=S.tr=S.tr||{};t.have=t.have||{};t.want=t.want||{};t.give=t.give||{};t.get=t.get||{};t.log=t.log||[];return t};
+const trHave=n=>Math.min(TR().have[n]||0,owned(n));
+const trHaves=()=>Object.keys(TR().have).filter(n=>trHave(n)>0).sort((a,b)=>a.localeCompare(b));
+const trWants=()=>Object.keys(TR().want).filter(n=>TR().want[n]>0).sort((a,b)=>a.localeCompare(b));
+const trP=n=>card(n).p||0;
+const trL=o=>Object.entries(o||{}).filter(x=>x[1]>0);
+const trVal=L=>L.reduce((a,[n,q])=>a+trP(n)*q,0);
+const trN=L=>L.reduce((a,x)=>a+x[1],0);
+const trWho=()=>{const id=TR().who;return id?S.players.find(p=>p.id===id)||null:null};
+const trFriends=()=>S.players.filter(p=>p.id!=='me'&&p.friend);
+/* a shared list is stored as [{n,q}] (the database has no lists of lists); older test data may be [[n,q]] */
+const trTup=L=>(L||[]).map(x=>Array.isArray(x)?x:[x.n,x.q]).filter(x=>x[0]&&x[1]>0);
+/* copies no deck uses: what you own minus every copy in decks you haven't retired, minus what's already for trade (basic lands left out) */
+function trSpares(){const use={};S.decks.forEach(d=>{if(dStatus(d)==='retired')return;deckRows(d).forEach(r=>use[r.n]=(use[r.n]||0)+r.q)});
+  return Object.keys(S.coll).filter(n=>!isBasic(n)).map(n=>[n,owned(n)-(use[n]||0)-trHave(n)]).filter(x=>x[1]>0)}
+/* what a friend has that you want, and what you have that they want */
+function trMatch(p){const t=(p.friend&&p.friend.trade)||{};const H=new Map(trTup(t.have)),Wt=new Map(trTup(t.want));
+  return{get:trWants().filter(n=>H.has(n)).map(n=>[n,Math.min(TR().want[n],H.get(n))]),give:trHaves().filter(n=>Wt.has(n)).map(n=>[n,Math.min(trHave(n),Wt.get(n))])}}
+/* prices for cards the app hasn't looked up yet, like a friend's list */
+function trPrices(names){const miss=[...new Set(names)].filter(n=>!CARDS[n]&&!trPrices.tried.has(n));if(!miss.length)return;miss.forEach(n=>trPrices.tried.add(n));byNames(miss).then(()=>{if(location.hash==='#trade'&&$('#sheet').hidden)rerender()}).catch(()=>{})}
+trPrices.tried=new Set();
+/* friends get the new lists a moment after you stop changing them */
+function trPub(){if(!(TR().share&&S.share&&CL.user&&CL.fb))return;clearTimeout(trPub.t);trPub.t=setTimeout(()=>friendPublish().catch(()=>{}),2500)}
+const trRow=(n,sub,acts)=>`<div class="item trrow"><button class="name ghost" data-act="peek" data-n="${esc(n)}">${esc(n)}<br><span class="muted small">${sub}</span></button>${acts}</div>`;
+const trStep=(act,n,q,side)=>`<span class="trstep"><button class="sm" data-act="${act}" data-n="${esc(n)}" data-d="-1"${side?` data-side="${side}"`:''} aria-label="One fewer ${esc(n)}">−</button><b class="num trq">${q}</b><button class="sm" data-act="${act}" data-n="${esc(n)}" data-d="1"${side?` data-side="${side}"`:''} aria-label="One more ${esc(n)}">+</button></span>`;
+const trTot=L=>`<p class="small" style="margin:0"><b class="num">${trN(L)}</b> card${trN(L)===1?'':'s'} · about <b class="num">${money(trVal(L))}</b></p>`;
+const trEach=n=>trP(n)?money(trP(n))+' each':'no price';
+function vTrade(){const t=TR();const tab=UI.trTab||'have';const H=trHaves().map(n=>[n,trHave(n)]),Wt=trWants().map(n=>[n,t.want[n]]);const G=trL(t.give),Gt=trL(t.get);const fr=trFriends();
+  const tabs=[['have','For trade',trN(H)],['want','Wants',trN(Wt)],['deal','Make a trade',trN(G)+trN(Gt)],['friends','Friends',fr.filter(p=>p.friend.trade).length]];let body='';
+  if(tab==='have'){const sp=trSpares();
+    body=`<p class="muted small" style="margin:0">Cards from your collection you'd trade away.${t.share?' Friends who have your code can see this list.':''}</p>
+     <div class="row wrapf"><button data-act="trAddHave">+ From your collection</button>${sp.length?`<button data-act="trSpares">+ Copies no deck uses (${trN(sp)})</button>`:''}</div>
+     ${H.length?trTot(H)+`<div class="list">${H.map(([n,q])=>trRow(n,`You own ${owned(n)} · ${trEach(n)}`,trStep('trHq',n,q)+`<button class="sm" data-act="trTo" data-n="${esc(n)}" data-side="give">Give</button>`)).join('')}</div>`:'<div class="empty">Nothing marked for trade yet. Add cards from your collection, or let the app find copies none of your decks use.</div>'}`}
+  else if(tab==='want'){const ds=S.decks.filter(d=>missingRows(d,true).length);
+    body=`<p class="muted small" style="margin:0">Cards you're looking for.${t.share?' Friends who have your code can see this list.':''}</p>
+     <div class="row wrapf"><button data-act="trAddWant">+ Find a card</button>${ds.length?`<select id="trWantDeck" class="grow half" aria-label="Add the cards a deck is missing"><option value="">+ Missing from a deck…</option>${ds.map(d=>`<option value="${d.id}">${esc(d.name)} (${missingRows(d,true).length})</option>`).join('')}</select>`:''}</div>
+     ${Wt.length?trTot(Wt)+`<div class="list">${Wt.map(([n,q])=>trRow(n,`${owned(n)?'You own '+owned(n)+' · ':''}${trEach(n)}`,trStep('trWq',n,q)+`<button class="sm" data-act="trTo" data-n="${esc(n)}" data-side="get">Get</button>`)).join('')}</div>`:'<div class="empty">No wants yet. Find cards by name, or add the cards a deck is missing.</div>'}`}
+  else if(tab==='deal'){const who=trWho();const df=trVal(Gt)-trVal(G);const theirs=who&&who.friend&&who.friend.trade&&(who.friend.trade.have||[]).length;
+    const side=(k,L,title,btns)=>`<div class="secbox trside"><div class="row"><h2 class="grow" style="margin:0">${title}</h2><b class="num">${money(trVal(L))}</b></div>${L.length?`<div class="list">${L.map(([n,q])=>trRow(n,trEach(n),trStep('trSq',n,q,k))).join('')}</div>`:'<p class="muted small" style="margin:0">Nothing yet.</p>'}<div class="row wrapf">${btns}</div></div>`;
+    body=`<label for="trWhoSel" style="margin-top:0">Trading with</label><select id="trWhoSel"><option value="">Someone at the table or store</option>${S.players.filter(p=>p.id!=='me').map(p=>`<option value="${p.id}" ${t.who===p.id?'selected':''}>${esc(p.name)}${p.friend&&p.friend.trade?' · shares a list':''}</option>`).join('')}</select>
+     ${side('give',G,'You give',`<button class="sm" data-act="trPick" data-k="have">+ From your trade list</button><button class="sm" data-act="trPick" data-k="own">+ Any card you own</button>`)}
+     ${side('get',Gt,'You get',`<button class="sm" data-act="trFindGet">+ Find a card</button>${theirs?`<button class="sm" data-act="trPick" data-k="theirs">+ From ${esc(who.name)}'s list</button>`:''}${Wt.length?'<button class="sm" data-act="trPick" data-k="want">+ From your wants</button>':''}`)}
+     ${G.length||Gt.length?`<div class="secbox trbal ${Math.abs(df)<.5?'even':df>0?'up':'down'}"><b>${Math.abs(df)<.5?'About even':df>0?'You get '+money(df)+' more':'You give '+money(-df)+' more'}</b><br><span class="muted small">By Scryfall's market prices (USD). Condition and printing change what a card is really worth.</span></div>
+     <div class="row wrapf"><button data-act="trClear">Clear</button><button data-act="trCopy">Copy summary</button><button class="pri grow" data-act="trDone">Complete trade</button></div>`:''}
+     ${t.log.length?`<h2>Past trades</h2><div class="list">${t.log.slice(0,20).map((e,i)=>`<div class="item"><span class="name" style="white-space:normal"><b>${esc(e.who||'Someone')}</b> <span class="muted small">· ${new Date(e.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><br><span class="small">Gave ${trN(e.give)} (${money(e.give.reduce((a,x)=>a+x[2]*x[1],0))}) · got ${trN(e.get)} (${money(e.get.reduce((a,x)=>a+x[2]*x[1],0))})</span><br><span class="muted small">${esc([...e.give.map(x=>'− '+x[0]),...e.get.map(x=>'+ '+x[0])].slice(0,6).join(', '))}${e.give.length+e.get.length>6?'…':''}</span></span>${i===0&&e.snap&&Date.now()-e.at<864e5?'<button class="sm" data-act="trUndo">Undo</button>':''}</div>`).join('')}</div>`:''}`}
+  else body=trFriendsHtml();
+  page('<button class="ghost" data-act="trBack" aria-label="Back to collection">‹ Collection</button><h1>Trade</h1>','',`<div class="chips dtabs" role="tablist">${tabs.map(([k,l,c])=>`<button class="chip ${tab===k?'on':''}" role="tab" aria-selected="${tab===k}" data-act="trTab" data-k="${k}">${l}${c?' '+c:''}</button>`).join('')}</div>${body}`);
+  trPrices([...H,...Wt,...G,...Gt].map(x=>x[0]))}
+function trFriendsHtml(){const t=TR();const fr=trFriends();
+  const share=`<div class="list"><button class="item pctog" data-act="trShareTog" aria-pressed="${!!t.share}"><span class="name"><b>Share my trade list with friends</b><br><span class="muted small">Friends who have your friend code see what you have for trade and what you want, and can work out a trade with you.</span></span><span class="sw ${t.share?'on':''}" aria-hidden="true"></span></button></div>`;
+  if(!CL.user)return share+`<div class="secbox" style="padding:12px;display:flex;flex-direction:column;gap:8px"><p class="small" style="margin:0">Sharing your list and updating friends' lists need an account. Sign in in Setup → Account and sync. It's free.</p><button data-act="goSetup">Go to Setup</button></div>`+(fr.length?trFrList(fr):'');
+  return share+(t.share&&!S.share?`<p class="small" style="margin:0">Your lists travel with your friend code, and sharing it is off. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="myCode">Turn on sharing</button></p>`:'')+trFrList(fr)}
+function trFrList(fr){if(!fr.length)return'<div class="empty">No friends yet. In Play → Add friend, scan a friend\'s QR or type their code. When they share their trade list, you\'ll see here what you can trade.</div>';
+  return`<div class="list">${fr.map(p=>{const tr=p.friend.trade;const m=tr?trMatch(p):null;
+    return`<div class="item"><span class="name" style="white-space:normal"><b>${esc(p.name)}</b><br><span class="muted small">${tr?`${(tr.have||[]).length} for trade · ${(tr.want||[]).length} wanted`:'Hasn\'t shared a trade list'}</span>${m&&(m.get.length||m.give.length)?`<br><span class="small" style="color:var(--accent)"><b>They have ${m.get.length} you want · you have ${m.give.length} they want</b></span>`:''}</span>
+     <button class="sm" data-act="frUpdate" data-id="${p.id}" data-back="trade">Update</button>${tr?`<button class="sm pri" data-act="trWith" data-id="${p.id}">Trade</button>`:''}</div>`}).join('')}</div>
+   <p class="muted small" style="margin:0">Update fetches a friend's latest lists. Trade opens Make a trade with them and adds what matches.</p>`}
+/* a list to pick from, filtered by name: your trade list, anything you own, your wants or a friend's list */
+function trPicker(k){UI.trPk=k;const t=TR();const who=trWho();UI.trPkSide=k==='have'||k==='own'?'give':'get';
+  UI.trPkL=k==='have'?trHaves().map(n=>[n,trHave(n)]):k==='own'?Object.keys(S.coll).sort((a,b)=>a.localeCompare(b)).map(n=>[n,owned(n)]):k==='want'?trWants().map(n=>[n,t.want[n]]):trTup(who&&who.friend&&who.friend.trade&&who.friend.trade.have).sort((a,b)=>a[0].localeCompare(b[0]));
+  sheet({have:'Give from your trade list',own:'Give any card you own',want:'Get from your wants',theirs:'Get from '+(who?who.name:'their')+'\'s list'}[k],`<input id="trPq" type="search" placeholder="Filter by name" autocomplete="off" aria-label="Filter by name"><div id="trPl" class="list"></div>`,`<button class="pri" data-act="close">Done</button>`);trPickDraw();trPrices(UI.trPkL.map(x=>x[0]))}
+function trPickDraw(){const box=$('#trPl');if(!box)return;const q=(($('#trPq')||{}).value||'').trim().toLowerCase();const side=TR()[UI.trPkSide];const L=(UI.trPkL||[]).filter(([n])=>!q||n.toLowerCase().includes(q));
+  box.innerHTML=L.slice(0,200).map(([n,mx])=>{const cur=side[n]||0;const full=cur>=mx;return`<div class="item"><span class="name" style="white-space:normal">${esc(n)}<br><span class="muted small">${mx>1?'Up to '+mx+' · ':''}${trP(n)?money(trP(n)):'no price'}${cur?' · <b>'+cur+' in the trade</b>':''}</span></span><button class="sm ${full?'':'pri'}" data-act="trPkAdd" data-n="${esc(n)}" data-mx="${mx}" ${full?'disabled':''}>${full?'All in':'+ Add'}</button></div>`}).join('')+(L.length>200?`<div class="item muted small">Showing 200 of ${L.length}. Type to narrow down.</div>`:'')||'<div class="empty">Nothing here.</div>'}
+function trHavePicker(){sheet('Mark cards for trade',`<input id="trHf" type="search" placeholder="Find a card you own" autocomplete="off" aria-label="Find a card you own"><div id="trHl" class="list"></div>`,`<button class="pri" data-act="close">Done</button>`);trHaveDraw()}
+function trHaveDraw(){const box=$('#trHl');if(!box)return;const q=(($('#trHf')||{}).value||'').trim().toLowerCase();const L=Object.keys(S.coll).filter(n=>!q||n.toLowerCase().includes(q)).sort((a,b)=>a.localeCompare(b));
+  box.innerHTML=L.slice(0,200).map(n=>{const h=trHave(n),all=h>=owned(n);return`<div class="item"><span class="name" style="white-space:normal">${esc(n)}<br><span class="muted small">You own ${owned(n)}${h?' · <b>'+h+' for trade</b>':''}</span></span><button class="sm ${all?'':'pri'}" data-act="trHavePlus" data-n="${esc(n)}" ${all?'disabled':''}>${all?'All':'+ For trade'}</button></div>`}).join('')+(L.length>200?`<div class="item muted small">Showing 200 of ${L.length}. Type to narrow down.</div>`:'')||'<div class="empty">No cards match.</div>'}
+function trSummary(){const t=TR();const G=trL(t.give),Gt=trL(t.get);const who=trWho();const ln=L=>L.map(([n,q])=>(q>1?q+' ':'')+n+(trP(n)?' ('+money(trP(n)*q)+')':'')).join('\n')||'Nothing';
+  return`Trade${who?' with '+who.name:''} · ${new Date().toLocaleDateString()}\n\nI give (${trN(G)} · ${money(trVal(G))}):\n${ln(G)}\n\nI get (${trN(Gt)} · ${money(trVal(Gt))}):\n${ln(Gt)}`}
+/* completes the trade: given cards leave the collection and the trade list, cards you get join the collection and leave your wants */
+function trApply(){const t=TR();const G=trL(t.give),Gt=trL(t.get);const who=trWho();const snap={coll:{},have:{},want:{},fq:{},prt:{},loc:{},px:{}};
+  const keep=n=>{if(n in snap.coll)return;snap.coll[n]=S.coll[n]||0;snap.have[n]=t.have[n]||0;snap.want[n]=t.want[n]||0;snap.fq[n]=(S.fq||{})[n]||0;snap.prt[n]=(S.prt||{})[n]||null;snap.loc[n]=S.loc[n]||null;snap.px[n]=(S.px||{})[n]||null};
+  G.forEach(([n,q])=>{keep(n);const left=owned(n)-q;if(left<=0)collDrop([n]);else{S.coll[n]=left;setFoilQ(n,foilQ(n))}const h=(t.have[n]||0)-q;if(h>0)t.have[n]=h;else delete t.have[n]});
+  Gt.forEach(([n,q])=>{keep(n);S.coll[n]=owned(n)+q;(S.addedAt=S.addedAt||{})[n]=Date.now();const w=(t.want[n]||0)-q;if(w>0)t.want[n]=w;else delete t.want[n]});
+  t.log.forEach(e=>delete e.snap);t.log.unshift({id:uid(),at:Date.now(),who:who?who.name:'',give:G.map(([n,q])=>[n,q,trP(n)]),get:Gt.map(([n,q])=>[n,q,trP(n)]),snap});if(t.log.length>60)t.log.length=60;
+  t.give={};t.get={};save();trPub()}
+function trUndoGo(){const t=TR();const e=t.log[0];if(!e||!e.snap)return;const s=e.snap;
+  Object.keys(s.coll).forEach(n=>{if(s.coll[n])S.coll[n]=s.coll[n];else delete S.coll[n];S.fq=S.fq||{};if(s.fq[n])S.fq[n]=s.fq[n];else delete S.fq[n];if(s.prt[n])S.prt[n]=s.prt[n];if(s.loc[n])S.loc[n]=s.loc[n];if(s.px[n])(S.px=S.px||{})[n]=s.px[n];
+    if(s.have[n])t.have[n]=s.have[n];else delete t.have[n];if(s.want[n])t.want[n]=s.want[n];else delete t.want[n]});
+  t.give=Object.fromEntries(e.give.map(x=>[x[0],x[1]]));t.get=Object.fromEntries(e.get.map(x=>[x[0],x[1]]));t.log.shift();save();trPub()}
+/* the friend profile also carries the trade lists, and the player card's counts */
+{const fc0=friendCard;friendCard=function(){const c=fc0();c.pc.trN=pcData().trN;const t=TR();c.trade=t.share?{have:trHaves().slice(0,400).map(n=>({n,q:trHave(n)})),want:trWants().slice(0,300).map(n=>({n,q:t.want[n]}))}:null;return c}}
+Object.assign(A,{
+  tradeOpen(){closeSheet();location.hash='#trade'},
+  trBack(){location.hash='#collection'},
+  trTab(e){UI.trTab=e.dataset.k;rerender();scrollTo(0,0)},
+  trAddHave(){trHavePicker()},
+  trHavePlus(e){const n=e.dataset.n;const t=TR();t.have[n]=Math.min(owned(n),trHave(n)+1);save();trHaveDraw();trPub()},
+  trSpares(){const sp=trSpares();const t=TR();sp.forEach(([n,q])=>t.have[n]=trHave(n)+q);save();toast(trN(sp)+' card'+(trN(sp)===1?'':'s')+' added to your trade list');rerender();trPub()},
+  trHq(e){const n=e.dataset.n,t=TR();const v=Math.max(0,Math.min(owned(n),trHave(n)+(+e.dataset.d)));if(v)t.have[n]=v;else delete t.have[n];save();rerender();trPub()},
+  trHqC(e){const n=e.dataset.n,t=TR();const v=Math.max(0,Math.min(owned(n),trHave(n)+(+e.dataset.d)));if(v)t.have[n]=v;else delete t.have[n];save();A.collCard({dataset:{n}});trPub()},
+  trWq(e){const n=e.dataset.n,t=TR();const v=Math.max(0,(t.want[n]||0)+(+e.dataset.d));if(v)t.want[n]=v;else delete t.want[n];save();rerender();trPub()},
+  trAddWant(){openSearch({k:'want'},'Add to your wants')},
+  trFindGet(){openSearch({k:'tget'},'Add to what you get')},
+  trTo(e){const n=e.dataset.n,side=e.dataset.side,t=TR();const mx=side==='give'?owned(n):Math.max(1,t.want[n]||1);t[side][n]=Math.min(mx,(t[side][n]||0)+1);save();toast(n+(side==='give'?' added to what you give':' added to what you get'));UI.trTab='deal';rerender();scrollTo(0,0)},
+  trSq(e){const n=e.dataset.n,side=e.dataset.side,t=TR();const mx=side==='give'?owned(n):99;const v=Math.max(0,Math.min(mx,(t[side][n]||0)+(+e.dataset.d)));if(v)t[side][n]=v;else delete t[side][n];save();rerender()},
+  trPick(e){trPicker(e.dataset.k)},
+  trPkAdd(e){const n=e.dataset.n,mx=+e.dataset.mx,side=TR()[UI.trPkSide];side[n]=Math.min(mx,(side[n]||0)+1);save();trPickDraw()},
+  trClear(){const t=TR();t.give={};t.get={};save();rerender()},
+  trCopy(){copyNow(trSummary());toast('Copied. Paste it into a message')},
+  trDone(){const t=TR();const G=trL(t.give),Gt=trL(t.get);if(!G.length&&!Gt.length)return;const short=G.filter(([n,q])=>q>owned(n)).map(x=>x[0]);
+    sheet('Complete this trade?',`<p style="margin:0">You give <b>${trN(G)}</b> card${trN(G)===1?'':'s'} (${money(trVal(G))}) and get <b>${trN(Gt)}</b> (${money(trVal(Gt))}).</p><p class="muted small" style="margin:0">Cards you give come out of your collection and your trade list. Cards you get go into your collection and come off your wants. You can undo it for a day from Past trades.</p>${short.length?`<p class="small" style="margin:0;color:var(--warn)">You own fewer than you're giving of: ${esc(short.join(', '))}</p>`:''}`,`<div class="row"><button class="grow" data-act="close">Cancel</button><button class="pri grow" data-act="trDoneGo">Complete trade</button></div>`)},
+  trDoneGo(){trApply();closeSheet();rerender();toast('Trade saved. Your collection is updated')},
+  trUndo(){confirmSheet('Undo this trade?','Your collection, trade list and wants go back to how they were, and the cards return to Make a trade.','trUndoGo','Undo trade')},
+  trUndoGo(){trUndoGo();closeSheet();rerender();toast('Trade undone')},
+  trWith(e){const p=S.players.find(x=>x.id===e.dataset.id);if(!p)return;const t=TR();t.who=p.id;const m=trMatch(p);m.give.forEach(([n,q])=>t.give[n]=Math.max(t.give[n]||0,q));m.get.forEach(([n,q])=>t.get[n]=Math.max(t.get[n]||0,q));save();closeSheet();UI.trTab='deal';
+    if(location.hash!=='#trade')location.hash='#trade';else rerender();toast(m.give.length+m.get.length?'Added what matches with '+p.name:'Nothing matches yet. Pick from '+p.name+'\'s list')},
+  trShareTog(){const t=TR();t.share=!t.share;save();rerender();if(S.share&&CL.user&&CL.fb)friendPublish(true).then(()=>toast(t.share?'Friends can see your trade list':'Your trade list is private again')).catch(err=>toast(cloudErr(err)))},
+  buyWant(){const rows=buyRows(deck());const t=TR();rows.forEach(r=>t.want[r.n]=Math.max(t.want[r.n]||0,r.need));save();toast(rows.length+' card'+(rows.length===1?'':'s')+' added to your wants');trPub()},
+});
+document.addEventListener('input',ev=>{const t=ev.target;if(!t)return;if(t.id==='trPq')trPickDraw();else if(t.id==='trHf')trHaveDraw()});
+document.addEventListener('change',ev=>{const t=ev.target;if(!t)return;
+  if(t.id==='trWhoSel'){TR().who=t.value||'';save();rerender()}
+  if(t.id==='trWantDeck'&&t.value){const d=S.decks.find(x=>x.id===t.value);if(!d)return;const rows=missingRows(d,true);const tr=TR();rows.forEach(r=>tr.want[r.n]=Math.max(tr.want[r.n]||0,r.need));save();toast(rows.length+' card'+(rows.length===1?'':'s')+' from '+d.name+' added to your wants');rerender();trPub()}});
 /* ---- Stores: players who set the same home store are listed together (opt-in, while sharing) ---- */
 const storeSlug=n=>(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['’`]/g,'').replace(/&/g,'and').replace(/\b(the|llc|inc|co)\b/g,'').replace(/[^a-z0-9]+/g,'');
 const STORES={list:null,at:0};
