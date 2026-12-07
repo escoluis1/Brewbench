@@ -580,8 +580,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.69.0';
+const VERSION='5.70.0';
 const NEWS=[
+ ['5.70.0','Dec 6',['Mulligan rules: Must have. Require cards from one of your deck\'s sections (like 2 mana ramp) or by a word in their type (like Pirate), with how many and an optional mana value limit, e.g. at least 1 Pirate with mana value 1 or less. The hand read, the keepable-hand chance and the suggested tweaks all use them.']],
  ['5.69.0','Dec 6',['Mulligan rules: Commander counts as an early play (on by default) when it costs no more than your early mana value, since it\'s always in the command zone. Suggested tweaks now say which card they cut: your most expensive spells, never key cards from your primer, commanders or cards in a Finisher or Win section, and a Cut first picker lets you choose the card they replace.']],
  ['5.68.2','Dec 6',['The opening hand is shown as a fanned hand of whole cards, like holding them, instead of cropped tiles. Tap a card to read it; cards you pick to put on the bottom lift out of the fan.']],
  ['5.68.1','Dec 6',['The first time you test a deck, a short mulligan setup asks how you keep hands: fewest and most lands, early plays and how early, whether you also need ramp or draw, whether the commander should be in reach, and whether your first mulligan is free. It shows how often the list deals a keepable 7 as you answer. Saved with the deck; change it under Rules.']],
@@ -3395,12 +3396,18 @@ function tSSSheet(){const ss=T.ss;const sc=ss.mode==='scry';const opts=sc?[['top
    <div class="list">${ss.ids.map((id,i)=>{const c=T.lib.find(x=>x.id===id);if(!c)return'';const to=ss.to[id]||'top';return`<div class="item" style="gap:8px;flex-wrap:wrap"><button class="name ghost" style="text-align:left;color:inherit;padding:0;flex:1 1 140px" data-act="peek" data-n="${esc(c.n)}">${esc(c.n)}<br><span class="muted small">${esc(frontOf(card(c.n).t))}</span></button><span class="row" style="gap:4px">${i?`<button class="sm" data-act="tSSup" data-id="${id}" aria-label="Move up">↑</button>`:''}${opts.map(([v,l])=>`<button class="sm ${to===v?'pri':''}" data-act="tSSto" data-id="${id}" data-v="${v}" aria-pressed="${to===v}">${l}</button>`).join('')}</span></div>`}).join('')}</div>`,
    `<button class="pri" data-act="tSSdone">Done</button>`)}
 const KEEP0={minL:2,maxL:5,early:1,mv:3,ramp:true,need:'none',free:true,cmd:false,cz:true};
-const keepOf=d=>({...KEEP0,...((d&&d.keep)||{})});
+const keepOf=d=>{const r={...KEEP0,...((d&&d.keep)||{})};r.req=(r.req||[]).map(q=>({...q}));return r};
 /* how one hand measures up against the deck's keep rules */
+/* "must have" rules: at least k cards from one of the deck's sections, or whose type line has a word (like Pirate), optionally up to a mana value */
+const reqSecSet=(d,sid)=>{UI.rsc=UI.rsc||{};const k=d.id+sid+cnt(main(d));if(!UI.rsc[k])UI.rsc[k]=new Set(inSec(d,sid).map(c=>c.n));return UI.rsc[k]};
+function reqCount(d,q,names){const set=q.sid?reqSecSet(d,q.sid):null;const w=(q.w||'').toLowerCase();
+  return names.filter(n=>(set?set.has(n):(card(n).t||'').toLowerCase().includes(w)||(w&&(card(n).o||'').toLowerCase().includes(w)&&!q.typeOnly))&&(!q.mv||mvOf(n)<=q.mv)).length}
+function reqLabel(d,q){const nm=q.sid?((secOf(d,q.sid)||{}).name||'section'):q.w;return (q.k>1?q.k+' × ':'')+nm+(q.mv?' (mana value '+q.mv+' or less)':'')}
 function handCheck(names,r,d){const isL=n=>/Land/.test(frontOf(card(n).t||''));const lands=names.filter(isL).length;const sp=names.filter(n=>!isL(n));
   const ramp=sp.filter(isRampC).length,draw=sp.filter(isAdv).length,czE=r.cz&&d&&d.cmd.some(n=>mvNum(n)<=r.mv)?1:0,early=sp.filter(n=>mvOf(n)<=r.mv&&(r.ramp||!isRampC(n))).length+czE;
   const why=[];if(lands<r.minL)why.push('too few lands');if(lands>r.maxL)why.push('too many lands');if(early<r.early)why.push(r.early===1?'no early play':'fewer than '+r.early+' early plays');
   if(r.need==='ramp'&&!ramp)why.push('no ramp');if(r.need==='draw'&&!draw)why.push('no draw');if(r.need==='either'&&!ramp&&!draw)why.push('no ramp or draw');
+  if(d&&(r.req||[]).length){for(const q of r.req){const n=reqCount(d,q,names);if(n<(q.k||1))why.push('no '+reqLabel(d,q))}}
   if(r.cmd&&d&&d.cmd.length){const cmv=Math.min(...d.cmd.map(mvNum));const src=lands+ramp;if(src<Math.min(cmv-1,4))why.push('commander out of reach')}
   return{lands,ramp,draw,early,ok:!why.length,why}}
 /* the opening hand gets its own screen: verdict, quick stats, the hand, curve and keep chance, then Keep starts the game */
@@ -3469,6 +3476,9 @@ function keepSheet(){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);co
    ${tog('ramp','Ramp counts as an early play')}
    ${tog('cz','Commander counts as an early play',d.cmd.length?(d.cmd.some(n=>mvNum(n)<=r.mv)?'Yours costs '+Math.min(...d.cmd.map(mvNum))+', so every hand has one':'Yours costs more than '+r.mv+', so it doesn\'t count'):'')}
    <label>Also needs</label><div class="chips">${[['none','Nothing else'],['ramp','A ramp piece'],['draw','A draw piece'],['either','Ramp or draw']].map(([k,l])=>`<button class="chip ${r.need===k?'on':''}" data-act="keepNeed" data-v="${k}">${l}</button>`).join('')}</div>
+   <label>Must have</label>${(r.req||[]).length?`<div class="list">${r.req.map((q,i)=>`<div class="item" style="flex-wrap:wrap;gap:6px"><span class="name" style="flex:1 1 100%">${esc(reqLabel(d,q))}</span><span class="row" style="gap:4px"><span class="small tdim">at least</span><button class="sm" data-act="reqSet" data-i="${i}" data-f="k" data-d="-1" ${q.k<=1?'disabled':''}>−</button><b class="num">${q.k||1}</b><button class="sm" data-act="reqSet" data-i="${i}" data-f="k" data-d="1">+</button><span class="small tdim" style="margin-left:6px">mana ≤</span><button class="sm" data-act="reqSet" data-i="${i}" data-f="mv" data-d="-1" ${!q.mv?'disabled':''}>−</button><b class="num">${q.mv||'any'}</b><button class="sm" data-act="reqSet" data-i="${i}" data-f="mv" data-d="1">+</button><button class="sm danger" data-act="reqDel" data-i="${i}" aria-label="Remove">✕</button></span></div>`).join('')}</div>`:'<p class="muted small" style="margin:0">Cards a hand has to have, from one of your sections (like 2 mana ramp) or by a word in their type (like Pirate).</p>'}
+   <div class="row" style="margin-top:6px"><select id="reqSec" class="grow"><option value="">From a section…</option>${d.sections.filter(x=>x.id!=='u'&&!/^lands?$/i.test(x.name)).map(x=>`<option value="${x.id}">${esc(x.name)} (${cnt(inSec(d,x.id))})</option>`).join('')}</select><button class="sm" data-act="reqAddSec">Add</button></div>
+   <div class="row" style="margin-top:6px"><input id="reqW" class="grow" placeholder="Or a type or word, e.g. Pirate" autocomplete="off"><button class="sm" data-act="reqAddW">Add</button></div>
    ${tog('cmd','Can reach the commander','Lands plus ramp in hand get close to casting your commander on curve')}
    ${tog('free','First mulligan is free','The usual Commander house rule: your first mulligan doesn\'t put a card on the bottom')}`,
    `<div class="row"><button class="grow" data-act="keepReset">Reset to defaults</button><button class="grow pri" data-act="close">Done</button></div>`)}
@@ -3588,6 +3598,10 @@ Object.assign(A,{
   keepSet(e){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);const k=e.dataset.k;r[k]+= +e.dataset.d;if(r.maxL<r.minL)r.maxL=r.minL;d.keep=r;save();drawTest();keepSheet()},
   keepTog(e){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);r[e.dataset.k]=!r[e.dataset.k];d.keep=r;save();drawTest();keepSheet()},
   keepNeed(e){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);r.need=e.dataset.v;d.keep=r;save();drawTest();keepSheet()},
+  reqAddSec(){const sid=$('#reqSec').value;if(!sid){toast('Pick a section');return}const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);r.req=[...(r.req||[]),{sid,k:1,mv:0}];d.keep=r;save();drawTest();keepSheet()},
+  reqAddW(){const w=$('#reqW').value.trim();if(!w){toast('Type a word, like Pirate');return}const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);r.req=[...(r.req||[]),{w,k:1,mv:0,typeOnly:true}];d.keep=r;save();drawTest();keepSheet()},
+  reqSet(e){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);const q=r.req[+e.dataset.i];const f=e.dataset.f;q[f]=Math.max(f==='k'?1:0,Math.min(f==='mv'?9:7,(q[f]||(f==='k'?1:0))+(+e.dataset.d)));d.keep=r;save();drawTest();keepSheet()},
+  reqDel(e){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);r.req.splice(+e.dataset.i,1);d.keep=r;save();drawTest();keepSheet()},
   keepCutSet(v){UI.keepCut=v;keepSheet()},
   keepReset(){const d=S.decks.find(x=>x.id===T.deck);delete d.keep;save();drawTest();keepSheet()},
   tUndo(){const s0=TU.pop();if(!s0)return;T=JSON.parse(s0);closeSheet();drawTest();toast('Undone')},
