@@ -172,6 +172,11 @@ button.ghost.oddsl{color:var(--ink)}:root.bolt button.ghost.oddsl{font-size:14px
 .fitw{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px;font-size:12.5px}.fitw .fp{color:var(--hi,#3fa66a)}.fitw .fm{color:var(--warn)}
 .dkart{display:flex;flex:none;width:76px}.dkrow .name{overflow:visible;white-space:normal;flex:1}.dkm{padding-bottom:2px}.dkart img,.dkart i{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--line);background:var(--sunk);display:grid;place-items:center;font-style:normal;font-weight:700}.dkart>*+*{margin-left:-16px}.dkm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:4px}.dkm .pill{font-size:11px;padding:1px 7px}
 .uacts{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 8px}
+.pcprev{position:sticky;top:-14px;z-index:3;margin:-14px -14px 0;padding:10px 14px 8px;background:var(--bg);text-align:center;border-bottom:1px solid var(--line)}
+.pcprev img{height:min(30vh,300px);aspect-ratio:1080/1350;border-radius:12px;box-shadow:0 6px 18px #0007;background:#2a0b0d;display:inline-block}
+.pctabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pctabs .chip{flex:none}
+.pctog{width:100%;text-align:left;gap:12px}.pctog .name{white-space:normal}.pctog .sw{flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;transition:background .15s}
+.pctog .sw::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:left .15s}.pctog .sw.on{background:var(--accent)}.pctog .sw.on::after{left:21px}
 .qsay{margin:4px 2px 0;font-size:13px;color:var(--muted);line-height:1.35}.qsay:empty{display:none}
 .sec>header .ttl{min-height:36px}
 select.half{min-width:0;flex:1 1 0}
@@ -594,8 +599,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.76.0';
+const VERSION='5.77.0';
 const NEWS=[
+ ['5.77.0','Dec 7',['Player card editor: the card preview stays at the top while you change things, and the settings are split into three tabs: Look, Title & badges, and What it shows.','Titles are two dropdowns (before your name, and an epithet) instead of a long wall of buttons. Supporter titles are in their own group and still preview when you pick one.','What it shows uses on/off switches with a line saying what each one adds: Stats (games, wins and win rate), Decks, and the QR code, which says whether it adds you as a friend or just opens the app.','On the card: with three decks and badges, the picture area gives up room so deck rows no longer squeeze and overlap; partner decks show short commander names; the color marker in the corner shows proper W U B R G symbols.']],
  ['5.76.0','Dec 7',['Theme searches now include the cards that pay a theme off. Spellslinger finds cards that reward casting instants and sorceries (Young Pyromancer, Talrand, Archmage Emeritus, prowess, magecraft, cost reducers, spell copiers) instead of only instants and sorceries costing 2 or less; that search is its own theme now, Cheap Spells. Artifacts, Enchantments, Equipment, Tokens, Lifegain, Landfall and Poison also find their payoffs. Decks using the old searches were updated.','New themes: Cheap Spells, Aristocrats, Auras, Voltron, Storm, Cascade, Wheels, Superfriends, Extra Turns and Theft. EDHREC themes such as Reanimator, Clones, Enchantress, Lands Matter and Spells Matter now match the app\'s own themes, so they come with a working search.','Section names understand card types and costs: Cheap instants and sorceries, Removal instants, Artifacts that cost 3 or less, Noncreature spells, Pirates and Shapeshifters. Before, names like these could end up searching card text for the words.','Every search has a plain-English line under it in Edit sections and in a Plan theme\'s settings, like Instants or sorceries · mana value 2 or less.']],
  ['5.75.0','Dec 7',['Phone layout pass. Deck sections: the Unsorted buttons (Search, Scan, Paste, Sort) sit on their own row, so the section name is no longer hidden, and section names are easier to tap to fold.','Long deck names wrap onto two lines at the top of the deck page instead of being cut off.','Deck list: the card count joined the line with games played, so names and tags have room, and partner commanders show as short names (Malcolm + Francisco).','Collection: Import and Export moved into the ⋯ button so the title fits; rows no longer have an empty line; colors scroll in one row and sort and role sit side by side, so your cards start higher up.','Pop-up sheets: drag the top bar down to close them.','Deck tester: empty zones shrink so the board and your hand fit on screen.','Play: the button that adds a player without an account is now + Player, and the buttons wrap on small screens.']],
  ['5.74.0','Dec 6',['Card draw now counts cards that put cards into your hand without saying draw: Stock Up, Dig Through Time, Behold the Multitude and Fact or Fiction count like Divination (two cards) instead of only as selection. Impulse-style cards that put one card in hand still count as selection.','Cards where a target player draws (Sign in Blood) now count, since you can target yourself.','The Card draw sheet explains the levels: High is two or more extra cards a turn, Medium about one a turn (like Phyrexian Arena), Low an extra card some turns, Selection looks at cards but adds none, Burst is a one-time refill.']],
@@ -3297,8 +3303,9 @@ async function pcRender(D){const pc=D||pcData();const W=1080,H=1350;const c=docu
   const cols=(pc.colors&&pc.colors.length?pc.colors:pcAutoColors(allDecks,st.dk)).filter(k=>PACC[k]);const acc=cols.length?cols.map(k=>PACC[k]):['#d9b46a'];const A0=acc[0];
   /* base */
   x.save();pcRound(x,0,0,W,H,48);x.clip();x.fillStyle='#0e0a0b';x.fillRect(0,0,W,H);
-  /* hero picture */
-  const HH=660;let credit='';const cover=im=>{const sc=Math.max(W/im.width,HH/im.height);x.drawImage(im,W/2-im.width*sc/2,HH/2-im.height*sc/2,im.width*sc,im.height*sc)};
+  /* hero picture: it gives up room when the card has a lot to show, so deck rows keep their size */
+  const nD=Math.min(3,decks.length),hasQ0=pc.qr&&pc.qrLink;const below=84+(pc.stats||hasQ0?204:0)+((pc.badges||[]).length?70:0)+(pc.trN?82:0)+(nD?26+nD*104+(nD-1)*12:0)+104;
+  const HH=Math.max(420,Math.min(660,H-below));let credit='';const cover=im=>{const sc=Math.max(W/im.width,HH/im.height);x.drawImage(im,W/2-im.width*sc/2,HH/2-im.height*sc/2,im.width*sc,im.height*sc)};
   x.save();x.beginPath();x.rect(0,0,W,HH);x.clip();
   if(pc.pic==='photo'&&pc.photo){const im=await pcImg(pc.photo);if(im)cover(im)}
   else if(pc.pic==='cmd'&&pc.cmd){const cc=card(pc.cmd);const im=await pcImg(img(cc,'art_crop'));if(im){cover(im);credit=cc.a||''}}
@@ -3309,7 +3316,7 @@ async function pcRender(D){const pc=D||pcData();const W=1080,H=1350;const c=docu
   /* top chips: app and colors */
   const chip=(X,Y,w,h)=>{pcRound(x,X,Y,w,h,h/2);x.fillStyle='#0e0a0b99';x.fill();x.strokeStyle='#ffffff22';x.lineWidth=1.5;x.stroke()};
   const logo=await pcImg('icon-256.png');x.font=F(600,26);const lt='Bolt the Bird';const lw=x.measureText(lt).width;chip(48,48,lw+96,60);if(logo)x.drawImage(logo,60,54,48,48);x.fillStyle='#fff';x.textBaseline='middle';x.fillText(lt,116,79);
-  if(cols.length){const cw=cols.length*34+26;chip(W-48-cw,48,cw,60);cols.forEach((k,i)=>{x.beginPath();x.arc(W-48-cw+30+i*34,78,12,0,7);x.fillStyle=PACC[k];x.fill()})}
+  if(cols.length){const cw=cols.length*40+20;chip(W-48-cw,48,cw,60);x.textAlign='center';x.textBaseline='middle';x.font=F(800,20);cols.forEach((k,i)=>{const cx=W-48-cw+30+i*40;x.beginPath();x.arc(cx,78,16,0,7);x.fillStyle=PACC[k];x.fill();x.fillStyle=k==='W'?'#3a3320':'#fff';x.fillText(k,cx,79)});x.textAlign='left'}
   x.textBaseline='alphabetic';if(credit){x.font=F(500,20);x.fillStyle='#ffffff88';x.textAlign='right';x.fillText('Art: '+credit,W-48,HH-150);x.textAlign='left'}
   /* name and store */
   const full=(pc.pre?pc.pre+' ':'')+name;x.fillStyle='#fff';pcFit(x,full,W-96,{w:800,size:104,f:'Inter, system-ui, sans-serif'});x.fillText(full,48,HH-40);
@@ -3337,43 +3344,49 @@ async function pcRender(D){const pc=D||pcData();const W=1080,H=1350;const c=docu
       x.save();pcRound(x,56,y+8,TW,TH,16);x.clip();if(im){const sc=Math.max(TW/im.width,TH/im.height);x.drawImage(im,56+TW/2-im.width*sc/2,y+8+TH/2-im.height*sc/2,im.width*sc,im.height*sc)}else{x.fillStyle='#ffffff14';x.fillRect(56,y+8,TW,TH)}x.restore();
       const tx=56+TW+24;const r=st.dk[d.name];const rec=pc.stats&&r&&r.n?`${r.w}–${r.d-r.w}`:'';let recW=0;
       if(rec){x.font=F(700,28);const w=x.measureText(rec).width+36;recW=w+16;pcRound(x,W-48-20-w,y+RH/2-24,w,48,24);x.fillStyle=A0+'33';x.fill();x.fillStyle='#fff';x.textAlign='center';x.fillText(rec,W-48-20-w/2,y+RH/2+10);x.textAlign='left'}
-      const mw=W-48-20-tx-recW;x.fillStyle='#fff';pcFit(x,d.name,mw,{w:700,size:36,f:'Inter, system-ui, sans-serif'});x.fillText(d.name,tx,y+RH/2-4);
-      const cl=d.cmd.map(n=>n.split(' // ')[0]).join(' + ');x.fillStyle='#ffffff8c';pcFit(x,cl,mw,{w:500,size:26,f:'Inter, system-ui, sans-serif'});x.fillText(cl,tx,y+RH/2+32);y+=RH+12}}
+      const mw=W-48-20-tx-recW;const two=RH>=84;x.fillStyle='#fff';pcFit(x,d.name,mw,{w:700,size:Math.min(36,Math.round(RH*.36)),f:'Inter, system-ui, sans-serif'});x.fillText(d.name,tx,two?y+RH*.46:y+RH/2+12);
+      if(two){const cl=(d.cmd.length>1?d.cmd.map(shortCmd):d.cmd.map(n=>n.split(' // ')[0])).join(' + ');x.fillStyle='#ffffff8c';pcFit(x,cl,mw,{w:500,size:Math.min(26,Math.round(RH*.25)),f:'Inter, system-ui, sans-serif'});x.fillText(cl,tx,y+RH*.78)}y+=RH+12}}
   /* code and legal */
   x.fillStyle='#ffffff99';x.font=F(600,22);if(pc.qrLabel&&/·/.test(pc.qrLabel)){x.textAlign='right';x.fillText('Friend code '+pc.qrLabel.split(' · ').pop(),W-48,H-72);x.textAlign='left'}
   x.fillStyle='#ffffff55';x.font=F(400,15);x.fillText('Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.',48,H-46);x.fillText('Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card art via Scryfall.',48,H-26);
   x.restore();return c}
-function pcTitleUI(pc){const t=UI.pcTry||pc.title||{};const earned=pcBadges().filter(b=>b.got).map(b=>b.name);
-  const chip=(k,v,lock)=>`<button class="chip ${t[k]===v?'on':''}" data-act="pcTitle" data-k="${k}" data-v="${esc(v)}"${lock?' data-lock="1"':''}>${lock?'🔒 ':''}${esc(v||'None')}</button>`;
-  return`<label>Title</label><p class="muted small" style="margin:0 0 4px">Shown as ${esc(t.pre?t.pre+' ':'')}<b>${esc((S.players.find(p=>p.id==='me')||{}).name||'You')}</b>${t.suf?' “'+esc(t.suf)+'”':''}. 🔒 Supporter titles: tap to preview.</p>
-   <div class="grp" style="margin:6px 0 4px">Before your name</div><div class="chips">${chip('pre','')}${TITLES.pre.free.map(v=>chip('pre',v)).join('')}${TITLES.pre.sup.map(v=>chip('pre',v,!SUPPORTER())).join('')}</div>
-   <div class="grp" style="margin:8px 0 4px">Epithet</div><div class="chips">${chip('suf','')}${TITLES.suf.free.map(v=>chip('suf',v)).join('')}${earned.map(v=>chip('suf',v)).join('')}${TITLES.suf.sup.map(v=>chip('suf',v,!SUPPORTER())).join('')}</div>
-   ${earned.length?`<p class="muted small" style="margin:4px 0 0">Badges you've earned can be used as epithets too.</p>`:''}
-   ${UI.pcTry?`<div class="secbox" style="padding:10px 12px;margin-top:6px"><b>Previewing a supporter title.</b> <span class="muted small">Supporter titles unlock with the supporter tier. Saving or sharing uses your current title.</span> <button class="sm" data-act="pcTryOff">Stop preview</button></div>`:''}`}
+const pcMe=()=>{const m=(S.players.find(p=>p.id==='me')||{}).name;return m&&m!=='Me'?m:'You'};
+function pcTitleUI(pc){const t=UI.pcTry||pc.title||{};const earned=pcBadges().filter(b=>b.got).map(b=>b.name);const lock=!SUPPORTER();
+  const opt=(v,cur,l)=>`<option value="${l?'L|':''}${esc(v)}" ${cur===v?'selected':''}>${l?'🔒 ':''}${esc(v)}</option>`;
+  const sel=(k,id,label,groups)=>`<label for="${id}">${label}</label><select id="${id}" data-k="${k}"><option value="">None</option>${groups.filter(g=>g[1].length).map(([gl,vs,l])=>`<optgroup label="${esc(gl)}">${vs.map(v=>opt(v,t[k],l)).join('')}</optgroup>`).join('')}</select>`;
+  const sup=lock?'Supporter titles (pick one to preview)':'Supporter titles';
+  return`<p class="muted small" style="margin:0">Your card reads <b>${esc((t.pre?t.pre+' ':'')+pcMe())}</b>${t.suf?' <b>“'+esc(t.suf)+'”</b>':''}.</p>
+   ${sel('pre','pcPre','Before your name',[['Free',TITLES.pre.free,0],[sup,TITLES.pre.sup,lock]])}
+   ${sel('suf','pcSuf','Epithet',[['Free',TITLES.suf.free,0],['From badges you earned',earned,0],[sup,TITLES.suf.sup,lock]])}
+   ${UI.pcTry?`<div class="secbox" style="padding:10px 12px;display:flex;gap:8px;align-items:center"><span class="grow small"><b>Previewing a supporter title.</b> <span class="muted">They unlock with the supporter tier. Saving or sharing uses your current title.</span></span><button class="sm" data-act="pcTryOff">Stop preview</button></div>`:''}`}
 function pcBadgeUI(pc){const B=pcBadges();const got=B.filter(b=>b.got),next=B.filter(b=>!b.got);const on=id=>(pc.badges||[]).includes(id);
-  return`<label>Badges <span class="muted small">(${got.length} earned · tap up to 3 to show; none picked = your best)</span></label>
-   ${got.length?`<div class="chips">${got.map(b=>`<button class="chip ${on(b.id)?'on':''}" data-act="pcBadge" data-id="${esc(b.id)}" title="${esc(b.desc)}">${b.ic} ${esc(b.name)}</button>`).join('')}</div>`:'<p class="muted small" style="margin:0">Log games to earn badges.</p>'}
-   ${got.length?`<div class="chips" style="margin-top:4px"><button class="chip ${pc.showBadges===false?'':'on'}" data-act="pcTog" data-k="showBadges" aria-pressed="${pc.showBadges!==false}">Show badges on the card</button></div>`:''}
-   <details class="how" style="margin-top:6px"><summary>Badges to earn (${next.length})</summary><div class="list" style="margin-top:4px">${next.map(b=>`<div class="item" style="cursor:default"><span class="name">${b.ic} <b>${esc(b.name)}</b><br><span class="muted small">${esc(b.desc)}${b.prog?' · '+esc(b.prog):''}</span></span></div>`).join('')}</div>
+  return`<label>Badges on your card</label>
+   ${got.length?`<p class="muted small" style="margin:0">${got.length} earned. Pick up to 3 to show. With none picked, your best ones show.</p><div class="chips">${got.map(b=>`<button class="chip ${on(b.id)?'on':''}" data-act="pcBadge" data-id="${esc(b.id)}" title="${esc(b.desc)}">${b.ic} ${esc(b.name)}</button>`).join('')}</div>
+   <div class="list">${pcSw('showBadges','Show badges','On the card, under your stats',pc.showBadges!==false)}</div>`:'<p class="muted small" style="margin:0">Log games to earn badges.</p>'}
+   <details class="how"><summary>Badges to earn (${next.length})</summary><div class="list" style="margin-top:4px">${next.map(b=>`<div class="item" style="cursor:default"><span class="name">${b.ic} <b>${esc(b.name)}</b><br><span class="muted small">${esc(b.desc)}${b.prog?' · '+esc(b.prog):''}</span></span></div>`).join('')}</div>
    <p class="muted small" style="margin:6px 0 0">Commanders count as few people play when they're outside EDHREC's top ${RARE_RANK.toLocaleString()} cards (from Scryfall). Games count when you're in them; your deck's commander comes from the deck name you logged.</p></details>`}
+/* an on/off row: what it is and what it adds */
+const pcSw=(k,l,sub,on)=>`<button class="item pctog" data-act="pcTog" data-k="${k}" aria-pressed="${!!on}"><span class="name"><b>${esc(l)}</b><br><span class="muted small">${esc(sub)}</span></span><span class="sw ${on?'on':''}" aria-hidden="true"></span></button>`;
 async function pcSheet(){const pc=PC();if(pc.showBadges===undefined)pc.showBadges=true;await ensureEr([...new Set(S.decks.flatMap(d=>d.cmd))]);const decks=S.decks.filter(d=>d.cmd.length);const cmdOpts=[...new Set(decks.flatMap(d=>d.cmd))];
-  sheet('Your player card',`<div style="text-align:center"><img id="pcImg" alt="Your player card" style="width:min(100%,360px);border-radius:14px;box-shadow:0 6px 20px #0008;background:#2a0b0d;aspect-ratio:1080/1350"></div>
-   <label>Picture</label><div class="chips">${[['photo','Photo'],['cmd','Commander art'],['initials','Initials']].map(([k,l])=>`<button class="chip ${pc.pic===k?'on':''}" data-act="pcPic" data-k="${k}">${l}</button>`).join('')}</div>
+  const tab=UI.pcTab||'look';const shared=S.share&&S.fcode;
+  const look=`<label>Picture</label><div class="chips">${[['photo','Photo'],['cmd','Commander art'],['initials','Initials']].map(([k,l])=>`<button class="chip ${pc.pic===k?'on':''}" data-act="pcPic" data-k="${k}">${l}</button>`).join('')}</div>
    ${pc.pic==='photo'?`<div class="row"><button data-act="pcPhoto">${pc.photo?'Change photo':'Choose photo'}</button><input type="file" id="pcFile" accept="image/*" hidden></div>`:''}
    ${pc.pic==='cmd'?`<select id="pcCmd" aria-label="Commander for your picture">${cmdOpts.map(n=>`<option ${pc.cmd===n?'selected':''}>${esc(n)}</option>`).join('')||'<option value="">Add a deck with a commander first</option>'}</select>`:''}
-   <label>Accent colors ${pc.colors&&pc.colors.length?'':'<span class="muted small">(from your decks)</span>'}</label><div class="chips">${'WUBRG'.split('').map(k=>`<button class="chip ${(pc.colors||[]).includes(k)?'on':''}" data-act="pcCol" data-k="${k}" aria-pressed="${(pc.colors||[]).includes(k)}">${{W:'⚪ White',U:'🔵 Blue',B:'⚫ Black',R:'🔴 Red',G:'🟢 Green'}[k]}</button>`).join('')}<button class="chip ${pc.colors&&pc.colors.length?'':'on'}" data-act="pcColAuto">Auto</button></div>
-   ${pcTitleUI(pc)}
-   ${pcBadgeUI(pc)}
-   <label>Show</label><div class="chips">${[['decks','Decks'],['stats','Win rate'],['qr','QR code']].map(([k,l])=>`<button class="chip ${pc[k]?'on':''}" data-act="pcTog" data-k="${k}">${l}</button>`).join('')}</div>
-   ${pc.decks&&decks.length>1?`<label>Decks (up to 3; none picked = your most played)</label><div class="chips">${decks.map(d=>`<button class="chip ${(pc.pick||[]).includes(d.id)?'on':''}" data-act="pcDeck" data-id="${d.id}">${esc(d.name)}</button>`).join('')}</div>`:''}
+   <label>Colors</label><p class="muted small" style="margin:0">Used for the stripe, highlights and the symbols in the corner. Auto picks them from the decks you play most.</p>
+   <div class="chips">${'WUBRG'.split('').map(k=>`<button class="chip ${(pc.colors||[]).includes(k)?'on':''}" data-act="pcCol" data-k="${k}" aria-pressed="${(pc.colors||[]).includes(k)}">${{W:'⚪ White',U:'🔵 Blue',B:'⚫ Black',R:'🔴 Red',G:'🟢 Green'}[k]}</button>`).join('')}<button class="chip ${pc.colors&&pc.colors.length?'':'on'}" data-act="pcColAuto">Auto</button></div>`;
+  const show=`<div class="list">${pcSw('stats','Stats','Games, wins and win rate',pc.stats)}${pcSw('decks','Decks','Up to three, with their records',pc.decks)}${pcSw('qr','QR code',shared?'Scanning it adds you as a friend':'Scanning it opens the app. Turn on sharing in Play → Your code to make it add you as a friend',pc.qr)}</div>
+   ${pc.decks&&decks.length>1?`<label>Which decks</label><p class="muted small" style="margin:0">Pick up to 3. With none picked, your most played show.</p><div class="chips">${decks.map(d=>`<button class="chip ${(pc.pick||[]).includes(d.id)?'on':''}" data-act="pcDeck" data-id="${d.id}">${esc(d.name)}</button>`).join('')}</div>`:''}
    <label for="pcStore">Home store (optional)</label><input id="pcStore" list="pcStores" value="${esc(pc.store||'')}" placeholder="e.g. Dragon's Lair Games" autocomplete="off"><datalist id="pcStores"></datalist>
    ${GKEY?`<div class="row"><button class="grow" data-act="gFind">🔎 Find on Google</button></div><div id="gRes"></div>`:''}
    ${pc.storeAddr?`<p class="muted small" style="margin:0">📍 ${esc(pc.storeAddr)} <span style="opacity:.7">(confirmed on Google)</span></p>`:''}
-   ${pc.store?`<div class="chips"><button class="chip ${pc.listed===false?'':'on'}" data-act="pcListed" aria-pressed="${pc.listed!==false}">List me on my store's page</button>${CL.user?`<button class="chip" data-act="storeOpen">See who plays at ${esc(pc.store)}</button>`:''}</div>`:''}
-   ${pc.qr&&!(S.share&&S.fcode)?`<p class="muted small" style="margin:0">The QR code opens the app. Turn on sharing in Play → Your code and it adds you as a friend instead.</p>`:''}`,
+   ${pc.store?`<div class="list">${pcSw('listed','List me on my store\'s page','Players who set the same store can find you'+(shared?'':' (needs sharing on)'),pc.listed!==false)}</div>${CL.user?`<button class="ghost small" data-act="storeOpen">See who plays at ${esc(pc.store)} ›</button>`:''}`:''}`;
+  const tabs=[['look','Look'],['title','Title & badges'],['show','What it shows']];
+  sheet('Your player card',`<div class="pcprev"><img id="pcImg" alt="Your player card" ${UI.pcLast?`src="${UI.pcLast}"`:''}></div>
+   <div class="chips pctabs" role="tablist">${tabs.map(([k,l])=>`<button class="chip ${tab===k?'on':''}" role="tab" aria-selected="${tab===k}" data-act="pcTab" data-k="${k}">${l}</button>`).join('')}</div>
+   ${tab==='look'?look:tab==='title'?pcTitleUI(pc)+pcBadgeUI(pc):show}`,
    `<div class="row"><button class="grow" data-act="pcSave">Save image</button><button class="pri grow" data-act="pcShare">Share</button></div>`);pcDraw();
-  storeList().then(l=>{const dl=$('#pcStores');if(dl)dl.innerHTML=l.map(x=>`<option value="${esc(x.name)}">${esc(x.addr||'')}</option>`).join('')})}
-async function pcDraw(){const el=$('#pcImg');if(!el)return;const t=UI.pcT=Date.now();try{const c=await pcRender();if(UI.pcT!==t)return;UI.pcCanvas=c;const e2=$('#pcImg');if(e2)e2.src=c.toDataURL('image/jpeg',.85)}catch(e){toast('Could not draw the card: '+e.message)}}
+  if(tab==='show')storeList().then(l=>{const dl=$('#pcStores');if(dl)dl.innerHTML=l.map(x=>`<option value="${esc(x.name)}">${esc(x.addr||'')}</option>`).join('')})}
+async function pcDraw(){const el=$('#pcImg');if(!el)return;const t=UI.pcT=Date.now();try{const c=await pcRender();if(UI.pcT!==t)return;UI.pcCanvas=c;UI.pcLast=c.toDataURL('image/jpeg',.85);const e2=$('#pcImg');if(e2)e2.src=UI.pcLast}catch(e){toast('Could not draw the card: '+e.message)}}
 const pcBlob=()=>new Promise(r=>UI.pcCanvas?UI.pcCanvas.toBlob(r,'image/png'):r(null));
 Object.assign(A,{
   collMore(){sheet('Collection',`<div class="list"><button class="item" data-act="collImport"><span class="name"><b>Import</b><br><span class="muted small">An Excel file, a scanner app's CSV or a pasted list</span></span><span class="muted">›</span></button><button class="item" data-act="collExport"><span class="name"><b>Export</b><br><span class="muted small">Your collection as a CSV file</span></span><span class="muted">›</span></button></div>`)},
@@ -3388,7 +3401,8 @@ document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.matches)retur
 Object.assign(A,{
   pcOpen(){pcSheet()},
   playerOpen(e){openPlayer(e.dataset.id)},pcPic(e){PC().pic=e.dataset.k;if(e.dataset.k==='cmd'&&!PC().cmd){const d=S.decks.find(d=>d.cmd.length);if(d)PC().cmd=d.cmd[0]}save();pcSheet()},
-  pcTog(e){const k=e.dataset.k;PC()[k]=!PC()[k];save();pcSheet()},
+  pcTog(e){const k=e.dataset.k;const pc=PC();if(k==='listed'||k==='showBadges')pc[k]=pc[k]===false;else pc[k]=!pc[k];save();pcSheet();if(k==='listed')storePublish()},
+  pcTab(e){UI.pcTab=e.dataset.k;pcSheet();const b=$('#sheet .body');if(b)b.scrollTop=0},
   pcTitle(e){const pc=PC();const k=e.dataset.k,v=e.dataset.v;if(e.dataset.lock){UI.pcTry={...(pc.title||{}),[k]:v};pcSheet();return}UI.pcTry=null;pc.title={...(pc.title||{}),[k]:v};save();pcSheet()},
   pcTryOff(){UI.pcTry=null;pcSheet()},
   pcBadge(e){const pc=PC();pc.badges=pc.badges||[];const id=e.dataset.id;if(pc.badges.includes(id))pc.badges=pc.badges.filter(x=>x!==id);else{if(pc.badges.length>=3){toast('Up to 3 badges');return}pc.badges.push(id)}save();pcSheet()},
@@ -3403,6 +3417,7 @@ document.addEventListener('change',async ev=>{const t=ev.target;
   if(t.id==='pcFile'&&t.files&&t.files[0]){const im=await pcImg(URL.createObjectURL(t.files[0]));if(!im){toast('Could not open that picture');return}const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=360;
     c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,360,360);PC().photo=c.toDataURL('image/jpeg',.82);PC().pic='photo';save();pcSheet()}
   if(t.id==='pcCmd'){PC().cmd=t.value;save();pcDraw()}
+  if(t.id==='pcPre'||t.id==='pcSuf'){const pc=PC();const k=t.dataset.k;let v=t.value;if(v.startsWith('L|')){UI.pcTry={...(pc.title||{}),[k]:v.slice(2)};pcSheet();return}UI.pcTry=null;pc.title={...(pc.title||{}),[k]:v};save();pcSheet()}
   if(t.id==='pcPow'||t.id==='pcTou'){const clean=v=>(v||'').trim().replace(/[^0-9*+\-X]/gi,'').slice(0,3)||'0';const pc=PC();const cur=pcData().pt;const p=t.id==='pcPow'?clean(t.value):cur[0],q=t.id==='pcTou'?clean(t.value):cur[1];pc.pt=[p,q];save();setTimeout(pcSheet,0)}
   if(t.id==='pcStore'){const pc=PC();let v=t.value.trim();if(v===pc.store)return;const L=STORES.list||[];const hit=L.find(x=>x.name===v&&x.pid)||L.find(x=>storeSlug(x.name)===storeSlug(v)&&x.pid)||L.find(x=>storeSlug(x.name)===storeSlug(v));
     pc.store=hit?hit.name:v;storeSetPlace(pc,hit&&hit.pid?hit:null);save();setTimeout(pcSheet,0)}});
