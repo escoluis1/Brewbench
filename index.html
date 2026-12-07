@@ -580,8 +580,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.68.2';
+const VERSION='5.69.0';
 const NEWS=[
+ ['5.69.0','Dec 6',['Mulligan rules: Commander counts as an early play (on by default) when it costs no more than your early mana value, since it\'s always in the command zone. Suggested tweaks now say which card they cut: your most expensive spells, never key cards from your primer, commanders or cards in a Finisher or Win section, and a Cut first picker lets you choose the card they replace.']],
  ['5.68.2','Dec 6',['The opening hand is shown as a fanned hand of whole cards, like holding them, instead of cropped tiles. Tap a card to read it; cards you pick to put on the bottom lift out of the fan.']],
  ['5.68.1','Dec 6',['The first time you test a deck, a short mulligan setup asks how you keep hands: fewest and most lands, early plays and how early, whether you also need ramp or draw, whether the commander should be in reach, and whether your first mulligan is free. It shows how often the list deals a keepable 7 as you answer. Saved with the deck; change it under Rules.']],
  ['5.68.0','Dec 6',['The deck tester starts with an opening-hand screen: a big ✓ Keep or ✗ Mulligan verdict with the reasons, four tiles (lands, early plays, ramp, draw), your hand in large cards, the curve for the next 5 turns, and how often the list deals a keepable 7. Keep starts the game. After a mulligan that bottoms cards, you tap the cards to put on the bottom right there before you start.']],
@@ -3393,11 +3394,11 @@ function tSSSheet(){const ss=T.ss;const sc=ss.mode==='scry';const opts=sc?[['top
   sheet((sc?'Scry ':'Surveil ')+ss.ids.length,`<p class="muted small" style="margin:0">Top card first. Pick where each one goes; cards you keep on top stay in this order (↑ moves one up).</p>
    <div class="list">${ss.ids.map((id,i)=>{const c=T.lib.find(x=>x.id===id);if(!c)return'';const to=ss.to[id]||'top';return`<div class="item" style="gap:8px;flex-wrap:wrap"><button class="name ghost" style="text-align:left;color:inherit;padding:0;flex:1 1 140px" data-act="peek" data-n="${esc(c.n)}">${esc(c.n)}<br><span class="muted small">${esc(frontOf(card(c.n).t))}</span></button><span class="row" style="gap:4px">${i?`<button class="sm" data-act="tSSup" data-id="${id}" aria-label="Move up">↑</button>`:''}${opts.map(([v,l])=>`<button class="sm ${to===v?'pri':''}" data-act="tSSto" data-id="${id}" data-v="${v}" aria-pressed="${to===v}">${l}</button>`).join('')}</span></div>`}).join('')}</div>`,
    `<button class="pri" data-act="tSSdone">Done</button>`)}
-const KEEP0={minL:2,maxL:5,early:1,mv:3,ramp:true,need:'none',free:true,cmd:false};
+const KEEP0={minL:2,maxL:5,early:1,mv:3,ramp:true,need:'none',free:true,cmd:false,cz:true};
 const keepOf=d=>({...KEEP0,...((d&&d.keep)||{})});
 /* how one hand measures up against the deck's keep rules */
 function handCheck(names,r,d){const isL=n=>/Land/.test(frontOf(card(n).t||''));const lands=names.filter(isL).length;const sp=names.filter(n=>!isL(n));
-  const ramp=sp.filter(isRampC).length,draw=sp.filter(isAdv).length,early=sp.filter(n=>mvOf(n)<=r.mv&&(r.ramp||!isRampC(n))).length+(r.ramp?0:0);
+  const ramp=sp.filter(isRampC).length,draw=sp.filter(isAdv).length,czE=r.cz&&d&&d.cmd.some(n=>mvNum(n)<=r.mv)?1:0,early=sp.filter(n=>mvOf(n)<=r.mv&&(r.ramp||!isRampC(n))).length+czE;
   const why=[];if(lands<r.minL)why.push('too few lands');if(lands>r.maxL)why.push('too many lands');if(early<r.early)why.push(r.early===1?'no early play':'fewer than '+r.early+' early plays');
   if(r.need==='ramp'&&!ramp)why.push('no ramp');if(r.need==='draw'&&!draw)why.push('no draw');if(r.need==='either'&&!ramp&&!draw)why.push('no ramp or draw');
   if(r.cmd&&d&&d.cmd.length){const cmv=Math.min(...d.cmd.map(mvNum));const src=lands+ramp;if(src<Math.min(cmv-1,4))why.push('commander out of reach')}
@@ -3411,6 +3412,7 @@ function tKeepWizard(d){const r={...keepOf(d),...(T.kw||{})};const k=keepSim(d,r
     ${q('Most lands you\'d keep','maxL',[[4,'4'],[5,'5'],[6,'6']])}
     ${q('Early plays you want','early',[[0,'None needed'],[1,'At least 1'],[2,'At least 2']],'Spells you can cast in the first turns')}
     ${q('Early means castable by','mv',[[2,'Turn 2'],[3,'Turn 3'],[4,'Turn 4']])}
+    ${d.cmd.length?q('Count your commander as an early play?','cz',[[true,'Yes'],[false,'No']],'It\'s always available from the command zone; it counts when it costs no more than your early mana value'):''}
     ${q('Does the hand also need…','need',[['none','Nothing else'],['ramp','Ramp'],['draw','Card draw'],['either','Ramp or draw']])}
     ${q('Want your commander castable on curve?','cmd',[[false,'Not needed'],[true,'Yes']],d.cmd.length?'Lands plus ramp in hand get close to casting '+esc(d.cmd.map(n=>n.split(',')[0]).join(' and ')):'')}
     ${q('Is your first mulligan free?','free',[[true,'Yes (common house rule)'],[false,'No']])}
@@ -3442,8 +3444,11 @@ function keepSim(d,r,n,pool0){const pool=pool0||keepPool(d);if(pool.length<7)ret
   return{p,p2:1-(1-p)**2,p3:1-(1-p)**3}}
 const KC={};function keepChance(d){const r=keepOf(d);const k=d.id+JSON.stringify(r)+cnt(main(d));if(!KC[k])KC[k]=keepSim(d,r,1500);return KC[k]}
 /* try small deck changes and keep the ones that raise the chance of a keepable 7 */
+/* cards suggestions never cut: primer key cards, commanders, Finisher/Win sections */
+function keepNoCut(d){const k=new Set([...(d.primer&&d.primer.key||[]),...d.cmd]);d.sections.filter(s=>/finish|win con|wincon|win/i.test(s.name)).forEach(s=>inSec(d,s.id).forEach(c=>k.add(c.n)));return k}
+function keepCuts(d){const pool=keepPool(d);const isL=n=>/Land/.test(frontOf(card(n).t||''));const keepers=keepNoCut(d);return[...new Set(pool.filter(n=>!isL(n)))].filter(n=>mvOf(n)>=4&&!keepers.has(n)).sort((a,b)=>mvOf(b)-mvOf(a))}
 function keepTweaks(d,r,base){if(!base)return[];const pool=keepPool(d);const isL=n=>/Land/.test(frontOf(card(n).t||''));const sp=pool.filter(n=>!isL(n));const lands=pool.filter(isL);
-  const byMv=[...new Set(sp)].sort((a,b)=>mvOf(b)-mvOf(a));const top=byMv.filter(n=>mvOf(n)>=5);const basic=lands.find(isBasic)||lands[0];
+  const byMv=[...new Set(sp)].sort((a,b)=>mvOf(b)-mvOf(a));const keepers=keepNoCut(d);const cands=byMv.filter(n=>mvOf(n)>=4&&!keepers.has(n));const pick=UI.keepCut&&cands.includes(UI.keepCut)?UI.keepCut:null;const top=pick?[pick,...cands.filter(n=>n!==pick)]:cands;const basic=lands.find(isBasic)||lands[0];
   const ROCK='(a 2-mana rock)',EARLY='(a 2-mana spell)';CARDS[ROCK]={n:ROCK,t:'Artifact',o:'{T}: Add one mana of any color.',mc:'{2}',cmc:2,ci:[],pm:['W','U','B','R','G']};CARDS[EARLY]={n:EARLY,t:'Creature',o:'',mc:'{1}{C}',cmc:2,ci:[]};
   const swap=(outs,ins)=>{const p=pool.slice();for(const o of outs){const i=p.lastIndexOf(o);if(i<0)return null;p.splice(i,1)}return[...p,...ins]};const out=[];
   const tryIt=(label,outs,ins)=>{const p=swap(outs,ins);if(!p)return;const x=keepSim(d,r,1500,p);if(x&&x.p-base.p>=.02)out.push({label,p:x.p,gain:x.p-base.p})};
@@ -3459,9 +3464,10 @@ function keepSheet(){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);co
   const tog=(k,lbl,sub)=>`<div class="row"><span class="grow">${lbl}${sub?`<br><span class="muted small">${sub}</span>`:''}</span><button class="sm" data-act="keepTog" data-k="${k}" aria-pressed="${!!r[k]}">${r[k]?'On':'Off'}</button></div>`;
   sheet('Mulligan rules · '+d.name,`<p class="muted small" style="margin:0">What a keepable 7 looks like for this deck. The tester's hand read uses these, and they're saved with the deck.</p>
    ${sim?`<div class="secbox" style="padding:10px 12px;margin:8px 0"><span class="muted small">Chance of a keepable hand</span><br><b class="num" style="font-size:28px">${pctS(sim.p)}</b> <span class="muted">of opening 7s</span><br><span class="small">${r.free?`With your free mulligan: <b>${pctS(sim.p2)}</b> · and one more (to 6): <b>${pctS(sim.p3)}</b>`:`After one mulligan (to 6): <b>${pctS(sim.p2)}</b> · two: <b>${pctS(sim.p3)}</b>`}</span><br><span class="muted small">From 1,500 sample hands of this list.</span></div>
-   <h4 class="grp" style="margin:8px 0 4px">Suggested tweaks</h4>${tw.length?`<div class="list">${tw.map(t=>`<div class="item"><span class="name">${esc(t.label)}</span><span class="num"><b>${pctS(t.p)}</b> <span class="small" style="color:var(--hi,#3fa66a)">+${Math.round(t.gain*100)}</span></span></div>`).join('')}</div><p class="muted small" style="margin:4px 0 0">Each is a small change to the deck list, tested on the same 1,500 hands. Your rules below matter too: if a rule is stricter than how you really play, loosening it is the honest fix.</p>`:'<p class="muted small" style="margin:0">No single small change raises it by 2 points or more. The list fits these rules well.</p>'}`:''}
+   <h4 class="grp" style="margin:8px 0 4px">Suggested tweaks</h4>${(()=>{const cs=keepCuts(d);return cs.length?`<label for="kCut" style="margin-top:0">Cut first <span class="muted small">(your most expensive spells; key cards from your primer and Finisher cards are never picked)</span></label><select id="kCut">${cs.slice(0,25).map(n=>`<option value="${esc(n)}" ${(UI.keepCut||cs[0])===n?'selected':''}>${esc(n)} · ${mvOf(n)} mana</option>`).join('')}</select>`:''})()}${tw.length?`<div class="list">${tw.map(t=>`<div class="item"><span class="name">${esc(t.label)}</span><span class="num"><b>${pctS(t.p)}</b> <span class="small" style="color:var(--hi,#3fa66a)">+${Math.round(t.gain*100)}</span></span></div>`).join('')}</div><p class="muted small" style="margin:4px 0 0">Each is a small change to the deck list, tested on the same 1,500 hands. Your rules below matter too: if a rule is stricter than how you really play, loosening it is the honest fix.</p>`:'<p class="muted small" style="margin:0">No single small change raises it by 2 points or more. The list fits these rules well.</p>'}`:''}
    ${step('minL','Fewest lands',0,7)}${step('maxL','Most lands',r.minL,7)}${step('early','Early plays needed',0,5)}${step('mv','Early means mana value up to',1,6)}
    ${tog('ramp','Ramp counts as an early play')}
+   ${tog('cz','Commander counts as an early play',d.cmd.length?(d.cmd.some(n=>mvNum(n)<=r.mv)?'Yours costs '+Math.min(...d.cmd.map(mvNum))+', so every hand has one':'Yours costs more than '+r.mv+', so it doesn\'t count'):'')}
    <label>Also needs</label><div class="chips">${[['none','Nothing else'],['ramp','A ramp piece'],['draw','A draw piece'],['either','Ramp or draw']].map(([k,l])=>`<button class="chip ${r.need===k?'on':''}" data-act="keepNeed" data-v="${k}">${l}</button>`).join('')}</div>
    ${tog('cmd','Can reach the commander','Lands plus ramp in hand get close to casting your commander on curve')}
    ${tog('free','First mulligan is free','The usual Commander house rule: your first mulligan doesn\'t put a card on the bottom')}`,
@@ -3582,6 +3588,7 @@ Object.assign(A,{
   keepSet(e){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);const k=e.dataset.k;r[k]+= +e.dataset.d;if(r.maxL<r.minL)r.maxL=r.minL;d.keep=r;save();drawTest();keepSheet()},
   keepTog(e){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);r[e.dataset.k]=!r[e.dataset.k];d.keep=r;save();drawTest();keepSheet()},
   keepNeed(e){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);r.need=e.dataset.v;d.keep=r;save();drawTest();keepSheet()},
+  keepCutSet(v){UI.keepCut=v;keepSheet()},
   keepReset(){const d=S.decks.find(x=>x.id===T.deck);delete d.keep;save();drawTest();keepSheet()},
   tUndo(){const s0=TU.pop();if(!s0)return;T=JSON.parse(s0);closeSheet();drawTest();toast('Undone')},
   tTapMana(e){const x=e.dataset.c;T.mana[x]=(T.mana[x]||0)+(+e.dataset.n||1);drawTest();closeSheet()},
@@ -3894,6 +3901,7 @@ document.addEventListener('change',ev=>{const t=ev.target;
   if(t.classList&&t.classList.contains('n')&&t.closest('.secbox')&&ED){const b=t.closest('.secbox');const i=[...document.querySelectorAll('.secbox')].indexOf(b);edNameQ(b,i)}
   if(t.id==='edPick'&&t.value){readEd();const c=t.value==='blank'?{name:'New section',target:5,q:''}:UI.edCh[+t.value];ED.rows.push(applyRole(SEC(c.name,c.target,c.q||'')));drawEd();const b=$('#sheet .body');if(b)b.scrollTop=b.scrollHeight;if(t.value==='blank'){const ns=document.querySelectorAll('.secbox input.n');const l=ns[ns.length-1];if(l){l.focus();l.select()}}}
   if(t.id==='collLocSel'){UI.collLoc=t.value;rerender()}
+  if(t.id==='kCut'){A.keepCutSet(t.value);return}
   if(t.id==='collSortSel'){S.collSort=t.value;save(false);rerender();return}
   if(t.id==='collRoleSel'){UI.collRole=t.value;UI.roleHits=null;const r=CROLES.find(x=>x[0]===t.value);if(r&&r[2]){UI.roleBusy=1;rerender();const tag=t.value;
     ownedMatch(r[2],Object.keys(S.coll),(i,n)=>{const e=$('#roleProg');if(e)e.textContent=`Asking Scryfall which of your cards are ${r[1]}… ${Math.round(i/n*100)}%`}).then(set=>{if(UI.collRole!==tag)return;UI.roleHits=set;UI.roleBusy=0;rerender()}).catch(e=>{UI.roleBusy=0;UI.collRole='';toast('Scryfall could not be reached: '+e.message);rerender()})}else rerender()}
