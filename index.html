@@ -172,6 +172,7 @@ button.ghost.oddsl{color:var(--ink)}:root.bolt button.ghost.oddsl{font-size:14px
 .fitw{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px;font-size:12.5px}.fitw .fp{color:var(--hi,#3fa66a)}.fitw .fm{color:var(--warn)}
 .dkart{display:flex;flex:none;width:76px}.dkrow .name{overflow:visible;white-space:normal;flex:1}.dkm{padding-bottom:2px}.dkart img,.dkart i{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--line);background:var(--sunk);display:grid;place-items:center;font-style:normal;font-weight:700}.dkart>*+*{margin-left:-16px}.dkm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:4px}.dkm .pill{font-size:11px;padding:1px 7px}
 .uacts{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 8px}
+.qsay{margin:4px 2px 0;font-size:13px;color:var(--muted);line-height:1.35}.qsay:empty{display:none}
 .sec>header .ttl{min-height:36px}
 select.half{min-width:0;flex:1 1 0}
 :root.desk .phoneonly{display:none!important}
@@ -593,8 +594,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.75.0';
+const VERSION='5.76.0';
 const NEWS=[
+ ['5.76.0','Dec 7',['Theme searches now include the cards that pay a theme off. Spellslinger finds cards that reward casting instants and sorceries (Young Pyromancer, Talrand, Archmage Emeritus, prowess, magecraft, cost reducers, spell copiers) instead of only instants and sorceries costing 2 or less; that search is its own theme now, Cheap Spells. Artifacts, Enchantments, Equipment, Tokens, Lifegain, Landfall and Poison also find their payoffs. Decks using the old searches were updated.','New themes: Cheap Spells, Aristocrats, Auras, Voltron, Storm, Cascade, Wheels, Superfriends, Extra Turns and Theft. EDHREC themes such as Reanimator, Clones, Enchantress, Lands Matter and Spells Matter now match the app\'s own themes, so they come with a working search.','Section names understand card types and costs: Cheap instants and sorceries, Removal instants, Artifacts that cost 3 or less, Noncreature spells, Pirates and Shapeshifters. Before, names like these could end up searching card text for the words.','Every search has a plain-English line under it in Edit sections and in a Plan theme\'s settings, like Instants or sorceries · mana value 2 or less.']],
  ['5.75.0','Dec 7',['Phone layout pass. Deck sections: the Unsorted buttons (Search, Scan, Paste, Sort) sit on their own row, so the section name is no longer hidden, and section names are easier to tap to fold.','Long deck names wrap onto two lines at the top of the deck page instead of being cut off.','Deck list: the card count joined the line with games played, so names and tags have room, and partner commanders show as short names (Malcolm + Francisco).','Collection: Import and Export moved into the ⋯ button so the title fits; rows no longer have an empty line; colors scroll in one row and sort and role sit side by side, so your cards start higher up.','Pop-up sheets: drag the top bar down to close them.','Deck tester: empty zones shrink so the board and your hand fit on screen.','Play: the button that adds a player without an account is now + Player, and the buttons wrap on small screens.']],
  ['5.74.0','Dec 6',['Card draw now counts cards that put cards into your hand without saying draw: Stock Up, Dig Through Time, Behold the Multitude and Fact or Fiction count like Divination (two cards) instead of only as selection. Impulse-style cards that put one card in hand still count as selection.','Cards where a target player draws (Sign in Blood) now count, since you can target yourself.','The Card draw sheet explains the levels: High is two or more extra cards a turn, Medium about one a turn (like Phyrexian Arena), Low an extra card some turns, Selection looks at cards but adds none, Burst is a one-time refill.']],
  ['5.73.0','Dec 6',['Versions: when you\'re on a version, a strip under the version buttons lists what\'s in and what\'s out compared with the main list, with See swaps for the full tick-off list. Cards swapped in are marked + in the deck list and the card grid.','Switching to a version that has no swaps yet says so instead of showing nothing.']],
@@ -789,7 +791,7 @@ function seedArch(){return [
  ARCH('Voltron',[['Equipment & Auras',14,'(t:equipment or t:aura)'],['Protection',8,PROT],['Evasion & Support',5,'(o:"can\'t be blocked" or o:"double strike")'],['Tutors',4,'otag:tutor']]),
  ARCH('Artifacts',[['Key Artifacts',12,'t:artifact -t:creature'],['Artifact Payoffs',10,'o:whenever o:artifact o:enters'],['Recursion',4,'o:artifact o:"from your graveyard"'],['Finishers',5]]),
  ARCH('Lifegain',[['Life Sources',12,'o:"you gain" o:life'],['Lifegain Payoffs',12,'o:"whenever you gain life"'],['Finishers',4],['Protection',3,PROT]]),
- ARCH('Spellslinger',[['Cheap Spells',12,'(t:instant or t:sorcery) mv<=2'],['Spell Payoffs',10,'o:"whenever you cast" (o:instant or o:noncreature)'],['Copy & Recursion',5,'o:"copy target" o:spell'],['Finishers',4]]),
+ ARCH('Spellslinger',[['Cheap Spells',12,'(t:instant or t:sorcery) mv<=2'],['Spell Payoffs',10,SPELLQ],['Copy & Recursion',5,'o:"copy target" o:spell'],['Finishers',4]]),
  ARCH('Reanimator',[['Reanimation',10,'otag:reanimate'],['Discard & Self-Mill',9,'(o:"discard a card" or o:mill)'],['Big Targets',9,'t:creature mv>=6'],['Protection',3,PROT]]),
  ARCH('Enchantress',[['Key Enchantments',14,'t:enchantment'],['Enchantress Draw',8,'o:whenever o:enchantment o:"draw a card"'],['Payoffs',6],['Protection',3,PROT]]),
  ARCH('Landfall',[['Landfall Payoffs',12,'o:landfall'],['Extra Land Drops',9,'o:"additional land"'],['Land Recursion',4,'o:land o:"from your graveyard"'],['Finishers',5]],38),
@@ -829,6 +831,7 @@ let S; let CARDS={};
 /* Ramp packages, one per mana value, grouped under a Ramp section on the Packages tab. Added once; edit or delete them freely. */
 const RAMP_PKGS=()=>[1,2,3,4].map(m=>({id:uid(),name:m+'-mana ramp',group:'Ramp',type:'scryfall',q:'otag:ramp -t:land mv='+m,cards:[]}));
 function norm(){S.loc=S.loc||{};S.fq=S.fq||{};
+  if(!S.thMig76){S.thMig76=1;(S.decks||[]).forEach(d=>{(d.themes||[]).forEach(t=>{const lib=themeLib(t.name);if(lib&&OLDTHQ[lib[0]]&&OLDTHQ[lib[0]]===t.q)t.q=lib[2]});(d.sections||[]).forEach(x=>{const lib=themeLib(x.name);if(lib&&OLDTHQ[lib[0]]&&OLDTHQ[lib[0]]===x.q)x.q=lib[2]})})}
   if(!S.fqMig){S.fqMig=1;Object.keys(S.prt||{}).forEach(n=>{const x=S.prt[n];if(x&&x.foil){S.fq[n]=(S.coll||{})[n]||1}if(x)delete x.foil})}
   if(!S.multiFix){S.multiFix=1;(S.decks||[]).forEach(d=>{(d.sections||[]).forEach(x=>{if(x.q===OLD_MASSQ)x.q=MASSQ;if(x.q===OLD_TARGQ)x.q=TARGQ});
     const tg=(d.sections||[]).find(x=>/targeted/i.test(x.name)),ms=(d.sections||[]).find(x=>/mass/i.test(x.name));if(!tg||!ms)return;
@@ -1081,17 +1084,25 @@ function vDecks(){
 }
 
 /* themes that can be added to a deck as sections: [name, target, Scryfall search, pattern that suggests it from the commander's text] */
+/* cards that reward casting instants and sorceries: magecraft, prowess, cast triggers, cost reducers, spell copiers */
+const SPELLQ='(kw:magecraft or kw:prowess or o:"you cast an instant or sorcery" or o:"you cast a noncreature spell" or o:"instant and sorcery spells you cast" or o:"copy target instant or sorcery")';
 const THEMES=[
  ['MDFCs',4,'is:mdfc t:land'],
- ['Tokens',10,'o:create o:"creature token"',/create[^.]*token/i],['+1/+1 Counters',10,'o:"+1/+1 counter"',/\+1\/\+1 counter/i],['Proliferate',5,'o:proliferate',/proliferate|counters? on/i],
- ['Sacrifice Outlets',8,'otag:sacrifice-outlet',/sacrifice/i],['Death Triggers',8,'o:/whenever .* dies/',/\bdies\b/i],['Reanimation',8,'otag:reanimate',/graveyard/i],
- ['Lifegain',10,'o:"whenever you gain life"',/gains? [^.]*life|lifelink/i],['Artifacts',10,'t:artifact',/artifact/i],['Enchantments',10,'t:enchantment',/enchantment|aura/i],['Equipment',8,'t:equipment',/equip/i],
- ['Landfall',10,'o:landfall',/landfall|land enters/i],['Spellslinger',10,'(t:instant or t:sorcery) mv<=2',/instant|sorcery|noncreature spell/i],['Blink',8,'otag:flicker',/return (it|that card|them) to the battlefield/i],
+ ['Tokens',10,'((o:create o:"creature token") or o:"tokens you control")',/create[^.]*token/i],['+1/+1 Counters',10,'o:"+1/+1 counter"',/\+1\/\+1 counter/i],['Proliferate',5,'o:proliferate',/proliferate|counters? on/i],
+ ['Sacrifice Outlets',8,'otag:sacrifice-outlet',/sacrifice/i],['Death Triggers',8,'o:/whenever .* dies/',/\bdies\b/i],['Aristocrats',10,'(otag:sacrifice-outlet or o:"whenever another creature you control dies" or o:"whenever a creature you control dies")',/sacrifice[^.]*creature|creature you control dies/i],['Reanimation',8,'otag:reanimate',/graveyard/i],
+ ['Lifegain',10,'(o:"whenever you gain life" or o:"if you would gain life" or o:"you gain 1 life" or kw:lifelink)',/gains? [^.]*life|lifelink/i],['Artifacts',10,'(t:artifact or o:"artifacts you control" or o:"artifact spell" or kw:affinity or kw:improvise)',/artifact/i],['Enchantments',10,'(t:enchantment or o:"enchantment spell" or o:"enchantments you control" or kw:constellation)',/enchantment|aura/i],['Equipment',8,'(t:equipment or o:"equipment you control")',/equip/i],['Auras',8,'(t:aura or o:aura)',/\baura/i],['Voltron',8,'(t:equipment or t:aura)',/equipped|enchanted creature|commander damage/i],
+ ['Landfall',10,'(o:landfall or o:"additional land")',/landfall|land enters/i],['Spellslinger',10,SPELLQ,/instant|sorcery|noncreature spell/i],['Cheap Spells',12,'(t:instant or t:sorcery) mv<=2',/instant or sorcery|instant and sorcery/i],['Storm',6,'(kw:storm or o:"spells you\'ve cast this turn")',/\bstorm\b|spells you've cast this turn/i],['Blink',8,'otag:flicker',/return (it|that card|them) to the battlefield/i],
  ['ETB Creatures',10,'t:creature o:when o:enters',/\benter/i],['Haste Enablers',6,'o:"creatures you control have haste"',/haste|entered this turn/i],['Treasure',8,'o:"treasure token"',/treasure/i],
  ['Burn',10,'o:"damage to each opponent"',/damage to (each|any|target) (opponent|player)/i],['Damage Doublers',5,'(o:"double that damage" or o:"deals double" or o:"twice that much damage")',/double|twice that/i],
- ['Attack Triggers',10,'o:whenever o:attacks',/attack/i],['Extra Combats',5,'o:"additional combat phase"',/combat|attack/i],['Mill',10,'o:mill',/\bmill/i],['Discard',8,'o:discard',/discard/i],
- ['Draw Payoffs',6,'o:"whenever you draw"',/whenever you draw|draws? [^.]*cards?/i],['Poison',8,'(o:infect or o:toxic)',/poison|infect|toxic/i],['Copies & Clones',6,'o:"copy of"',/\bcopy\b/i],
+ ['Attack Triggers',10,'o:whenever o:attacks',/attack/i],['Extra Combats',5,'o:"additional combat phase"',/combat|attack/i],['Mill',10,'o:mill',/\bmill/i],['Discard',8,'o:discard',/discard/i],['Wheels',5,'otag:wheel',/discards? (their|your) hand/i],
+ ['Draw Payoffs',6,'o:"whenever you draw"',/whenever you draw|draws? [^.]*cards?/i],['Poison',8,'(o:infect or o:toxic or o:poison)',/poison|infect|toxic/i],['Copies & Clones',6,'o:"copy of"',/\bcopy\b/i],
+ ['Cascade',6,'(kw:cascade or kw:discover)',/cascade|discover/i],['Superfriends',8,'(t:planeswalker or o:loyalty)',/planeswalker|loyalty/i],['Extra Turns',4,'o:"extra turn"',/extra turn/i],['Theft',6,'(o:"gain control of" or o:"you don\'t own")',/gain control|you don't own/i],
  ['Protection',4,PROT,null],['Tutors',4,'otag:tutor',null],['Recursion',4,'otag:recursion',null],['Counterspells',6,'otag:counterspell',null],['Finishers',4,'',null]];
+/* other names for the same themes, mostly EDHREC's */
+const THEME_AL={reanimator:'Reanimation',clones:'Copies & Clones',clone:'Copies & Clones',sacrifice:'Aristocrats',counters:'+1/+1 Counters','+1/+1 counters':'+1/+1 Counters',enchantress:'Enchantments','enchantments matter':'Enchantments','spells matter':'Spellslinger',spells:'Spellslinger','instants and sorceries':'Spellslinger','lands matter':'Landfall','life gain':'Lifegain',lifelink:'Lifegain',infect:'Poison',toxic:'Poison','go wide':'Tokens','tokens matter':'Tokens','artifacts matter':'Artifacts',flicker:'Blink','extra turn':'Extra Turns','extra combat':'Extra Combats',steal:'Theft','big spells':'Spellslinger',planeswalkers:'Superfriends','self-mill':'Mill',equipment:'Equipment',auras:'Auras'};
+const themeLib=n=>{const low=(n||'').trim().toLowerCase();return THEMES.find(x=>x[0].toLowerCase()===low)||(THEME_AL[low]&&THEMES.find(x=>x[0]===THEME_AL[low]))||null};
+/* searches the themes used before 5.76, so decks that still have them get the new ones */
+const OLDTHQ={Spellslinger:'(t:instant or t:sorcery) mv<=2',Tokens:'o:create o:"creature token"',Lifegain:'o:"whenever you gain life"',Artifacts:'t:artifact',Enchantments:'t:enchantment',Equipment:'t:equipment',Landfall:'o:landfall',Poison:'(o:infect or o:toxic)'};
 /* EDHREC theme tags for the commander, when the browser can reach them; null while loading or unavailable */
 const EDH={};
 const edhSlug=names=>names.map(n=>n.split(' // ')[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 -]/g,'').trim().replace(/\s+/g,'-')).join('-');
@@ -1111,17 +1122,35 @@ const TAGSYN=[[/\bmana rocks?\b|\brocks?\b/,'otag:mana-rock'],[/\bmana dorks?\b|
   [/\bfinishers?\b|win ?con/,'otag:finisher'],[/token (makers?|generators?)|\btokens\b/,'otag:token-generator'],[/\bwheels?\b/,'otag:wheel'],[/\bblink|flicker/,'otag:flicker'],[/sac(rifice)? outlets?/,'otag:sacrifice-outlet'],[/graveyard hate/,'otag:graveyard-hate'],[/\bloot(ing|ers?)?\b/,'otag:loot']];
 const NUMW2={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7};
 /* reads a mana value out of a section name: "2 mana ramp", "two-drop", "cheap removal" */
-function nameMv(low){let m=low.match(/\b(\d|zero|one|two|three|four|five|six|seven)[ -]?(?:mana|drops?|cmc|mv|cost)\b/);if(m)return{mv:'mv='+(NUMW2[m[1]]??+m[1]),rest:low.replace(m[0],' ').replace(/\s+/g,' ').trim()};
+function nameMv(low){const N=w=>NUMW2[w]??+w;const W='(\\d+|zero|one|two|three|four|five|six|seven)';let m;const cut=x=>low.replace(x,' ').replace(/\b(that|which|costs?|costing|with|mana|value|mv|cmc)\b/g,' ').replace(/\s+/g,' ').trim();
+  if(m=low.match(new RegExp('\\b'+W+'[ -]?(?:mana|mv|cmc)? ?(?:or|and) (?:less|fewer|lower|under|cheaper|below)\\b')))return{mv:'mv<='+N(m[1]),rest:cut(m[0])};
+  if(m=low.match(new RegExp('\\b'+W+'[ -]?(?:mana|mv|cmc)? ?(?:or|and) (?:more|higher|greater|above|up)\\b')))return{mv:'mv>='+N(m[1]),rest:cut(m[0])};
+  if(m=low.match(new RegExp('\\b(?:under|below|less than) '+W+'\\b')))return{mv:'mv<'+N(m[1]),rest:cut(m[0])};
+  if(m=low.match(new RegExp('\\b'+W+' or '+W+'[ -]?(?:mana|drops?|cmc|mv)\\b')))return{mv:'mv<='+Math.max(N(m[1]),N(m[2])),rest:cut(m[0])};
+  if(m=low.match(/\b(\d|zero|one|two|three|four|five|six|seven)[ -]?(?:mana|drops?|cmc|mv|cost)\b/))return{mv:'mv='+(NUMW2[m[1]]??+m[1]),rest:low.replace(m[0],' ').replace(/\s+/g,' ').trim()};
   if(m=low.match(/\b(\d)\+[ -]?(?:mana|drops?|cmc|mv)?\b/))return{mv:'mv>='+m[1],rest:low.replace(m[0],' ').trim()};if(/\bcheap\b/.test(low))return{mv:'mv<=2',rest:low.replace(/\bcheap\b/,'').trim()};return{mv:'',rest:low}}
+/* card types in a section name: "instants and sorceries" -> (t:instant or t:sorcery); "noncreature spells" -> -t:creature -t:land */
+const CTYPE=[[/\binstants?\b/,'t:instant'],[/\bsorcer(?:y|ies)\b/,'t:sorcery'],[/\bcreatures?\b/,'t:creature'],[/\bartifacts?\b/,'t:artifact'],[/\benchantments?\b/,'t:enchantment'],[/\b(?:planeswalkers?|walkers?)\b/,'t:planeswalker'],[/\bbattles?\b/,'t:battle'],[/\bauras?\b/,'t:aura'],[/\bequipments?\b/,'t:equipment'],[/\bvehicles?\b/,'t:vehicle'],[/\bsagas?\b/,'t:saga'],[/\blands?\b/,'t:land']];
+function nameTypes(text){let t=' '+text+' ';const hits=[];let neg=[];const sp=/\bspells?\b/.test(t);
+  if(/\bnon-?creatures?\b/.test(t)){neg.push('-t:creature');t=t.replace(/\bnon-?creatures?\b/,' ')}
+  if(/\bnon-?lands?\b/.test(t)){neg.push('-t:land');t=t.replace(/\bnon-?lands?\b/,' ')}
+  CTYPE.forEach(([re,q])=>{if(re.test(t)){hits.push(q);t=t.replace(re,' ')}});t=t.replace(/\bspells?\b/g,' ');
+  if(!hits.length&&sp&&!neg.length)hits.push('t:instant','t:sorcery');if(neg.length&&!hits.length&&!neg.includes('-t:land'))neg.push('-t:land');
+  t=t.replace(/\b(and|or|cards?|only|that|which|costs?|costing|with|the|of|plus|kindred|tribal|typal|matters?|theme|big|small|little|good|best|key|top|extra|other|misc|utility|value|early|late|my|our)\b|[,&/+]/g,' ').replace(/\s+/g,' ').trim();
+  return{q:[hits.length>1?'('+hits.join(' or ')+')':hits[0]||'',...neg].filter(Boolean).join(' '),rest:t}}
 /* finds a Scryfall search for a section name by trying likely tags until one returns cards */
-async function resolveSecQ(name){const low=name.trim().toLowerCase();if(!low||/^new section$/.test(low))return null;const{mv,rest}=nameMv(low);const base=rest||low;
-  const cands=[...TAGSYN.filter(([re])=>re.test(base)).map(x=>x[1]),...autoQueries(base).map(x=>x.raw)].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,6);
-  for(const q of cands){const full=(q.includes(' ')&&!/^\(/.test(q)?'('+q+')':q)+(mv?' '+mv:'');try{const j=await sf('/cards/search?q='+encodeURIComponent(full+' f:commander')+'&order=edhrec');if(j&&j.total_cards)return{q:full,n:j.total_cards}}catch(e){}}return null}
+async function resolveSecQ(name){const low=name.trim().toLowerCase();if(!low||/^new section$/.test(low))return null;const{mv,rest}=nameMv(low);const ty=nameTypes(rest||low);const base=ty.rest;
+  const wrap=q=>q.includes(' ')&&!/^\(/.test(q)?'('+q+')':q;const join=(...a)=>a.filter(Boolean).join(' ');
+  const words=base.split(' ').filter(w=>w.length>2);const sing=w=>w.replace(/(ves)$/,'f').replace(/(ies)$/,'y').replace(/(ches|shes|xes)$/,m=>m.slice(0,-2)).replace(/([^s])s$/,'$1');
+  const multi=words.length>1&&words.length<=4&&/^[a-z ]+$/.test(base)?[words.map(w=>'t:'+sing(w)).join(' or ')]:[];
+  const tags=base?[...TAGSYN.filter(([re])=>re.test(base)).map(x=>x[1]),...multi,...autoQueries(base).map(x=>x.raw)]:[];
+  const cands=[...tags.map(q=>join(wrap(q),ty.q)),...(ty.q?[ty.q]:[])].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,7);
+  for(const q of cands){const full=join(q,mv);try{const j=await sf('/cards/search?q='+encodeURIComponent('('+full+') f:commander')+'&order=edhrec');if(j&&j.total_cards)return{q:full,n:j.total_cards}}catch(e){}}return null}
 /* fills in a section's search from its name when it has none yet (or only one the app picked) */
 async function secAutoQ(s,quiet){if(s.q&&!s.qAuto)return;const r=await resolveSecQ(s.name);if(!r)return;s.q=r.q;s.qAuto=1;save();if(!quiet)toast(s.name+' is tied to Scryfall: '+r.q);if($('#sheet').hidden)rerender()}
 /* searches to try for a section the user named, best guess first */
 function autoQueries(name){const low=name.trim().toLowerCase();const slug=low.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(!slug)return[];const out=[];
-  const lib=THEMES.find(t=>t[2]&&(t[0].toLowerCase()===low||(low.length>3&&(t[0].toLowerCase().includes(low)||low.includes(t[0].toLowerCase())))));
+  const lib=themeLib(low)||THEMES.find(t=>t[2]&&(t[0].toLowerCase()===low||(low.length>3&&(t[0].toLowerCase().includes(low)||low.includes(t[0].toLowerCase())))));
   if(lib)out.push({raw:lib[2],why:'the '+lib[0]+' theme search'});
   if(/^[a-z][a-z ]*$/.test(low))out.push({raw:'keyword:"'+low+'"',why:'cards with the keyword "'+low+'"'});
   if(/^[a-z]+$/.test(low)){const one=low.replace(/(ves)$/,'f').replace(/(ies)$/,'y').replace(/(ches|shes|xes)$/,m=>m.slice(0,-2)).replace(/([^s])s$/,'$1');out.push({raw:'t:'+one,why:'cards with the type "'+one+'"'})}
@@ -1137,7 +1166,7 @@ function secCovering(d,name){const low=name.trim().toLowerCase();const tag=(TAGS
   return d.sections.find(x=>{const n=x.name.toLowerCase();return one(n)===one(low)||(tag&&(x.q||'').split(/[ ()]/).includes(tag))||(tag&&(TAGSYN.find(([re])=>re.test(n))||[])[1]===tag)})}
 function themeSuggest(d){const seen=new Set();const sugg=[];const push=(name,target,q,src)=>{const k=name.toLowerCase();if(seen.has(k))return;seen.add(k);sugg.push({name,target,q,src})};
   const cs=d.cmd.map(card);const text=cs.map(c=>c.o+' '+c.t).join(' ');const subs=[...new Set(cs.filter(c=>/Creature/.test(c.t.split(' // ')[0])).flatMap(c=>(c.t.split(' // ')[0].split('—')[1]||'').trim().split(/\s+/).filter(Boolean)))];const used=new Set();
-  ((EDH[d.cmd.join('|')]||{}).tags||[]).forEach(({v:t,slug})=>{const lib=THEMES.find(x=>x[0].toLowerCase()===t.toLowerCase());const sub=subs.find(s=>t.toLowerCase().startsWith(s.toLowerCase().slice(0,Math.max(2,s.length-1))));if(sub)used.add(sub);
+  ((EDH[d.cmd.join('|')]||{}).tags||[]).forEach(({v:t,slug})=>{const lib=themeLib(t);const sub=subs.find(s=>t.toLowerCase().startsWith(s.toLowerCase().slice(0,Math.max(2,s.length-1))));if(sub)used.add(sub);
     /* an EDHREC tag becomes a section; its suggestions come from the Scryfall tag of the same name */
     push(t,lib?lib[1]:sub?15:10,lib?lib[2]:sub?'t:'+sub.toLowerCase():'','EDHREC')});
   subs.forEach(s=>{if(!used.has(s))push(s+' Kindred',15,'t:'+s.toLowerCase(),'card')});
@@ -1960,6 +1989,35 @@ function cardSheet(n){const d=deck();const c=card(n);const e=d.cards.find(k=>k.n
    e?`<button class="danger" data-act="rmCard" data-n="${esc(n)}">Remove from deck</button>`:`<button class="danger" data-act="rmCmd" data-n="${esc(n)}">Remove as commander</button>`);
 }
 
+/* plain-English reading of a Scryfall search, shown under search boxes */
+const QKNOWN=()=>({[TARGQ]:'Single-target removal, counterspells and protection',[MASSQ]:'Board wipes, and removal that hits several things or every opponent',[INTERACT]:'Removal, board wipes, counterspells and protection',[PROT]:'Instants and Equipment that give hexproof, indestructible or phasing',[SPELLQ]:'Cards that reward casting instants and sorceries: magecraft, prowess, cast triggers, cost reducers and spell copiers'});
+const TYW={instant:'instants',sorcery:'sorceries',creature:'creatures',artifact:'artifacts',enchantment:'enchantments',planeswalker:'planeswalkers',land:'lands',battle:'battles',aura:'Auras',equipment:'Equipment',vehicle:'Vehicles',legendary:'legendary cards',legend:'legendary cards',basic:'basic lands',saga:'Sagas',kindred:'kindred cards'};
+const TAGW={ramp:'ramp','mana-rock':'mana rocks','mana-dork':'mana creatures',draw:'card draw',removal:'removal','board-wipe':'board wipes',sweeper:'board wipes',counterspell:'counterspells',tutor:'tutors',reanimate:'reanimation',recursion:'recursion',flicker:'blink','sacrifice-outlet':'sacrifice outlets','token-generator':'token makers',wheel:'wheels',loot:'looting',finisher:'finishers','cost-reducer':'cost reducers','land-ramp':'land ramp','graveyard-hate':'graveyard hate'};
+function qSay(q){q=(q||'').trim();if(!q)return'';const K=QKNOWN();if(K[q])return K[q];
+  const toks=q.match(/-?\(|\)|-?[a-z]+(?:<=|>=|!=|:|=|<|>)(?:"[^"]*"|\/(?:\\.|[^\/])*\/|[^\s()]+)|-?"[^"]*"|[^\s()]+/gi)||[];let i=0;
+  const unit=()=>{let t=toks[i++];if(t==null)return null;let neg=false;if(t==='-('){neg=true;t='('}if(t==='('){const n=orE();if(toks[i]===')')i++;return neg?{not:n}:n}
+    if(t[0]==='-'&&t.length>1){neg=true;t=t.slice(1)}const m=t.match(/^([a-z]+)(<=|>=|!=|:|=|<|>)(.*)$/i);const x=m?{k:m[1].toLowerCase(),op:m[2],v:m[3].replace(/^"|"$/g,''),re:m[3][0]==='/'}:{w:t.replace(/^"|"$/g,'')};return neg?{not:x}:x};
+  const andE=()=>{const a=[];while(i<toks.length&&toks[i]!==')'&&!/^or$/i.test(toks[i])){if(/^and$/i.test(toks[i])){i++;continue}const u=unit();if(u)a.push(u)}return a.length===1?a[0]:{and:a}};
+  const orE=()=>{const a=[andE()];while(/^or$/i.test(toks[i]||'')){i++;a.push(andE())}return a.length===1?a[0]:{or:a}};
+  let tree;try{tree=orE()}catch(e){return''}
+  const mvW=(op,v)=>({'<=':`mana value ${v} or less`,'>=':`mana value ${v} or more`,'<':`mana value under ${v}`,'>':`mana value over ${v}`,'!=':`mana value not ${v}`}[op]||`mana value ${v}`);
+  const term=(x,neg)=>{if(x.w!=null)return(neg?'not ':'')+`“${x.w}”`;const{k,op,v}=x;const lv=v.toLowerCase();
+    if(k==='t'||k==='type'){const w=TYW[lv]||(v[0].toUpperCase()+v.slice(1)+(/s$/.test(v)?'':'s'));return neg?'not '+w:w}
+    if(k==='o'||k==='oracle'||k==='fo')return x.re?(neg?'text not matching a pattern':'text matching a pattern'):(neg?`text without “${v}”`:`text with “${v}”`);
+    if(k==='otag'||k==='function'||k==='oracletag')return(neg?'not ':'')+(TAGW[lv]||lv.replace(/-/g,' '));
+    if(k==='kw'||k==='keyword')return neg?'without '+lv:lv+' cards';
+    if(k==='mv'||k==='cmc'||k==='manavalue')return(neg?'not ':'')+mvW(op,v);
+    if(k==='is')return(neg?'not ':'')+({mdfc:'modal double-faced cards',dfc:'double-faced cards',permanent:'permanents',spell:'spells',commander:'commanders',vanilla:'vanilla creatures'}[lv]||lv);
+    if(k==='pow'||k==='power'||k==='tou'||k==='toughness')return`${k[0]==='p'?'power':'toughness'} ${op==='<='?v+' or less':op==='>='?v+' or more':op+' '+v}`;
+    if(k==='f'||k==='format'||k==='legal')return'legal in '+v;
+    return(neg?'not ':'')+k+op+v};
+  const isNT=(z,ty)=>z.not&&z.not.k==='t'&&z.not.v===ty;
+  const say=(n,top)=>{if(n.not){const x=n.not;return x.k||x.w!=null?term(x,true):'not ('+say(x)+')'}if(n.or)return n.or.map(z=>say(z)).join(' or ');
+    if(n.and){let p=n.and,pre=[];if(p.some(z=>isNT(z,'creature'))&&p.some(z=>isNT(z,'land'))){p=p.filter(z=>!isNT(z,'creature')&&!isNT(z,'land'));pre=['noncreature spells']}
+      const ot=p.filter(z=>z.k&&/^(o|oracle|fo)$/.test(z.k)&&!z.re);if(ot.length>1){p=p.filter(z=>!ot.includes(z));pre.push('text with '+ot.map(z=>`“${z.v}”`).join(' and '))}
+      return[...pre,...p.map(z=>z.or&&!top?'('+say(z)+')':say(z))].join(top?' · ':' and ')}
+    return term(n)};
+  const out=say(tree,true);return out.length>220?out.slice(0,217)+'…':out[0].toUpperCase()+out.slice(1)}
 /* section editor: used for archetypes and for one deck's sections */
 /* joins two Scryfall searches with or, adding parentheses only where needed */
 function qWrapped(x){x=x.trim();if(!/\s/.test(x.replace(/"[^"]*"/g,'')))return true;if(x[0]!=='(')return false;let dp=0,inq=false;for(let i=0;i<x.length;i++){const ch=x[i];if(ch==='"')inq=!inq;if(inq)continue;if(ch==='(')dp++;else if(ch===')'){dp--;if(dp===0&&i<x.length-1)return false}}return true}
@@ -1980,7 +2038,7 @@ function readEd(){if(!ED)return;if(ED.hasName)ED.name=$('#edName').value;documen
 function drawEd(){const sum=ED.rows.reduce((a,r)=>a+(+r.target||0),0);
   sheet(ED.title,`${ED.hasName?`<label for="edName">Name</label><input id="edName" value="${esc(ED.name)}">`:''}
    <p class="muted small" style="margin:0">Each section has a name, a target count, and an optional Scryfall search used for suggestions. Targets add up to <b class="num">${sum}</b>; a deck has 99 cards plus one commander, or 98 plus two.</p>
-   ${ED.rows.map((r,i)=>`<div class="secbox"><div class="secrow"><input class="n" value="${esc(r.name)}" aria-label="Section name"><input class="t" type="number" inputmode="numeric" min="0" value="${r.target}" aria-label="Target count"><button class="sm danger" data-act="edDel" data-i="${i}" aria-label="Delete section">✕</button><input class="q" value="${esc(r.q)}" ${r.qAuto?'data-auto="1"':''} placeholder="Scryfall search (found from the name)" aria-label="Scryfall search"></div>${ED.cmbI===i?`<div class="row" style="margin-top:6px"><input id="cmbW" class="grow" placeholder="e.g. Shapeshifter, or Pirate, Ninja" autocomplete="off"><button class="sm pri" data-act="edCmbW" data-i="${i}">Add</button><button class="sm" data-act="edCmbX">Cancel</button></div>`:`<select class="cmb" data-i="${i}" aria-label="Combine with" style="margin-top:6px"><option value="">Combine with…</option>${ED.rows.length>1?`<optgroup label="Merge in another section">${ED.rows.map((o,j)=>j===i?'':`<option value="s${j}">${esc(o.name)}${o.q?'':' (no search)'}</option>`).join('')}</optgroup>`:''}<optgroup label="Add a card type">${CMB.map((c,k)=>`<option value="c${k}">${esc(c[0])}</option>`).join('')}</optgroup><option value="w">Creature type or word…</option></select>`}</div>`).join('')}
+   ${ED.rows.map((r,i)=>`<div class="secbox"><div class="secrow"><input class="n" value="${esc(r.name)}" aria-label="Section name"><input class="t" type="number" inputmode="numeric" min="0" value="${r.target}" aria-label="Target count"><button class="sm danger" data-act="edDel" data-i="${i}" aria-label="Delete section">✕</button><input class="q" value="${esc(r.q)}" ${r.qAuto?'data-auto="1"':''} placeholder="Scryfall search (found from the name)" aria-label="Scryfall search"></div><p class="qsay">${(x=>x.toLowerCase()===(r.name||'').trim().toLowerCase()?'':esc(x))(qSay(r.q))}</p>${ED.cmbI===i?`<div class="row" style="margin-top:6px"><input id="cmbW" class="grow" placeholder="e.g. Shapeshifter, or Pirate, Ninja" autocomplete="off"><button class="sm pri" data-act="edCmbW" data-i="${i}">Add</button><button class="sm" data-act="edCmbX">Cancel</button></div>`:`<select class="cmb" data-i="${i}" aria-label="Combine with" style="margin-top:6px"><option value="">Combine with…</option>${ED.rows.length>1?`<optgroup label="Merge in another section">${ED.rows.map((o,j)=>j===i?'':`<option value="s${j}">${esc(o.name)}${o.q?'':' (no search)'}</option>`).join('')}</optgroup>`:''}<optgroup label="Add a card type">${CMB.map((c,k)=>`<option value="c${k}">${esc(c[0])}</option>`).join('')}</optgroup><option value="w">Creature type or word…</option></select>`}</div>`).join('')}
    ${(ch=>{UI.edCh=ch;const gs=[...new Set(ch.map(c=>c.g))];return`<select id="edPick" aria-label="Add a section"><option value="">Add a section…</option>${gs.map(g=>`<optgroup label="${esc(g)}">${ch.map((c,i)=>c.g===g?`<option value="${i}">${esc(c.name)}</option>`:'').join('')}</optgroup>`).join('')}<option value="blank">Blank section (name it yourself)</option></select>`})(edChoices())}
    <div class="row wrapf">${[['Plan',30],['Pay Off',8],['Finisher',3]].filter(([n])=>!ED.rows.some(r=>roleOf(r.name)===roleOf(n))).map(([n,t])=>`<button data-act="edAddRole" data-n="${n}" data-t="${t}">+ ${n}</button>`).join('')}</div>
    <p class="muted small" style="margin:0">Plan, Pay Off and Finisher take their suggestions from the deck's themes.</p>`,
@@ -2226,7 +2284,7 @@ const A={
   thForce(e){const d=deck();const n=UI.thPend;if(n&&!d.themes.some(t=>t.name.toLowerCase()===n.name.toLowerCase()))d.themes.push({name:n.name,q:n.q});UI.thPend=null;save();themeSheet()},
   thAdd(){const d=deck();const n=$('#thNew').value.trim();if(!n){toast('Type a theme name');return}{const cov=secCovering(d,n);if(cov&&!d.themes.some(t=>t.name.toLowerCase()===n.toLowerCase())){thCovAsk(d,n,'',cov);return}}if(!d.themes.some(t=>t.name.toLowerCase()===n.toLowerCase()))d.themes.push({name:n,q:''});save();themeSheet()},
   thDel(e){const d=deck();d.themes=d.themes.filter(t=>t.name!==e.dataset.n);save();themeSheet()},
-  thEdit(e){const t=deck().themes[+e.dataset.i];sheet('Plan theme: '+t.name,`<label for="thQ">Scryfall search for this theme</label><input id="thQ" value="${esc(t.q)}" placeholder="Left blank, the app finds one from the name" autocomplete="off">
+  thEdit(e){const t=deck().themes[+e.dataset.i];sheet('Plan theme: '+t.name,`<label for="thQ">Scryfall search for this theme</label><input id="thQ" value="${esc(t.q)}" placeholder="Left blank, the app finds one from the name" autocomplete="off"><p class="qsay" id="thSay">${esc(qSay(t.q))}</p>
     <p class="muted small" style="margin:0">Used for suggestions in Plan, Pay Off and Finisher, and by Auto-sort.</p>`,`<div class="row"><button class="pri grow" data-act="thSave" data-i="${e.dataset.i}">Save</button><button class="danger" data-act="thRemove" data-i="${e.dataset.i}">Remove theme</button></div>`)},
   thSave(e){deck().themes[+e.dataset.i].q=$('#thQ').value.trim();save();closeSheet();rerender()},
   thRemove(e){deck().themes.splice(+e.dataset.i,1);save();closeSheet();rerender()},
@@ -3320,6 +3378,7 @@ const pcBlob=()=>new Promise(r=>UI.pcCanvas?UI.pcCanvas.toBlob(r,'image/png'):r(
 Object.assign(A,{
   collMore(){sheet('Collection',`<div class="list"><button class="item" data-act="collImport"><span class="name"><b>Import</b><br><span class="muted small">An Excel file, a scanner app's CSV or a pasted list</span></span><span class="muted">›</span></button><button class="item" data-act="collExport"><span class="name"><b>Export</b><br><span class="muted small">Your collection as a CSV file</span></span><span class="muted">›</span></button></div>`)},
 });
+document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.matches)return;if(t.matches('.secbox input.q')){const p=t.closest('.secbox').querySelector('.qsay');if(p)p.textContent=qSay(t.value)}else if(t.id==='thQ'){const p=$('#thSay');if(p)p.textContent=qSay(t.value)}});
 /* phone: drag a sheet's top bar down to close it */
 (()=>{let sd=null;const hd=t=>t&&t.closest&&t.closest('#sheet .sheet>header');
   document.addEventListener('touchstart',ev=>{const h=hd(ev.target);if(!h||ev.target.closest('button,input,select,textarea,a')||document.documentElement.classList.contains('desk'))return;sd={y:ev.touches[0].clientY,sh:h.parentElement,dy:0}},{passive:true});
