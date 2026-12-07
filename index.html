@@ -190,6 +190,7 @@ details.how{font-size:14px;color:var(--muted)}details.how>summary{cursor:pointer
 .secrow{display:grid;grid-template-columns:1fr 64px 38px;gap:6px}
 .secrow input.q{grid-column:1/-1}
 .secbox{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface)}
+.secbox select.cmb{width:auto;max-width:100%;font-size:.85em;padding:4px 28px 4px 10px;min-height:32px;color:var(--muted);display:block}
 
 /* life counter: one deliberate dark look so it reads at arm's length on a table */
 #live{position:fixed;inset:0;z-index:15;background:#0c1113;color:#fff;display:flex;flex-direction:column;gap:4px;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
@@ -580,8 +581,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.70.0';
+const VERSION='5.71.0';
 const NEWS=[
+ ['5.71.0','Dec 6',['Combine sections: in Edit sections, each section has a Combine with… menu. Merge in another section (Pirates + Shapeshifters): the searches are joined with or, the targets add up, and the other section\'s cards move over when you save.','The same menu adds a card type to a section\'s search: instants and sorceries, noncreature spells, creatures, artifacts, enchantments, planeswalkers, lands or changelings. Creature type or word… adds any type you type, like Shapeshifter; separate several with commas.','Mulligan Must have: a type or word can list several, like Pirate, Shapeshifter. A card with either counts.']],
  ['5.70.0','Dec 6',['Mulligan rules: Must have. Require cards from one of your deck\'s sections (like 2 mana ramp) or by a word in their type (like Pirate), with how many and an optional mana value limit, e.g. at least 1 Pirate with mana value 1 or less. The hand read, the keepable-hand chance and the suggested tweaks all use them.']],
  ['5.69.0','Dec 6',['Mulligan rules: Commander counts as an early play (on by default) when it costs no more than your early mana value, since it\'s always in the command zone. Suggested tweaks now say which card they cut: your most expensive spells, never key cards from your primer, commanders or cards in a Finisher or Win section, and a Cut first picker lets you choose the card they replace.']],
  ['5.68.2','Dec 6',['The opening hand is shown as a fanned hand of whole cards, like holding them, instead of cropped tiles. Tap a card to read it; cards you pick to put on the bottom lift out of the fan.']],
@@ -1927,8 +1929,14 @@ function cardSheet(n){const d=deck();const c=card(n);const e=d.cards.find(k=>k.n
 }
 
 /* section editor: used for archetypes and for one deck's sections */
+/* joins two Scryfall searches with or, adding parentheses only where needed */
+function qWrapped(x){x=x.trim();if(!/\s/.test(x.replace(/"[^"]*"/g,'')))return true;if(x[0]!=='(')return false;let dp=0,inq=false;for(let i=0;i<x.length;i++){const ch=x[i];if(ch==='"')inq=!inq;if(inq)continue;if(ch==='(')dp++;else if(ch===')'){dp--;if(dp===0&&i<x.length-1)return false}}return true}
+function qTop(x){/* true when x is a list of terms joined only by top-level or */let dp=0,inq=false,hasOr=false;const t=x.trim();for(let i=0;i<t.length;i++){const ch=t[i];if(ch==='"')inq=!inq;if(inq)continue;if(ch==='(')dp++;else if(ch===')')dp--;else if(dp===0&&/\s/.test(ch)){const m=t.slice(i).match(/^\s+(or)\s+/i);if(m){hasOr=true;i+=m[0].length-1}else if(/\S/.test(t.slice(i).trimStart()[0]||''))return false}}return hasOr}
+function orQ(a,b){a=(a||'').trim();b=(b||'').trim();if(!a)return b;if(!b)return a;if(a.toLowerCase().includes(b.toLowerCase()))return a;const w=x=>qWrapped(x)||qTop(x)?x:'('+x+')';return w(a)+' or '+w(b)}
+const CMB=[['Instants and sorceries','(t:instant or t:sorcery)'],['Noncreature spells','(-t:creature -t:land)'],['Creatures','t:creature'],['Instants','t:instant'],['Sorceries','t:sorcery'],['Artifacts','t:artifact'],['Enchantments','t:enchantment'],['Planeswalkers','t:planeswalker'],['Lands','t:land'],['Changelings (every creature type)','kw:changeling']];
+const typeQ=w=>w.split(/,|\bor\b/i).map(x=>x.trim().toLowerCase()).filter(Boolean).map(x=>'t:'+(/\s/.test(x)?'"'+x+'"':x));
 let ED=null;
-function secEditor(title,name,sections,onSave,onDelete,did){ED={rows:sections.map(s=>({...s})),onSave,onDelete,hasName:name!==null,name,title,did};drawEd()}
+function secEditor(title,name,sections,onSave,onDelete,did){ED={rows:sections.map(s=>({...s})),onSave,onDelete,hasName:name!==null,name,title,did,merge:{},cmbI:-1};drawEd()}
 /* choices for a new section: the deck's themes, then commander suggestions, then every theme */
 function edChoices(){const d=ED.did&&S.decks.find(x=>x.id===ED.did);const have=new Set(ED.rows.map(r=>r.name.toLowerCase()));const out=[];const seen=new Set();
   const add=(g,name,target,q)=>{const k=name.toLowerCase();if(have.has(k)||seen.has(k))return;seen.add(k);out.push({g,name,target,q})};
@@ -1940,7 +1948,7 @@ function readEd(){if(!ED)return;if(ED.hasName)ED.name=$('#edName').value;documen
 function drawEd(){const sum=ED.rows.reduce((a,r)=>a+(+r.target||0),0);
   sheet(ED.title,`${ED.hasName?`<label for="edName">Name</label><input id="edName" value="${esc(ED.name)}">`:''}
    <p class="muted small" style="margin:0">Each section has a name, a target count, and an optional Scryfall search used for suggestions. Targets add up to <b class="num">${sum}</b>; a deck has 99 cards plus one commander, or 98 plus two.</p>
-   ${ED.rows.map((r,i)=>`<div class="secbox"><div class="secrow"><input class="n" value="${esc(r.name)}" aria-label="Section name"><input class="t" type="number" inputmode="numeric" min="0" value="${r.target}" aria-label="Target count"><button class="sm danger" data-act="edDel" data-i="${i}" aria-label="Delete section">✕</button><input class="q" value="${esc(r.q)}" ${r.qAuto?'data-auto="1"':''} placeholder="Scryfall search (found from the name)" aria-label="Scryfall search"></div></div>`).join('')}
+   ${ED.rows.map((r,i)=>`<div class="secbox"><div class="secrow"><input class="n" value="${esc(r.name)}" aria-label="Section name"><input class="t" type="number" inputmode="numeric" min="0" value="${r.target}" aria-label="Target count"><button class="sm danger" data-act="edDel" data-i="${i}" aria-label="Delete section">✕</button><input class="q" value="${esc(r.q)}" ${r.qAuto?'data-auto="1"':''} placeholder="Scryfall search (found from the name)" aria-label="Scryfall search"></div>${ED.cmbI===i?`<div class="row" style="margin-top:6px"><input id="cmbW" class="grow" placeholder="e.g. Shapeshifter, or Pirate, Ninja" autocomplete="off"><button class="sm pri" data-act="edCmbW" data-i="${i}">Add</button><button class="sm" data-act="edCmbX">Cancel</button></div>`:`<select class="cmb" data-i="${i}" aria-label="Combine with" style="margin-top:6px"><option value="">Combine with…</option>${ED.rows.length>1?`<optgroup label="Merge in another section">${ED.rows.map((o,j)=>j===i?'':`<option value="s${j}">${esc(o.name)}${o.q?'':' (no search)'}</option>`).join('')}</optgroup>`:''}<optgroup label="Add a card type">${CMB.map((c,k)=>`<option value="c${k}">${esc(c[0])}</option>`).join('')}</optgroup><option value="w">Creature type or word…</option></select>`}</div>`).join('')}
    ${(ch=>{UI.edCh=ch;const gs=[...new Set(ch.map(c=>c.g))];return`<select id="edPick" aria-label="Add a section"><option value="">Add a section…</option>${gs.map(g=>`<optgroup label="${esc(g)}">${ch.map((c,i)=>c.g===g?`<option value="${i}">${esc(c.name)}</option>`:'').join('')}</optgroup>`).join('')}<option value="blank">Blank section (name it yourself)</option></select>`})(edChoices())}
    <div class="row wrapf">${[['Plan',30],['Pay Off',8],['Finisher',3]].filter(([n])=>!ED.rows.some(r=>roleOf(r.name)===roleOf(n))).map(([n,t])=>`<button data-act="edAddRole" data-n="${n}" data-t="${t}">+ ${n}</button>`).join('')}</div>
    <p class="muted small" style="margin:0">Plan, Pay Off and Finisher take their suggestions from the deck's themes.</p>`,
@@ -2300,7 +2308,8 @@ const A={
   primCopy(){copyNow(primerText(deck()));toast('Primer copied')},
   rename(){sheet('Rename deck',`<label for="rn">Deck name</label><input id="rn" value="${esc(deck().name)}">`,`<button class="pri" data-act="renameSave">Save</button>`)},
   renameSave(){deck().name=$('#rn').value.trim()||'Untitled deck';save();closeSheet();rerender()},
-  editSecs(){const d=deck();secEditor('Sections for '+d.name,null,d.sections,rows=>{const had=d.sections.filter(x=>x.role).length;const ids=rows.map(r=>r.id);d.cards.forEach(c=>{c.x=(c.x||[]).filter(i=>ids.includes(i));if(c.s!=='u'&&c.s!=='m'&&!ids.includes(c.s))c.s=c.x.shift()||'u'});d.sections=rows;
+  editSecs(){const d=deck();secEditor('Sections for '+d.name,null,d.sections,rows=>{const had=d.sections.filter(x=>x.role).length;const ids=rows.map(r=>r.id);const mg=(ED&&ED.merge)||{};const mp=i=>mg[i]||i;
+    if(Object.keys(mg).length){d.cards.forEach(c=>{c.s=mp(c.s);c.x=[...new Set((c.x||[]).map(mp))].filter(i=>i!==c.s)});if(d.keep&&d.keep.req)d.keep.req.forEach(q=>{if(q.sid)q.sid=mp(q.sid)})}d.cards.forEach(c=>{c.x=(c.x||[]).filter(i=>ids.includes(i));if(c.s!=='u'&&c.s!=='m'&&!ids.includes(c.s))c.s=c.x.shift()||'u'});d.sections=rows;
     if(!d.themes.length&&rows.filter(r=>r.role).length>had)return'themes'},null,d.id)},
   changeArch(){sheet('Switch archetype',`<p class="muted small" style="margin:0">Cards stay in sections that keep the same name. Everything else moves to Unsorted.</p><div class="list">${S.archetypes.map(a=>`<button class="item" data-act="applyArch" data-id="${a.id}">${esc(a.name)}</button>`).join('')}</div>`)},
   applyArch(e){const d=deck();const a=S.archetypes.find(a=>a.id===e.dataset.id);const old=Object.fromEntries(d.sections.map(s=>[s.id,s.name]));const ns=withLands(a.sections.map(s=>({...s,id:uid()})));
@@ -2485,6 +2494,16 @@ const A={
   editArch(e){const a=S.archetypes.find(a=>a.id===e.dataset.id);secEditor('Edit archetype',a.name,a.sections,(rows,name)=>{a.sections=rows;a.name=name||a.name},()=>{S.archetypes=S.archetypes.filter(x=>x!==a)})},
   edAddRole(e){readEd();ED.rows.push(applyRole(SEC(e.dataset.n,+e.dataset.t,e.dataset.n==='Finisher'?'(o:"you win the game" or o:"each opponent loses" or o:"extra turn")':'')));drawEd()},
   edDel(e){readEd();ED.rows.splice(+e.dataset.i,1);drawEd()},
+  edCmb(i,v){readEd();const r=ED.rows[i];if(!r)return;
+    if(v==='w'){ED.cmbI=i;drawEd();const w=$('#cmbW');if(w)w.focus();return}
+    if(v[0]==='c'){const c=CMB[+v.slice(1)];r.q=orQ(r.q,c[1]);r.qAuto=0;drawEd();toast(c[0]+' added to '+r.name);return}
+    if(v[0]==='s'){const j=+v.slice(1);const o=ED.rows[j];if(!o)return;r.q=orQ(r.q,o.q);r.qAuto=0;r.target=(+r.target||0)+(+o.target||0);const on=o.name;
+      if(!r.name.toLowerCase().includes(on.toLowerCase()))r.name=r.name+' + '+on;
+      if(o.id){ED.merge[o.id]=r.id;for(const k in ED.merge)if(ED.merge[k]===o.id)ED.merge[k]=r.id}
+      ED.rows.splice(j,1);drawEd();toast(on+' merged in. Its cards move over when you save.')}},
+  edCmbW(e){const w=($('#cmbW')||{}).value||'';const i=+e.dataset.i;readEd();const r=ED.rows[i];const qs=typeQ(w);if(!qs.length){toast('Type a creature type, like Shapeshifter');return}
+    qs.forEach(q=>r.q=orQ(r.q,q));r.qAuto=0;ED.cmbI=-1;drawEd();toast('Added to '+r.name)},
+  edCmbX(){readEd();ED.cmbI=-1;drawEd()},
   edSave(){readEd();ED.rows.forEach(applyRole);const rows=ED.rows;const r=ED.onSave(ED.rows,ED.name);ED=null;save();closeSheet();rerender();if(r==='themes')themeSheet();
     const d=deck();if(d)d.sections.filter(x=>!x.q&&x.role!=='plan'&&!/^(lands?|plan|pay ?off|finishers?)$/i.test(x.name)).forEach(x=>secAutoQ(x))},
   edRemove(){if(S.archetypes.length<2){toast('Keep at least one archetype');return}ED.onDelete();ED=null;save();closeSheet();rerender()},
@@ -3400,8 +3419,9 @@ const keepOf=d=>{const r={...KEEP0,...((d&&d.keep)||{})};r.req=(r.req||[]).map(q
 /* how one hand measures up against the deck's keep rules */
 /* "must have" rules: at least k cards from one of the deck's sections, or whose type line has a word (like Pirate), optionally up to a mana value */
 const reqSecSet=(d,sid)=>{UI.rsc=UI.rsc||{};const k=d.id+sid+cnt(main(d));if(!UI.rsc[k])UI.rsc[k]=new Set(inSec(d,sid).map(c=>c.n));return UI.rsc[k]};
-function reqCount(d,q,names){const set=q.sid?reqSecSet(d,q.sid):null;const w=(q.w||'').toLowerCase();
-  return names.filter(n=>(set?set.has(n):(card(n).t||'').toLowerCase().includes(w)||(w&&(card(n).o||'').toLowerCase().includes(w)&&!q.typeOnly))&&(!q.mv||mvOf(n)<=q.mv)).length}
+function reqCount(d,q,names){const set=q.sid?reqSecSet(d,q.sid):null;const ws=(q.w||'').toLowerCase().split(/,|\bor\b/).map(x=>x.trim()).filter(Boolean);
+  const hit=n=>{const t=(card(n).t||'').toLowerCase(),o=(card(n).o||'').toLowerCase();return ws.some(w=>t.includes(w)||(!q.typeOnly&&o.includes(w)))};
+  return names.filter(n=>(set?set.has(n):hit(n))&&(!q.mv||mvOf(n)<=q.mv)).length}
 function reqLabel(d,q){const nm=q.sid?((secOf(d,q.sid)||{}).name||'section'):q.w;return (q.k>1?q.k+' × ':'')+nm+(q.mv?' (mana value '+q.mv+' or less)':'')}
 function handCheck(names,r,d){const isL=n=>/Land/.test(frontOf(card(n).t||''));const lands=names.filter(isL).length;const sp=names.filter(n=>!isL(n));
   const ramp=sp.filter(isRampC).length,draw=sp.filter(isAdv).length,czE=r.cz&&d&&d.cmd.some(n=>mvNum(n)<=r.mv)?1:0,early=sp.filter(n=>mvOf(n)<=r.mv&&(r.ramp||!isRampC(n))).length+czE;
@@ -3478,7 +3498,7 @@ function keepSheet(){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);co
    <label>Also needs</label><div class="chips">${[['none','Nothing else'],['ramp','A ramp piece'],['draw','A draw piece'],['either','Ramp or draw']].map(([k,l])=>`<button class="chip ${r.need===k?'on':''}" data-act="keepNeed" data-v="${k}">${l}</button>`).join('')}</div>
    <label>Must have</label>${(r.req||[]).length?`<div class="list">${r.req.map((q,i)=>`<div class="item" style="flex-wrap:wrap;gap:6px"><span class="name" style="flex:1 1 100%">${esc(reqLabel(d,q))}</span><span class="row" style="gap:4px"><span class="small tdim">at least</span><button class="sm" data-act="reqSet" data-i="${i}" data-f="k" data-d="-1" ${q.k<=1?'disabled':''}>−</button><b class="num">${q.k||1}</b><button class="sm" data-act="reqSet" data-i="${i}" data-f="k" data-d="1">+</button><span class="small tdim" style="margin-left:6px">mana ≤</span><button class="sm" data-act="reqSet" data-i="${i}" data-f="mv" data-d="-1" ${!q.mv?'disabled':''}>−</button><b class="num">${q.mv||'any'}</b><button class="sm" data-act="reqSet" data-i="${i}" data-f="mv" data-d="1">+</button><button class="sm danger" data-act="reqDel" data-i="${i}" aria-label="Remove">✕</button></span></div>`).join('')}</div>`:'<p class="muted small" style="margin:0">Cards a hand has to have, from one of your sections (like 2 mana ramp) or by a word in their type (like Pirate).</p>'}
    <div class="row" style="margin-top:6px"><select id="reqSec" class="grow"><option value="">From a section…</option>${d.sections.filter(x=>x.id!=='u'&&!/^lands?$/i.test(x.name)).map(x=>`<option value="${x.id}">${esc(x.name)} (${cnt(inSec(d,x.id))})</option>`).join('')}</select><button class="sm" data-act="reqAddSec">Add</button></div>
-   <div class="row" style="margin-top:6px"><input id="reqW" class="grow" placeholder="Or a type or word, e.g. Pirate" autocomplete="off"><button class="sm" data-act="reqAddW">Add</button></div>
+   <div class="row" style="margin-top:6px"><input id="reqW" class="grow" placeholder="Or a type or word, e.g. Pirate, Shapeshifter" autocomplete="off"><button class="sm" data-act="reqAddW">Add</button></div>
    ${tog('cmd','Can reach the commander','Lands plus ramp in hand get close to casting your commander on curve')}
    ${tog('free','First mulligan is free','The usual Commander house rule: your first mulligan doesn\'t put a card on the bottom')}`,
    `<div class="row"><button class="grow" data-act="keepReset">Reset to defaults</button><button class="grow pri" data-act="close">Done</button></div>`)}
@@ -3913,6 +3933,7 @@ document.addEventListener('change',ev=>{const t=ev.target;
   if(t.id==='addCat'&&t.value){const d=deck();if(t.value==='custom'){d.sections.unshift(SEC('New section',5));save();A.editSecs()}else{const c=UI.cats[+t.value];const ns=SEC(c.name,c.target,c.q);d.sections.unshift(ns);if(!c.q)secAutoQ(ns);save();rerender();toast('Added '+c.name+'. Change its target in Edit sections.')}}
   if(t.dataset&&t.dataset.popt){UI.pOpt[t.dataset.popt]=t.checked;printOpts()}
   if(t.classList&&t.classList.contains('n')&&t.closest('.secbox')&&ED){const b=t.closest('.secbox');const i=[...document.querySelectorAll('.secbox')].indexOf(b);edNameQ(b,i)}
+  if(t.classList&&t.classList.contains('cmb')&&t.value&&ED){A.edCmb(+t.dataset.i,t.value);return}
   if(t.id==='edPick'&&t.value){readEd();const c=t.value==='blank'?{name:'New section',target:5,q:''}:UI.edCh[+t.value];ED.rows.push(applyRole(SEC(c.name,c.target,c.q||'')));drawEd();const b=$('#sheet .body');if(b)b.scrollTop=b.scrollHeight;if(t.value==='blank'){const ns=document.querySelectorAll('.secbox input.n');const l=ns[ns.length-1];if(l){l.focus();l.select()}}}
   if(t.id==='collLocSel'){UI.collLoc=t.value;rerender()}
   if(t.id==='kCut'){A.keepCutSet(t.value);return}
