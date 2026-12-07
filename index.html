@@ -581,8 +581,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.71.0';
+const VERSION='5.72.0';
 const NEWS=[
+ ['5.72.0','Dec 6',['Deck value: you can buy cards you already own. Owned cards in the list have a + Buy button that adds a copy to the order (tap again to take it off), and Include cards I own adds every card. The order total and the copied list for Card Kingdom and Mana Pool include them.']],
  ['5.71.0','Dec 6',['Combine sections: in Edit sections, each section has a Combine with… menu. Merge in another section (Pirates + Shapeshifters): the searches are joined with or, the targets add up, and the other section\'s cards move over when you save.','The same menu adds a card type to a section\'s search: instants and sorceries, noncreature spells, creatures, artifacts, enchantments, planeswalkers, lands or changelings. Creature type or word… adds any type you type, like Shapeshifter; separate several with commas.','Mulligan Must have: a type or word can list several, like Pirate, Shapeshifter. A card with either counts.']],
  ['5.70.0','Dec 6',['Mulligan rules: Must have. Require cards from one of your deck\'s sections (like 2 mana ramp) or by a word in their type (like Pirate), with how many and an optional mana value limit, e.g. at least 1 Pirate with mana value 1 or less. The hand read, the keepable-hand chance and the suggested tweaks all use them.']],
  ['5.69.0','Dec 6',['Mulligan rules: Commander counts as an early play (on by default) when it costs no more than your early mana value, since it\'s always in the command zone. Suggested tweaks now say which card they cut: your most expensive spells, never key cards from your primer, commanders or cards in a Finisher or Win section, and a Cut first picker lets you choose the card they replace.']],
@@ -1139,14 +1140,16 @@ function deckRows(d){const rows=d.cmd.map(n=>({n,q:1,cmd:1}));main(d).forEach(c=
 function missingRows(d,skipBasics){return deckRows(d).map(r=>({...r,need:Math.max(0,r.q-owned(r.n))})).filter(r=>r.need&&!(skipBasics&&isBasic(r.n)))}
 function statRow(n,q,sub,right){return`<button class="item" data-act="peek" data-n="${esc(n)}"><span class="name">${q>1?q+'× ':''}${esc(n)}${sub?`<br><span class="muted small">${sub}</span>`:''}</span><span class="num small">${right||''}</span></button>`}
 const TYPE_ORDER=['Creature','Planeswalker','Battle','Instant','Sorcery','Artifact','Enchantment','Land','Other'];
+function buyRows(d){const sk=UI.skipBasics!==false;const also=new Set(d.buyAlso||[]);
+  return deckRows(d).map(r=>{const own=Math.max(0,r.q-owned(r.n));const extra=(UI.buyAll||also.has(r.n))&&!(sk&&isBasic(r.n));return{...r,need:extra?r.q:own,extra:extra&&own<r.q}}).filter(r=>r.need&&!(sk&&isBasic(r.n)&&!r.extra))}
 function buyList(rows){return rows.map(r=>r.need+' '+r.n.split(' // ')[0]).join('\n')}
 const SHOPS=[['Card Kingdom','https://www.cardkingdom.com/builder'],['Mana Pool','https://manapool.com/add-deck']];
-function buyBox(d){const rows=missingRows(d,UI.skipBasics!==false);if(!rows.length)return'<p class="muted small" style="margin:0">You own every card in this deck'+(UI.skipBasics!==false?' (not counting basic lands)':'')+'.</p>';
+function buyBox(d){const rows=buyRows(d);const tg=`<div class="row"><span class="grow small">Include cards I own</span><button class="sm" data-act="buyAllT" aria-pressed="${!!UI.buyAll}">${UI.buyAll?'On':'Off'}</button></div>`;if(!rows.length)return'<div class="secbox" style="padding:12px;display:flex;flex-direction:column;gap:8px"><p class="muted small" style="margin:0">You own every card in this deck'+(UI.skipBasics!==false?' (not counting basic lands)':'')+'. Tap + Buy on a card below to order another copy anyway.</p>'+tg+'</div>';const ex=rows.filter(r=>r.extra).length;
   const cost=rows.reduce((a,r)=>a+card(r.n).p*r.need,0);const n=rows.reduce((a,r)=>a+r.need,0);
-  return`<div class="secbox" style="padding:12px;display:flex;flex-direction:column;gap:8px"><b>Order the ${n} card${n>1?'s':''} you don't own · about ${money(cost)}</b>
+  return`<div class="secbox" style="padding:12px;display:flex;flex-direction:column;gap:8px"><b>Order ${n} card${n>1?'s':''}${ex?` (${ex} you already own)`:' you don\'t own'} · about ${money(cost)}</b>
    <div class="buy">${SHOPS.map(([l,u],i)=>`<a class="btn pri" href="${u}" target="_blank" rel="noopener" data-act="buyGo" data-i="${i}">${l} ↗</a>`).join('')}</div>
    <p class="muted small" style="margin:0">Tapping a store copies the list. On the store's page, tap the big text box and choose Paste.</p>
-   <div class="row"><span class="grow small">Skip basic lands</span><button class="sm" data-act="buyBasics" aria-pressed="${UI.skipBasics!==false}">${UI.skipBasics!==false?'On':'Off'}</button><button class="sm" data-act="buyCopy">Copy list</button></div></div>`}
+   <div class="row"><span class="grow small">Skip basic lands</span><button class="sm" data-act="buyBasics" aria-pressed="${UI.skipBasics!==false}">${UI.skipBasics!==false?'On':'Off'}</button><button class="sm" data-act="buyCopy">Copy list</button></div>${tg}</div>`}
 function copyNow(t){const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.append(ta);ta.select();ta.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();if(!ok&&navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{});return true}
 function statSheet(k){const d=deck();UI.stat=k;const rows=deckRows(d);let body='';
   if(k==='cards'){const by={};rows.forEach(r=>{(by[typeOf(r.n)]=by[typeOf(r.n)]||[]).push(r)});const t=total(d);
@@ -1158,7 +1161,8 @@ function statSheet(k){const d=deck();UI.stat=k;const rows=deckRows(d);let body='
   if(k==='value'){const all=rows.map(r=>({...r,v:dPrice(d,r.n)*r.q})).sort((a,b)=>b.v-a.v);const tot=all.reduce((a,r)=>a+r.v,0);
     const have=all.reduce((a,r)=>a+dPrice(d,r.n)*Math.min(r.q,owned(r.n)),0);const noP=all.filter(r=>!dPrice(d,r.n)).length;
     body=`<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${money(tot)}</b><span>Whole deck</span></div><div class="stat"><b class="num">${money(have)}</b><span>You own</span></div><div class="stat"><b class="num">${money(tot-have)}</b><span>To buy</span></div></div>
-     ${buyBox(d)}<h3>Most expensive first</h3><div class="list">${all.map(r=>statRow(r.n,r.q,owned(r.n)>=r.q?'Owned':owned(r.n)?'Own '+owned(r.n)+' of '+r.q:'',r.v?money(r.v):'no price')).join('')}</div>
+     ${buyBox(d)}<h3>Most expensive first</h3><div class="list">${all.map(r=>{const sub=owned(r.n)>=r.q?'Owned':owned(r.n)?'Own '+owned(r.n)+' of '+r.q:'';const pr=r.v?money(r.v):'no price';if(!owned(r.n))return statRow(r.n,r.q,sub,pr);const on=UI.buyAll||(d.buyAlso||[]).includes(r.n);
+      return`<div class="item"><button class="name ghost" style="text-align:left;color:inherit;padding:0;flex:1;min-width:0" data-act="peek" data-n="${esc(r.n)}">${r.q>1?r.q+'× ':''}${esc(r.n)}<br><span class="muted small">${sub}${on?' · in the order':''}</span></button><span class="num small">${pr}</span>${UI.buyAll?'':`<button class="sm${on?' pri':''}" data-act="buyOne" data-n="${esc(r.n)}" aria-pressed="${on}">${on?'✓ Buy':'+ Buy'}</button>`}</div>`}).join('')}</div>
      <p class="muted small" style="margin:0">Prices are Scryfall's lowest US price for each card${noP?`; ${noP} card${noP>1?'s have':' has'} no listed price`:''}. Store prices will differ.</p>`}
   if(k==='gc'){const g=rows.filter(r=>card(r.n).gc);
     body=`<p class="muted small" style="margin:0">Game Changers are cards on Wizards of the Coast's official list of especially powerful Commander cards. How many a deck runs decides which bracket it fits in.</p>
@@ -2250,9 +2254,11 @@ const A={
   afTog(e){const o=UI.af||(UI.af={own:true,ownOnly:false});o[e.dataset.k]=!o[e.dataset.k];if(e.dataset.k==='ownOnly'&&o.ownOnly)o.own=true;afAsk(e.dataset.sid)},
   afUndo(){if(!AFUNDO)return;const d=S.decks.find(x=>x.id===AFUNDO.id);if(d){d.cards=JSON.parse(AFUNDO.cards);save()}AFUNDO=null;closeSheet();rerender();toast('Autofill undone')},
   stCards(){statSheet('cards')},stOwned(){statSheet('owned')},stValue(){statSheet('value')},stGC(){statSheet('gc')},
-  buyGo(e){copyNow(buyList(missingRows(deck(),UI.skipBasics!==false)));toast('List copied. Paste it on '+SHOPS[+e.dataset.i][0])},
-  buyCopy(){copyNow(buyList(missingRows(deck(),UI.skipBasics!==false)));toast('List copied')},
+  buyGo(e){copyNow(buyList(buyRows(deck())));toast('List copied. Paste it on '+SHOPS[+e.dataset.i][0])},
+  buyCopy(){copyNow(buyList(buyRows(deck())));toast('List copied')},
   buyBasics(){UI.skipBasics=UI.skipBasics===false;statSheet(UI.stat)},
+  buyAllT(){UI.buyAll=!UI.buyAll;statSheet(UI.stat)},
+  buyOne(e){const d=deck();const n=e.dataset.n;const a=new Set(d.buyAlso||[]);if(a.has(n)){a.delete(n);toast(n+' taken off the order')}else{a.add(n);toast(n+' added to the order')}d.buyAlso=[...a];save();const b=$('#sheet .body');const y=b?b.scrollTop:0;statSheet(UI.stat);const b2=$('#sheet .body');if(b2)b2.scrollTop=y},
   unpeek(){$('#peek').hidden=true},
   rOwnedFirst(){R.ownedFirst=!R.ownedFirst;drawRes()},
   rOwnedOnly(){R.ownedOnly=!R.ownedOnly;drawRes()},
