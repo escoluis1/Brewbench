@@ -197,6 +197,7 @@ nav.tabs a.on .tw{background:color-mix(in srgb,currentColor 17%,transparent)}
 :root.work nav.tabs .tw{display:none}
 html.desk nav.tabs a{display:flex;align-items:center;gap:10px}html.desk nav.tabs .tw{margin:0;width:40px;height:30px;flex:none}
 .ownbox{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.fch .chip{min-height:34px}.frow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.frow .flbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);min-width:58px}.frow .ghost{margin-left:auto}.fmore summary{cursor:pointer;color:var(--accent);font-weight:600;padding:6px 0}.fmore[open] summary{margin-bottom:4px}
 .pkch{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;align-items:center}.pkch .chip{font-size:12px;min-height:24px;padding:2px 8px;display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--surface)}
 .mvrow{min-height:40px}.mvi.on{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.mvck{width:22px;text-align:center;font-weight:700;color:var(--accent);flex:none}
 .pcprev{position:sticky;top:-14px;z-index:3;margin:-14px -14px 0;padding:10px 14px 8px;background:var(--bg);text-align:center;border-bottom:1px solid var(--line)}
@@ -631,8 +632,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.82.1';
+const VERSION='5.83.0';
 const NEWS=[
+ ['5.83.0','Dec 9',['New card finder: pick what sets a card off (a land enters, a creature dies, you cast a spell…) and what it does (damage to opponents, draw, tokens…). It searches the rules text of every card on Scryfall, most played first. A land enters + Damage to opponents finds cards like Tannuk and Captain Michael Burnham.','Open it from any card with Cards that do this. It starts from that card\'s own wording, and you can change any part. It\'s also in Add cards and on the Packages page, and you can save a search as a package for Fill.']],
  ['5.82.1','Dec 9',['Fixed: when the life counter picks who goes first, the result card now sits on top. The turn button and the chosen player\'s glow were covering part of it.']],
  ['5.82.0','Dec 8',['Packages show their search in plain words, and custom packages show their first few cards. Fill describes its sources the same way.','Similar cards checks about 30 Scryfall tags instead of 17, adding token makers, anthems, lords, clones, edicts, bounce and more. It checks them in groups, so it\'s usually quicker than before. Results are still sorted by Scryfall\'s EDHREC rank, most played first.','Setup → Use EDHREC can turn EDHREC off. Fill, Autofill and Plan themes then use only Scryfall, sorted by most played. With EDHREC off or unreachable, Autofill now adds nonbasic lands from the Lands section\'s Scryfall search, not just basics.','Setup → Credits says where card data comes from and has the Wizards of the Coast fan content notice.']],
  ['5.81.0','Dec 8',['Play has tabs: Life counter, Games, Friends and Player card. The Player card tab shows your card, ready to save or share.','Quick start on the Life counter tab: tap 2 to 6 players and the counter opens at 40 life. Name a seat in its Damage & counters sheet, or when you end the game. Seats you leave blank are saved as guests and don\'t show up in Friends.','Trade: each friend lists the cards you could get and give by name, not just how many.','Icons on the tab bar, with the current tab highlighted. The At work look keeps plain text.']],
@@ -1720,9 +1722,9 @@ function secHtml(d,s){
 const pkgGroups=()=>{const m=new Map();S.packages.forEach(p=>{const g=(p.group||'').trim();if(!m.has(g))m.set(g,[]);m.get(g).push(p)});
   return[...m.entries()].map(([g,ps])=>[g,ps.slice().sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}))]).sort((a,b)=>!a[0]-!b[0]||a[0].localeCompare(b[0]))};
 function vPkgs(){
-  page('<h1>Packages</h1>','<button class="pri" data-act="newPkg">New package</button>',`
+  page('<h1>Packages</h1>','<button data-act="finderNew" data-view="1">Card finder</button><button class="pri" data-act="newPkg">New package</button>',`
    <p class="muted small" style="margin:0">A package is a group of cards you can drop into any deck section with <b>Fill</b>. Scryfall packages run a saved search in your commander's colors. Custom packages are your own picks.</p>
-   ${S.packages.length?pkgGroups().map(([g,ps])=>`${g?`<h2>${esc(g)}</h2>`:pkgGroups().length>1?'<h2>Other</h2>':''}<div class="list">${ps.map(p=>`<button class="item" data-act="editPkg" data-id="${p.id}"><span class="name" style="white-space:normal"><b>${esc(p.name)}</b><br><span class="muted small">${p.type==='scryfall'?'Scryfall · '+qPlain(p.q):'Custom · '+p.cards.length+' card'+(p.cards.length===1?'':'s')}</span>${p.type!=='scryfall'&&p.cards.length?`<span class="pkch">${p.cards.slice(0,5).map(n=>`<span class="chip">${esc(n)}</span>`).join('')}${p.cards.length>5?`<span class="muted small">+${p.cards.length-5} more</span>`:''}</span>`:''}</span><span class="muted">›</span></button>`).join('')}</div>`).join(''):'<div class="empty">No packages yet.</div>'}`);
+   ${S.packages.length?pkgGroups().map(([g,ps])=>`${g?`<h2>${esc(g)}</h2>`:pkgGroups().length>1?'<h2>Other</h2>':''}<div class="list">${ps.map(p=>`<button class="item" data-act="editPkg" data-id="${p.id}"><span class="name" style="white-space:normal"><b>${esc(p.name)}</b><br><span class="muted small">${p.type==='scryfall'?'Scryfall · '+pkgSay(p):'Custom · '+p.cards.length+' card'+(p.cards.length===1?'':'s')}</span>${p.type!=='scryfall'&&p.cards.length?`<span class="pkch">${p.cards.slice(0,5).map(n=>`<span class="chip">${esc(n)}</span>`).join('')}${p.cards.length>5?`<span class="muted small">+${p.cards.length-5} more</span>`:''}</span>`:''}</span><span class="muted">›</span></button>`).join('')}</div>`).join(''):'<div class="empty">No packages yet.</div>'}`);
 }
 
 const COLORS=['White','Blue','Black','Red','Green','Multicolor','Colorless','Land'];
@@ -1923,7 +1925,7 @@ async function runShare(){const items=[...SHAREQ];SHAREQ.clear();const byDeck={}
 function sheet(title,body,foot){const el=$('#sheet');const was=!el.hidden;const ob=$('.body',el);const keep=was&&sheet.last===title&&ob?ob.scrollTop:0;sheet.last=title;UI.themeOpen=false;UI.tokOpen=false;UI.tyOpen=sheet.nextTy||'';sheet.nextTy='';el.hidden=false;
   el.innerHTML=`<div class="scrim" data-act="scrim"><div class="sheet ${was?'still':''} ${/type="search"/.test(body)?'tall':''}" role="dialog" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2><button data-act="close">Close</button></header><div class="body">${body}</div>${foot?`<div class="body" style="border-top:1px solid var(--line);flex:none">${foot}</div>`:''}</div></div>`;if(keep&&$('.body',el))$('.body',el).scrollTop=keep}
 function closeSheet(){$('#sheet').hidden=true;$('#sheet').innerHTML='';R=null;UI.themeOpen=false;sheet.last=''}
-function peek(n){const c=card(n);const el=$('#peek');el.hidden=false;el.innerHTML=`<div class="peek" data-act="unpeek">${c.img?`<img alt="${esc(n)}" src="${esc(c.img)}">`:`<h2 style="color:#fff">${esc(n)}</h2>`}<p>${esc(c.t)}\n${esc(c.o)}</p><div class="row" style="justify-content:center;flex-wrap:wrap">${favBtn(n)}${deck()?`<button data-act="simOf" data-n="${esc(n)}">Similar cards</button>`:''}</div><span style="color:#fff" class="small">Tap anywhere to close</span></div>`;
+function peek(n){const c=card(n);const el=$('#peek');el.hidden=false;el.innerHTML=`<div class="peek" data-act="unpeek">${c.img?`<img alt="${esc(n)}" src="${esc(c.img)}">`:`<h2 style="color:#fff">${esc(n)}</h2>`}<p>${esc(c.t)}\n${esc(c.o)}</p><div class="row" style="justify-content:center;flex-wrap:wrap">${favBtn(n)}${deck()?`<button data-act="simOf" data-n="${esc(n)}">Similar cards</button>`:''}<button data-act="finderOf" data-n="${esc(n)}">Cards that do this</button></div><span style="color:#fff" class="small">Tap anywhere to close</span></div>`;
   const info=[c.p?money(c.p):'No price listed',owned(n)?'You own '+owned(n):'Not owned',R&&R.meta&&R.meta[n]].filter(Boolean);const b=document.createElement('b');b.className='num';b.style.cssText='color:#fff;font-size:16px;text-align:center';b.textContent=info.join(' · ');
   const im=$('.peek img',el)||$('.peek h2',el);im.after(b)}
 
@@ -1936,6 +1938,7 @@ function status(c){const x=R.ctx;const d=deck();
   if(x.k==='coll')return owned(c.n)?{l:'×'+owned(c.n),on:1}:{l:'+'};
   if(x.k==='want'||x.k==='tget'){const q=TR()[x.k==='want'?'want':'get'][c.n]||0;return q?{l:'×'+q,on:1}:{l:'+'}}
   if(x.k==='pkg'){const p=S.packages.find(p=>p.id===x.pid);return p.cards.includes(c.n)?{l:'✓',on:1}:{l:'+'}}
+  if(x.k==='find')return{l:'View'};
 }
 function fitTags(n){const w=fitOn()&&R.fitWhy&&R.fitWhy[n];if(!w||!w.length)return'';return`<div class="fitw">${w.slice(0,2).map(([k,t])=>`<span class="${k==='+'?'fp':'fm'}">${k==='+'?'✓':'▲'} ${esc(t)}</span>`).join('')}</div>`}
 function fitOn(){return R&&R.ctx&&R.ctx.k==='deck'&&R.fill&&!R.ctx.ty&&S.fillFit!==false}
@@ -1968,7 +1971,7 @@ function prodFilter(d,land){const id=ident(d).map(c=>c.toLowerCase());if(!id.len
   return' ('+parts.map(c=>'produces:'+c).join(' or ')+')'}
 function openSearch(ctx,title,extra=''){const d=deck();
   R={ctx,cards:[],fill:false,search:true,added:[]};
-  sheet(title,`${extra}<input id="q" type="search" placeholder="Card name or Scryfall search" autocomplete="off" aria-label="Search cards">${ctx.k==='deck'?`<button class="sm" data-act="pasteOpen" data-sid="${ctx.sid}">Paste several cards instead</button>`:''}<div id="res"></div>`);
+  sheet(title,`${extra}<input id="q" type="search" placeholder="Card name or Scryfall search" autocomplete="off" aria-label="Search cards">${ctx.k==='deck'?`<div class="row wrapf"><button class="sm" data-act="pasteOpen" data-sid="${ctx.sid}">Paste several cards instead</button><button class="sm" data-act="finderNew" data-sid="${ctx.sid}">Find by what cards do</button></div>`:''}<div id="res"></div>`);
   drawRes();const inp=$('#q');inp.focus();let t;
   inp.addEventListener('input',()=>{clearTimeout(t);const v=inp.value.trim();if(v.length<2)return;t=setTimeout(()=>{
     runQuery(v+(ctx.ty?' t:'+ctx.ty.toLowerCase():'')+(ctx.k==='deck'?idf(d):(ctx.k==='cmd'||ctx.k==='opp')?' is:commander':ctx.k==='pkg'?' f:commander':''))},350)});
@@ -1979,7 +1982,7 @@ function openFill(sid){if(UI.fillMv&&UI.fillMv.sid!==sid)UI.fillMv=null;const d=
    ${(e=>!d.cmd.length||S.noEdh?'':!e?'<p class="muted small" style="margin:0">Loading EDHREC recommendations…</p>':e.lists.length?'':'<p class="muted small" style="margin:0">EDHREC recommendations could not be loaded in this browser. Everything below comes from Scryfall.</p>')(EDH[d.cmd.join('|')])}
    ${d.cmd.length?`<button class="pri" data-act="afAsk" data-sid="${sid}">Autofill ${esc(s.name)} to ${s.target}</button>`:''}
    <div class="list">${Object.keys(S.coll).length?`<button class="item" data-act="fillMine" data-sid="${sid}"><span class="name"><b>From my collection</b><br><span class="muted small">Cards you own that match this section's search</span></span><span class="muted">›</span></button>`:''}${((EDH[d.cmd.join('|')]||{}).lists||[]).length?`<button class="item" data-act="fillEdh" data-sid="${sid}"><span class="name"><b>EDHREC picks for ${esc(d.cmd.join(' + '))}</b><br><span class="muted small">What other decks with this commander run</span></span><span class="muted">›</span></button>`:''}${s.flex||!/ramp|interaction|removal|wipe|disruption|draw|advantage|land/i.test(s.name)?d.themes.map((t,i)=>`<button class="item" data-act="fillSrc" data-sid="${sid}" data-src="th:${i}"><span class="name"><b>Theme: ${esc(t.name)}</b><br><span class="muted small">Scryfall · ${t.q?qPlain(t.q):'finds a search from the theme name'}</span></span><span class="muted">›</span></button>`).join(''):''}${!s.flex||s.q?`<button class="item" data-act="fillSrc" data-sid="${sid}" data-src="sec"><span class="name"><b>Suggested for ${esc(s.name)}</b><br><span class="muted small">Scryfall · ${s.q?qPlain(s.q):'finds a search from the section name'}</span></span><span class="muted">›</span></button>`:''}
-   ${S.packages.map(p=>`<button class="item" data-act="fillSrc" data-sid="${sid}" data-src="${p.id}"><span class="name"><b>${esc(p.name)}</b><br><span class="muted small">${p.type==='scryfall'?'Scryfall · '+qPlain(p.q):'Custom · '+p.cards.length+' card'+(p.cards.length===1?'':'s')}</span></span><span class="muted">›</span></button>`).join('')}</div>
+   ${S.packages.map(p=>`<button class="item" data-act="fillSrc" data-sid="${sid}" data-src="${p.id}"><span class="name"><b>${esc(p.name)}</b><br><span class="muted small">${p.type==='scryfall'?'Scryfall · '+pkgSay(p):'Custom · '+p.cards.length+' card'+(p.cards.length===1?'':'s')}</span></span><span class="muted">›</span></button>`).join('')}</div>
    <button data-act="pasteOpen" data-sid="${sid}">Paste a list of cards</button>
    ${d.cmd.length&&!S.noEdh?`<a class="btn" href="https://edhrec.com/commanders/${edhSlug(d.cmd)}" target="_blank" rel="noopener">Open ${esc(d.cmd.join(' + '))} on EDHREC ↗</a>`:''}`);
 }
@@ -2029,7 +2032,7 @@ async function fillMine(sid){const d=deck();const s=secOf(d,sid)||{name:'Unsorte
   try{const set=await ownedMatch('('+q+')'+idf(d),names,(i,n)=>{if(R!==mine)return;R.note='Checking your collection… '+Math.round(i/n*100)+'%';drawRes()});if(R!==mine)return;
     R.cards=[...set].map(n=>card(n)).filter(c=>c&&c.n);R.note=R.cards.length?`${R.cards.length} card${R.cards.length===1?'':'s'} you own ${R.cards.length===1?'matches':'match'} this section's search (${q}) and aren't in the deck yet.`:`None of your cards match this section's search (${q}) that aren't already in the deck.`}catch(e){if(R!==mine)return;R.err=e.message}
   R.loading=false;drawRes()}
-function pick(n){const x=R.ctx;const d=deck();
+function pick(n){const x=R.ctx;const d=deck();if(x.k==='find'){peek(n);return}
   if(x.k==='opp'){const p=S.players.find(p=>p.id===x.pid);if(!p.decks.includes(n))p.decks.push(n);save();openPlayer(p.id);return}
   if(x.k==='deck'){const e=d.cards.find(c=>c.n===n);if(d.cmd.includes(n))return;const sp=x.sid==='u'||x.sid==='m';
     if(!e||isBasic(n)){addCard(d,n,x.sid);if(x.ty&&!e)queuePlace(d,n);
@@ -2066,7 +2069,7 @@ function cardSheet(n){const d=deck();const c=card(n);const e=d.cards.find(k=>k.n
    ${isBasic(n)&&!pr?'':`<div class="row wrapf"><span class="grow small">${pr?`<b>${esc(pr.sn||pr.s.toUpperCase())}</b> <span class="muted">${esc((pr.s||'').toUpperCase())} #${esc(pr.cn)}${pr.yr?' · '+pr.yr:''}${mine?'':' · the one you own'}</span>`:'<span class="muted">Scryfall\'s usual printing</span>'}</span>${canFoil||foil?`<button class="sm chip ${foil?'on':''}" data-act="dFoil" data-n="${esc(n)}" aria-pressed="${foil}">✦ Foil</button>`:''}<button class="sm" data-act="dPrtOpen" data-n="${esc(n)}">Change printing</button></div>`}
    <div class="otext">${esc(c.o)||'<span class="muted">No rules text.</span>'}</div>
    ${(c.pm||[]).length?`<div class="row"><span class="muted small">Makes</span>${prodPips(c)}</div>`:''}
-   <button data-act="simOf" data-n="${esc(n)}">Similar cards</button>
+   <div class="row"><button class="grow" data-act="simOf" data-n="${esc(n)}">Similar cards</button><button class="grow" data-act="finderOf" data-n="${esc(n)}">Cards that do this</button></div>
    ${e&&(d.vars||[]).length?verChips(d,n):''}
    ${e?`${e.pin&&e.s!=='m'?`<p class="muted small" style="margin:0">📌 You placed this card, so re-sorting leaves it here. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="unpin" data-n="${esc(n)}">Let re-sort move it</button></p>`:''}${e.s!=='m'&&d.sections.some(s=>s.id!==e.s)?`<label>Also counts toward</label><div class="chips">${d.sections.filter(s=>s.id!==e.s).map(s=>`<button class="chip ${(e.x||[]).includes(s.id)?'on':''}" data-act="xTog" data-n="${esc(n)}" data-sid="${s.id}">${esc(s.name)}</button>`).join('')}</div>`:''}`:'<p class="muted small" style="margin:0">This is your commander.</p>'}
    ${e&&isBasic(n)?`<div class="row"><span class="grow">Copies in deck</span><button class="sm" data-act="qDec" data-n="${esc(n)}" aria-label="One fewer in deck">−</button><b class="num" style="min-width:22px;text-align:center">${e.q}</b><button class="sm" data-act="qInc" data-n="${esc(n)}" aria-label="One more in deck">+</button></div>`:''}
@@ -2135,7 +2138,7 @@ function pkgSheet(p){sheet(p.id?'Edit package':'New package',`
    <label for="pName">Name</label><input id="pName" value="${esc(p.name)}">
    <label for="pGroup">Section (optional)</label><input id="pGroup" list="pGroups" value="${esc(p.group||'')}" placeholder="e.g. Ramp, Removal" autocomplete="off"><datalist id="pGroups">${[...new Set(S.packages.map(x=>x.group).filter(Boolean))].map(g=>`<option value="${esc(g)}"></option>`).join('')}</datalist>
    <label for="pType">Kind</label><select id="pType"><option value="scryfall" ${p.type==='scryfall'?'selected':''}>Scryfall search (live results)</option><option value="custom" ${p.type==='custom'?'selected':''}>Custom (my own picks)</option></select>
-   <div id="pS" ${p.type==='scryfall'?'':'hidden'}><label for="pQ">Scryfall search</label><input id="pQ" value="${esc(p.q)}" placeholder="e.g. otag:ramp mv<=2"><p class="muted small">Your commander's colors are added automatically when you use it in a deck.</p></div>
+   <div id="pS" ${p.type==='scryfall'?'':'hidden'}><label for="pQ">Scryfall search</label><input id="pQ" value="${esc(p.q)}" placeholder="e.g. otag:ramp mv<=2"><p class="muted small">Your commander's colors are added automatically when you use it in a deck.</p>${p.fs&&p.id?`<button data-act="finderPkg" data-id="${p.id}">Open in the card finder</button>`:''}</div>
    <div id="pC" ${p.type==='custom'?'':'hidden'}><label for="pCards">Cards, one per line</label><textarea id="pCards">${esc(p.cards.join('\n'))}</textarea>${p.id?`<button data-act="pkgSearch" data-id="${p.id}">Search and add cards</button>`:'<p class="muted small">Save first, then you can also add cards by search.</p>'}</div>`,
    `<div class="row"><button class="pri grow" data-act="pkgSave" data-id="${p.id||''}">Save</button>${p.id?`<button class="danger" data-act="pkgDel" data-id="${p.id}">Delete</button>`:''}</div>`);}
 
@@ -3367,6 +3370,103 @@ async function similarSheet(n){const d=deck();const e=d&&d.cards.find(k=>k.n===n
   const w=$('#simWhy');if(w)w.innerHTML=`Cards that are also <b>${tags.map(t=>esc(t[1])).join(' + ')}</b>${mainT?' ('+esc(mainT.toLowerCase())+(mv!=null?', close to '+mv+' mana':'')+')':''} in your commander's colors, most played first. + adds to ${esc(sec)}.`;
   await runQuery(list[0].q,list.slice(1),list[0])}
 Object.assign(A,{simOf(e){const p=$('#peek');if(p)p.hidden=true;similarSheet(e.dataset.n)}});
+/* ---- Card finder: "When ___, it does ___", as a Scryfall search of rules text ----
+   Each pattern works both as a Scryfall regular expression (newline-aware, case-insensitive) and in JavaScript, to read a card's own text */
+const FW=[['land','Land enters',/landfall|whenever you play a land|whenever [^.,]*\b(lands?|mountains?|forests?|islands?|swamps?|plains)\b[^.,]* enters?\b/,'a land enters (landfall)'],
+  ['cre','Creature enters',/whenever [^.,]*\bcreatures?\b[^.,]* enters?\b/,'a creature enters'],
+  ['dies','Creature dies',/whenever [^.,]*\b(dies|die)\b/,'a creature dies'],
+  ['cast','You cast a spell',/whenever you cast\b/,'you cast a spell'],
+  ['atk','Attacks',/whenever [^.,]*\battacks?\b/,'something attacks'],
+  ['cdmg','Combat damage',/deals combat damage to (a player|an opponent|one or more players|that player)/,'it deals combat damage to a player'],
+  ['gain','You gain life',/whenever you gain life/,'you gain life'],
+  ['drawn','You draw',/whenever you draw/,'you draw a card'],
+  ['sac','You sacrifice',/whenever you sacrifice/,'you sacrifice something'],
+  ['tok','Token enters',/whenever [^.,]*\btokens?\b[^.,]* enters?\b|whenever you create [^.,]*\btokens?\b/,'a token enters'],
+  ['ctr','Counters put',/whenever [^.,]*\bcounters? (is|are) put\b|whenever you put [^.,]*\bcounters?\b/,'counters are put on something'],
+  ['disc','Discard or cycle',/whenever you (discard|cycle)/,'you discard or cycle'],
+  ['step','Upkeep or end step',/at the beginning of (your|each|each player.s|each opponent.s) (upkeep|end step)/,'it\'s upkeep or the end step']];
+const FT=[['dmgp','Damage to opponents',/deals? [^.]*damage to (each opponent|any target|target (player|opponent)|each player|that (player|land.s controller)|defending player)/,'deals damage to opponents or any target'],
+  ['dmgc','Damage to creatures',/deals? [^.]*damage to (target creature|each creature|any target|that creature|another target creature|up to one target creature|each other creature)/,'deals damage to creatures'],
+  ['drain','Opponents lose life',/(each opponent|target (player|opponent)|that player|each player|defending player) loses? [^.]*life/,'makes opponents lose life'],
+  ['life','You gain life',/you gain [^.]*life/,'gains you life'],
+  ['draw','Draw cards',/\bdraws? (a|an|one|two|three|four|x|that many|\d+) (additional )?cards?|\bdraw cards\b/,'draws you cards'],
+  ['tok','Tokens',/\bcreates? [^.]*\btokens?\b/,'creates tokens'],
+  ['ctr','+1/+1 counters',/\+1\/\+1 counters?/,'puts +1/+1 counters on things'],
+  ['mana','Mana',/\badd (\{|one mana|two mana|three mana|x mana|an amount of)/,'adds mana'],
+  ['mill','Mill',/\bmills?\b/,'mills'],
+  ['scry','Scry or surveil',/\b(scry|surveil) (\d|x)\b/,'scries or surveils'],
+  ['rec','Graveyard return',/\breturn [^.]*\bfrom (your|a|their|an opponent.s) graveyard\b/,'returns cards from a graveyard'],
+  ['rem','Destroy or exile',/\b(destroy|exile) (target|each|all|up to)\b/,'destroys or exiles things']];
+const FTY=[['','Any type','',''],['creature','Creature','t:creature','Creatures'],['spell','Instant or sorcery','(t:instant or t:sorcery)','Instants and sorceries'],['artifact','Artifact','t:artifact','Artifacts'],['enchantment','Enchantment','t:enchantment','Enchantments'],['land','Land','t:land','Lands'],['pw','Planeswalker','t:planeswalker','Planeswalkers']];
+/* the search; a When and an It does must sit in the same ability (a modal ability's bullets count as part of it) */
+function fQuery(F){const w=FW.find(x=>x[0]===F.w);const ts=(F.t||[]).map(k=>FT.find(x=>x[0]===k)).filter(Boolean);const parts=[];
+  if(w&&ts.length)ts.forEach(t=>parts.push('o:/('+w[2].source+')(.|\\n•)*('+t[2].source+')/'));
+  else if(w)parts.push('o:/'+w[2].source+'/');else ts.forEach(t=>parts.push('o:/'+t[2].source+'/'));
+  if(!parts.length)return'';const ty=FTY.find(x=>x[0]===F.ty);if(ty&&ty[2])parts.push(ty[2]);
+  const tx=(F.txt||'').replace(/["\\]/g,'').trim();if(tx)parts.push('o:"'+tx+'"');return parts.join(' ')}
+function fSay(F){const w=FW.find(x=>x[0]===F.w);const ts=(F.t||[]).map(k=>FT.find(x=>x[0]===k)).filter(Boolean);if(!w&&!ts.length)return'';
+  const ty=FTY.find(x=>x[0]===F.ty&&x[0]);const tx=(F.txt||'').trim();
+  const eff=ts.map(t=>t[3]).join(' and ');const say=tx?', and the text says "'+tx+'"':'';
+  /* with a card type the sentence is plural: "Creatures that deal damage…" */
+  if(ty)return ty[3]+' that '+(ts.length?eff.replace(/\b(deals|makes|gains|draws|creates|puts|adds|mills|returns|destroys|exiles|surveils)\b/g,v=>v.slice(0,-1)).replace(/\bscries\b/g,'scry'):'do something')+(w?' when '+w[3]:'')+say+'.';
+  return (ts.length?(w?'When '+w[3]+', it ':'It ')+eff:'Something happens when '+w[3])+say+'.'}
+const fFull=(F,d)=>fQuery(F)+(d&&F.col?idf(d):' f:commander');
+const fLink=(F,d)=>'https://scryfall.com/search?order=edhrec&q='+encodeURIComponent(fFull(F,d));
+/* what a card's own text does: the first ability with a When, and the first thing that ability does */
+function fDetect(o,t){const ps=[];String(o||'').split('\n').forEach(l=>{if(/^\s*•/.test(l)&&ps.length)ps[ps.length-1]+='\n'+l;else if(l.trim())ps.push(l)});
+  const lw=x=>x.toLowerCase();let lone=null;
+  for(const p of ps){const lp=lw(p);let b=null;FW.forEach(w=>{const m=new RegExp(w[2].source).exec(lp);if(m&&(!b||m.index<b.i))b={k:w[0],i:m.index}});if(!b)continue;
+    const rest=lp.slice(b.i);const ef=FT.map(x=>{const m=new RegExp(x[2].source).exec(rest);return m?{k:x[0],i:m.index}:null}).filter(Boolean).sort((a,c)=>a.i-c.i);
+    if(ef.length)return{w:b.k,t:[ef[0].k],ty:''};if(!lone)lone={w:b.k,t:[],ty:''}}
+  if(lone)return lone;
+  const all=lw(ps.join('\n'));const ef=FT.map(x=>{const m=new RegExp(x[2].source).exec(all);return m?{k:x[0],i:m.index}:null}).filter(Boolean).sort((a,c)=>a.i-c.i);
+  const tl=lw(t||'');const ty=/creature/.test(tl)?'creature':/instant|sorcery/.test(tl)?'spell':/artifact/.test(tl)?'artifact':/enchantment/.test(tl)?'enchantment':/planeswalker/.test(tl)?'pw':'';
+  return{w:'',t:ef.length?[ef[0].k]:[],ty:ef.length?ty:''}}
+/* o: n (start from this card), F (a saved finder search), pid (its package), view (look only, no deck) */
+function openFinder(o={}){const pk=$('#peek');if(pk)pk.hidden=true;const d=o.view?null:deck();
+  let F=o.F?JSON.parse(JSON.stringify(o.F)):null;if(!F){F={w:'',t:[],ty:'',txt:''};if(o.n){const c=card(o.n);Object.assign(F,fDetect(c.o,c.t))}}
+  F.col=d?F.col!==false:false;F.pid=o.pid||'';UI.fnd=F;UI.fndFrom=o.n||'';UI.fEd={w:!F.w,t:!(F.t||[]).length};
+  const e=d&&o.n&&d.cards.find(k=>k.n===o.n);const sid=o.sid||(e?e.s:'u');
+  R={ctx:d?{k:'deck',sid}:{k:'find'},cards:[],fill:false,search:true,added:[],src:'find'};
+  sheet('Find cards that…','<div id="fb"></div><div id="res"></div>');drawFinder();fRun(0)}
+function drawFinder(){const el=$('#fb');const F=UI.fnd;if(!el||!F)return;const d=R&&R.ctx.k==='deck'?deck():null;const sec=d?(R.ctx.sid==='u'?'Unsorted':R.ctx.sid==='m'?'Maybeboard':(secOf(d,R.ctx.sid)||{}).name||'Unsorted'):'';
+  el.innerHTML=`<p class="muted small" style="margin:0">${UI.fndFrom?`Started from what <b>${esc(UI.fndFrom)}</b> does. Change any part.`:'Pick what sets a card off and what it does. Scryfall searches every card\'s rules text for that wording.'}</p>
+   ${!UI.fEd.w&&F.w?`<div class="frow"><span class="flbl">When</span><span class="chip on">${esc(FW.find(x=>x[0]===F.w)[1])}</span><button class="sm ghost" data-act="fEd" data-k="w">Change</button></div>`
+     :`<label>When…</label><div class="chips fch">${FW.map(w=>`<button class="chip ${F.w===w[0]?'on':''}" data-act="fW" data-k="${w[0]}" aria-pressed="${F.w===w[0]}">${esc(w[1])}</button>`).join('')}</div>`}
+   ${!UI.fEd.t&&(F.t||[]).length?`<div class="frow"><span class="flbl">It does</span>${F.t.map(k=>`<span class="chip on">${esc(FT.find(x=>x[0]===k)[1])}</span>`).join('')}<button class="sm ghost" data-act="fEd" data-k="t">Change</button></div>`
+     :`<label>…it does</label><div class="chips fch">${FT.map(t=>`<button class="chip ${(F.t||[]).includes(t[0])?'on':''}" data-act="fT" data-k="${t[0]}" aria-pressed="${(F.t||[]).includes(t[0])}">${esc(t[1])}</button>`).join('')}${(F.t||[]).length?'<button class="chip" data-act="fEd" data-k="t">Done ✓</button>':''}</div>`}
+   <details class="fmore" ${F.ty||F.txt?'open':''}><summary>Card type and extra words</summary>
+    <div class="chips fch">${FTY.map(([k,l])=>`<button class="chip ${F.ty===k?'on':''}" data-act="fTy" data-k="${k}" aria-pressed="${F.ty===k}">${l}</button>`).join('')}</div>
+    <label for="fTxt">Text also says</label><input id="fTxt" value="${esc(F.txt||'')}" placeholder="e.g. second time" autocomplete="off"></details>
+   ${d&&d.cmd.length?`<div class="chips"><button class="chip ${F.col?'on':''}" data-act="fCol" aria-pressed="${!!F.col}">${F.col?'✓ ':''}Only this deck's colors</button></div>`:''}
+   <div id="fMeta"></div>${d?`<p class="muted small" style="margin:0">+ adds a card to ${esc(sec)}.</p>`:''}`;
+  fMeta();const inp=$('#fTxt');if(inp)inp.addEventListener('input',()=>{F.txt=inp.value;fMeta();fRun(600)})}
+function fMeta(){const el=$('#fMeta');const F=UI.fnd;if(!el||!F)return;const d=R&&R.ctx.k==='deck'?deck():null;const q=fQuery(F);
+  el.innerHTML=q?`<p class="small" style="margin:4px 0 6px"><b>${esc(fSay(F))}</b></p><div class="row wrapf"><a class="btn sm" href="${esc(fLink(F,d))}" target="_blank" rel="noopener">Open on Scryfall ↗</a><button class="sm" data-act="fSave">${F.pid&&S.packages.some(p=>p.id===F.pid)?'Update the package':'Save as a package'}</button></div>`:''}
+async function fRun(wait){clearTimeout(UI.fTm);const id=UI.fN=(UI.fN||0)+1;const F=UI.fnd;if(!R||R.src!=='find'||!F)return;const d=R.ctx.k==='deck'?deck():null;
+  if(!fQuery(F)){R.cards=[];R.loading=false;R.started=false;R.note='';R.err='Pick a When, an It does, or both.';drawRes();return}
+  R.loading=true;R.err='';drawRes();if(wait)await new Promise(r=>UI.fTm=setTimeout(r,wait));if(id!==UI.fN||R.src!=='find')return;
+  try{const cs=await search(fFull(F,d));if(id!==UI.fN||!R||R.src!=='find')return;R.cards=cs;
+    R.note=cs.length?`${cs.length}${cs.length>=175?'+':''} card${cs.length===1?'':'s'}, most played first.`:'';R.err=cs.length?'':'No card on Scryfall has that wording'+(d&&F.col?' in these colors':'')+'.'}
+  catch(e){if(id!==UI.fN)return;R.cards=[];R.err=e.message}R.loading=false;drawRes()}
+/* a finder search in plain words, for a package made from it */
+const pkgSay=p=>p.fs&&p.fq===p.q?esc(fSay(p.fs)):qPlain(p.q);
+Object.assign(A,{
+  finderOf(e){openFinder({n:e.dataset.n})},
+  finderNew(e){openFinder({view:!!(e&&e.dataset&&e.dataset.view),sid:e&&e.dataset&&e.dataset.sid})},
+  finderPkg(e){const p=S.packages.find(p=>p.id===e.dataset.id);if(p&&p.fs)openFinder({F:p.fs,pid:p.id,view:!deck()})},
+  fW(e){const F=UI.fnd;F.w=F.w===e.dataset.k?'':e.dataset.k;UI.fEd.w=!F.w;drawFinder();fRun(250)},
+  fEd(e){const k=e.dataset.k;UI.fEd[k]=!UI.fEd[k];drawFinder()},
+  fT(e){const F=UI.fnd;const k=e.dataset.k;F.t=F.t.includes(k)?F.t.filter(x=>x!==k):[...F.t,k];drawFinder();fRun(250)},
+  fTy(e){UI.fnd.ty=e.dataset.k;drawFinder();fRun(250)},
+  fCol(){UI.fnd.col=!UI.fnd.col;drawFinder();fRun(0)},
+  fSave(){const F=UI.fnd;const q=fQuery(F);if(!q)return;const fs={w:F.w,t:[...F.t],ty:F.ty,txt:(F.txt||'').trim()};
+    let p=F.pid&&S.packages.find(p=>p.id===F.pid);
+    if(p){p.q=q;p.fs=fs;p.fq=q;p.type='scryfall';save();drawFinder();toast('Updated '+p.name);return}
+    const w=FW.find(x=>x[0]===F.w);const t=F.t.map(k=>(FT.find(x=>x[0]===k)||[])[1]).filter(Boolean);
+    p={id:uid(),name:(w?w[1]+' → ':'')+(t.join(' + ')||'Any'),group:'',type:'scryfall',q,fs,fq:q,cards:[]};S.packages.push(p);F.pid=p.id;save();drawFinder();
+    toast('Saved as the package '+p.name+'. Rename it on the Packages page.')}
+});
 /* ---- Player card: a shareable image with your picture, decks, record, home store and a QR code ---- */
 const PC=()=>{S.pcard=S.pcard||{pic:'initials',decks:true,stats:true,qr:true,store:'',pick:[]};return S.pcard};
 function pcStats(){const mine=S.games.filter(g=>g.players.some(p=>p.pid==='me'));const dec=mine.filter(g=>g.winner);const wins=dec.filter(g=>g.winner==='me').length;
