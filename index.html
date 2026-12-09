@@ -175,6 +175,30 @@ button.ghost.oddsl{color:var(--ink)}:root.bolt button.ghost.oddsl{font-size:14px
 .fitw{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px;font-size:12.5px}.fitw .fp{color:var(--hi,#3fa66a)}.fitw .fm{color:var(--warn)}
 .dkart{display:flex;flex:none;width:76px}.dkrow .name{overflow:visible;white-space:normal;flex:1}.dkm{padding-bottom:2px}.dkart img,.dkart i{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--line);background:var(--sunk);display:grid;place-items:center;font-style:normal;font-weight:700}.dkart>*+*{margin-left:-16px}.dkm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:4px}.dkm .pill{font-size:11px;padding:1px 7px}
 .uacts{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 8px}
+.dsub{margin:4px 0 2px}.dsub .chip{font-weight:600}
+.vtabs{display:flex;gap:6px;margin:2px 0;overflow-x:auto;scrollbar-width:none}.vtabs::-webkit-scrollbar{display:none}
+.vtabs .chip{flex:1 1 auto;min-height:40px;padding:4px 7px;font-size:13.5px;font-weight:600;white-space:nowrap;justify-content:center;text-align:center}
+html.desk .vtabs{max-width:560px}
+/* plain look: the tabs join into one control */
+:root:not(.bolt):not(.work) .vtabs{gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+:root:not(.bolt):not(.work) .vtabs .chip{border:0;border-right:1px solid var(--line);border-radius:0;background:transparent}
+:root:not(.bolt):not(.work) .vtabs .chip:last-child{border-right:0}:root:not(.bolt):not(.work) .vtabs .chip.on{background:var(--accent)}
+.ndot{display:inline-block;min-width:18px;padding:0 5px;border-radius:99px;background:var(--danger);color:#fff;font-size:11px;line-height:18px;font-weight:700}
+.qs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.qs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:66px;padding:6px 2px}
+.qs b{font:700 24px/1.1 var(--display)}.qs span{color:var(--muted)}
+.livebox{width:100%;text-align:left;padding:12px;display:flex;gap:12px;align-items:center;border-color:var(--accent)}
+.pctab{text-align:center}.pctab img{height:min(52vh,460px);max-width:100%;width:auto;aspect-ratio:1080/1350;border-radius:14px;box-shadow:0 6px 18px #0006;background:#2a0b0d}
+nav.tabs a{padding:5px 4px 6px}
+nav.tabs .tw{display:flex;align-items:center;justify-content:center;width:52px;height:28px;margin:0 auto 1px;border-radius:99px}
+nav.tabs .tw svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs .tw circle[r="1.4"]{fill:currentColor;stroke:none}
+nav.tabs a.on .tw{background:color-mix(in srgb,currentColor 17%,transparent)}
+:root.work nav.tabs .tw{display:none}
+html.desk nav.tabs a{display:flex;align-items:center;gap:10px}html.desk nav.tabs .tw{margin:0;width:40px;height:30px;flex:none}
+.ownbox{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.pkch{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;align-items:center}.pkch .chip{font-size:12px;min-height:24px;padding:2px 8px;display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--surface)}
+.mvrow{min-height:40px}.mvi.on{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.mvck{width:22px;text-align:center;font-weight:700;color:var(--accent);flex:none}
 .pcprev{position:sticky;top:-14px;z-index:3;margin:-14px -14px 0;padding:10px 14px 8px;background:var(--bg);text-align:center;border-bottom:1px solid var(--line)}
 .pcprev img{height:min(30vh,300px);aspect-ratio:1080/1350;border-radius:12px;box-shadow:0 6px 18px #0007;background:#2a0b0d;display:inline-block}
 .pctabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pctabs .chip{flex:none}
@@ -607,8 +631,11 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.79.0';
+const VERSION='5.82.0';
 const NEWS=[
+ ['5.82.0','Dec 8',['Packages show their search in plain words, and custom packages show their first few cards. Fill describes its sources the same way.','Similar cards checks about 30 Scryfall tags instead of 17, adding token makers, anthems, lords, clones, edicts, bounce and more. It checks them in groups, so it\'s usually quicker than before. Results are still sorted by Scryfall\'s EDHREC rank, most played first.','Setup → Use EDHREC can turn EDHREC off. Fill, Autofill and Plan themes then use only Scryfall, sorted by most played. With EDHREC off or unreachable, Autofill now adds nonbasic lands from the Lands section\'s Scryfall search, not just basics.','Setup → Credits says where card data comes from and has the Wizards of the Coast fan content notice.']],
+ ['5.81.0','Dec 8',['Play has tabs: Life counter, Games, Friends and Player card. The Player card tab shows your card, ready to save or share.','Quick start on the Life counter tab: tap 2 to 6 players and the counter opens at 40 life. Name a seat in its Damage & counters sheet, or when you end the game. Seats you leave blank are saved as guests and don\'t show up in Friends.','Trade: each friend lists the cards you could get and give by name, not just how many.','Icons on the tab bar, with the current tab highlighted. The At work look keeps plain text.']],
+ ['5.80.0','Dec 8',['Deck page tabs: Cards, Stats and Primer. Your sections start right under the commander instead of below the stats, and the Cards tab shows the card count. Stats has the deck stats and the Cards, Owned, Value and Changers tiles. Primer shows the whole primer on the page, with a link to the deck\'s history.','A card in a deck has a box near the top for your collection: copies you own, Add to wants, and how many are for trade.','The card sheet shows which section a card is in, with a Move button right under the card. It lists your sections with how full each one is. A card you move stays put when you re-sort.']],
  ['5.79.0','Dec 7',['Deck curve: tap a bar to see the cards at that mana value, grouped by type, with each card\'s section. Buttons along the top switch to the other mana values; tap a card to open it.','Re-sorting is easier to find: when Unsorted is empty it has a Re-sort all button, and after you change what your sections search for, the app offers to re-sort.','Cards you move by hand now stay put when you re-sort (you can turn that off for one re-sort). A card you placed yourself says so, with a button to let re-sort move it again.','After a re-sort you see how many cards changed section and which ones, with an Undo button.']],
  ['5.78.0','Dec 7',['Trading, in Collection → Trade. For trade: mark cards from your collection you\'d trade away, or let the app add copies none of your decks use. Wants: cards you\'re looking for, found by name or added from what a deck is missing (Deck value has an Add to wants button too).','Make a trade: put what you give and what you get side by side with market prices and see who comes out ahead. Pick from your trade list, anything you own, your wants, a friend\'s list, or any card. Complete trade updates your collection, your trade list and your wants, and keeps a history you can undo for a day. Copy summary gives a text version to send.','Friends: turn on Share my trade list and friends who have your code see what you have and want. Their lists show how many cards match both ways; Trade opens a trade with them and adds the matches. Update fetches their latest list. A friend\'s profile and player card have a Trade button too.','Player card: What it shows has a Trade list switch that adds a line like Trading 32 cards · Looking for 14. Each card in your collection has a For trade counter.']],
  ['5.77.0','Dec 7',['Player card editor: the card preview stays at the top while you change things, and the settings are split into three tabs: Look, Title & badges, and What it shows.','Titles are two dropdowns (before your name, and an epithet) instead of a long wall of buttons. Supporter titles are in their own group and still preview when you pick one.','What it shows uses on/off switches with a line saying what each one adds: Stats (games, wins and win rate), Decks, and the QR code, which says whether it adds you as a friend or just opens the app.','On the card: with three decks and badges, the picture area gives up room so deck rows no longer squeeze and overlap; partner decks show short commander names; the color marker in the corner shows proper W U B R G symbols.']],
@@ -1076,9 +1103,15 @@ const LOOKS={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'};
 const lookKind=()=>S.look==='plain'?'plain':S.look==='work'?'work':S.look==='A'?'A':'frame';
 function route(){if(!S)return;if(!DSNAP._i){DSNAP={_i:1};for(const d of S.decks)DSNAP[d.id]=snapOf(d)}applyLook();if(UI.sel&&(location.hash!=='#deck'||UI.selDeck!==UI.deck))selEnd(true);const h=location.hash.slice(1)||'decks';const v=['decks','deck','packages','collection','play','setup','trade'].includes(h)?h:'decks';
   if(v==='deck'&&!deck()){location.hash='decks';return}
-  $('#tabs').innerHTML=[['decks','Decks'],['packages','Packages'],['collection','Collection'],['play','Play'],['setup','Setup']].map(([k,l])=>`<a href="#${k}" class="${(v===k||(v==='deck'&&k==='decks')||(v==='trade'&&k==='collection'))?'on':''}"><b>${l}</b></a>`).join('');
+  $('#tabs').innerHTML=[['decks','Decks'],['packages','Packages'],['collection','Collection'],['play','Play'],['setup','Setup']].map(([k,l])=>{const on=v===k||(v==='deck'&&k==='decks')||(v==='trade'&&k==='collection');return`<a href="#${k}" class="${on?'on':''}"${on?' aria-current="page"':''}><span class="tw" aria-hidden="true"><svg viewBox="0 0 24 24">${TABIC[k]}</svg></span><b>${l}</b></a>`}).join('');
   ({decks:vDecks,deck:vDeck,packages:vPkgs,collection:vColl,play:vPlay,setup:vSetup,trade:vTrade})[v]();}
 const rerender=()=>route();
+/* line icons for the tab bar; they take the tab's color in every look */
+const TABIC={decks:'<rect x="8.5" y="3" width="11" height="15" rx="2"/><path d="M5.5 6.5v11.5a3 3 0 0 0 3 3h7.5"/>',
+  packages:'<path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
+  collection:'<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 12h17"/>',
+  play:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.4"/><circle cx="15" cy="9" r="1.4"/><circle cx="9" cy="15" r="1.4"/><circle cx="15" cy="15" r="1.4"/>',
+  setup:'<path d="M4 7.5h9M17.5 7.5H20M4 16.5h2.5M11 16.5h9"/><circle cx="15.2" cy="7.5" r="2.3"/><circle cx="8.8" cy="16.5" r="2.3"/>'};
 const page=(title,actions,body)=>{$('#app').innerHTML=`<div class="top"><div class="wrap">${title}${actions||''}</div></div><main class="wrap">${body}</main>`};
 
 const DFOLD=[['draft','✏️','In progress'],['core','⭐','Core'],['retired','📦','Retired']];
@@ -1122,9 +1155,9 @@ const OLDTHQ={Spellslinger:'(t:instant or t:sorcery) mv<=2',Tokens:'o:create o:"
 /* EDHREC theme tags for the commander, when the browser can reach them; null while loading or unavailable */
 const EDH={};
 const edhSlug=names=>names.map(n=>n.split(' // ')[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 -]/g,'').trim().replace(/\s+/g,'-')).join('-');
-async function edhFetch(slug,kind='commanders'){const ac=new AbortController();const t=setTimeout(()=>ac.abort(),7000);try{const r=await fetch('https://json.edhrec.com/pages/'+kind+'/'+slug+'.json',{signal:ac.signal});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}}
+async function edhFetch(slug,kind='commanders'){if(S.noEdh)return null;const ac=new AbortController();const t=setTimeout(()=>ac.abort(),7000);try{const r=await fetch('https://json.edhrec.com/pages/'+kind+'/'+slug+'.json',{signal:ac.signal});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}}
 /* loads EDHREC's page data for the commander: theme tags and recommended card lists. {fail:true} when it cannot be reached */
-async function edhLoad(d){const key=d.cmd.join('|');if(!d.cmd.length||EDH[key]!==undefined)return;EDH[key]=null;
+async function edhLoad(d){const key=d.cmd.join('|');if(!d.cmd.length||EDH[key]!==undefined)return;if(S.noEdh){EDH[key]={tags:[],lists:[],fail:true,off:true};return}EDH[key]=null;
   let j=await edhFetch(edhSlug(d.cmd));if(!j&&d.cmd.length>1)j=await edhFetch(edhSlug([...d.cmd].reverse()));
   const out={tags:[],lists:[],fail:!j};
   if(j){const tl=j.panels&&j.panels.taglinks;if(Array.isArray(tl))out.tags=tl.filter(t=>t&&t.value).slice(0,12).map(t=>({v:String(t.value),slug:String(t.slug||t.value).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}));
@@ -1274,12 +1307,15 @@ async function autofill(d,only,opt){
   const want=c=>!opt.ownOnly||owned(c.n);const ownB=n=>opt.own&&owned(n)?1:0;
   const targets=d.sections.filter(s=>s!==landSec&&(!only||only===s.id));const fixed=targets.filter(s=>!s.flex),flex=targets.filter(s=>s.flex);
   // 1. candidates: EDHREC picks for the commander, plus the top results of every section's own search
-  prog('Getting EDHREC picks for '+d.cmd.join(' + ')+'…');
+  prog(S.noEdh?'Searching Scryfall…':'Getting EDHREC picks for '+d.cmd.join(' + ')+'…');
   const C=new Map();const addC=(n,score,sid)=>{if(inDeck(d,n)||d.cards.some(c=>c.n===n))return;let c=C.get(n);if(!c){c={n,score,fits:new Set()};C.set(n,c)}else c.score=Math.max(c.score,score);if(sid)c.fits.add(sid)};
   let pool=[];try{pool=await afPool(d)}catch(e){}
   const syn=opt.mode!=='pop';const pick=x=>syn?Math.max(0,x.syn)+x.pct*.4:x.pct;
   pool.filter(x=>!anyLand(x.n)&&want(x)).sort((a,b)=>pick(b)-pick(a)).slice(0,170).forEach(x=>addC(x.n,pick(x)+.3));
-  const landPool=pool.filter(x=>pureLand(x.n)&&!isBasic(x.n)&&want(x)).sort((a,b)=>(b.score+ownB(b.n))-(a.score+ownB(a.n)));
+  let landPool=pool.filter(x=>pureLand(x.n)&&!isBasic(x.n)&&want(x)).sort((a,b)=>(b.score+ownB(b.n))-(a.score+ownB(a.n)));
+  if(!landPool.length&&landSec&&(!only||only===landSec.id)){prog('Searching Scryfall for lands…');let cs=[];const lq='('+(landSec.q||'t:land -t:basic')+')'+idf(d);
+    try{cs=await search(lq+(ident(d).length>1?prodFilter(d,true):''))}catch(e){}if(!cs.length)try{cs=await search(lq)}catch(e){}
+    landPool=cs.filter(c=>pureLand(c.n)&&!isBasic(c.n)&&!inDeck(d,c.n)&&want(c)).slice(0,40).map((c,j)=>({n:c.n,score:1-j/40,why:'search'})).sort((a,b)=>(b.score+ownB(b.n))-(a.score+ownB(a.n)))}
   const searchSec=fixed.filter(s=>need(s)>0);
   for(let i=0;i<searchSec.length;i++){const s=searchSec[i];prog('Searching for '+s.name+' cards ('+(i+1)+' of '+searchSec.length+')');
     const q=s.q||((autoQueries(s.name)[0]||{}).raw||'');if(!q)continue;const mk=/ramp|rock|mana/i.test(s.name);let cs=[];
@@ -1307,10 +1343,10 @@ async function autofill(d,only,opt){
     for(const c of byV){if(cap()<=0)break;if(C.has(c.n)&&c.score>.3)put(c,s,'edhrec')}
     for(const t of d.themes){if(cap()<=0)break;await resolveTheme(t);if(!t.q)continue;let cs=[];try{cs=await search('('+t.q+')'+idf(d))}catch(e){}
       for(const c of cs.filter(c=>!inDeck(d,c.n)&&!anyLand(c.n)&&want(c))){if(cap()<=0)break;put({n:c.n,fits:new Set()},s,'search');queueShare(d,c.n)}}}
-  // 5. lands: EDHREC's land picks, then basics split by the deck's mana symbols
+  // 5. lands: EDHREC's land picks (or the Lands section's Scryfall search), then basics split by the deck's mana symbols
   if(landSec&&(!only||only===landSec.id)){prog('Adding lands…');const room=()=>Math.min(landGoal-lands(),100-total(d));
     const id=ident(d);const minBasic=id.length<=1?Math.round(landGoal*.6):id.length===2?12:id.length===3?7:4;
-    for(const x of landPool){if(room()<=0||room()<=minBasic-cnt(main(d).filter(c=>isBasic(c.n))))break;put({n:x.n,fits:new Set()},landSec,'edhrec')}
+    for(const x of landPool){if(room()<=0||room()<=minBasic-cnt(main(d).filter(c=>isBasic(c.n))))break;put({n:x.n,fits:new Set()},landSec,x.why||'edhrec')}
     let b=room();if(b>0){const map={W:'Plains',U:'Island',B:'Swamp',R:'Mountain',G:'Forest'};const w=colorWeights(d);const ks=Object.keys(w);
       if(!ks.length){w.C=1;ks.push('C')}const names=ks.map(k=>map[k]||'Wastes');try{await byNames(names)}catch(e){}
       names.forEach(n=>{if(!CARDS[n])CARDS[n]={n,mc:'',cmc:0,t:'Basic Land',o:'',ci:[],img:'',p:0}});
@@ -1321,9 +1357,9 @@ async function autofill(d,only,opt){
   log.short=fixed.filter(s=>need(s)>0).map(s=>({name:s.name,n:need(s),why:done.has(s.id)?'none':'room'}));return log}
 function afAsk(sid){const d=deck();if(!d.cmd.length){toast('Pick a commander first');return}const s=sid&&secOf(d,sid);
   const o=UI.af||(UI.af={own:true,ownOnly:false});if(!o.mode)o.mode='syn';if(o.fit===undefined)o.fit=true;
-  sheet(s?'Autofill '+s.name:'Autofill deck',`<p style="margin:0">${s?`Fills <b>${esc(s.name)}</b> up to ${s.flex?'about ':''}${s.target} cards`:`Fills every section up to its target and stops at 100 cards`}, using what EDHREC players run with ${esc(d.cmd.join(' + '))} first, then ${s?'the section\'s':'each section\'s'} own Scryfall search.${s&&/land/i.test(s.name)||!s?' Lands use EDHREC\'s land picks plus basics split by your mana symbols.':''}</p>
+  sheet(s?'Autofill '+s.name:'Autofill deck',`<p style="margin:0">${s?`Fills <b>${esc(s.name)}</b> up to ${s.flex?'about ':''}${s.target} cards`:`Fills every section up to its target and stops at 100 cards`}, ${S.noEdh?`using ${s?'the section\'s':'each section\'s'} own Scryfall search, most played cards first.${s&&/land/i.test(s.name)||!s?' Lands come from the Lands section\'s search plus basics split by your mana symbols.':''}`:`using what EDHREC players run with ${esc(d.cmd.join(' + '))} first, then ${s?'the section\'s':'each section\'s'} own Scryfall search.${s&&/land/i.test(s.name)||!s?' Lands use EDHREC\'s land picks plus basics split by your mana symbols.':''}`}</p>
    <p class="muted small" style="margin:0">Cards already in the deck stay. Cards in the Maybeboard are skipped. You can undo it right after.</p>
-   <div><b>Pick cards by</b><div class="chips" style="margin-top:6px"><button class="chip ${o.mode==='syn'?'on':''}" data-act="afMode" data-v="syn" data-sid="${sid||''}">Synergy with my Plan</button><button class="chip ${o.mode==='pop'?'on':''}" data-act="afMode" data-v="pop" data-sid="${sid||''}">Most popular</button></div>
+   ${S.noEdh?'<p class="muted small" style="margin:0">EDHREC is off in Setup, so cards are picked by how many decks play them overall, not with your commander.</p>':''}<div ${S.noEdh?'hidden':''}><b>Pick cards by</b><div class="chips" style="margin-top:6px"><button class="chip ${o.mode==='syn'?'on':''}" data-act="afMode" data-v="syn" data-sid="${sid||''}">Synergy with my Plan</button><button class="chip ${o.mode==='pop'?'on':''}" data-act="afMode" data-v="pop" data-sid="${sid||''}">Most popular</button></div>
    <p class="muted small" style="margin:6px 0 0">${o.mode==='syn'?`Favors cards EDHREC marks as high synergy with ${esc(d.cmd.join(' + '))}, and cards that fit your Plan themes${d.themes.length?' ('+esc(d.themes.map(t=>t.name).join(', '))+')':''}.`:`Favors the cards played in the most ${esc(d.cmd.join(' + '))} decks on EDHREC, whatever the theme.`}</p></div>
    <div class="row"><span class="grow">Put cards I own first</span><button class="sm" data-act="afTog" data-k="own" data-sid="${sid||''}" aria-pressed="${o.own}">${o.own?'On':'Off'}</button></div>
    <div class="row"><span class="grow">Only cards I own</span><button class="sm" data-act="afTog" data-k="ownOnly" data-sid="${sid||''}" aria-pressed="${o.ownOnly}">${o.ownOnly?'On':'Off'}</button></div>
@@ -1347,25 +1383,27 @@ function vDeck(){
   const mx=Math.max(1,...curve);const avg=cnt(non)?(non.reduce((a,c)=>a+card(c.n).cmc*c.q,0)/cnt(non)).toFixed(2):'0';
   const cmdHtml=d.cmd.length?d.cmd.map(n=>`<button class="art" data-act="cardSheet" data-n="${esc(n)}" style="background-image:linear-gradient(#0000 45%,#000c),url('${esc(dImg(d,n,'art_crop'))}')">${esc(n)}</button>`).join(''):`<div class="art none">No commander set</div>`;
   const secs=[{id:'u',name:'Unsorted',target:0,q:''},...d.sections,{id:'m',name:'Maybeboard',target:0,q:''}];
+  if(UI.dtabDeck!==d.id){UI.dtabDeck=d.id;UI.dtab='cards'}const dtab=UI.dtab||'cards';
   page(`<button class="ghost" data-act="back" aria-label="Back to decks">‹ Decks</button><h1 class="dname${d.name.length>18?' long':''}">${esc(d.name)}</h1>`,`<button data-act="deckMenu" aria-label="Deck menu">Menu</button>`,`
    <div class="cmd">${cmdHtml}</div>
    <div class="row wrapf"><span class="pips">${ident(d).map(c=>`<span class="pip ${c}">${c}</span>`).join('')}</span><span class="grow"></span>
      ${d.cmd.length&&total(d)<100?'<button class="sm pri" data-act="afAsk">Autofill</button>':''}<button class="sm ${d.cmd.length&&total(d)<100?'':'pri'}" data-act="test">Test deck</button><button class="sm" data-act="setCmd">${d.cmd.length?'Change commander':'Set commander'}</button></div>
    ${varBar(d)}
-   <div class="chips" style="align-items:center"><span class="grp" style="margin:0">Plan</span>${d.themes.map((t,i)=>`<button class="chip on" data-act="thEdit" data-i="${i}">${esc(t.name)}</button>`).join('')}<button class="chip" data-act="themes">${d.themes.length?'Edit':'Pick this deck\'s game plan themes'}</button></div>
-   <div class="stats">
+   ${dTabs(d)}
+   ${dtab==='stats'?`<div class="stats">
      <button class="stat" data-act="stCards"><b class="num">${total(d)}/100</b><span>Cards</span></button>
      <button class="stat" data-act="stOwned"><b class="num">${own}</b><span>Owned</span></button>
      <button class="stat" data-act="stValue"><b class="num">${money(val)}</b><span>Value</span></button>
      <button class="stat" data-act="stGC"><b class="num">${gc}</b><span>Changers</span></button>
    </div>
-   ${primerBox(d)}
-   ${statsPanel(d,{tot,non,avg,curve,mx})}
+   ${statsPanel(d,{tot,non,avg,curve,mx})}`
+    :dtab==='primer'?primerTab(d)
+    :`<div class="chips" style="align-items:center"><span class="grp" style="margin:0">Plan</span>${d.themes.map((t,i)=>`<button class="chip on" data-act="thEdit" data-i="${i}">${esc(t.name)}</button>`).join('')}<button class="chip" data-act="themes">${d.themes.length?'Edit':'Pick this deck\'s game plan themes'}</button></div>
    ${newStd(d)||!d.sections.some(x=>/interaction|game ?plan|removal|wipe/i.test(x.name))?'':'<div class="secbox" style="padding:12px;display:flex;gap:10px;align-items:center"><span class="grow">This deck uses the old sections.</span><button class="sm pri" data-act="convertAsk">Switch to the new ones</button></div>'}
    <div class="row"><span class="grp grow" style="margin:0">Sections · targets add up to ${d.sections.reduce((a,s)=>a+(+s.target||0),0)}</span>
      <div class="chips"><button class="chip ${UI.view==='list'?'on':''}" data-act="view" data-v="list">List</button><button class="chip noWork ${UI.view==='grid'?'on':''}" data-act="view" data-v="grid">Images</button></div></div>
    <div class="row"><div class="chips grow"><button class="chip ${UI.group==='type'?'':'on'}" data-act="group" data-g="sec">Sections</button><button class="chip ${UI.group==='type'?'on':''}" data-act="group" data-g="type">Types</button></div>${UI.group==='type'?'':'<button class="sm pri" data-act="addSearch" data-sid="u">Add cards</button><button class="sm" data-act="editSecs">Edit sections</button>'}</div>
-   <div class="secs">${UI.group==='type'?typeHtml(d):secs.map(s=>secHtml(d,s)).join('')}</div>`);
+   <div class="secs">${UI.group==='type'?typeHtml(d):secs.map(s=>secHtml(d,s)).join('')}</div>`}`);
 }
 /* ================= deck versions (variants) =================
    The base list is the source of truth. A version stores only its differences: cards taken out, cards put in, and optionally its own commander and bracket.
@@ -1436,6 +1474,25 @@ function primerBox(d){const p=d.primer||{};if(simpleV()&&!((p.arch||[]).length||
   return `<button class="prim" data-act="primView"><b>📖 Primer</b>${arch.length?` <span class="muted small">· ${esc(arch.join(' · '))}</span>`:''}<br><span class="muted small">${any?esc(first.length>110?first.slice(0,107)+'…':first)||((p.key||[]).length+' key cards'):'Write down how this deck plays: archetype, how it wins, mulligans, key cards.'}</span></button>`}
 function primerText(d){const p=primOf(d);const L=[`${d.name} — primer`,`Commander: ${d.cmd.join(' + ')||'not chosen yet'}`];if((p.arch||[]).length)L.push('Archetype: '+p.arch.join(', '));
   PRIMF.forEach(([k,l])=>{if(p[k])L.push('',l+':',p[k])});if((p.key||[]).length)L.push('','Key cards:',...p.key.map(n=>'- '+n));return L.join('\n')}
+/* deck page tabs: Cards (sections), Stats, Primer */
+function dTabs(d){const tab=UI.dtab||'cards';const T=[['cards','Cards',total(d)+'/100'],['stats','Stats',''],['primer','Primer','']];
+  return`<div class="vtabs dsub" role="tablist" aria-label="Deck view">${T.map(([k,l,c])=>`<button class="chip ${tab===k?'on':''}" role="tab" aria-selected="${tab===k}" data-act="dTab" data-k="${k}">${l}${c?` <span class="num">${c}</span>`:''}</button>`).join('')}</div>`}
+/* the primer's contents, shared by the Primer tab and the primer sheet; empty when nothing is written yet */
+function primerBody(d){const p=primOf(d);if(!(p.arch||[]).length&&!PRIMF.some(f=>p[f[0]])&&!(p.key||[]).length)return'';
+  return`${(p.arch||[]).length?`<div class="chips">${p.arch.map(a=>`<span class="chip on">${esc(a)}</span>`).join('')}</div>`:''}
+   ${PRIMF.map(([k,l])=>p[k]?`<h4 class="grp" style="margin:12px 0 4px">${esc(l)}</h4><div class="otext">${esc(p[k])}</div>`:'').join('')}
+   ${(p.key||[]).length?`<h4 class="grp" style="margin:12px 0 4px">Key cards</h4><div class="list">${p.key.map(n=>`<button class="item" data-act="cardSheet" data-n="${esc(n)}"><span class="name">${esc(n)}</span></button>`).join('')}</div>`:''}`}
+function primerTab(d){const body=primerBody(d);
+  return`<div class="secbox" style="padding:14px;display:flex;flex-direction:column;gap:8px">${body||'<p class="muted" style="margin:0">Write down how this deck plays: archetype, how it wins, mulligans and key cards. It helps you, and friends you share it with, pilot the deck.</p>'}
+   <div class="row"><button class="grow" data-act="primCopy" ${body?'':'disabled'}>Copy as text</button><button class="pri grow" data-act="primEdit">${body?'Edit primer':'Write the primer'}</button></div></div>
+   <div class="list"><button class="item" data-act="histOpen"><span class="name"><b>History</b><br><span class="muted small">Every change to this deck, and cards you removed</span></span><span class="muted">›</span></button></div>`}
+/* Move: the deck's sections with how full each is, a check on the card's own */
+function mvSheet(n){const d=deck();const e=d&&d.cards.find(k=>k.n===n);if(!e){cardSheet(n);return}
+  const opts=[{id:'u',name:'Unsorted'},...d.sections,{id:'m',name:'Maybeboard'}];
+  sheet('Move '+n,`<p class="muted small" style="margin:0">Pick its section. Re-sorting leaves a card you place by hand where you put it.</p>
+   <div class="list">${opts.map(o=>{const cur=e.s===o.id;const k=cnt(inSec(d,o.id));const sp=o.id==='u'||o.id==='m';
+     return`<button class="item mvi ${cur?'on':''}" data-act="mvTo" data-n="${esc(n)}" data-sid="${o.id}" aria-pressed="${cur}"><span class="name"><b>${esc(o.name)}</b>${(e.x||[]).includes(o.id)?' <span class="muted small">· also counts here</span>':''}</span><span class="num muted small">${sp?k:k+'/'+o.target}</span><span class="mvck" aria-hidden="true">${cur?'✓':''}</span></button>`}).join('')}</div>`,
+   `<button data-act="mvBack" data-n="${esc(n)}">Back to the card</button>`)}
 function primerView(){const d=deck();const p=primOf(d);const empty=!(p.arch||[]).length&&!PRIMF.some(f=>p[f[0]])&&!(p.key||[]).length;if(empty){primerEdit();return}
   sheet('📖 '+d.name+' primer',`<div>${(p.arch||[]).length?`<div class="chips">${p.arch.map(a=>`<span class="chip on">${esc(a)}</span>`).join('')}</div>`:''}
    ${PRIMF.map(([k,l])=>p[k]?`<h4 class="grp" style="margin:12px 0 4px">${esc(l)}</h4><div class="otext">${esc(p[k])}</div>`:'').join('')}
@@ -1664,7 +1721,7 @@ const pkgGroups=()=>{const m=new Map();S.packages.forEach(p=>{const g=(p.group||
 function vPkgs(){
   page('<h1>Packages</h1>','<button class="pri" data-act="newPkg">New package</button>',`
    <p class="muted small" style="margin:0">A package is a group of cards you can drop into any deck section with <b>Fill</b>. Scryfall packages run a saved search in your commander's colors. Custom packages are your own picks.</p>
-   ${S.packages.length?pkgGroups().map(([g,ps])=>`${g?`<h2>${esc(g)}</h2>`:pkgGroups().length>1?'<h2>Other</h2>':''}<div class="list">${ps.map(p=>`<button class="item" data-act="editPkg" data-id="${p.id}"><span class="name"><b>${esc(p.name)}</b><br><span class="muted small">${p.type==='scryfall'?'Scryfall · '+esc(p.q):'Custom · '+p.cards.length+' cards'}</span></span><span class="muted">›</span></button>`).join('')}</div>`).join(''):'<div class="empty">No packages yet.</div>'}`);
+   ${S.packages.length?pkgGroups().map(([g,ps])=>`${g?`<h2>${esc(g)}</h2>`:pkgGroups().length>1?'<h2>Other</h2>':''}<div class="list">${ps.map(p=>`<button class="item" data-act="editPkg" data-id="${p.id}"><span class="name" style="white-space:normal"><b>${esc(p.name)}</b><br><span class="muted small">${p.type==='scryfall'?'Scryfall · '+qPlain(p.q):'Custom · '+p.cards.length+' card'+(p.cards.length===1?'':'s')}</span>${p.type!=='scryfall'&&p.cards.length?`<span class="pkch">${p.cards.slice(0,5).map(n=>`<span class="chip">${esc(n)}</span>`).join('')}${p.cards.length>5?`<span class="muted small">+${p.cards.length-5} more</span>`:''}</span>`:''}</span><span class="muted">›</span></button>`).join('')}</div>`).join(''):'<div class="empty">No packages yet.</div>'}`);
 }
 
 const COLORS=['White','Blue','Black','Red','Green','Multicolor','Colorless','Land'];
@@ -1791,10 +1848,14 @@ function vSetup(){storageInfo().then(o=>{const e=$('#stInfo');if(!e)return;const
    ${S.look!=='plain'?`<div class="row"><span class="grow">Moving marble<br><span class="muted small">The marble background drifts slowly. Turn off to save battery.</span></span><button data-act="driftTog" aria-pressed="${S.drift!==false}">${S.drift!==false?'On':'Off'}</button></div>`:''}
    <h2>Deck building</h2>
    <div class="row"><span class="grow">Share cards across sections automatically<br><span class="muted small">When you add a card, it is also counted in any other section whose search it matches.</span></span><button data-act="shareTog" aria-pressed="${S.autoShare!==false}">${S.autoShare!==false?'On':'Off'}</button></div>
+   <div class="row"><span class="grow">Use EDHREC<br><span class="muted small">${S.noEdh?'Off. Fill, Autofill and Plan themes use only Scryfall, most played cards first.':'Commander picks and themes in Fill, Autofill and Plan themes. Turn it off to use only Scryfall, most played cards first.'}</span></span><button data-act="edhTog" aria-pressed="${!S.noEdh}">${S.noEdh?'Off':'On'}</button></div>
    <h2>Backup and moving devices</h2>
    <p class="muted small" style="margin:0">${CL.user?'Your data is saved on this device and online. A backup file is an extra copy you control.':'Everything is saved on this device only. To move it to another device, sign in above, or export here and import there.'}</p>
    <div class="secbox" style="padding:12px"><b>Last backup: ${ago(S.lastBackup)}</b><br><span class="muted small">${!hasData()?'Nothing to back up yet.':dirty()?'You have changes since then.':'Everything is backed up.'}</span><br><span class="muted small" id="stInfo">Saved in the browser's ${STORE==='large'?'large':'small'} storage.</span></div>
-   <div class="row wrapf"><button data-act="export">Export backup</button><button data-act="importOpen">Import backup</button><button class="danger" data-act="resetAsk">Erase everything</button></div>`);
+   <div class="row wrapf"><button data-act="export">Export backup</button><button data-act="importOpen">Import backup</button><button class="danger" data-act="resetAsk">Erase everything</button></div>
+   <h2>Credits</h2>
+   <p class="muted small" style="margin:0">Card data, prices and pictures come from Scryfall. Commander picks and themes come from EDHREC while Use EDHREC is on.</p>
+   <p class="muted small" style="margin:0">Bolt the Bird is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>`);
 }
 
 const frontOf=n=>n.split(' // ')[0];
@@ -1914,19 +1975,19 @@ function openSearch(ctx,title,extra=''){const d=deck();
 function openFill(sid){if(UI.fillMv&&UI.fillMv.sid!==sid)UI.fillMv=null;const d=deck();const s=secOf(d,sid);
   sheet('Fill '+s.name,`<p class="muted small" style="margin:0">Pick where the cards come from. Results are limited to this deck's colors.</p>
    ${(s.flex||!/ramp|interaction|removal|wipe|disruption|draw|advantage|land/i.test(s.name))&&!d.themes.length?'<button data-act="themes">Pick themes for this deck to get suggestions here</button>':''}
-   ${(e=>!d.cmd.length?'':!e?'<p class="muted small" style="margin:0">Loading EDHREC recommendations…</p>':e.lists.length?'':'<p class="muted small" style="margin:0">EDHREC recommendations could not be loaded in this browser.</p>')(EDH[d.cmd.join('|')])}
+   ${(e=>!d.cmd.length||S.noEdh?'':!e?'<p class="muted small" style="margin:0">Loading EDHREC recommendations…</p>':e.lists.length?'':'<p class="muted small" style="margin:0">EDHREC recommendations could not be loaded in this browser. Everything below comes from Scryfall.</p>')(EDH[d.cmd.join('|')])}
    ${d.cmd.length?`<button class="pri" data-act="afAsk" data-sid="${sid}">Autofill ${esc(s.name)} to ${s.target}</button>`:''}
-   <div class="list">${Object.keys(S.coll).length?`<button class="item" data-act="fillMine" data-sid="${sid}"><span class="name"><b>From my collection</b><br><span class="muted small">Cards you own that match this section's search</span></span><span class="muted">›</span></button>`:''}${((EDH[d.cmd.join('|')]||{}).lists||[]).length?`<button class="item" data-act="fillEdh" data-sid="${sid}"><span class="name"><b>EDHREC picks for ${esc(d.cmd.join(' + '))}</b><br><span class="muted small">What other decks with this commander run</span></span><span class="muted">›</span></button>`:''}${s.flex||!/ramp|interaction|removal|wipe|disruption|draw|advantage|land/i.test(s.name)?d.themes.map((t,i)=>`<button class="item" data-act="fillSrc" data-sid="${sid}" data-src="th:${i}"><span class="name"><b>Theme: ${esc(t.name)}</b><br><span class="muted small">Scryfall · ${t.q?esc(t.q):'finds a search from the theme name'}</span></span><span class="muted">›</span></button>`).join(''):''}${!s.flex||s.q?`<button class="item" data-act="fillSrc" data-sid="${sid}" data-src="sec"><span class="name"><b>Suggested for ${esc(s.name)}</b><br><span class="muted small">Scryfall · ${s.q?esc(s.q):'finds a search from the section name'}</span></span><span class="muted">›</span></button>`:''}
-   ${S.packages.map(p=>`<button class="item" data-act="fillSrc" data-sid="${sid}" data-src="${p.id}"><span class="name"><b>${esc(p.name)}</b><br><span class="muted small">${p.type==='scryfall'?'Scryfall · '+esc(p.q):'Custom · '+p.cards.length+' cards'}</span></span><span class="muted">›</span></button>`).join('')}</div>
+   <div class="list">${Object.keys(S.coll).length?`<button class="item" data-act="fillMine" data-sid="${sid}"><span class="name"><b>From my collection</b><br><span class="muted small">Cards you own that match this section's search</span></span><span class="muted">›</span></button>`:''}${((EDH[d.cmd.join('|')]||{}).lists||[]).length?`<button class="item" data-act="fillEdh" data-sid="${sid}"><span class="name"><b>EDHREC picks for ${esc(d.cmd.join(' + '))}</b><br><span class="muted small">What other decks with this commander run</span></span><span class="muted">›</span></button>`:''}${s.flex||!/ramp|interaction|removal|wipe|disruption|draw|advantage|land/i.test(s.name)?d.themes.map((t,i)=>`<button class="item" data-act="fillSrc" data-sid="${sid}" data-src="th:${i}"><span class="name"><b>Theme: ${esc(t.name)}</b><br><span class="muted small">Scryfall · ${t.q?qPlain(t.q):'finds a search from the theme name'}</span></span><span class="muted">›</span></button>`).join(''):''}${!s.flex||s.q?`<button class="item" data-act="fillSrc" data-sid="${sid}" data-src="sec"><span class="name"><b>Suggested for ${esc(s.name)}</b><br><span class="muted small">Scryfall · ${s.q?qPlain(s.q):'finds a search from the section name'}</span></span><span class="muted">›</span></button>`:''}
+   ${S.packages.map(p=>`<button class="item" data-act="fillSrc" data-sid="${sid}" data-src="${p.id}"><span class="name"><b>${esc(p.name)}</b><br><span class="muted small">${p.type==='scryfall'?'Scryfall · '+qPlain(p.q):'Custom · '+p.cards.length+' card'+(p.cards.length===1?'':'s')}</span></span><span class="muted">›</span></button>`).join('')}</div>
    <button data-act="pasteOpen" data-sid="${sid}">Paste a list of cards</button>
-   ${d.cmd.length?`<a class="btn" href="https://edhrec.com/commanders/${edhSlug(d.cmd)}" target="_blank" rel="noopener">Open ${esc(d.cmd.join(' + '))} on EDHREC ↗</a>`:''}`);
+   ${d.cmd.length&&!S.noEdh?`<a class="btn" href="https://edhrec.com/commanders/${edhSlug(d.cmd)}" target="_blank" rel="noopener">Open ${esc(d.cmd.join(' + '))} on EDHREC ↗</a>`:''}`);
 }
 const TYLIST={Creature:/creature/i,Instant:/instant/i,Sorcery:/sorcer/i,Artifact:/artifact/i,Enchantment:/enchantment/i,Planeswalker:/planeswalker/i,Battle:/battle/i,Land:/land/i};
 function tyFillSheet(t){sheet.nextTy=t;R=null;const d=deck();const e=EDH[d.cmd.join('|')];const ls=(e&&e.lists)||[];const pl=t==='Sorcery'?'Sorceries':t+'s';
   const own=ls.map((l,i)=>({l,i})).filter(x=>TYLIST[t].test(x.l.header));const gen=ls.length?1:0;
   const it=(src,title,sub)=>`<button class="item" data-act="tySrc" data-t="${t}" data-src="${src}"><span class="name"><b>${title}</b><br><span class="muted small">${sub}</span></span><span class="muted">›</span></button>`;
   sheet('Add '+pl.toLowerCase(),`<p class="muted small" style="margin:0">Limited to this deck's colors. Cards you add are filed into your sections.</p>
-   ${d.cmd.length&&!e?'<p class="muted small" style="margin:0">Loading EDHREC recommendations…</p>':''}
+   ${d.cmd.length&&!e&&!S.noEdh?'<p class="muted small" style="margin:0">Loading EDHREC recommendations…</p>':''}
    <div class="list">${own.map(x=>it('edh:'+x.i,'EDHREC: '+esc(x.l.header),x.l.cards.length+' cards for '+esc(d.cmd.join(' + ')))).join('')}
    ${gen?it('edhtop',`EDHREC top and high-synergy ${pl.toLowerCase()}`,'From the commander\'s top lists, '+pl.toLowerCase()+' only'):''}
    ${it('top','Most played '+pl.toLowerCase()+' in your colors','Scryfall, ordered by how many decks play them')}
@@ -1997,14 +2058,16 @@ function cardSheet(n){const d=deck();const c=card(n);const e=d.cards.find(k=>k.n
    ${pr&&pr.img?(pr.i2?`<button data-act="flipImg" data-a="${esc(pr.img)}" data-b="${esc(pr.i2)}">Show other side</button>`:''):flipBtn(c)}
    <div class="row wrapf"><b class="grow">${esc(c.t)}</b>${pips(c.mc)}${price?`<span class="muted num">${money(price)}</span>`:''}</div>
    <div class="row wrapf">${favBtn(n)}${c.gc?'<span class="pill over">Game Changer</span>':''}</div>
+   ${e?`<div class="row mvrow"><span class="grow"><span class="muted small">In</span> <b>${esc((opts.find(o=>o.id===e.s)||opts[0]).name)}</b>${e.pin&&e.s!=='m'&&e.s!=='u'?' <span class="small" title="You placed this card here">📌</span>':''}</span><button class="sm" data-act="mvOpen" data-n="${esc(n)}">⇄ Move</button></div>`:''}
+   <div class="secbox ownbox"><div class="row"><span class="grow">Copies you own</span><button class="sm" data-act="ownDec" data-n="${esc(n)}" aria-label="Own one fewer">−</button><b class="num" id="ownN" style="min-width:22px;text-align:center">${owned(n)}</b><button class="sm" data-act="ownInc" data-n="${esc(n)}" aria-label="Own one more">+</button></div>
+     <div class="row wrapf"><button class="sm ${TR().want[n]?'chip on':''}" data-act="cWant" data-n="${esc(n)}" aria-pressed="${!!TR().want[n]}">${TR().want[n]?'✓ In your wants':'+ Add to wants'}</button>${owned(n)?`<span class="grow"></span><span class="small muted">🤝 For trade</span>${trStep('trHqD',n,trHave(n))}`:''}</div></div>
    ${castLine(d,n)}
    ${isBasic(n)&&!pr?'':`<div class="row wrapf"><span class="grow small">${pr?`<b>${esc(pr.sn||pr.s.toUpperCase())}</b> <span class="muted">${esc((pr.s||'').toUpperCase())} #${esc(pr.cn)}${pr.yr?' · '+pr.yr:''}${mine?'':' · the one you own'}</span>`:'<span class="muted">Scryfall\'s usual printing</span>'}</span>${canFoil||foil?`<button class="sm chip ${foil?'on':''}" data-act="dFoil" data-n="${esc(n)}" aria-pressed="${foil}">✦ Foil</button>`:''}<button class="sm" data-act="dPrtOpen" data-n="${esc(n)}">Change printing</button></div>`}
    <div class="otext">${esc(c.o)||'<span class="muted">No rules text.</span>'}</div>
    ${(c.pm||[]).length?`<div class="row"><span class="muted small">Makes</span>${prodPips(c)}</div>`:''}
    <button data-act="simOf" data-n="${esc(n)}">Similar cards</button>
    ${e&&(d.vars||[]).length?verChips(d,n):''}
-   ${e?`<label for="mv">Section</label><select id="mv" data-n="${esc(n)}">${opts.map(s=>`<option value="${s.id}" ${e.s===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select>${e.pin&&e.s!=='m'?`<p class="muted small" style="margin:0">📌 You placed this card, so re-sorting leaves it here. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="unpin" data-n="${esc(n)}">Let re-sort move it</button></p>`:''}${e.s!=='m'&&d.sections.some(s=>s.id!==e.s)?`<label>Also counts toward</label><div class="chips">${d.sections.filter(s=>s.id!==e.s).map(s=>`<button class="chip ${(e.x||[]).includes(s.id)?'on':''}" data-act="xTog" data-n="${esc(n)}" data-sid="${s.id}">${esc(s.name)}</button>`).join('')}</div>`:''}`:'<p class="muted small" style="margin:0">This is your commander.</p>'}
-   <div class="row wrapf"><span class="grow">Copies you own</span><button class="sm" data-act="ownDec" data-n="${esc(n)}" aria-label="Own one fewer">−</button><b class="num" id="ownN" style="min-width:22px;text-align:center">${owned(n)}</b><button class="sm" data-act="ownInc" data-n="${esc(n)}" aria-label="Own one more">+</button></div>
+   ${e?`${e.pin&&e.s!=='m'?`<p class="muted small" style="margin:0">📌 You placed this card, so re-sorting leaves it here. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="unpin" data-n="${esc(n)}">Let re-sort move it</button></p>`:''}${e.s!=='m'&&d.sections.some(s=>s.id!==e.s)?`<label>Also counts toward</label><div class="chips">${d.sections.filter(s=>s.id!==e.s).map(s=>`<button class="chip ${(e.x||[]).includes(s.id)?'on':''}" data-act="xTog" data-n="${esc(n)}" data-sid="${s.id}">${esc(s.name)}</button>`).join('')}</div>`:''}`:'<p class="muted small" style="margin:0">This is your commander.</p>'}
    ${e&&isBasic(n)?`<div class="row"><span class="grow">Copies in deck</span><button class="sm" data-act="qDec" data-n="${esc(n)}" aria-label="One fewer in deck">−</button><b class="num" style="min-width:22px;text-align:center">${e.q}</b><button class="sm" data-act="qInc" data-n="${esc(n)}" aria-label="One more in deck">+</button></div>`:''}
    ${custom.length?`<label for="toPkg">Add to one of your packages</label><select id="toPkg" data-n="${esc(n)}"><option value="">Choose a package</option>${custom.map(p=>`<option value="${p.id}">${esc(p.name)}${p.cards.includes(n)?' (already in)':''}</option>`).join('')}</select>`:''}`,
    e?`<button class="danger" data-act="rmCard" data-n="${esc(n)}">Remove from deck</button>`:`<button class="danger" data-act="rmCmd" data-n="${esc(n)}">Remove as commander</button>`);
@@ -2014,6 +2077,8 @@ function cardSheet(n){const d=deck();const c=card(n);const e=d.cards.find(k=>k.n
 const QKNOWN=()=>({[TARGQ]:'Single-target removal, counterspells and protection',[MASSQ]:'Board wipes, and removal that hits several things or every opponent',[INTERACT]:'Removal, board wipes, counterspells and protection',[PROT]:'Instants and Equipment that give hexproof, indestructible or phasing',[SPELLQ]:'Cards that reward casting instants and sorceries: magecraft, prowess, cast triggers, cost reducers and spell copiers'});
 const TYW={instant:'instants',sorcery:'sorceries',creature:'creatures',artifact:'artifacts',enchantment:'enchantments',planeswalker:'planeswalkers',land:'lands',battle:'battles',aura:'Auras',equipment:'Equipment',vehicle:'Vehicles',legendary:'legendary cards',legend:'legendary cards',basic:'basic lands',saga:'Sagas',kindred:'kindred cards'};
 const TAGW={ramp:'ramp','mana-rock':'mana rocks','mana-dork':'mana creatures',draw:'card draw',removal:'removal','board-wipe':'board wipes',sweeper:'board wipes',counterspell:'counterspells',tutor:'tutors',reanimate:'reanimation',recursion:'recursion',flicker:'blink','sacrifice-outlet':'sacrifice outlets','token-generator':'token makers',wheel:'wheels',loot:'looting',finisher:'finishers','cost-reducer':'cost reducers','land-ramp':'land ramp','graveyard-hate':'graveyard hate'};
+/* a saved search in plain words, or the search itself when it can't be put into words */
+const qPlain=q=>esc(qSay(q)||q);
 function qSay(q){q=(q||'').trim();if(!q)return'';const K=QKNOWN();if(K[q])return K[q];
   const toks=q.match(/-?\(|\)|-?[a-z]+(?:<=|>=|!=|:|=|<|>)(?:"[^"]*"|\/(?:\\.|[^\/])*\/|[^\s()]+)|-?"[^"]*"|[^\s()]+/gi)||[];let i=0;
   const unit=()=>{let t=toks[i++];if(t==null)return null;let neg=false;if(t==='-('){neg=true;t='('}if(t==='('){const n=orE();if(toks[i]===')')i++;return neg?{not:n}:n}
@@ -2092,7 +2157,9 @@ async function importList(text,to,loc,mode){const items=parseList(text);if(!item
 
 /* ================= play: life counter, game log, stats ================= */
 const PCOL=['#2f6f8f','#8f4a3a','#4d7a4a','#6a5192','#8a6d1f','#3d4a5c'];
-const pname=id=>(S.players.find(p=>p.id===id)||{}).name||'Removed player';
+const pname=id=>{const p=S.players.find(p=>p.id===id);if(p)return p.name;if(/^gs_\d+$/.test(id||''))return'Guest';
+  if(/^g_\d+$/.test(id||'')){const g=S.live&&S.live.players.find(x=>x.pid===id);return(g&&g.nm)||'Player '+id.slice(2)}return'Removed player'};
+const isGuest=id=>/^g_\d+$/.test(id||'');
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const BRACKETS=['','Exhibition','Core','Upgraded','Optimized','cEDH'];
 function deckGames(d){const nm=d.name.toLowerCase();const gs=S.games.filter(g=>g.players.some(p=>p.pid==='me'&&(p.deck||'').toLowerCase()===nm));return{gs,w:gs.filter(g=>g.winner==='me').length}}
@@ -2102,7 +2169,7 @@ const pct=(w,n)=>n?Math.round(w/n*100)+'%':'–';
 const NODECK='Deck not recorded';
 /* every deck tied to a player: ones saved on their profile plus ones seen in logged games */
 const pdecks=p=>{const m={};(p.decks||[]).forEach(k=>m[k]={n:0,w:0,saved:true});S.games.forEach(g=>{const x=g.players.find(x=>x.pid===p.id);if(!x)return;const k=x.deck||NODECK;m[k]=m[k]||{n:0,w:0};m[k].n++;if(g.winner===p.id)m[k].w++});return m};
-const learnDecks=players=>players.forEach(x=>{if(x.pid==='me'||!x.deck)return;const p=S.players.find(p=>p.id===x.pid);if(p&&!p.decks.some(d=>d.toLowerCase()===x.deck.toLowerCase()))p.decks.push(x.deck)});
+const learnDecks=players=>players.forEach(x=>{if(x.pid==='me'||!x.deck)return;const p=S.players.find(p=>p.id===x.pid);if(p)p.decks=p.decks||[];if(p&&!p.decks.some(d=>d.toLowerCase()===x.deck.toLowerCase()))p.decks.push(x.deck)});
 const TAGS={friend:['🤝','Friend'],rival:['😡','Rival'],enemy:['💀','Nemesis']};
 /* decks known for a seat: mine for the first row, the named opponent's for the rest (null when the name is not a saved opponent) */
 function deckNames(i,name){let ds;if(!i)ds=[...S.decks.map(d=>d.name),...S.games.map(g=>(g.players.find(p=>p.pid==='me')||{}).deck)];
@@ -2119,24 +2186,61 @@ function vPlay(){
   const dk={};dec.forEach(g=>{const k=g.players.find(p=>p.pid==='me').deck||'Deck not recorded';dk[k]=dk[k]||{n:0,w:0};dk[k].n++;if(g.winner==='me')dk[k].w++});
   const pl=S.players.filter(p=>p.id!=='me').map(p=>{const gs=S.games.filter(g=>g.winner&&g.players.some(x=>x.pid===p.id));const wm=gs.filter(g=>g.players.some(x=>x.pid==='me'));
     return{p,n:gs.length,tw:gs.filter(g=>g.winner===p.id).length,mn:wm.length,mw:wm.filter(g=>g.winner==='me').length}}).sort((a,b)=>oppSort(a.p,b.p));
-  page('<h1>Play</h1>',S.live?'<button class="pri" data-act="liveOpen">Resume game</button>':'<button data-act="gameLog">Log a game</button><button class="pri" data-act="gameNew">New game</button>',`
-   ${S.live?`<div class="empty">A game is in progress on turn ${S.live.turn}. Tap <b>Resume game</b> to go back to the life counter.</div>`:''}
-   <button class="secbox" data-act="pcOpen" style="width:100%;text-align:left;padding:12px;display:flex;gap:12px;align-items:center"><span style="font-size:26px">🃏</span><span class="grow"><b>Your player card</b><br><span class="muted small">A picture of your decks and record to share, with a QR code</span></span><span class="muted">›</span></button>
-   ${S.pcard&&S.pcard.store&&CL.user?`<button class="secbox" data-act="storeOpen" style="width:100%;text-align:left;padding:12px;display:flex;gap:12px;align-items:center"><span style="font-size:26px">🏪</span><span class="grow"><b>${esc(S.pcard.store)}</b><br><span class="muted small">Who plays at your store</span></span><span class="muted">›</span></button>`:''}
-   <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${mine.length}</b><span>Games</span></div><div class="stat"><b class="num">${wins}</b><span>Wins</span></div><div class="stat"><b class="num">${pct(wins,dec.length)}</b><span>Win rate</span></div></div>
+  inboxCheck();const tab=['life','games','friends','card'].includes(UI.ptab)?UI.ptab:'life';
+  const T=[['life','Life counter'],['games','Games'],['friends','Friends'],['card','Player card']];
+  const tabs=`<div class="vtabs" role="tablist" aria-label="Play">${T.map(([k,l])=>`<button class="chip ${tab===k?'on':''}" role="tab" aria-selected="${tab===k}" data-act="pTab" data-k="${k}">${l}${k==='games'&&INB.items.length?` <span class="ndot">${INB.items.length}</span>`:''}</button>`).join('')}</div>`;
+  const body=tab==='games'?playGames(mine,dec,wins,dk):tab==='friends'?playFriends(pl):tab==='card'?playCard():playLife();
+  page('<h1>Play</h1>',S.live?'<button class="pri" data-act="liveOpen">Resume game</button>':'<button class="pri" data-act="gameNew">New game</button>',tabs+body);
+  if(tab==='card')pcDrawTab();
+}
+/* Play → Life counter: a game in progress, or a one-tap start for 2 to 6 players */
+function playLife(){const L=S.live;
+  if(L)return`<button class="secbox livebox" data-act="liveOpen"><span class="grow"><b>Game in progress · turn ${L.turn}</b><br><span class="muted small">${L.players.map(p=>esc(pname(p.pid))+' '+(dead(p)?'out':p.life)).join(' · ')}</span></span><span class="muted">›</span></button>
+   <p class="muted small" style="margin:0">Tap it to go back to the life counter. To save the result, end the game from the counter's ⋯ menu.</p>`;
+  return`<h2 style="margin-top:4px">Quick start</h2>
+   <p class="muted small" style="margin:0">A life counter at 40 life, right now. Name the players when you save the result, or leave them as guests.</p>
+   <div class="qs">${[2,3,4,5,6].map(n=>`<button data-act="qStart" data-n="${n}" aria-label="Start a ${n}-player game"><b class="num">${n}</b><span class="small">players</span></button>`).join('')}</div>
+   <h2>Set up a game</h2>
+   <div class="list"><button class="item" data-act="gameNew"><span class="name" style="white-space:normal"><b>New game with names and decks</b><br><span class="muted small">${S.games.length?'Starts with the players from your last game':'Pick who is playing and their decks'}. Their commanders show on the counter.</span></span><span class="muted">›</span></button>
+    <button class="item" data-act="gameLog"><span class="name" style="white-space:normal"><b>Log a game you already played</b><br><span class="muted small">Save a result without the life counter</span></span><span class="muted">›</span></button></div>`}
+/* Play → Games: your record, by deck and bracket, and every game */
+function playGames(mine,dec,wins,dk){
+  return`${inboxHtml()}
+   ${mine.length?`<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${mine.length}</b><span>Games</span></div><div class="stat"><b class="num">${wins}</b><span>Wins</span></div><div class="stat"><b class="num">${pct(wins,dec.length)}</b><span>Win rate</span></div></div>
    ${howLine(mine.filter(g=>g.winner==='me'),'How you win:')}
    ${(()=>{const tg=mine.filter(g=>g.turns);if(!tg.length)return'';const t=tg.map(g=>g.turns);return`<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${(t.reduce((a,b)=>a+b,0)/t.length).toFixed(1)}</b><span>Avg turns</span></div><div class="stat"><b class="num">${Math.min(...t)}</b><span>Fastest</span></div><div class="stat"><b class="num">${Math.max(...t)}</b><span>Longest</span></div></div>`})()}
    ${(()=>{const by=[1,2,3,4,5].map(b=>{const gs=mine.filter(g=>g.bracket===b);const dd=gs.filter(g=>g.winner);const tg=gs.filter(g=>g.turns);return{b,n:gs.length,w:dd.filter(g=>g.winner==='me').length,d:dd.length,t:tg.length?(tg.reduce((a,g)=>a+g.turns,0)/tg.length).toFixed(1):'–'}}).filter(x=>x.n);
-     return by.length?`<h2>By bracket</h2><div class="list">${by.map(x=>`<div class="item"><span class="name"><b>${x.b} · ${BRACKETS[x.b]}</b><br><span class="muted small">${x.n} game${x.n===1?'':'s'} · avg ${x.t} turns</span></span><span class="num muted">${x.w}–${x.d-x.w}</span><b class="num" style="min-width:44px;text-align:right">${pct(x.w,x.d)}</b></div>`).join('')}</div>`:''})()}
-   ${(inboxCheck(),inboxHtml())}
-   ${S.games.length?'':`<div class="empty">No games logged yet. <b>New game</b> opens a life counter for the table and saves the result when you finish. <b>Log a game</b> records one you already played.</div>`}
+     return by.length?`<h2>By bracket</h2><div class="list">${by.map(x=>`<div class="item"><span class="name"><b>${x.b} · ${BRACKETS[x.b]}</b><br><span class="muted small">${x.n} game${x.n===1?'':'s'} · avg ${x.t} turns</span></span><span class="num muted">${x.w}–${x.d-x.w}</span><b class="num" style="min-width:44px;text-align:right">${pct(x.w,x.d)}</b></div>`).join('')}</div>`:''})()}`:''}
    ${Object.keys(dk).length?`<h2>My decks</h2><div class="list">${Object.entries(dk).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>`<div class="item"><span class="name">${esc(k)}</span><span class="num muted">${v.w}–${v.n-v.w}</span><b class="num" style="min-width:44px;text-align:right">${pct(v.w,v.n)}</b></div>`).join('')}</div>`:''}
-   <div class="row wrapf"><h2 class="grow">Opponents</h2><button class="sm" data-act="myCode">Your code</button><button class="sm" data-act="addFriend">Add friend</button><button class="sm" data-act="playerNew" aria-label="Add a player without an account">+ Player</button></div>
-   ${pl.length>1&&!pl.some(x=>x.p.fav)?'<p class="muted small" style="margin:-6px 0 0">Tap ☆ to keep someone at the top. The rest are sorted by games played with you.</p>':''}
-   ${pl.length?`<div class="list">${pl.map(x=>`<div class="item opp" style="padding:0 0 0 0"><button class="star ${x.p.fav?'on':''}" data-act="playerFav" data-id="${x.p.id}" aria-pressed="${!!x.p.fav}" aria-label="${x.p.fav?'Remove '+esc(x.p.name)+' from favorites':'Add '+esc(x.p.name)+' to favorites'}">${x.p.fav?'★':'☆'}</button><button class="oppb" data-act="playerSheet" data-id="${x.p.id}"><span class="name" style="white-space:normal"><b>${esc(x.p.name)}</b>${TAGS[x.p.tag]?` <span class="muted small">${TAGS[x.p.tag][0]} ${TAGS[x.p.tag][1]}</span>`:''}<br><span class="muted small">${(k=>k+' deck'+(k===1?'':'s'))(Object.keys(pdecks(x.p)).filter(k=>k!==NODECK).length)} · ${x.n} game${x.n===1?'':'s'} · they win ${pct(x.tw,x.n)} · you win ${pct(x.mw,x.mn)} at their table</span></span><span class="muted">›</span></button></div>`).join('')}</div>`:'<div class="empty">No opponents yet. Add the people you play with and the decks they bring. They are also added automatically when you start or log a game.</div>'}
-   ${S.games.length?`<h2>Games</h2><div class="list">${S.games.map(g=>`<button class="item" data-act="gameSheet" data-id="${g.id}"><span class="name"><b>${g.winner?esc(pname(g.winner))+' won':'No winner'}</b>${(g.how||[]).length?` <span class="muted small">· ${g.how.map(k=>WINHOW.find(x=>x[0]===k)?.[1]||'').join('')}</span>`:''}<br><span class="muted small">${esc(g.date)}${g.bracket?' · B'+g.bracket:''}${g.turns?' · '+g.turns+' turns':''} · ${g.players.map(p=>esc(pname(p.pid))).join(', ')}</span></span><span class="muted">›</span></button>`).join('')}</div>`:''}`);
-}
+   <div class="row"><h2 class="grow">Games</h2><button class="sm" data-act="gameLog">Log a game</button></div>
+   ${S.games.length?`<div class="list">${S.games.map(g=>`<button class="item" data-act="gameSheet" data-id="${g.id}"><span class="name"><b>${g.winner?esc(pname(g.winner))+' won':'No winner'}</b>${(g.how||[]).length?` <span class="muted small">· ${g.how.map(k=>WINHOW.find(x=>x[0]===k)?.[1]||'').join('')}</span>`:''}<br><span class="muted small">${esc(g.date)}${g.bracket?' · B'+g.bracket:''}${g.turns?' · '+g.turns+' turns':''} · ${g.players.map(p=>esc(pname(p.pid))).join(', ')}</span></span><span class="muted">›</span></button>`).join('')}</div>`:`<div class="empty">No games logged yet. Start one from the <b>Life counter</b> tab, or tap <b>Log a game</b> for one you already played.</div>`}`}
+/* Play → Friends: the people you play with, friend codes and your store */
+function playFriends(pl){
+  return`<div class="row wrapf"><button class="grow" data-act="myCode">Your code</button><button class="grow" data-act="addFriend">Add friend</button><button class="grow" data-act="playerNew" aria-label="Add a player without an account">+ Player</button></div>
+   ${S.pcard&&S.pcard.store&&CL.user?`<button class="secbox" data-act="storeOpen" style="width:100%;text-align:left;padding:12px;display:flex;gap:12px;align-items:center"><span style="font-size:26px">🏪</span><span class="grow"><b>${esc(S.pcard.store)}</b><br><span class="muted small">Who plays at your store</span></span><span class="muted">›</span></button>`:''}
+   ${pl.length>1&&!pl.some(x=>x.p.fav)?'<p class="muted small" style="margin:0">Tap ☆ to keep someone at the top. The rest are sorted by games played with you.</p>':''}
+   ${pl.length?`<div class="list">${pl.map(x=>`<div class="item opp" style="padding:0 0 0 0"><button class="star ${x.p.fav?'on':''}" data-act="playerFav" data-id="${x.p.id}" aria-pressed="${!!x.p.fav}" aria-label="${x.p.fav?'Remove '+esc(x.p.name)+' from favorites':'Add '+esc(x.p.name)+' to favorites'}">${x.p.fav?'★':'☆'}</button><button class="oppb" data-act="playerSheet" data-id="${x.p.id}"><span class="name" style="white-space:normal"><b>${esc(x.p.name)}</b>${TAGS[x.p.tag]?` <span class="muted small">${TAGS[x.p.tag][0]} ${TAGS[x.p.tag][1]}</span>`:''}<br><span class="muted small">${(k=>k+' deck'+(k===1?'':'s'))(Object.keys(pdecks(x.p)).filter(k=>k!==NODECK).length)} · ${x.n} game${x.n===1?'':'s'} · they win ${pct(x.tw,x.n)} · you win ${pct(x.mw,x.mn)} at their table</span></span><span class="muted">›</span></button></div>`).join('')}</div>`:'<div class="empty">No one yet. Add the people you play with and the decks they bring. Players you name in a game are added here too. <b>Your code</b> and <b>Add friend</b> link you with friends who use the app.</div>'}`}
+/* Play → Player card: the card itself, ready to share */
+function playCard(){const shared=S.share&&S.fcode;
+  return`<div class="pctab noWork"><img id="pcTab" alt="Your player card" ${UI.pcLast?`src="${UI.pcLast}"`:''}></div>
+   <div class="row"><button class="grow" data-act="pcSave">Save image</button><button class="pri grow" data-act="pcShare">Share</button></div>
+   <div class="list"><button class="item" data-act="pcOpen"><span class="name" style="white-space:normal"><b>Edit your card</b><br><span class="muted small">Picture, colors, title, badges and what it shows</span></span><span class="muted">›</span></button></div>
+   <p class="muted small" style="margin:0">${shared?'Friends who scan its QR code add you as a friend.':'Its QR code opens the app. Turn on sharing in Friends → Your code, and scanning it adds you as a friend.'}</p>`}
+async function pcDrawTab(){if(!$('#pcTab'))return;const t=UI.pcT=Date.now();try{await ensureEr([...new Set(S.decks.flatMap(d=>d.cmd))]);const c=await pcRender();if(UI.pcT!==t)return;UI.pcCanvas=c;UI.pcLast=c.toDataURL('image/jpeg',.85);const e=$('#pcTab');if(e)e.src=UI.pcLast}catch(e){}}
 let GS=null,RES=null,DELTA={},hold=null;
+function nameGo(){const L=S.live;if(!L){closeSheet();return}const rows=GS.rows;
+  const low=rows.filter((r,i)=>!i||r.name).map((r,i)=>(i?r.name:(r.name||'me')).toLowerCase());if(new Set(low).size<low.length){toast('Two players have the same name');return}
+  {const me=S.players.find(p=>p.id==='me'),v=(rows[0].name||'').trim();if(me&&v&&v!==me.name)me.name=v}
+  const map={};const players=L.players.map((p,i)=>{const r=rows[i]||{name:'',deck:''};p.deck=r.deck;if(p.pid==='me')return{pid:'me',deck:r.deck};
+    if(!r.name){if(isGuest(p.pid))delete p.nm;return{pid:p.pid,deck:r.deck}}
+    let x=S.players.find(q=>q.id!=='me'&&q.name.toLowerCase()===r.name.toLowerCase());if(!x){x={id:uid(),name:r.name,decks:[],notes:''};S.players.push(x)}
+    if(isGuest(p.pid))p.nm=x.name;map[p.pid]=x.id;return{pid:x.id,deck:r.deck}});
+  learnDecks(players);L.bracket=GS.bracket||0;S.lastBracket=L.bracket;save();drawLive();
+  const alive=L.players.filter(p=>!dead(p));const w=alive.length===1?alive[0].pid:'';
+  resultSheet(players,{winner:map[w]||w,turns:L.turn,bracket:L.bracket},()=>{S.live=null;UI.liveOpen=false;drawLive()})}
+/* after a quick start: put names and decks to the seats, then the result. Blank seats are saved as guests */
+function nameStep(){const L=S.live;const me=S.players.find(p=>p.id==='me');
+  GS={mode:'name',life:L.start||40,bracket:L.bracket||S.lastBracket||0,rows:L.players.map(p=>({name:p.pid==='me'?me.name:isGuest(p.pid)?(p.nm||''):pname(p.pid),deck:p.deck||''}))};drawGS()}
 function gameSetup(mode){const last=S.games[0];const me=S.players.find(p=>p.id==='me');
   const others=last?last.players.filter(p=>p.pid!=='me'&&S.players.some(x=>x.id===p.pid)).map(p=>({name:pname(p.pid),deck:''})):[{name:'',deck:''},{name:'',deck:''},{name:'',deck:''}];
   GS={mode,life:40,bracket:S.lastBracket||0,rows:[{name:me.name,deck:''},...others]};if(GS.rows.length<2)GS.rows.push({name:'',deck:''});drawGS()}
@@ -2160,12 +2264,12 @@ function gsCmdSuggest(v,box,act){act=act||'gsCmd';clearTimeout(UI.gcsT);const q=
   UI.gcsT=setTimeout(async()=>{const tag=UI.gcsQ=q;let L=[];try{const j=await sf('/cards/search?q='+encodeURIComponent(q.replace(/"/g,'')+' is:commander')+'&order=edhrec&unique=cards');L=(j.data||[]).slice(0,6).map(c=>{slim(c);return c.name})}catch(e){}
     if(UI.gcsQ!==tag||!box.isConnected)return;const i=box.dataset.i;
     box.innerHTML=L.map(n=>{const im=img(card(n),'art_crop');return`<button class="chip" data-act="${act}" data-i="${i}" data-k="${esc(n)}" style="display:inline-flex;align-items:center;gap:6px">${im?`<img src="${esc(im)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">`:''}${esc(n.split(' // ')[0])}</button>`}).join('')||'<span class="muted small">No commander by that name on Scryfall</span>'},350)}
-function drawGS(){const live=GS.mode==='live';const sb=$('#sheet .body');const top=sb?sb.scrollTop:0;const opps=S.players.filter(p=>p.id!=='me');const inGame=p=>GS.rows.some((r,i)=>i>0&&r.name.toLowerCase()===p.name.toLowerCase());const dn=[...new Set([...S.decks.map(d=>d.name),...S.games.flatMap(g=>g.players.map(p=>p.deck)).filter(Boolean)])];
-  sheet(live?'New game':'Log a past game',`${opps.length?`<label style="margin-top:0">Tap who is playing</label><div class="chips">${opps.slice().sort(oppSort).map(p=>`<button class="chip ${inGame(p)?'on':''}" data-act="gsPick" data-id="${p.id}">${p.fav?'★ ':''}${esc(p.name)}</button>`).join('')}</div>`:''}
-   <p class="muted small" style="margin:0">The first player is you. Type a name to add someone new, then tap one of their decks or type one.</p>
-   ${GS.rows.map((r,i)=>`<div class="secbox gsrow"><div class="secrow" style="grid-template-columns:1fr 38px"><input class="gn" list="${i?'plist':''}" value="${esc(r.name)}" placeholder="${i?'Player name':'Your name'}" aria-label="Player ${i+1} name" autocomplete="off">${i>1?`<button class="sm danger" data-act="gsDel" data-i="${i}" aria-label="Remove player">✕</button>`:'<span></span>'}<input class="gd q" style="font-size:16px" list="dl${i}" value="${esc(r.deck)}" placeholder="${i?'Their commander or deck (optional)':'Your deck'}" aria-label="Player ${i+1} deck" autocomplete="off"><datalist id="dl${i}">${deckOpts(i,r.name)}</datalist>${i?`<div class="gcs chips" data-i="${i}" style="grid-column:1/-1;margin:0"></div>`:''}${(ds=>ds.length?`<div class="chips" style="grid-column:1/-1">${ds.slice(0,8).map(k=>`<button class="chip ${r.deck===k?'on':''}" data-act="gsDeck" data-i="${i}" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>`:'')(deckNames(i,r.name)||[])}</div></div>`).join('')}
+function drawGS(){const live=GS.mode==='live',nm=GS.mode==='name';const sb=$('#sheet .body');const top=sb?sb.scrollTop:0;const opps=S.players.filter(p=>p.id!=='me');const inGame=p=>GS.rows.some((r,i)=>i>0&&r.name.toLowerCase()===p.name.toLowerCase());const dn=[...new Set([...S.decks.map(d=>d.name),...S.games.flatMap(g=>g.players.map(p=>p.deck)).filter(Boolean)])];
+  sheet(live?'New game':nm?'Who played?':'Log a past game',`${opps.length?`<label style="margin-top:0">Tap who is playing</label><div class="chips">${opps.slice().sort(oppSort).map(p=>`<button class="chip ${inGame(p)?'on':''}" data-act="gsPick" data-id="${p.id}">${p.fav?'★ ':''}${esc(p.name)}</button>`).join('')}</div>`:''}
+   <p class="muted small" style="margin:0">${nm?'Seats go in the order of the life counter, starting with you. Tap or type a name so the game counts toward their record. Leave a seat blank to save it as a guest.':'The first player is you. Type a name to add someone new, then tap one of their decks or type one.'}</p>
+   ${GS.rows.map((r,i)=>`<div class="secbox gsrow"><div class="secrow" style="grid-template-columns:1fr 38px"><input class="gn" list="${i?'plist':''}" value="${esc(r.name)}" placeholder="${i?(nm?'Player '+(i+1)+' · blank for a guest':'Player name'):'Your name'}" aria-label="Player ${i+1} name" autocomplete="off">${i>1&&!nm?`<button class="sm danger" data-act="gsDel" data-i="${i}" aria-label="Remove player">✕</button>`:'<span></span>'}<input class="gd q" style="font-size:16px" list="dl${i}" value="${esc(r.deck)}" placeholder="${i?'Their commander or deck (optional)':'Your deck'}" aria-label="Player ${i+1} deck" autocomplete="off"><datalist id="dl${i}">${deckOpts(i,r.name)}</datalist>${i?`<div class="gcs chips" data-i="${i}" style="grid-column:1/-1;margin:0"></div>`:''}${(ds=>ds.length?`<div class="chips" style="grid-column:1/-1">${ds.slice(0,8).map(k=>`<button class="chip ${r.deck===k?'on':''}" data-act="gsDeck" data-i="${i}" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>`:'')(deckNames(i,r.name)||[])}</div></div>`).join('')}
    <datalist id="plist">${S.players.filter(p=>p.id!=='me').map(p=>`<option value="${esc(p.name)}"></option>`).join('')}</datalist>
-   ${GS.rows.length<6?'<button data-act="gsAdd">Add a player</button>':''}
+   ${GS.rows.length<6&&!nm?'<button data-act="gsAdd">Add a player</button>':''}
    <label>Bracket for this game</label>${brChips(GS.bracket,'gsBr')}
    ${live?`<label for="gLife">Starting life</label><input id="gLife" type="number" inputmode="numeric" value="${GS.life}">`:''}`,
    `<button class="pri" data-act="gsGo">${live?'Start game':'Next: who won'}</button>`);if($('#sheet .body'))$('#sheet .body').scrollTop=top}
@@ -2240,7 +2344,7 @@ function themeSheet(){const d=deck();const e=EDH[d.cmd.join('|')];const{sugg,res
   const has=n=>d.themes.some(t=>t.name.toLowerCase()===n.toLowerCase());const chip=c=>{const cov=secCovering(d,c.name);return`<button class="chip ${has(c.name)?'on':''} ${cov?'cov':''}" data-act="thTog" data-i="${all.indexOf(c)}" ${cov?`title="Already a section: ${esc(cov.name)}"`:''}>${esc(c.name)}${cov?' <span class="small">· in deck</span>':''}</button>`};
   const edh=sugg.filter(c=>c.src==='EDHREC'),own=sugg.filter(c=>c.src!=='EDHREC');const mine=d.themes.filter(t=>!all.some(c=>c.name.toLowerCase()===t.name.toLowerCase()));
   sheet('Plan themes for '+d.name,`<p class="muted small" style="margin:0">Pick the themes that make up this deck's game plan. They supply the suggestions for the Plan section, and Auto-sort files matching cards there. Pay Off and Finisher can draw on them too.</p>
-   ${d.cmd.length?`<label>EDHREC themes for ${esc(d.cmd.join(' + '))}</label>${edh.length?`<div class="chips">${edh.map(chip).join('')}</div>`:`<p class="muted small" style="margin:0">${e?'EDHREC has no themes available for this commander here.':'Loading from EDHREC…'}</p>`}`:'<p class="muted small" style="margin:0">Set a commander to get suggestions for it.</p>'}
+   ${d.cmd.length&&S.noEdh?'':d.cmd.length?`<label>EDHREC themes for ${esc(d.cmd.join(' + '))}</label>${edh.length?`<div class="chips">${edh.map(chip).join('')}</div>`:`<p class="muted small" style="margin:0">${e?'EDHREC has no themes available for this commander here.':'Loading from EDHREC…'}</p>`}`:'<p class="muted small" style="margin:0">Set a commander to get suggestions for it.</p>'}
    ${own.length?`<label>From the commander's card</label><div class="chips">${own.map(chip).join('')}</div>`:''}
    <label>All themes</label><div class="chips">${rest.map(chip).join('')}</div>
    <p class="muted small" style="margin:0"><span class="chip cov" style="pointer-events:none;padding:2px 8px;min-height:0">· in deck</span> means a section already covers it, like Ramp or Draw, which every deck starts with. You can still pick it as a theme if it's a big part of this deck's plan.</p>
@@ -2282,7 +2386,8 @@ function dmgSheet(pid,focus){const L=S.live;const p=L.players.find(p=>p.pid===pi
   const cmdRows=L.players.filter(o=>o.pid!==pid).map(o=>{const cs=cmdsOf(o);const nm=esc(pname(o.pid));
     const rows=cs?cs.map((c,i)=>row('From '+nm+"'s "+esc(shortName(c)),p.cd[o.pid+'#'+i]||0,'cdDec','cdInc',`data-from="${o.pid}#${i}"`)).join(''):row('From '+nm+"'s commander",p.cd[o.pid]||0,'cdDec','cdInc',`data-from="${o.pid}"`);
     return`<div class="secbox" style="padding:8px 12px">${rows}<div class="row"><span class="grow muted small">${cs?'Partners: damage is tracked per commander':'One commander'}</span>${!cs?`<button class="sm ghost" data-act="livePartner" data-pid="${pid}" data-o="${o.pid}">Has partners?</button>`:L.partners&&L.partners[o.pid]?`<button class="sm ghost" data-act="livePartner" data-pid="${pid}" data-o="${o.pid}">Make it one</button>`:''}</div></div>`}).join('');
-  sheet(pname(pid),`<h3 style="margin:0">Commander damage</h3><p class="muted small" style="margin:0">Also lowers life. 21 from one commander, 10 poison, or 0 life puts a player out.</p>
+  const gst=isGuest(pid)?`<div class="row"><input id="gNm" value="${esc(p.nm||'')}" placeholder="Name this player (optional)" list="gNms" autocomplete="off" aria-label="Player name" style="flex:1;min-width:0"><button class="sm" data-act="gName" data-pid="${pid}">Save</button></div><datalist id="gNms">${S.players.filter(x=>x.id!=='me').map(x=>`<option value="${esc(x.name)}"></option>`).join('')}</datalist>`:'';
+  sheet(pname(pid),`${gst}<h3 style="margin:0">Commander damage</h3><p class="muted small" style="margin:0">Also lowers life. 21 from one commander, 10 poison, or 0 life puts a player out.</p>
    ${focus==='poison'?poison+cmdRows:cmdRows+poison}`,`<button data-act="liveOut" data-pid="${pid}">${p.out?'Bring back into the game':'Mark as out (conceded)'}</button>`)}
 
 /* ================= actions ================= */
@@ -2449,6 +2554,15 @@ const A={
   copyExp(){copy($('#exp').value)},
   ownAll(){const d=deck();d.cmd.forEach(n=>{if(!owned(n))S.coll[n]=1});main(d).forEach(c=>{if(owned(c.n)<c.q)S.coll[c.n]=c.q});save();closeSheet();rerender();toast('Added to your collection')},
   histOpen(){histSheet()},
+  mvOpen(e){mvSheet(e.dataset.n)},mvBack(e){cardSheet(e.dataset.n)},
+  mvTo(e){const d=deck();const c=d.cards.find(c=>c.n===e.dataset.n);if(!c)return;const sid=e.dataset.sid;
+    if(c.s!==sid){c.s=sid;c.x=(c.x||[]).filter(i=>i!==sid);if(sid==='u')delete c.pin;else c.pin=1;save();rerender();
+      toast('Moved to '+(sid==='u'?'Unsorted':sid==='m'?'Maybeboard':(secOf(d,sid)||{}).name))}
+    cardSheet(c.n)},
+  edhTog(){S.noEdh=!S.noEdh;for(const k in EDH)delete EDH[k];save();rerender();toast(S.noEdh?'EDHREC is off. Suggestions come from Scryfall.':'EDHREC is on')},
+  dTab(e){UI.dtab=e.dataset.k;rerender();const t=$('.dsub');if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'})},
+  cWant(e){const n=e.dataset.n;const t=TR();if(t.want[n]){delete t.want[n];toast(n+' taken off your wants')}else{t.want[n]=1;toast(n+' added to your wants')}save();cardSheet(n);trPub()},
+  trHqD(e){const n=e.dataset.n,t=TR();const v=Math.max(0,Math.min(owned(n),trHave(n)+(+e.dataset.d)));if(v)t.have[n]=v;else delete t.have[n];save();cardSheet(n);trPub()},
   histRestore(e){const d=deck();const n=e.dataset.n;let sid=e.dataset.s;if(sid!=='u'&&sid!=='m'&&!secOf(d,sid))sid='u';const q=Math.max(1,+e.dataset.q||1);
     if(isBasic(n)){const x=d.cards.find(c=>c.n===n);if(x)x.q+=q;else d.cards.push({n,s:sid,q})}else addCard(d,n,sid);save();rerenderBehind();toast('Put back '+n);histSheet()},
   trigSet(e){const d=deck();d.trig=e.dataset.v==='quiet'?'':e.dataset.v;save();rerenderBehind();drawSheet(UI.drawSid)},
@@ -2647,8 +2761,15 @@ const A={
 };
 Object.assign(A,{
   gameNew(){gameSetup('live')},
+  pTab(e){UI.ptab=e.dataset.k;rerender();const t=$('.vtabs');if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'})},
+  qStart(e){if(S.live){A.liveOpen();return}const n=Math.max(2,Math.min(6,+e.dataset.n||4));const ps=[{pid:'me',deck:''}];for(let i=2;i<=n;i++)ps.push({pid:'g_'+i,deck:''});
+    S.live={turn:1,table:false,start:40,bracket:0,quick:1,players:ps.map(p=>({...p,life:40,poison:0,cd:{},out:false}))};DELTA={};UI.liveOpen=true;save();rerender();drawLive();wake()},
+  gName(e){const p=S.live&&S.live.players.find(x=>x.pid===e.dataset.pid);if(!p)return;const v=(($('#gNm')||{}).value||'').trim();
+    if(v&&S.live.players.some(x=>x!==p&&pname(x.pid).toLowerCase()===v.toLowerCase())){toast('Someone else in this game has that name');return}
+    if(v)p.nm=v;else delete p.nm;save();drawLive();dmgSheet(p.pid);toast(v?'Named '+v:'Back to '+pname(p.pid))},
   gameLog(){gameSetup('log')},
   gsPick(e){readGS();const p=S.players.find(p=>p.id===e.dataset.id);const at=GS.rows.findIndex((r,i)=>i>0&&r.name.toLowerCase()===p.name.toLowerCase());
+    if(GS.mode==='name'){if(at>0)GS.rows[at]={name:'',deck:''};else{const em=GS.rows.findIndex((r,i)=>i>0&&!r.name);if(em<0){toast('Every seat has a name. Clear one first.');return}const ds=deckNames(1,p.name)||[];GS.rows[em]={name:p.name,deck:ds.length===1?ds[0]:''}}drawGS();return}
     if(at>0){GS.rows.splice(at,1);if(GS.rows.length<2)GS.rows.push({name:'',deck:''})}
     else{const ds=deckNames(1,p.name)||[];const row={name:p.name,deck:ds.length===1?ds[0]:''};const empty=GS.rows.findIndex((r,i)=>i>0&&!r.name);
       if(empty>0)GS.rows[empty]=row;else if(GS.rows.length<6)GS.rows.push(row);else{toast('Six players at most');return}}
@@ -2659,7 +2780,7 @@ Object.assign(A,{
   resBr(e){RES.bracket=+e.dataset.v;$('#resBr').innerHTML=brChips(RES.bracket,'resBr')},
   gsAdd(){readGS();GS.rows.push({name:'',deck:''});drawGS()},
   gsDel(e){readGS();GS.rows.splice(+e.dataset.i,1);drawGS()},
-  gsGo(){readGS();const rows=GS.rows.filter((r,i)=>i===0||r.name);if(rows.length<2){toast('Add at least one other player');return}
+  gsGo(){readGS();if(GS.mode==='name'){nameGo();return}const rows=GS.rows.filter((r,i)=>i===0||r.name);if(rows.length<2){toast('Add at least one other player');return}
     const low=rows.map(r=>r.name.toLowerCase());if(new Set(low).size<low.length){toast('Two players have the same name');return}
     const me=S.players.find(p=>p.id==='me');if(rows[0].name)me.name=rows[0].name;
     {const me=S.players.find(p=>p.id==='me'),v=(rows[0].name||'').trim();if(me&&v&&v!==me.name)me.name=v}
@@ -2670,8 +2791,9 @@ Object.assign(A,{
     else resultSheet(players,{bracket:GS.bracket||0},()=>{})},
   resHow(e){const k=e.dataset.k;const on=!RES.how.includes(k);RES.how=on?[...RES.how,k]:RES.how.filter(x=>x!==k);e.classList.toggle('on',on);e.setAttribute('aria-pressed',on)},
   resSave(){const w=$('#gWin').value;if(w==='?'){toast('Choose the winner, or pick No winner');return}
-    const ng={id:uid(),date:$('#gDate').value||today(),players:RES.players.map(p=>({pid:p.pid,deck:p.deck||''})),winner:w||null,turns:parseInt($('#gTurns').value)||0,bracket:RES.bracket||0,notes:$('#gNotes').value.trim(),...(w&&RES.how.length?{how:RES.how.slice()}:{})};S.games.unshift(ng);
-    S.games.sort((a,b)=>b.date.localeCompare(a.date));RES.done();RES=null;save();closeSheet();location.hash='play';rerender();toast('Game saved');
+    const gk=pid=>isGuest(pid)?'gs_'+pid.slice(2):pid;
+    const ng={id:uid(),date:$('#gDate').value||today(),players:RES.players.map(p=>({pid:gk(p.pid),deck:p.deck||''})),winner:w?gk(w):null,turns:parseInt($('#gTurns').value)||0,bracket:RES.bracket||0,notes:$('#gNotes').value.trim(),...(w&&RES.how.length?{how:RES.how.slice()}:{})};S.games.unshift(ng);
+    S.games.sort((a,b)=>b.date.localeCompare(a.date));RES.done();RES=null;UI.ptab='games';save();closeSheet();location.hash='play';rerender();toast('Game saved');
     gameSend(ng).then(n=>{if(n)toast('Game saved and sent to '+n+' friend'+(n===1?'':'s'))})},
   liveOpen(){UI.liveOpen=true;drawLive();wake()},
   liveMin(){closeSheet();UI.liveOpen=false;drawLive();location.hash='play';rerender()},
@@ -2701,7 +2823,7 @@ Object.assign(A,{
   firstOk(){UI.firstMsg='';drawLive()},
   liveTable(){S.live.table=!S.live.table;save();closeSheet();drawLive()},
   liveReset(){S.live.players.forEach(p=>{p.life=S.live.start||40;p.poison=0;p.cd={};p.k={};p.f={};p.out=false});S.live.turn=1;DELTA={};save();closeSheet();drawLive()},
-  liveEnd(){const L=S.live;const alive=L.players.filter(p=>!dead(p));resultSheet(L.players,{winner:alive.length===1?alive[0].pid:'',turns:L.turn,bracket:L.bracket||0},()=>{S.live=null;UI.liveOpen=false;drawLive()})},
+  liveEnd(){const L=S.live;if(L.players.some(p=>isGuest(p.pid))){nameStep();return}const alive=L.players.filter(p=>!dead(p));resultSheet(L.players,{winner:alive.length===1?alive[0].pid:'',turns:L.turn,bracket:L.bracket||0},()=>{S.live=null;UI.liveOpen=false;drawLive()})},
   liveDiscardAsk(){confirmSheet('Discard game','This throws away the current game. Nothing is added to your game log.','liveDiscard','Discard game')},
   liveDiscard(){S.live=null;UI.liveOpen=false;save();closeSheet();drawLive();rerender()},
   playerNew(){sheet('Add opponent',`<label for="plNew">Name</label><input id="plNew" placeholder="Who do you play with?" autocomplete="off">`,`<button class="pri" data-act="playerCreate">Create profile</button>`);$('#plNew').focus()},
@@ -3171,7 +3293,7 @@ window.addEventListener('hashchange',()=>{const m=/#friend=([A-Z0-9]{6})/i.exec(
 /* ---- Shared games: saving a game with linked friends drops a copy in each friend's inbox; they choose to add it or skip it ---- */
 const INB={items:[],at:0,busy:false};
 async function gameSend(g){if(!CL.user||!CL.fb)return 0;const fu=p=>p&&(p.friend&&p.friend.uid||p.fuid);const fr=g.players.map(x=>S.players.find(p=>p.id===x.pid)).filter(fu);if(!fr.length)return 0;
-  const key=pid=>{if(pid==='me')return'u:'+CL.user.uid;const p=S.players.find(p=>p.id===pid);return fu(p)?'u:'+fu(p):'n:'+((p&&p.name)||'Player')};
+  const key=pid=>{if(pid==='me')return'u:'+CL.user.uid;if(/^gs_\d+$/.test(pid))return'g:'+pid.slice(3);const p=S.players.find(p=>p.id===pid);return fu(p)?'u:'+fu(p):'n:'+((p&&p.name)||'Player')};
   const nm=pid=>pid==='me'?((S.players.find(p=>p.id==='me')||{}).name||'A friend'):pname(pid);
   const body={from:CL.user.uid,fromName:nm('me'),fromCode:S.share&&S.fcode?S.fcode:'',at:Date.now(),
     game:{id:g.id,date:g.date,turns:g.turns||0,bracket:g.bracket||0,how:g.how||[],winner:g.winner?key(g.winner):'',players:g.players.map(x=>({key:key(x.pid),name:nm(x.pid),deck:x.deck||''}))}};
@@ -3180,7 +3302,7 @@ async function inboxCheck(force){if(!CL.user||!CL.fb||INB.busy)return;if(!force&
   try{const{fs}=CL.fb;const q=await fs.getDocs(fs.collection(CL.fb.D,'inbox',CL.user.uid,'items'));const had=INB.items.length;
     INB.items=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.game&&Array.isArray(x.game.players)).sort((a,b)=>b.at-a.at);
     if(INB.items.length!==had&&location.hash.replace('#','')==='play')rerender()}catch(e){}finally{INB.busy=false}}
-function inboxPid(key,name,it){if(key==='u:'+CL.user.uid)return'me';const u=key.startsWith('u:')?key.slice(2):'';
+function inboxPid(key,name,it){if(key==='u:'+CL.user.uid)return'me';if(/^g:\d+$/.test(key))return'gs_'+key.slice(2);const u=key.startsWith('u:')?key.slice(2):'';
   let p=u&&S.players.find(p=>p.id!=='me'&&(p.fuid===u||p.friend&&p.friend.uid===u));p=p||S.players.find(p=>p.id!=='me'&&p.name.toLowerCase()===(name||'').toLowerCase());
   if(!p){p={id:uid(),name:name||'Player',decks:[],notes:''};S.players.push(p)}
   if(u)p.fuid=u;if(u&&!p.friend&&u===it.from&&it.fromCode)p.friend={code:it.fromCode,uid:u,at:Date.now()};return p.id}
@@ -3204,20 +3326,38 @@ const favPkg=make=>{let p=S.packages.find(p=>p.id==='fav');if(!p&&make){p={id:'f
 const isFav=n=>{const p=favPkg();return!!(p&&p.cards.includes(n))};
 const favBtn=n=>`<button class="sm chip ${isFav(n)?'on':''}" data-act="favTog" data-n="${esc(n)}" aria-pressed="${isFav(n)}">${isFav(n)?'★ Favorite':'☆ Favorite'}</button>`;
 /* ---- Similar cards: find what the card does from Scryfall's function tags, then show other cards with the same tag, most played first ---- */
-const SIM_TAGS=[['board-wipe','board wipes'],['counterspell','counterspells'],['tutor','tutors'],['extra-turn','extra turns'],['mana-rock','mana rocks'],['mana-dork','mana creatures'],['cost-reducer','cost reducers'],['sacrifice-outlet','sacrifice outlets'],['reanimate','reanimation'],['flicker','flicker'],['graveyard-hate','graveyard hate'],['wheel','wheels'],['removal','removal'],['ramp','ramp'],['draw','card draw'],['burn','burn'],['lifegain','lifegain']];
+/* Scryfall function tags Similar cards compares on, most specific first. The pattern is a quick check on the card's own type line and text,
+   so only tags it could have are asked about. Flavor tags (burn, lifegain, mill) are only used when nothing else fits */
+const SIM_TAGS=[['extra-turn','extra turns',/extra turn/],['wheel','wheels',/(discards?|shuffles?) (their|your) hand|each player draws/],['counterspell','counterspells',/counter target/],
+  ['board-wipe','board wipes',/\b(all|each)\b/],['tutor','tutors',/search(es)? (your|their|its owner.s) library/],['mana-rock','mana rocks',/artifact[\s\S]*\badd\b/],['mana-dork','mana creatures',/creature[\s\S]*\badd\b/],
+  ['ritual','rituals',/(instant|sorcery)[\s\S]*\badd\b/],['land-ramp','land ramp',/land card|additional land/],['cost-reducer','cost reducers',/\bcosts?\b[\s\S]{0,40}\bless\b/],['sacrifice-outlet','sacrifice outlets',/\bsacrifice (a|an|another|two|x|any)\b/],
+  ['reanimate','reanimation',/^(?=[\s\S]*graveyard)(?=[\s\S]*battlefield)/],['flicker','flicker',/^(?=[\s\S]*exile)(?=[\s\S]*return)/],['clone','clones',/\bcop(y|ies)\b/],['theft','stealing',/gain control/],['edict','edicts',/\bsacrifices\b/],
+  ['fog','fogs',/prevent/],['tapper','tappers',/\btap\b|untap/],['token-generator','token makers',/\btokens?\b/],['lord','lords',/other [\s\S]*\+\d/],['anthem','anthems',/\bgets? \+\d+\/\+\d+/],
+  ['loot','looting',/draw[\s\S]*discard|discard[\s\S]*draw/],['cantrip','cantrips',/draw a card/],['bounce','bounce',/owner.s hand/],['graveyard-hate','graveyard hate',/graveyard/],
+  ['recursion','recursion',/graveyard/],['removal','removal',/destroy|exile|damage|-\d+\/-\d+|owner.s hand|sacrifice|counter target/],['ramp','ramp',/\badd\b|land card|additional land|treasure|\bmana\b/],
+  ['draw','card draw',/draw/],['burn','burn',/damage/],['lifegain','lifegain',/\bgains? [\s\S]{0,20}\blife\b|lifelink/],['mill','mill',/\bmills?\b/]];
+const SIM_FLAVOR=new Set(['burn','lifegain','mill']);
+/* a broad tag is skipped once a narrower one of the same kind is found */
+const SIM_PARENT={ramp:['mana-rock','mana-dork','ritual','land-ramp','cost-reducer'],removal:['board-wipe','edict','bounce','counterspell','theft'],draw:['cantrip','loot','wheel']};
 const SIM={};
-async function simTags(n){if(SIM[n])return SIM[n];const nm=n.split(' // ')[0].replace(/"/g,'');const out=[];
-  for(const[t,l]of SIM_TAGS){if(out.length>=2)break;if(out.some(o=>o[0]==='mana-rock'||o[0]==='mana-dork')&&t==='ramp')continue;
-    try{const j=await sf('/cards/search?q='+encodeURIComponent('!"'+nm+'" otag:'+t));if(j.data&&j.data.length)out.push([t,l])}catch(e){}}
-  SIM[n]=out;return out}
+async function simTags(n){if(SIM[n])return SIM[n];const nm=n.split(' // ')[0].replace(/"/g,'');const c=card(n);const tx=((c.t||'')+'\n'+(c.o||'')).toLowerCase();
+  let rest=SIM_TAGS.filter(x=>!tx.trim()||x[2].test(tx));const out=[];let asked=0,net=0;
+  /* true, false, or null when the search failed */
+  const has=async ts=>{asked++;try{const j=await sf('/cards/search?q='+encodeURIComponent('!"'+nm+'" ('+ts.map(t=>'otag:'+t).join(' or ')+')'));return !!(j.data&&j.data.length)}catch(e){if(/reach Scryfall/.test(e.message))net++;return null}};
+  /* one search tells whether any of the remaining tags fits; then the first that fits is found one at a time. Up to two tags */
+  while(out.length<2&&asked<12){const el=rest.filter(([t])=>!(SIM_PARENT[t]||[]).some(k=>out.some(o=>o[0]===k))&&(!out.length||!SIM_FLAVOR.has(t)));if(!el.length)break;
+    if(el.length>1&&await has(el.map(x=>x[0]))===false)break;let hit=-1;
+    for(let k=0;k<el.length&&asked<12;k++)if(await has([el[k][0]])){hit=k;break}
+    if(hit<0)break;out.push([el[hit][0],el[hit][1]]);rest=el.slice(hit+1)}
+  if(out.length||!net)SIM[n]=out;else out.net=1;return out}
 async function similarSheet(n){const d=deck();const e=d&&d.cards.find(k=>k.n===n);const sid=R&&R.ctx&&R.ctx.k==='deck'&&R.ctx.sid?R.ctx.sid:e?e.s:'u';
-  const link=`<a class="btn" href="https://edhrec.com/cards/${edhSlug([n])}/similar-cards" target="_blank" rel="noopener">Open on EDHREC ↗</a>`;
+  const link=S.noEdh?'':`<a class="btn" href="https://edhrec.com/cards/${edhSlug([n])}/similar-cards" target="_blank" rel="noopener">Open on EDHREC ↗</a>`;
   if(!d){sheet('Similar to '+n,'<div class="empty">Open a deck first, so the similar cards can be added to it.</div>'+link);return}
   const sec=sid==='u'?'Unsorted':sid==='m'?'Maybeboard':(secOf(d,sid)||{}).name||'Unsorted';
   R={ctx:{k:'deck',sid},cards:[],fill:true,ownedFirst:false,ownedOnly:false,loading:true,started:true,src:'sim'};const mine=R;
   sheet('Similar to '+n,`<p class="muted small" style="margin:0" id="simWhy">Working out what ${esc(n)} does…</p><div id="res"></div>`,link);drawRes();
   const tags=await simTags(n);if(R!==mine)return;const c=card(n);const nm=n.split(' // ')[0].replace(/"/g,'');
-  if(!tags.length){R.loading=false;R.err='Scryfall has no function tag for this card that the app knows, so there is nothing to compare it with. Open on EDHREC below has a hand-made list.';$('#simWhy').textContent='';drawRes();return}
+  if(!tags.length){R.loading=false;R.err=tags.net?'Could not reach Scryfall. Check your connection and try again.':'Scryfall has no function tag for this card that the app knows, so there is nothing to compare it with.'+(S.noEdh?'':' Open on EDHREC below has a hand-made list.');$('#simWhy').textContent='';drawRes();return}
   const mainT=['Creature','Instant','Sorcery','Artifact','Enchantment','Planeswalker','Land','Battle'].find(t=>(c.t||'').split(' // ')[0].includes(t));const mv=typeof c.cmc==='number'&&c.t?c.cmc:null;
   const base=tags.map(t=>'otag:'+t[0]).join(' ')+' -!"'+nm+'"'+idf(d);const list=[];
   if(mainT&&mv!=null)list.push({q:base+' t:'+mainT.toLowerCase()+' mv>='+Math.max(0,mv-1)+' mv<='+(mv+1),note:''});
@@ -3400,7 +3540,7 @@ async function pcSheet(){const pc=PC();if(pc.showBadges===undefined)pc.showBadge
    ${pc.pic==='cmd'?`<select id="pcCmd" aria-label="Commander for your picture">${cmdOpts.map(n=>`<option ${pc.cmd===n?'selected':''}>${esc(n)}</option>`).join('')||'<option value="">Add a deck with a commander first</option>'}</select>`:''}
    <label>Colors</label><p class="muted small" style="margin:0">Used for the stripe, highlights and the symbols in the corner. Auto picks them from the decks you play most.</p>
    <div class="chips">${'WUBRG'.split('').map(k=>`<button class="chip ${(pc.colors||[]).includes(k)?'on':''}" data-act="pcCol" data-k="${k}" aria-pressed="${(pc.colors||[]).includes(k)}">${{W:'⚪ White',U:'🔵 Blue',B:'⚫ Black',R:'🔴 Red',G:'🟢 Green'}[k]}</button>`).join('')}<button class="chip ${pc.colors&&pc.colors.length?'':'on'}" data-act="pcColAuto">Auto</button></div>`;
-  const show=`<div class="list">${pcSw('stats','Stats','Games, wins and win rate',pc.stats)}${pcSw('decks','Decks','Up to three, with their records',pc.decks)}${pcSw('trade','Trade list',(o=>o.h||o.w?`Trading ${o.h} · looking for ${o.w}`:'How many cards you trade and want. Add them in Collection → Trade')({h:trN(trHaves().map(n=>[n,trHave(n)])),w:trN(trWants().map(n=>[n,TR().want[n]]))}),pc.trade!==false)}${pcSw('qr','QR code',shared?'Scanning it adds you as a friend':'Scanning it opens the app. Turn on sharing in Play → Your code to make it add you as a friend',pc.qr)}</div>
+  const show=`<div class="list">${pcSw('stats','Stats','Games, wins and win rate',pc.stats)}${pcSw('decks','Decks','Up to three, with their records',pc.decks)}${pcSw('trade','Trade list',(o=>o.h||o.w?`Trading ${o.h} · looking for ${o.w}`:'How many cards you trade and want. Add them in Collection → Trade')({h:trN(trHaves().map(n=>[n,trHave(n)])),w:trN(trWants().map(n=>[n,TR().want[n]]))}),pc.trade!==false)}${pcSw('qr','QR code',shared?'Scanning it adds you as a friend':'Scanning it opens the app. Turn on sharing in Play → Friends → Your code to make it add you as a friend',pc.qr)}</div>
    ${pc.decks&&decks.length>1?`<label>Which decks</label><p class="muted small" style="margin:0">Pick up to 3. With none picked, your most played show.</p><div class="chips">${decks.map(d=>`<button class="chip ${(pc.pick||[]).includes(d.id)?'on':''}" data-act="pcDeck" data-id="${d.id}">${esc(d.name)}</button>`).join('')}</div>`:''}
    <label for="pcStore">Home store (optional)</label><input id="pcStore" list="pcStores" value="${esc(pc.store||'')}" placeholder="e.g. Dragon's Lair Games" autocomplete="off"><datalist id="pcStores"></datalist>
    ${GKEY?`<div class="row"><button class="grow" data-act="gFind">🔎 Find on Google</button></div><div id="gRes"></div>`:''}
@@ -3412,7 +3552,7 @@ async function pcSheet(){const pc=PC();if(pc.showBadges===undefined)pc.showBadge
    ${tab==='look'?look:tab==='title'?pcTitleUI(pc)+pcBadgeUI(pc):show}`,
    `<div class="row"><button class="grow" data-act="pcSave">Save image</button><button class="pri grow" data-act="pcShare">Share</button></div>`);pcDraw();
   if(tab==='show')storeList().then(l=>{const dl=$('#pcStores');if(dl)dl.innerHTML=l.map(x=>`<option value="${esc(x.name)}">${esc(x.addr||'')}</option>`).join('')})}
-async function pcDraw(){const el=$('#pcImg');if(!el)return;const t=UI.pcT=Date.now();try{const c=await pcRender();if(UI.pcT!==t)return;UI.pcCanvas=c;UI.pcLast=c.toDataURL('image/jpeg',.85);const e2=$('#pcImg');if(e2)e2.src=UI.pcLast}catch(e){toast('Could not draw the card: '+e.message)}}
+async function pcDraw(){const el=$('#pcImg');if(!el)return;const t=UI.pcT=Date.now();try{const c=await pcRender();if(UI.pcT!==t)return;UI.pcCanvas=c;UI.pcLast=c.toDataURL('image/jpeg',.85);const e2=$('#pcImg');if(e2)e2.src=UI.pcLast;const e3=$('#pcTab');if(e3)e3.src=UI.pcLast}catch(e){toast('Could not draw the card: '+e.message)}}
 const pcBlob=()=>new Promise(r=>UI.pcCanvas?UI.pcCanvas.toBlob(r,'image/png'):r(null));
 Object.assign(A,{
   collMore(){sheet('Collection',`<div class="list"><button class="item" data-act="tradeOpen"><span class="name"><b>Trade</b><br><span class="muted small">Your trade list, wants and trades with friends</span></span><span class="muted">›</span></button><button class="item" data-act="collImport"><span class="name"><b>Import</b><br><span class="muted small">An Excel file, a scanner app's CSV or a pasted list</span></span><span class="muted">›</span></button><button class="item" data-act="collExport"><span class="name"><b>Export</b><br><span class="muted small">Your collection as a CSV file</span></span><span class="muted">›</span></button></div>`)},
@@ -3501,11 +3641,13 @@ function trFriendsHtml(){const t=TR();const fr=trFriends();
   const share=`<div class="list"><button class="item pctog" data-act="trShareTog" aria-pressed="${!!t.share}"><span class="name"><b>Share my trade list with friends</b><br><span class="muted small">Friends who have your friend code see what you have for trade and what you want, and can work out a trade with you.</span></span><span class="sw ${t.share?'on':''}" aria-hidden="true"></span></button></div>`;
   if(!CL.user)return share+`<div class="secbox" style="padding:12px;display:flex;flex-direction:column;gap:8px"><p class="small" style="margin:0">Sharing your list and updating friends' lists need an account. Sign in in Setup → Account and sync. It's free.</p><button data-act="goSetup">Go to Setup</button></div>`+(fr.length?trFrList(fr):'');
   return share+(t.share&&!S.share?`<p class="small" style="margin:0">Your lists travel with your friend code, and sharing it is off. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="myCode">Turn on sharing</button></p>`:'')+trFrList(fr)}
-function trFrList(fr){if(!fr.length)return'<div class="empty">No friends yet. In Play → Add friend, scan a friend\'s QR or type their code. When they share their trade list, you\'ll see here what you can trade.</div>';
+function trFrList(fr){if(!fr.length)return'<div class="empty">No friends yet. In Play → Friends → Add friend, scan a friend\'s QR or type their code. When they share their trade list, you\'ll see here what you can trade.</div>';
   return`<div class="list">${fr.map(p=>{const tr=p.friend.trade;const m=tr?trMatch(p):null;
-    return`<div class="item"><span class="name" style="white-space:normal"><b>${esc(p.name)}</b><br><span class="muted small">${tr?`${(tr.have||[]).length} for trade · ${(tr.want||[]).length} wanted`:'Hasn\'t shared a trade list'}</span>${m&&(m.get.length||m.give.length)?`<br><span class="small" style="color:var(--accent)"><b>They have ${m.get.length} you want · you have ${m.give.length} they want</b></span>`:''}</span>
+    return`<div class="item"><span class="name" style="white-space:normal"><b>${esc(p.name)}</b><br><span class="muted small">${tr?`${(tr.have||[]).length} for trade · ${(tr.want||[]).length} wanted`:'Hasn\'t shared a trade list'}</span>${m&&(m.get.length||m.give.length)?`<br><span class="small" style="color:var(--accent)"><b>They have ${m.get.length} you want · you have ${m.give.length} they want</b></span>${m.get.length?`<br><span class="small"><span class="muted">You get</span> ${trNames(m.get)}</span>`:''}${m.give.length?`<br><span class="small"><span class="muted">You give</span> ${trNames(m.give)}</span>`:''}`:''}</span>
      <button class="sm" data-act="frUpdate" data-id="${p.id}" data-back="trade">Update</button>${tr?`<button class="sm pri" data-act="trWith" data-id="${p.id}">Trade</button>`:''}</div>`}).join('')}</div>
    <p class="muted small" style="margin:0">Update fetches a friend's latest lists. Trade opens Make a trade with them and adds what matches.</p>`}
+/* up to four card names from a match, then how many more */
+const trNames=L=>L.slice(0,4).map(([n,q])=>esc(n)+(q>1?' ×'+q:'')).join(', ')+(L.length>4?`, +${L.length-4} more`:'');
 /* a list to pick from, filtered by name: your trade list, anything you own, your wants or a friend's list */
 function trPicker(k){UI.trPk=k;const t=TR();const who=trWho();UI.trPkSide=k==='have'||k==='own'?'give':'get';
   UI.trPkL=k==='have'?trHaves().map(n=>[n,trHave(n)]):k==='own'?Object.keys(S.coll).sort((a,b)=>a.localeCompare(b)).map(n=>[n,owned(n)]):k==='want'?trWants().map(n=>[n,t.want[n]]):trTup(who&&who.friend&&who.friend.trade&&who.friend.trade.have).sort((a,b)=>a[0].localeCompare(b[0]));
@@ -4192,7 +4334,6 @@ Object.assign(A,{
 });
 document.addEventListener('click',ev=>{const e=ev.target.closest('[data-act]');if(!e)return;const f=A[e.dataset.act];if(f){if(T&&T_UNDO.has(e.dataset.act))tSnap();f(e,ev)}});
 document.addEventListener('change',ev=>{const t=ev.target;
-  if(t.id==='mv'){const c=deck().cards.find(c=>c.n===t.dataset.n);c.s=t.value;c.x=(c.x||[]).filter(i=>i!==c.s);if(c.s==='u')delete c.pin;else c.pin=1;save();cardSheet(c.n);toast('Moved')}
   if(t.id==='toPkg'&&t.value){const p=S.packages.find(p=>p.id===t.value);if(!p.cards.includes(t.dataset.n))p.cards.push(t.dataset.n);save();toast('Added to '+p.name)}
   if(t.id==='addCat'&&t.value){const d=deck();if(t.value==='custom'){d.sections.unshift(SEC('New section',5));save();A.editSecs()}else{const c=UI.cats[+t.value];const ns=SEC(c.name,c.target,c.q);d.sections.unshift(ns);if(!c.q)secAutoQ(ns);save();rerender();toast('Added '+c.name+'. Change its target in Edit sections.')}}
   if(t.dataset&&t.dataset.popt){UI.pOpt[t.dataset.popt]=t.checked;printOpts()}
