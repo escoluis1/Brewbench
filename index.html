@@ -556,7 +556,7 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 .pan.first::before{border:6px solid #ffd84a;box-shadow:inset 0 0 40px #ffd84acc;animation:firstp 1.4s ease-in-out 2}
 @keyframes firstp{50%{box-shadow:inset 0 0 70px #ffd84a;background:#ffd84a33}}
 .pan .crown{position:absolute;top:34px;left:50%;transform:translateX(-50%);font-size:13px;background:#ffd84a;color:#3a2a00;border-radius:999px;padding:1px 10px;font-weight:700;z-index:2;pointer-events:none}
-.lfirst{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#0008;padding:20px;animation:fadein .3s}
+.lfirst{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0008;padding:20px;animation:fadein .3s}
 .lfirst div{background:#141b1e;border:2px solid #ffd84a;border-radius:16px;padding:20px;max-width:340px;text-align:center;box-shadow:0 10px 40px #000a;animation:popin .35s cubic-bezier(.2,1.6,.4,1)}
 .lfirst button{background:#ffd84a!important;color:#2a1d00!important;border-color:#ffd84a!important;font-weight:700;min-width:120px}
 .lfirst b{display:block;font:700 26px var(--display);color:#ffd84a;margin:4px 0 8px}
@@ -631,8 +631,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.82.0';
+const VERSION='5.82.1';
 const NEWS=[
+ ['5.82.1','Dec 9',['Fixed: when the life counter picks who goes first, the result card now sits on top. The turn button and the chosen player\'s glow were covering part of it.']],
  ['5.82.0','Dec 8',['Packages show their search in plain words, and custom packages show their first few cards. Fill describes its sources the same way.','Similar cards checks about 30 Scryfall tags instead of 17, adding token makers, anthems, lords, clones, edicts, bounce and more. It checks them in groups, so it\'s usually quicker than before. Results are still sorted by Scryfall\'s EDHREC rank, most played first.','Setup → Use EDHREC can turn EDHREC off. Fill, Autofill and Plan themes then use only Scryfall, sorted by most played. With EDHREC off or unreachable, Autofill now adds nonbasic lands from the Lands section\'s Scryfall search, not just basics.','Setup → Credits says where card data comes from and has the Wizards of the Coast fan content notice.']],
  ['5.81.0','Dec 8',['Play has tabs: Life counter, Games, Friends and Player card. The Player card tab shows your card, ready to save or share.','Quick start on the Life counter tab: tap 2 to 6 players and the counter opens at 40 life. Name a seat in its Damage & counters sheet, or when you end the game. Seats you leave blank are saved as guests and don\'t show up in Friends.','Trade: each friend lists the cards you could get and give by name, not just how many.','Icons on the tab bar, with the current tab highlighted. The At work look keeps plain text.']],
  ['5.80.0','Dec 8',['Deck page tabs: Cards, Stats and Primer. Your sections start right under the commander instead of below the stats, and the Cards tab shows the card count. Stats has the deck stats and the Cards, Owned, Value and Changers tiles. Primer shows the whole primer on the page, with a link to the deck\'s history.','A card in a deck has a box near the top for your collection: copies you own, Add to wants, and how many are for trade.','The card sheet shows which section a card is in, with a Move button right under the card. It lists your sections with how full each one is. A card you move stays put when you re-sort.']],
