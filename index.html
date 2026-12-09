@@ -197,7 +197,7 @@ nav.tabs a.on .tw{background:color-mix(in srgb,currentColor 17%,transparent)}
 :root.work nav.tabs .tw{display:none}
 html.desk nav.tabs a{display:flex;align-items:center;gap:10px}html.desk nav.tabs .tw{margin:0;width:40px;height:30px;flex:none}
 .ownbox{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.fch .chip{min-height:34px}.frow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.frow .flbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);min-width:58px}.frow .ghost{margin-left:auto}.fmore summary{cursor:pointer;color:var(--accent);font-weight:600;padding:6px 0}.fmore[open] summary{margin-bottom:4px}
+.fch .chip{min-height:34px}.fph .chip{white-space:normal;text-align:left;height:auto;line-height:1.3;padding-top:6px;padding-bottom:6px}.frow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.frow .flbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);min-width:58px}.frow .ghost{margin-left:auto}.fmore summary{cursor:pointer;color:var(--accent);font-weight:600;padding:6px 0}.fmore[open] summary{margin-bottom:4px}
 .pkch{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;align-items:center}.pkch .chip{font-size:12px;min-height:24px;padding:2px 8px;display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--surface)}
 .mvrow{min-height:40px}.mvi.on{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.mvck{width:22px;text-align:center;font-weight:700;color:var(--accent);flex:none}
 .pcprev{position:sticky;top:-14px;z-index:3;margin:-14px -14px 0;padding:10px 14px 8px;background:var(--bg);text-align:center;border-bottom:1px solid var(--line)}
@@ -632,8 +632,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.83.0';
+const VERSION='5.84.0';
 const NEWS=[
+ ['5.84.0','Dec 9',['The card finder starts from the card itself. Same wording uses the card\'s own Scryfall text, cut into parts like “whenever a land you control enters” and “deals 1 damage to each opponent”. Tap a part to leave it out. Same kind switches to the wider When and It does search.','Start the finder from any card: type its name and Scryfall fills it in. Handy from Packages or Add cards, or for a card that isn\'t in a deck.']],
  ['5.83.0','Dec 9',['New card finder: pick what sets a card off (a land enters, a creature dies, you cast a spell…) and what it does (damage to opponents, draw, tokens…). It searches the rules text of every card on Scryfall, most played first. A land enters + Damage to opponents finds cards like Tannuk and Captain Michael Burnham.','Open it from any card with Cards that do this. It starts from that card\'s own wording, and you can change any part. It\'s also in Add cards and on the Packages page, and you can save a search as a package for Fill.']],
  ['5.82.1','Dec 9',['Fixed: when the life counter picks who goes first, the result card now sits on top. The turn button and the chosen player\'s glow were covering part of it.']],
  ['5.82.0','Dec 8',['Packages show their search in plain words, and custom packages show their first few cards. Fill describes its sources the same way.','Similar cards checks about 30 Scryfall tags instead of 17, adding token makers, anthems, lords, clones, edicts, bounce and more. It checks them in groups, so it\'s usually quicker than before. Results are still sorted by Scryfall\'s EDHREC rank, most played first.','Setup → Use EDHREC can turn EDHREC off. Fill, Autofill and Plan themes then use only Scryfall, sorted by most played. With EDHREC off or unreachable, Autofill now adds nonbasic lands from the Lands section\'s Scryfall search, not just basics.','Setup → Credits says where card data comes from and has the Wizards of the Coast fan content notice.']],
@@ -3399,12 +3400,18 @@ const FT=[['dmgp','Damage to opponents',/deals? [^.]*damage to (each opponent|an
   ['rem','Destroy or exile',/\b(destroy|exile) (target|each|all|up to)\b/,'destroys or exiles things']];
 const FTY=[['','Any type','',''],['creature','Creature','t:creature','Creatures'],['spell','Instant or sorcery','(t:instant or t:sorcery)','Instants and sorceries'],['artifact','Artifact','t:artifact','Artifacts'],['enchantment','Enchantment','t:enchantment','Enchantments'],['land','Land','t:land','Lands'],['pw','Planeswalker','t:planeswalker','Planeswalkers']];
 /* the search; a When and an It does must sit in the same ability (a modal ability's bullets count as part of it) */
-function fQuery(F){const w=FW.find(x=>x[0]===F.w);const ts=(F.t||[]).map(k=>FT.find(x=>x[0]===k)).filter(Boolean);const parts=[];
+function fQuery(F){
+  if(F.mode==='word'){const on=(F.ph||[]).filter(o=>o.on);if(!on.length)return'';const q=['o:/'+on.map(o=>fEsc(o.s)).join('(.|\\n•)*')+'/'];
+    const ty=FTY.find(x=>x[0]===F.ty);if(ty&&ty[2])q.push(ty[2]);const tx=(F.txt||'').replace(/["\\]/g,'').trim();if(tx)q.push('o:"'+tx+'"');return q.join(' ')}
+  const w=FW.find(x=>x[0]===F.w);const ts=(F.t||[]).map(k=>FT.find(x=>x[0]===k)).filter(Boolean);const parts=[];
   if(w&&ts.length)ts.forEach(t=>parts.push('o:/('+w[2].source+')(.|\\n•)*('+t[2].source+')/'));
   else if(w)parts.push('o:/'+w[2].source+'/');else ts.forEach(t=>parts.push('o:/'+t[2].source+'/'));
   if(!parts.length)return'';const ty=FTY.find(x=>x[0]===F.ty);if(ty&&ty[2])parts.push(ty[2]);
   const tx=(F.txt||'').replace(/["\\]/g,'').trim();if(tx)parts.push('o:"'+tx+'"');return parts.join(' ')}
-function fSay(F){const w=FW.find(x=>x[0]===F.w);const ts=(F.t||[]).map(k=>FT.find(x=>x[0]===k)).filter(Boolean);if(!w&&!ts.length)return'';
+function fSay(F){
+  if(F.mode==='word'){const on=(F.ph||[]).filter(o=>o.on);if(!on.length)return'';const ty=FTY.find(x=>x[0]===F.ty&&x[0]);const tx=(F.txt||'').trim();
+    return (ty?ty[3]+' with':'Cards with')+' the same wording as '+(F.card||'the card').split(' // ')[0]+': '+on.map(o=>'“'+fShow(o.s)+'”').join(' … ')+(tx?', and "'+tx+'"':'')+'.'}
+  const w=FW.find(x=>x[0]===F.w);const ts=(F.t||[]).map(k=>FT.find(x=>x[0]===k)).filter(Boolean);if(!w&&!ts.length)return'';
   const ty=FTY.find(x=>x[0]===F.ty&&x[0]);const tx=(F.txt||'').trim();
   const eff=ts.map(t=>t[3]).join(' and ');const say=tx?', and the text says "'+tx+'"':'';
   /* with a card type the sentence is plural: "Creatures that deal damage…" */
@@ -3422,32 +3429,62 @@ function fDetect(o,t){const ps=[];String(o||'').split('\n').forEach(l=>{if(/^\s*
   const all=lw(ps.join('\n'));const ef=FT.map(x=>{const m=new RegExp(x[2].source).exec(all);return m?{k:x[0],i:m.index}:null}).filter(Boolean).sort((a,c)=>a.i-c.i);
   const tl=lw(t||'');const ty=/creature/.test(tl)?'creature':/instant|sorcery/.test(tl)?'spell':/artifact/.test(tl)?'artifact':/enchantment/.test(tl)?'enchantment':/planeswalker/.test(tl)?'pw':'';
   return{w:'',t:ef.length?[ef[0].k]:[],ty:ef.length?ty:''}}
+/* a card's own wording, cut into parts: the first ability with a When and an effect (else the first that does something).
+   The card's name becomes ~ (Scryfall's own stand-in for "this card"), and a leading name or "this creature" is left out so other cards match */
+function fPhr(n){const c=card(n);if(!c||!c.o)return null;const nw=new Set(n.split(' // ')[0].split(/[^A-Za-z'’-]+/).filter(Boolean));
+  const ps=[];String(c.o).split('\n').forEach(l=>{if(/^\s*•/.test(l)&&ps.length)ps[ps.length-1]+='\n'+l;else if(l.trim())ps.push(l)});
+  const has=(p,L)=>L.some(x=>new RegExp(x[2].source).test(p.toLowerCase()));
+  const ab=ps.find(p=>has(p,FW)&&has(p,FT))||ps.find(p=>has(p,FW))||ps.find(p=>has(p,FT))||ps.find(p=>p.split(' ').length>=4);if(!ab)return null;
+  const body=ab.replace(/^[A-Z][^—\n]{0,30}—\s*/,'');const out=[];
+  body.split(/[.;:]\s+|,\s+|\n•\s*|\s+—\s+/).forEach(t=>{let x=t.replace(/[.]\s*$/,'').trim();if(!x)return;
+    x=x.replace(/\b[A-Z][\w'’-]*(\s+[A-Z][\w'’-]*)*/g,m=>m.split(/\s+/).every(w=>nw.has(w))?'~':m);
+    x=x.replace(/\bthis (creature|enchantment|artifact|land|spell|card|planeswalker|permanent|vehicle|equipment|aura)\b/gi,'~');
+    x=x.replace(/^(you may have\s+)?(~|it)\s+/i,'').replace(/\s*\([^)]*\)\s*/g,' ').trim().toLowerCase();
+    if(x.split(' ').length>=2&&!out.some(o=>o.s===x))out.push({s:x,on:false})});
+  if(!out.length)return null;const wI=out.findIndex(o=>/^(whenever|when|at the beginning)/.test(o.s));
+  const eI=out.findIndex((o,i)=>i!==wI&&FT.some(t=>new RegExp(t[2].source).test(o.s)));
+  out.forEach((o,i)=>o.on=i===wI||i===eI);if(!out.some(o=>o.on))out[0].on=true;return out}
+/* one part as a Scryfall pattern: its own words, with ~ also matching "this creature" */
+const fEsc=x=>x.replace(/[\\^$.|?*+()[\]{}\/]/g,'\\$&').replace(/~/g,'(~|this [a-z]+)');
+const fShow=x=>x.replace(/~/g,'this card');
 /* o: n (start from this card), F (a saved finder search), pid (its package), view (look only, no deck) */
 function openFinder(o={}){const pk=$('#peek');if(pk)pk.hidden=true;const d=o.view?null:deck();
-  let F=o.F?JSON.parse(JSON.stringify(o.F)):null;if(!F){F={w:'',t:[],ty:'',txt:''};if(o.n){const c=card(o.n);Object.assign(F,fDetect(c.o,c.t))}}
-  F.col=d?F.col!==false:false;F.pid=o.pid||'';UI.fnd=F;UI.fndFrom=o.n||'';UI.fEd={w:!F.w,t:!(F.t||[]).length};
+  let F=o.F?JSON.parse(JSON.stringify(o.F)):null;if(!F){F={w:'',t:[],ty:'',txt:'',mode:'kind'};if(o.n)fFrom(F,o.n)}
+  F.col=d?F.col!==false:false;F.pid=o.pid||'';UI.fnd=F;UI.fndFrom=o.n||F.card||'';UI.fEd={w:!F.w,t:!(F.t||[]).length};UI.fCardEd=false;
   const e=d&&o.n&&d.cards.find(k=>k.n===o.n);const sid=o.sid||(e?e.s:'u');
   R={ctx:d?{k:'deck',sid}:{k:'find'},cards:[],fill:false,search:true,added:[],src:'find'};
   sheet('Find cards that…','<div id="fb"></div><div id="res"></div>');drawFinder();fRun(0)}
+/* fill a finder search from a card: its wording parts (Same wording) and its kind (When / It does) */
+function fFrom(F,n){const c=card(n);Object.assign(F,fDetect(c.o,c.t));const ph=fPhr(n);F.card=n;F.ph=ph||[];F.mode=ph?'word':'kind';if(ph)F.ty=''}
 function drawFinder(){const el=$('#fb');const F=UI.fnd;if(!el||!F)return;const d=R&&R.ctx.k==='deck'?deck():null;const sec=d?(R.ctx.sid==='u'?'Unsorted':R.ctx.sid==='m'?'Maybeboard':(secOf(d,R.ctx.sid)||{}).name||'Unsorted'):'';
-  el.innerHTML=`<p class="muted small" style="margin:0">${UI.fndFrom?`Started from what <b>${esc(UI.fndFrom)}</b> does. Change any part.`:'Pick what sets a card off and what it does. Scryfall searches every card\'s rules text for that wording.'}</p>
+  const word=F.mode==='word'&&(F.ph||[]).length;
+  el.innerHTML=`${UI.fndFrom&&!UI.fCardEd?`<div class="frow" style="margin-top:0"><span class="grow small">Started from <b>${esc(UI.fndFrom)}</b></span><button class="sm ghost" data-act="fCardEd">Other card</button></div>`
+     :`<p class="muted small" style="margin:0">Start from a card, or pick what sets a card off and what it does below.</p>
+      <div class="row"><input id="fCard" list="fCardL" placeholder="Card name, e.g. Tannuk" autocomplete="off" enterkeyhint="search" aria-label="Start from a card" style="flex:1;min-width:0"><button class="sm" data-act="fCardGo">Use</button></div><datalist id="fCardL"></datalist>`}
+   ${UI.fndFrom&&(F.ph||[]).length?`<div class="chips"><button class="chip ${word?'on':''}" data-act="fMode" data-k="word" aria-pressed="${!!word}">Same wording</button><button class="chip ${word?'':'on'}" data-act="fMode" data-k="kind" aria-pressed="${!word}">Same kind</button></div>`:''}
+   ${word?`<label>Its wording</label><p class="muted small" style="margin:0 0 4px">Cards whose text says the lit parts. Tap a part to leave it out or put it back.</p>
+     <div class="chips fch fph">${F.ph.map((o,i)=>`<button class="chip ${o.on?'on':''}" data-act="fPh" data-i="${i}" aria-pressed="${o.on}">“${esc(fShow(o.s))}”</button>`).join('')}</div>`:`
    ${!UI.fEd.w&&F.w?`<div class="frow"><span class="flbl">When</span><span class="chip on">${esc(FW.find(x=>x[0]===F.w)[1])}</span><button class="sm ghost" data-act="fEd" data-k="w">Change</button></div>`
      :`<label>When…</label><div class="chips fch">${FW.map(w=>`<button class="chip ${F.w===w[0]?'on':''}" data-act="fW" data-k="${w[0]}" aria-pressed="${F.w===w[0]}">${esc(w[1])}</button>`).join('')}</div>`}
    ${!UI.fEd.t&&(F.t||[]).length?`<div class="frow"><span class="flbl">It does</span>${F.t.map(k=>`<span class="chip on">${esc(FT.find(x=>x[0]===k)[1])}</span>`).join('')}<button class="sm ghost" data-act="fEd" data-k="t">Change</button></div>`
-     :`<label>…it does</label><div class="chips fch">${FT.map(t=>`<button class="chip ${(F.t||[]).includes(t[0])?'on':''}" data-act="fT" data-k="${t[0]}" aria-pressed="${(F.t||[]).includes(t[0])}">${esc(t[1])}</button>`).join('')}${(F.t||[]).length?'<button class="chip" data-act="fEd" data-k="t">Done ✓</button>':''}</div>`}
+     :`<label>…it does</label><div class="chips fch">${FT.map(t=>`<button class="chip ${(F.t||[]).includes(t[0])?'on':''}" data-act="fT" data-k="${t[0]}" aria-pressed="${(F.t||[]).includes(t[0])}">${esc(t[1])}</button>`).join('')}${(F.t||[]).length?'<button class="chip" data-act="fEd" data-k="t">Done ✓</button>':''}</div>`}`}
    <details class="fmore" ${F.ty||F.txt?'open':''}><summary>Card type and extra words</summary>
     <div class="chips fch">${FTY.map(([k,l])=>`<button class="chip ${F.ty===k?'on':''}" data-act="fTy" data-k="${k}" aria-pressed="${F.ty===k}">${l}</button>`).join('')}</div>
     <label for="fTxt">Text also says</label><input id="fTxt" value="${esc(F.txt||'')}" placeholder="e.g. second time" autocomplete="off"></details>
    ${d&&d.cmd.length?`<div class="chips"><button class="chip ${F.col?'on':''}" data-act="fCol" aria-pressed="${!!F.col}">${F.col?'✓ ':''}Only this deck's colors</button></div>`:''}
    <div id="fMeta"></div>${d?`<p class="muted small" style="margin:0">+ adds a card to ${esc(sec)}.</p>`:''}`;
-  fMeta();const inp=$('#fTxt');if(inp)inp.addEventListener('input',()=>{F.txt=inp.value;fMeta();fRun(600)})}
+  fMeta();const inp=$('#fTxt');if(inp)inp.addEventListener('input',()=>{F.txt=inp.value;fMeta();fRun(600)});
+  /* card names from Scryfall as you type */
+  const ci=$('#fCard');if(ci){ci.addEventListener('input',()=>{clearTimeout(UI.fAc);const v=ci.value.trim();if(v.length<3)return;UI.fAc=setTimeout(async()=>{try{const j=await sf('/cards/autocomplete?q='+encodeURIComponent(v));const l=$('#fCardL');if(l)l.innerHTML=(j.data||[]).slice(0,12).map(x=>`<option value="${esc(x)}"></option>`).join('')}catch(e){}},250)});
+    ci.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();A.fCardGo()}})}}
 function fMeta(){const el=$('#fMeta');const F=UI.fnd;if(!el||!F)return;const d=R&&R.ctx.k==='deck'?deck():null;const q=fQuery(F);
-  el.innerHTML=q?`<p class="small" style="margin:4px 0 6px"><b>${esc(fSay(F))}</b></p><div class="row wrapf"><a class="btn sm" href="${esc(fLink(F,d))}" target="_blank" rel="noopener">Open on Scryfall ↗</a><button class="sm" data-act="fSave">${F.pid&&S.packages.some(p=>p.id===F.pid)?'Update the package':'Save as a package'}</button></div>`:''}
+  const on=F.mode==='word'?(F.ph||[]).filter(o=>o.on).length:0;
+  el.innerHTML=q?`<p class="small" style="margin:4px 0 6px"><b>${F.mode==='word'?(on===1?'Cards whose text says the lit part.':`Cards whose text says all ${on} lit parts, in that order.`):esc(fSay(F))}</b></p><div class="row wrapf"><a class="btn sm" href="${esc(fLink(F,d))}" target="_blank" rel="noopener">Open on Scryfall ↗</a><button class="sm" data-act="fSave">${F.pid&&S.packages.some(p=>p.id===F.pid)?'Update the package':'Save as a package'}</button></div>`:''}
 async function fRun(wait){clearTimeout(UI.fTm);const id=UI.fN=(UI.fN||0)+1;const F=UI.fnd;if(!R||R.src!=='find'||!F)return;const d=R.ctx.k==='deck'?deck():null;
-  if(!fQuery(F)){R.cards=[];R.loading=false;R.started=false;R.note='';R.err='Pick a When, an It does, or both.';drawRes();return}
+  if(!fQuery(F)){R.cards=[];R.loading=false;R.started=false;R.note='';R.err=F.mode==='word'?'Tap at least one part of the wording.':UI.fndFrom?'Pick a When, an It does, or both.':'Type a card name above, or pick a When, an It does, or both.';drawRes();return}
   R.loading=true;R.err='';drawRes();if(wait)await new Promise(r=>UI.fTm=setTimeout(r,wait));if(id!==UI.fN||R.src!=='find')return;
   try{const cs=await search(fFull(F,d));if(id!==UI.fN||!R||R.src!=='find')return;R.cards=cs;
-    R.note=cs.length?`${cs.length}${cs.length>=175?'+':''} card${cs.length===1?'':'s'}, most played first.`:'';R.err=cs.length?'':'No card on Scryfall has that wording'+(d&&F.col?' in these colors':'')+'.'}
+    R.note=cs.length?`${cs.length}${cs.length>=175?'+':''} card${cs.length===1?'':'s'}, most played first.${F.mode==='word'&&cs.length<4?' Leave a part out, or try Same kind, to find more.':''}`:'';R.err=cs.length?'':'No card on Scryfall has that wording'+(d&&F.col?' in these colors':'')+'.'}
   catch(e){if(id!==UI.fN)return;R.cards=[];R.err=e.message}R.loading=false;drawRes()}
 /* a finder search in plain words, for a package made from it */
 const pkgSay=p=>p.fs&&p.fq===p.q?esc(fSay(p.fs)):qPlain(p.q);
@@ -3457,14 +3494,21 @@ Object.assign(A,{
   finderPkg(e){const p=S.packages.find(p=>p.id===e.dataset.id);if(p&&p.fs)openFinder({F:p.fs,pid:p.id,view:!deck()})},
   fW(e){const F=UI.fnd;F.w=F.w===e.dataset.k?'':e.dataset.k;UI.fEd.w=!F.w;drawFinder();fRun(250)},
   fEd(e){const k=e.dataset.k;UI.fEd[k]=!UI.fEd[k];drawFinder()},
+  fMode(e){const F=UI.fnd;F.mode=e.dataset.k;UI.fEd={w:!F.w,t:!(F.t||[]).length};drawFinder();fRun(0)},
+  fPh(e){const o=UI.fnd.ph[+e.dataset.i];if(!o)return;o.on=!o.on;drawFinder();fRun(350)},
+  fCardEd(){UI.fCardEd=true;drawFinder();const i=$('#fCard');if(i)i.focus()},
+  async fCardGo(){const i=$('#fCard');const v=(i&&i.value||'').trim();if(!v){toast('Type a card name');return}
+    const b=$('#sheet [data-act=fCardGo]');if(b){b.disabled=true;b.textContent='…'}const n=await scLookup(v);
+    if(!n){if(b){b.disabled=false;b.textContent='Use'}toast('No card called '+v+' on Scryfall');return}
+    const F=UI.fnd;const keep={col:F.col,pid:F.pid};F.ty='';F.txt='';F.t=[];F.w='';fFrom(F,n);Object.assign(F,keep);UI.fndFrom=n;UI.fCardEd=false;UI.fEd={w:!F.w,t:!(F.t||[]).length};drawFinder();fRun(0)},
   fT(e){const F=UI.fnd;const k=e.dataset.k;F.t=F.t.includes(k)?F.t.filter(x=>x!==k):[...F.t,k];drawFinder();fRun(250)},
   fTy(e){UI.fnd.ty=e.dataset.k;drawFinder();fRun(250)},
   fCol(){UI.fnd.col=!UI.fnd.col;drawFinder();fRun(0)},
-  fSave(){const F=UI.fnd;const q=fQuery(F);if(!q)return;const fs={w:F.w,t:[...F.t],ty:F.ty,txt:(F.txt||'').trim()};
+  fSave(){const F=UI.fnd;const q=fQuery(F);if(!q)return;const fs={w:F.w,t:[...F.t],ty:F.ty,txt:(F.txt||'').trim(),mode:F.mode||'kind',card:F.card||'',ph:(F.ph||[]).map(o=>({s:o.s,on:o.on}))};
     let p=F.pid&&S.packages.find(p=>p.id===F.pid);
     if(p){p.q=q;p.fs=fs;p.fq=q;p.type='scryfall';save();drawFinder();toast('Updated '+p.name);return}
     const w=FW.find(x=>x[0]===F.w);const t=F.t.map(k=>(FT.find(x=>x[0]===k)||[])[1]).filter(Boolean);
-    p={id:uid(),name:(w?w[1]+' → ':'')+(t.join(' + ')||'Any'),group:'',type:'scryfall',q,fs,fq:q,cards:[]};S.packages.push(p);F.pid=p.id;save();drawFinder();
+    p={id:uid(),name:fs.mode==='word'?'Worded like '+fs.card.split(/,| \/\/ /)[0]:(w?w[1]+' → ':'')+(t.join(' + ')||'Any'),group:'',type:'scryfall',q,fs,fq:q,cards:[]};S.packages.push(p);F.pid=p.id;save();drawFinder();
     toast('Saved as the package '+p.name+'. Rename it on the Packages page.')}
 });
 /* ---- Player card: a shareable image with your picture, decks, record, home store and a QR code ---- */
