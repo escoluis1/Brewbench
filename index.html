@@ -508,6 +508,7 @@ html.desk .dhr{display:flex;flex-direction:column;gap:12px;min-width:0}
 html.desk .dhr .dsub{margin-top:auto}
 html.desk .dact{gap:8px 10px}html.desk .dact .grow{flex-basis:100%;height:0}
 .dfacts{line-height:1.5}
+.ftbtns{display:flex;flex-direction:column;gap:8px}html.desk .ftbtns{flex-direction:row}html.desk .ftbtns button{flex:1}
 .dmini{max-width:440px;display:flex;flex-direction:column;gap:4px;padding:8px 12px}.dmini .curve{height:58px}
 html.desk.work .dhead{grid-template-columns:minmax(0,1fr)}html.desk.work .dhead .cmd{display:none}
 html.desk .cmd .art{max-height:none}
@@ -669,8 +670,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.87.0';
+const VERSION='5.88.0';
 const NEWS=[
+ ['5.88.0','Dec 14',['Move to maybeboard: a button next to Remove from deck on every card in a deck. The card leaves all your section counts, including any it was shared into. In the maybeboard the button reads Back to the deck, and the card goes back to the section it came from, shared where it was before.']],
  ['5.87.0','Dec 14',['MDFCs, cards with a spell on the front and a land on the back like Sea Gate Restoration, also show in your Lands section and count toward its target, wherever else they are. They\'re marked MDFC there. Cards that transform into a land, like Search for Azcanta, don\'t count, since you can\'t play them as a land. To keep one out of Lands, open it and turn off Lands under Also counts toward.']],
  ['5.86.0','Dec 13',['Plan shows which of your deck\'s Plan themes each card fits, like Spellslinger or Topdeck, as small tags under the card. The top of the section counts how many cards fit each theme. It\'s checked on Scryfall in the background and checked again when you change the themes.','Types view: Add cards is there too. Each card you add goes into the first section it fits, the same as Sort. Cards in Plan show their theme under the section name, like Plan · Spellslinger.']],
  ['5.85.0','Dec 13',['No more emoji: every emoji in the app is now a simple line icon drawn in the text color, so they match the tab bar. Deck stats, card sheets, deck folders, how-they-won tags, badges, the counters on the life counter and your player card image all use them.','More icons on the main buttons: Test deck, Autofill, Change commander, Menu, Add cards, Search, Scan, Paste, Re-sort, Similar cards, Cards that do this, Move, Remove from deck, and every item in the deck menus.','On a computer: the deck page puts the commander art on the left, with the deck\'s numbers, buttons, a small mana curve and the tabs beside it, instead of a banner across the whole screen. Decks show as tiles, Packages use two columns, and Setup and Play no longer stretch across wide screens.']],
@@ -1960,6 +1962,10 @@ const thPills=(d,n)=>{const th=cardThemes(d,n);return th&&th.length?th.map(x=>`<
 const landSecOf=d=>d.sections.find(s=>/land/i.test(s.name));
 const isMdfc=n=>{const c=card(n);if(!c||!c.t||!/\/\//.test(c.t)||!/Land/.test(c.t)||pureLand(n))return false;if(c.ly)return c.ly==='modal_dfc';const f=c.fx||[];return !/transform/i.test((f.length?f[0].o:c.o)||'')};
 function mdfcLands(d){const ls=landSecOf(d);if(!ls)return 0;let n=0;d.cards.forEach(c=>{if(c.s==='u'||c.s==='m'||c.s===ls.id||c.nl||!isMdfc(c.n))return;n+=shareInto(c,ls.id)});if(n)save();return n}
+/* The maybeboard holds cards you're thinking about. A card there leaves every section's count (its shares too), and remembers its section and shares so it can go back. */
+function maybeIn(c){if(c.s==='m')return;c.pm=c.s;c.px=c.x||[];c.x=[];c.s='m'}
+function maybeOut(d,c,sid){const ok=id=>id==='u'||d.sections.some(s=>s.id===id);const to=sid||(c.pm&&ok(c.pm)?c.pm:'u');
+  c.s=to;c.x=(c.px||[]).filter(id=>id!==to&&id!=='u'&&ok(id));delete c.pm;delete c.px;if(sid){if(to==='u')delete c.pin;else c.pin=1}return to}
 const shareInto=(c,sid)=>{if(c.s===sid||(c.x||[]).includes(sid))return 0;c.x=[...(c.x||[]),sid];return 1};
 /* Files Unsorted cards: lands (either face) to Lands, everything else to the first section it matches, shared into the rest. */
 async function autoSort(d,o={}){const todo=d.cards.filter(c=>c.s==='u');if(!todo.length){toast(o.resort?'Every card is placed by hand, so nothing was re-sorted':'Nothing in Unsorted to sort');return}
@@ -2158,7 +2164,7 @@ function cardSheet(n){const d=deck();const c=card(n);const e=d.cards.find(k=>k.n
    ${e?`${e.pin&&e.s!=='m'?`<p class="muted small" style="margin:0">${ico('pin')}You placed this card, so re-sorting leaves it here. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="unpin" data-n="${esc(n)}">Let re-sort move it</button></p>`:''}${e.s!=='m'&&d.sections.some(s=>s.id!==e.s)?`<label>Also counts toward</label><div class="chips">${d.sections.filter(s=>s.id!==e.s).map(s=>`<button class="chip ${(e.x||[]).includes(s.id)?'on':''}" data-act="xTog" data-n="${esc(n)}" data-sid="${s.id}">${esc(s.name)}</button>`).join('')}</div>`:''}`:'<p class="muted small" style="margin:0">This is your commander.</p>'}
    ${e&&isBasic(n)?`<div class="row"><span class="grow">Copies in deck</span><button class="sm" data-act="qDec" data-n="${esc(n)}" aria-label="One fewer in deck">−</button><b class="num" style="min-width:22px;text-align:center">${e.q}</b><button class="sm" data-act="qInc" data-n="${esc(n)}" aria-label="One more in deck">+</button></div>`:''}
    ${custom.length?`<label for="toPkg">Add to one of your packages</label><select id="toPkg" data-n="${esc(n)}"><option value="">Choose a package</option>${custom.map(p=>`<option value="${p.id}">${esc(p.name)}${p.cards.includes(n)?' (already in)':''}</option>`).join('')}</select>`:''}`,
-   e?`<button class="danger" data-act="rmCard" data-n="${esc(n)}">${ico('remove')}Remove from deck</button>`:`<button class="danger" data-act="rmCmd" data-n="${esc(n)}">${ico('remove')}Remove as commander</button>`);
+   e?`<div class="ftbtns">${e.s==='m'?`<button class="grow" data-act="fromMaybe" data-n="${esc(n)}">${ico('undo')}Back to the deck</button>`:`<button class="grow" data-act="toMaybe" data-n="${esc(n)}">${ico('box')}Move to maybeboard</button>`}<button class="danger grow" data-act="rmCard" data-n="${esc(n)}">${ico('remove')}Remove from deck</button></div>`:`<button class="danger" data-act="rmCmd" data-n="${esc(n)}">${ico('remove')}Remove as commander</button>`);
 }
 
 /* plain-English reading of a Scryfall search, shown under search boxes */
@@ -2590,6 +2596,10 @@ const A={
   rmCard(e){const n=e.dataset.n;const b=UI.back&&UI.back.n===n?UI.back:null;removeCard(deck(),n);rerender();
     if(b){UI.back=null;b.fn();const bd=$('#sheet .body');if(bd)bd.scrollTop=b.st||0;toast('Removed '+n)}else closeSheet()},
   rmCmd(e){const d=deck();d.cmd=d.cmd.filter(n=>n!==e.dataset.n);save();closeSheet();rerender()},
+  toMaybe(e){const d=deck();const n=e.dataset.n;const c=d.cards.find(c=>c.n===n);if(!c)return;const b=UI.back&&UI.back.n===n?UI.back:null;maybeIn(c);save();rerender();
+    if(b){UI.back=null;b.fn();const bd=$('#sheet .body');if(bd)bd.scrollTop=b.st||0}else closeSheet();toast(n.split(' // ')[0]+' moved to the maybeboard')},
+  fromMaybe(e){const d=deck();const n=e.dataset.n;const c=d.cards.find(c=>c.n===n);if(!c)return;const b=UI.back&&UI.back.n===n?UI.back:null;const to=maybeOut(d,c);save();rerender();if(to==='u')queuePlace(d,n);
+    if(b){UI.back=null;b.fn();const bd=$('#sheet .body');if(bd)bd.scrollTop=b.st||0}else closeSheet();toast(n.split(' // ')[0]+(to==='u'?' is back in the deck':' is back in '+(secOf(d,to)||{}).name))},
   ownInc(e){S.coll[e.dataset.n]=owned(e.dataset.n)+1;save();$('#ownN').textContent=owned(e.dataset.n)},
   ownDec(e){const n=e.dataset.n;if(owned(n)>1)S.coll[n]--;else{delete S.coll[n];delete S.loc[n];delete S.prt[n];if(S.px)delete S.px[n]}save();$('#ownN').textContent=owned(n)},
   qInc(e){deck().cards.find(c=>c.n===e.dataset.n).q++;save();cardSheet(e.dataset.n)},
@@ -2647,7 +2657,7 @@ const A={
   histOpen(){histSheet()},
   mvOpen(e){mvSheet(e.dataset.n)},mvBack(e){cardSheet(e.dataset.n)},
   mvTo(e){const d=deck();const c=d.cards.find(c=>c.n===e.dataset.n);if(!c)return;const sid=e.dataset.sid;
-    if(c.s!==sid){c.s=sid;c.x=(c.x||[]).filter(i=>i!==sid);if(sid==='u')delete c.pin;else c.pin=1;save();rerender();
+    if(c.s!==sid){if(sid==='m')maybeIn(c);else if(c.s==='m')maybeOut(d,c,sid);else{c.s=sid;c.x=(c.x||[]).filter(i=>i!==sid);if(sid==='u')delete c.pin;else c.pin=1}save();rerender();
       toast('Moved to '+(sid==='u'?'Unsorted':sid==='m'?'Maybeboard':(secOf(d,sid)||{}).name))}
     cardSheet(c.n)},
   edhTog(){S.noEdh=!S.noEdh;for(const k in EDH)delete EDH[k];save();rerender();toast(S.noEdh?'EDHREC is off. Suggestions come from Scryfall.':'EDHREC is on')},
