@@ -169,6 +169,8 @@ body.kb #collList{min-height:100vh}
 .chip.cov{border-style:dashed}
 .dpill.sel{border-style:dashed}
 .dpill{font-size:11px;flex:none;white-space:nowrap}
+.thp{border-color:var(--accent);color:var(--accent);background:none}
+.thsum{margin:0;padding:6px 12px 4px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;line-height:1.4}
 .oddsl{display:flex;align-items:center;gap:8px;width:calc(100% - 16px);margin:2px 8px 6px;text-align:left;padding:6px 8px;color:var(--ink);font-size:14px;min-height:0;border-radius:8px;line-height:1.3}.oddsl b{color:var(--ink)}
 .oddsl .ic{flex:none;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:14px;line-height:1}.oddsl .tx{flex:1;min-width:0}.oddsl .go{flex:none;opacity:.6}
 button.ghost.oddsl{color:var(--ink)}:root.bolt button.ghost.oddsl{font-size:14px}label .small{text-transform:none;letter-spacing:0}
@@ -667,8 +669,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.85.0';
+const VERSION='5.86.0';
 const NEWS=[
+ ['5.86.0','Dec 13',['Plan shows which of your deck\'s Plan themes each card fits, like Spellslinger or Topdeck, as small tags under the card. The top of the section counts how many cards fit each theme. It\'s checked on Scryfall in the background and checked again when you change the themes.','Types view: Add cards is there too. Each card you add goes into the first section it fits, the same as Sort. Cards in Plan show their theme under the section name, like Plan · Spellslinger.']],
  ['5.85.0','Dec 13',['No more emoji: every emoji in the app is now a simple line icon drawn in the text color, so they match the tab bar. Deck stats, card sheets, deck folders, how-they-won tags, badges, the counters on the life counter and your player card image all use them.','More icons on the main buttons: Test deck, Autofill, Change commander, Menu, Add cards, Search, Scan, Paste, Re-sort, Similar cards, Cards that do this, Move, Remove from deck, and every item in the deck menus.','On a computer: the deck page puts the commander art on the left, with the deck\'s numbers, buttons, a small mana curve and the tabs beside it, instead of a banner across the whole screen. Decks show as tiles, Packages use two columns, and Setup and Play no longer stretch across wide screens.']],
  ['5.84.1','Dec 13',['A card you open from a list, like one mana value of your curve, has Back where Close was. Back takes you to the list, right where you were. Removing the card from the deck takes you back too, so you can trim cards one after another.']],
  ['5.84.0','Dec 9',['The card finder starts from the card itself. Same wording uses the card\'s own Scryfall text, cut into parts like “whenever a land you control enters” and “deals 1 damage to each opponent”. Tap a part to leave it out. Same kind switches to the wider When and It does search.','Start the finder from any card: type its name and Scryfall fills it in. Handy from Packages or Add cards, or for a card that isn\'t in a deck.']],
@@ -1422,7 +1425,7 @@ async function afRun(sid){const d=deck();sheet('Autofilling…','<div id="afP" c
    <p class="muted small" style="margin:0">Cards marked "counts in more than one section" fill several sections with one slot. Tap a card to see it.</p>`,
    added?`<div class="row"><button data-act="afUndo">Undo</button><button class="pri grow" data-act="close">Keep</button></div>`:'')}
 function vDeck(){
-  const d=deck();edhLoad(d);pmRefresh(d);const m=main(d);const own=d.cmd.filter(owned).length+m.filter(c=>owned(c.n)).reduce((a,c)=>a+Math.min(c.q,owned(c.n)),0);
+  const d=deck();edhLoad(d);pmRefresh(d);needThemes(d);const m=main(d);const own=d.cmd.filter(owned).length+m.filter(c=>owned(c.n)).reduce((a,c)=>a+Math.min(c.q,owned(c.n)),0);
   const val=[...d.cmd.map(n=>dPrice(d,n)),...m.map(c=>dPrice(d,c.n)*c.q)].reduce((a,b)=>a+b,0);
   const gc=m.filter(c=>card(c.n).gc).length+d.cmd.filter(n=>card(n).gc).length;
   const non=m.filter(c=>!/Land/.test(card(c.n).t));const tot=Math.round(non.reduce((a,c)=>a+card(c.n).cmc*c.q,0)*10)/10;const curve=Array(8).fill(0);non.forEach(c=>curve[Math.min(7,Math.floor(card(c.n).cmc))]+=c.q);
@@ -1451,7 +1454,7 @@ function vDeck(){
    ${newStd(d)||!d.sections.some(x=>/interaction|game ?plan|removal|wipe/i.test(x.name))?'':'<div class="secbox" style="padding:12px;display:flex;gap:10px;align-items:center"><span class="grow">This deck uses the old sections.</span><button class="sm pri" data-act="convertAsk">Switch to the new ones</button></div>'}
    <div class="row"><span class="grp grow" style="margin:0">Sections · targets add up to ${d.sections.reduce((a,s)=>a+(+s.target||0),0)}</span>
      <div class="chips"><button class="chip ${UI.view==='list'?'on':''}" data-act="view" data-v="list">${ico('list')}List</button><button class="chip noWork ${UI.view==='grid'?'on':''}" data-act="view" data-v="grid">${ico('grid')}Images</button></div></div>
-   <div class="row secbar"><div class="chips grow"><button class="chip ${UI.group==='type'?'':'on'}" data-act="group" data-g="sec">Sections</button><button class="chip ${UI.group==='type'?'on':''}" data-act="group" data-g="type">Types</button></div>${UI.group==='type'?'':'<button class="sm pri" data-act="addSearch" data-sid="u">'+ico('plus')+'Add cards</button><button class="sm" data-act="editSecs">'+ico('sliders')+'Edit sections</button>'}</div>
+   <div class="row secbar"><div class="chips grow"><button class="chip ${UI.group==='type'?'':'on'}" data-act="group" data-g="sec">Sections</button><button class="chip ${UI.group==='type'?'on':''}" data-act="group" data-g="type">Types</button></div>${UI.group==='type'?'<button class="sm pri" data-act="addSearch" data-sid="u" data-place="1">'+ico('plus')+'Add cards</button>':'<button class="sm pri" data-act="addSearch" data-sid="u">'+ico('plus')+'Add cards</button><button class="sm" data-act="editSecs">'+ico('sliders')+'Edit sections</button>'}</div>
    <div class="secs">${UI.group==='type'?typeHtml(d):secs.map(s=>secHtml(d,s)).join('')}</div>`}`);
 }
 /* ================= deck versions (variants) =================
@@ -1562,7 +1565,7 @@ function primerEdit(){const d=deck();const p=primOf(d);if(!p.arch.length&&!p.tou
 const TYPES=['Creature','Planeswalker','Battle','Instant','Sorcery','Artifact','Enchantment','Land'];
 /* one type per card, the way deck lists usually group them: a land is a land, a creature is a creature, then the rest */
 const typeOf=n=>{const t=frontOf(card(n).t);return /Land/.test(t)?'Land':/Creature/.test(t)?'Creature':TYPES.find(x=>t.includes(x))||'Other'};
-function typeHtml(d){const m=main(d);if(!m.length)return`<div class="empty">No cards yet. Pick a type below to add some.</div><div class="row wrapf">${TYPES.map(t=>`<button class="sm" data-act="tyFill" data-t="${t}">+ ${t==='Sorcery'?'Sorceries':t+'s'}</button>`).join('')}</div>`;const secName=c=>c.s==='u'?'Unsorted':(secOf(d,c.s)||{}).name||'';
+function typeHtml(d){const m=main(d);if(!m.length)return`<div class="empty">No cards yet. Pick a type below to add some.</div><div class="row wrapf">${TYPES.map(t=>`<button class="sm" data-act="tyFill" data-t="${t}">+ ${t==='Sorcery'?'Sorceries':t+'s'}</button>`).join('')}</div>`;const ps=planSec(d);const secName=c=>{const nm=c.s==='u'?'Unsorted':(secOf(d,c.s)||{}).name||'';const th=ps&&c.s===ps.id?cardThemes(d,c.n):null;return th&&th.length?nm+' · '+th.join(', '):nm};
   return[...TYPES,'Other'].map(t=>{const cs=m.filter(c=>typeOf(c.n)===t).sort((a,b)=>a.n.localeCompare(b.n));if(!cs.length)return'';const closed=UI.closed[d.id+'t'+t];
     const rows=UI.view==='grid'&&S.look!=='work'
      ?`<div class="grid">${cs.map(c=>`<button data-act="${UI.sel?'selTog':'cardSheet'}" class="${UI.sel&&UI.sel.has(c.n)?'on':''}${deckFoil(d,c.n)?' foil':''}" data-n="${esc(c.n)}" title="${esc(c.n)}">${card(c.n).img?`<img loading="lazy" alt="${esc(c.n)}" src="${esc(dImg(d,c.n,'small'))}">`:esc(c.n)}${c.q>1?`<span class="q">×${c.q}</span>`:''}${UI.vIn&&UI.vIn.has(c.n)?'<span class="vinb" title="Swapped in for this version">＋</span>':''}</button>`).join('')}</div>`
@@ -1753,16 +1756,19 @@ function drawSheet(sid){UI.drawSid=sid;const d=deck();UI.drawBack=sid;const dd=d
    <button class="ghost small" data-act="drawAll">${UI.drawAll?'Show only draw pieces':'Rate another card in this deck'}</button>`,`<button data-act="oddsOpen" data-sid="${esc(sid||'')}">Back to chance of drawing</button>`)}
 function secHtml(d,s){
   const cs=inSec(d,s.id).sort((a,b)=>a.n.localeCompare(b.n));const n=cnt(cs);const special=s.id==='u'||s.id==='m';
-  const isDraw=!special&&/draw|advantage/i.test(s.name);const dPill=nm=>{if(!isDraw||simpleV())return'';const x=drawRate(d,nm);const t=drawLbl(x,1);return`<span class="pill ${!x||x.k==='s'?'plain':x.k==='b'?'plain':drawTier(x)==='High'?'ok':''} dpill${x&&x.k==='s'?' sel':''}" title="${esc(x?drawDesc(x):'Not counted as card draw')}">${t}</span>`};
+  const isDraw=!special&&/draw|advantage/i.test(s.name);const isPlan=!special&&s.role==='plan'&&d.themes.length>0;const dPill=nm=>{if(!isDraw||simpleV())return'';const x=drawRate(d,nm);const t=drawLbl(x,1);return`<span class="pill ${!x||x.k==='s'?'plain':x.k==='b'?'plain':drawTier(x)==='High'?'ok':''} dpill${x&&x.k==='s'?' sel':''}" title="${esc(x?drawDesc(x):'Not counted as card draw')}">${t}</span>`};
   const cls=special||s.flex?'plain':n<s.target?'under':n===s.target?'ok':'over';const closed=UI.closed[d.id+s.id];
   const rows=UI.view==='grid'&&S.look!=='work'
    ?`<div class="grid">${cs.map(c=>`<button data-act="${UI.sel?'selTog':'cardSheet'}" class="${UI.sel&&UI.sel.has(c.n)?'on':''}${deckFoil(d,c.n)?' foil':''}" data-n="${esc(c.n)}" title="${esc(c.n)}">${card(c.n).img?`<img loading="lazy" alt="${esc(c.n)}" src="${esc(dImg(d,c.n,'small'))}">`:esc(c.n)}${c.q>1?`<span class="q">×${c.q}</span>`:''}${UI.vIn&&UI.vIn.has(c.n)?'<span class="vinb" title="Swapped in for this version">＋</span>':''}</button>`).join('')}</div>`
-   :cs.map(c=>`<button class="crow" data-act="${UI.sel?'selTog':'cardSheet'}" data-n="${esc(c.n)}" ${UI.sel?`aria-pressed="${UI.sel.has(c.n)}"`:''}>${UI.sel?`<span class="ck ${UI.sel.has(c.n)?'on':''}">✓</span>`:`<span class="dot ${owned(c.n)?'own':''}" title="${owned(c.n)?'Owned':'Not owned'}"></span>`}${isDraw?`<span class="name" style="white-space:normal">${c.q>1?c.q+'× ':''}${esc(c.n)}<span class="tagl">${dPill(c.n)}${UI.vIn&&UI.vIn.has(c.n)?'<span class="pill vin dpill">＋ in</span>':''}${c.s!==s.id?'<span class="pill plain dpill">shared</span>':''}</span></span>`:`<span class="name">${c.q>1?c.q+'× ':''}${esc(c.n)}</span>${UI.vIn&&UI.vIn.has(c.n)?'<span class="pill vin" style="font-size:11px" title="Swapped in for this version">＋ in</span>':''}${c.s!==s.id?'<span class="pill plain" style="font-size:11px">shared</span>':''}`}${costOrMana(card(c.n))}</button>`).join('');
+   :cs.map(c=>`<button class="crow" data-act="${UI.sel?'selTog':'cardSheet'}" data-n="${esc(c.n)}" ${UI.sel?`aria-pressed="${UI.sel.has(c.n)}"`:''}>${UI.sel?`<span class="ck ${UI.sel.has(c.n)?'on':''}">✓</span>`:`<span class="dot ${owned(c.n)?'own':''}" title="${owned(c.n)?'Owned':'Not owned'}"></span>`}${isDraw||isPlan?`<span class="name" style="white-space:normal">${c.q>1?c.q+'× ':''}${esc(c.n)}<span class="tagl">${isPlan?thPills(d,c.n):''}${dPill(c.n)}${UI.vIn&&UI.vIn.has(c.n)?'<span class="pill vin dpill">＋ in</span>':''}${c.s!==s.id?'<span class="pill plain dpill">shared</span>':''}</span></span>`:`<span class="name">${c.q>1?c.q+'× ':''}${esc(c.n)}</span>${UI.vIn&&UI.vIn.has(c.n)?'<span class="pill vin" style="font-size:11px" title="Swapped in for this version">＋ in</span>':''}${c.s!==s.id?'<span class="pill plain" style="font-size:11px">shared</span>':''}`}${costOrMana(card(c.n))}</button>`).join('');
+  const thSum=isPlan&&!closed&&cs.length?(()=>{const by=d.themes.map(t=>[t.name,cs.filter(c=>(cardThemes(d,c.n)||[]).includes(t.name)).length]);const known=cs.filter(c=>cardThemes(d,c.n)!==null);
+    if(!known.length)return`<p class="thsum muted small">Checking which theme each card fits…</p>`;const none=known.filter(c=>!cardThemes(d,c.n).length).length;
+    return`<p class="thsum small">${by.map(([n,k])=>`<span class="pill dpill thp">${esc(n)}</span> <b class="num">${k}</b>`).join(' ')}${none?` <span class="muted">· ${none} fit no theme</span>`:''}${known.length<cs.length?' <span class="muted">· checking…</span>':''}</p>`})():'';
   return`<section class="sec"><header><button class="ttl" data-act="toggle" data-sid="${s.id}" aria-expanded="${!closed}">${closed?'▸':'▾'} ${esc(s.name)}</button>
     <span class="pill num ${cls}">${special?n:s.flex?n+' · about '+s.target:n+'/'+s.target}</span>${simpleV()&&!special&&n?(()=>{const c=oddsCfg(d,s);const p=oddsPD(d,oddsK(d,s,c.mv),c,c.t);return`<button class="secodds num" data-act="oddsOpen" data-sid="${s.id}" aria-label="Chance of drawing ${pctS(p)} ${byT(c.t)}">${ico('dice','tight')}${pctS(p)}</button>`})():''}
     ${s.id==='u'?'':`<button class="sm" data-act="addSearch" data-sid="${s.id}">Search</button>`}${special?'':`<button class="sm pri" data-act="fill" data-sid="${s.id}">Fill</button>`}</header>${s.id==='u'?`<div class="uacts"><button class="sm" data-act="addSearch" data-sid="u">${ico('search')}Search</button><button class="sm" data-act="scan" data-deck="${d.id}">${ico('scan')}Scan</button><button class="sm" data-act="pasteOpen" data-sid="u">${ico('paste')}Paste</button>${n?'<button class="sm pri" data-act="autoSort" aria-label="Auto-sort into sections">'+ico('sort')+'Sort</button>':main(d).length?'<button class="sm" data-act="resortAsk">'+ico('sort')+'Re-sort all</button>':''}</div>`:''}
     ${special?'':`<div class="bar"><i style="width:${Math.min(100,s.target?n/s.target*100:0)}%"></i></div>${simpleV()?'':isDraw?(dd=>`<button class="ghost small oddsl vel" data-act="drawOpen" data-sid="${s.id}" aria-label="Card velocity ${dd.tier}"><span class="ic" aria-hidden="true">${ico('bolt','solo')}</span><span class="tx">Card velocity <span class="vt ${dd.tier}">${dd.tier}</span> <span class="small">+${dd.x6.toFixed(1)} cards by turn 6${dd.sel?` · ${dd.sel} selection`:''}</span></span><span class="go" aria-hidden="true">›</span></button>`)(deckDraw(d)):''}${simpleV()?'':oddsLine(d,s)}`}
-    ${s.id==='u'&&n>1&&!UI.sel?'<button class="ghost small" style="padding:4px 12px 10px" data-act="selStart" data-u="1">Select several to assign</button>':''}${closed?'':(cs.length?rows:s.id==='u'?`<p class="muted small" style="margin:0;padding:0 12px 10px">${main(d).length?'Cards you add without picking a section wait here for Sort. Re-sort all files every card again, for example after you change sections or themes.':'Add cards here without choosing a section. Tap Sort when you want them filed into sections, or tap a card to place it yourself.'}</p>`:'')}</section>`;
+    ${s.id==='u'&&n>1&&!UI.sel?'<button class="ghost small" style="padding:4px 12px 10px" data-act="selStart" data-u="1">Select several to assign</button>':''}${closed?'':(cs.length?thSum+rows:s.id==='u'?`<p class="muted small" style="margin:0;padding:0 12px 10px">${main(d).length?'Cards you add without picking a section wait here for Sort. Re-sort all files every card again, for example after you change sections or themes.':'Add cards here without choosing a section. Tap Sort when you want them filed into sections, or tap a card to place it yourself.'}</p>`:'')}</section>`;
 }
 
 const pkgGroups=()=>{const m=new Map();S.packages.forEach(p=>{const g=(p.group||'').trim();if(!m.has(g))m.set(g,[]);m.get(g).push(p)});
@@ -1923,6 +1929,31 @@ async function matchSections(d,cards,step){const landSec=d.sections.find(s=>/lan
       const set=new Set(hits.flatMap(n=>[n,frontOf(n)]));ch.forEach(c=>{if(set.has(c.n)||set.has(frontOf(c.n)))names.add(c.n)})}
     out.push({s,names})}
   return out}
+/* Which Plan themes (Spellslinger, Topdeck…) each card in the Plan section fits. Checked on Scryfall in the background, kept with the deck, and checked again when the themes change. */
+const planSec=d=>d.sections.find(s=>s.role==='plan');
+const thQ=t=>t.q||(autoQueries(t.name)[0]||{}).raw||'';
+const thKey=d=>d.themes.map(t=>t.name+'='+(t.q||'')).join('|');
+function cardThemes(d,n){const m=d.thm;if(!m||m.k!==thKey(d))return null;return m.c[n]||null}
+const inPlan=(d,c,ps)=>ps&&(c.s===ps.id||(c.x||[]).includes(ps.id));
+const THRUN={};
+const themesMissing=d=>{const ps=planSec(d);if(!ps||!d.themes.length)return false;const m=d.thm&&d.thm.k===thKey(d)?d.thm:null;return d.cards.some(c=>inPlan(d,c,ps)&&(!m||!(c.n in m.c)))};
+function needThemes(d){if(themesMissing(d))queueThemes(d)}
+/* one check at a time per deck; after a failed check (offline) wait a minute; cards added meanwhile get a follow-up check */
+function queueThemes(d,tries=0){const r=THRUN[d.id];if(r==='busy'||(r&&Date.now()<r))return;THRUN[d.id]='busy';
+  setTimeout(()=>runThemes(d).then(ok=>{THRUN[d.id]=ok?0:Date.now()+60000;if(ok&&tries<3&&themesMissing(d))queueThemes(d,tries+1)},()=>{THRUN[d.id]=Date.now()+60000}),900)}
+async function runThemes(d){const ps=planSec(d);if(!ps||!d.themes.length)return true;
+  for(const t of d.themes)await resolveTheme(t);
+  const k=thKey(d);if(!d.thm||d.thm.k!==k)d.thm={k,c:{}};const m=d.thm;
+  const todo=d.cards.filter(c=>inPlan(d,c,ps)&&!(c.n in m.c));if(!todo.length)return true;
+  const pool=todo.filter(c=>c.n.indexOf('"')<0);const chunks=[];let cur=[],len=0;
+  pool.forEach(c=>{const t=frontOf(c.n).length+7;if(len+t>600&&cur.length){chunks.push(cur);cur=[];len=0}cur.push(c);len+=t});if(cur.length)chunks.push(cur);
+  const got={};
+  for(const t of d.themes){const q=thQ(t);if(!q)continue;
+    for(const ch of chunks){let hits;try{hits=(await sf('/cards/search?q='+encodeURIComponent('('+q+') ('+ch.map(c=>'!"'+frontOf(c.n)+'"').join(' or ')+')'))).data.map(x=>x.name)}catch(e){return false}
+      const set=new Set(hits.flatMap(n=>[n,frontOf(n)]));ch.forEach(c=>{if(set.has(c.n)||set.has(frontOf(c.n)))(got[c.n]=got[c.n]||[]).includes(t.name)||got[c.n].push(t.name)})}}
+  if(d.thm!==m||thKey(d)!==k)return true;
+  todo.forEach(c=>m.c[c.n]=got[c.n]||[]);save(false);if(location.hash==='#deck'&&deck()===d&&$('#sheet').hidden)rerender();return true}
+const thPills=(d,n)=>{const th=cardThemes(d,n);return th&&th.length?th.map(x=>`<span class="pill dpill thp">${esc(x)}</span>`).join(''):''};
 const shareInto=(c,sid)=>{if(c.s===sid||(c.x||[]).includes(sid))return 0;c.x=[...(c.x||[]),sid];return 1};
 /* Files Unsorted cards: lands (either face) to Lands, everything else to the first section it matches, shared into the rest. */
 async function autoSort(d,o={}){const todo=d.cards.filter(c=>c.s==='u');if(!todo.length){toast(o.resort?'Every card is placed by hand, so nothing was re-sorted':'Nothing in Unsorted to sort');return}
@@ -2081,7 +2112,7 @@ async function fillMine(sid){const d=deck();const s=secOf(d,sid)||{name:'Unsorte
 function pick(n){const x=R.ctx;const d=deck();if(x.k==='find'){peek(n);return}
   if(x.k==='opp'){const p=S.players.find(p=>p.id===x.pid);if(!p.decks.includes(n))p.decks.push(n);save();openPlayer(p.id);return}
   if(x.k==='deck'){const e=d.cards.find(c=>c.n===n);if(d.cmd.includes(n))return;const sp=x.sid==='u'||x.sid==='m';
-    if(!e||isBasic(n)){addCard(d,n,x.sid);if(x.ty&&!e)queuePlace(d,n);
+    if(!e||isBasic(n)){addCard(d,n,x.sid);if((x.ty||x.place)&&!e)queuePlace(d,n);
       if(R.search){if(!R.added.includes(n))R.added.push(n);const inp=$('#q');if(inp&&!/[:<>=]/.test(inp.value)){inp.value='';R.cards=[];R.started=false;inp.focus()}}}
     else if(sp)removeCard(d,n);
     else{e.x=e.x||[];if(e.s===x.sid){if(e.x.length)e.s=e.x.shift();else removeCard(d,n)}else if(e.x.includes(x.sid))e.x=e.x.filter(i=>i!==x.sid);else if(e.s==='u'||e.s==='m')e.s=x.sid;else{e.x.push(x.sid);const sn=(secOf(d,x.sid)||{}).name;if(sn)toast(n+' now also counts toward '+sn)}save()}}
@@ -2109,7 +2140,7 @@ function cardSheet(n){const d=deck();const c=card(n);const e=d.cards.find(k=>k.n
    ${pr&&pr.img?(pr.i2?`<button data-act="flipImg" data-a="${esc(pr.img)}" data-b="${esc(pr.i2)}">Show other side</button>`:''):flipBtn(c)}
    <div class="row wrapf"><b class="grow">${esc(c.t)}</b>${pips(c.mc)}${price?`<span class="muted num">${money(price)}</span>`:''}</div>
    <div class="row wrapf">${favBtn(n)}${c.gc?'<span class="pill over">Game Changer</span>':''}</div>
-   ${e?`<div class="row mvrow"><span class="grow"><span class="muted small">In</span> <b>${esc((opts.find(o=>o.id===e.s)||opts[0]).name)}</b>${e.pin&&e.s!=='m'&&e.s!=='u'?' <span class="small" title="You placed this card here">'+ico('pin','solo')+'</span>':''}</span><button class="sm" data-act="mvOpen" data-n="${esc(n)}">${ico('moveto')}Move</button></div>`:''}
+   ${e?`<div class="row mvrow"><span class="grow"><span class="muted small">In</span> <b>${esc((opts.find(o=>o.id===e.s)||opts[0]).name)}</b>${(th=>th&&th.length?` <span class="muted small">· ${esc(th.join(', '))}</span>`:'')(planSec(d)&&e.s===planSec(d).id?cardThemes(d,n):null)}${e.pin&&e.s!=='m'&&e.s!=='u'?' <span class="small" title="You placed this card here">'+ico('pin','solo')+'</span>':''}</span><button class="sm" data-act="mvOpen" data-n="${esc(n)}">${ico('moveto')}Move</button></div>`:''}
    <div class="secbox ownbox"><div class="row"><span class="grow">Copies you own</span><button class="sm" data-act="ownDec" data-n="${esc(n)}" aria-label="Own one fewer">−</button><b class="num" id="ownN" style="min-width:22px;text-align:center">${owned(n)}</b><button class="sm" data-act="ownInc" data-n="${esc(n)}" aria-label="Own one more">+</button></div>
      <div class="row wrapf"><button class="sm ${TR().want[n]?'chip on':''}" data-act="cWant" data-n="${esc(n)}" aria-pressed="${!!TR().want[n]}">${TR().want[n]?'✓ In your wants':'+ Add to wants'}</button>${owned(n)?`<span class="grow"></span><span class="small muted">${ico('swap')}For trade</span>${trStep('trHqD',n,trHave(n))}`:''}</div></div>
    ${castLine(d,n)}
@@ -2473,7 +2504,7 @@ const A={
   view(e){UI.view=e.dataset.v;rerender()},
   group(e){UI.group=e.dataset.g;rerender()},
   toggle(e){const k=deck().id+e.dataset.sid;UI.closed[k]=!UI.closed[k];rerender()},
-  addSearch(e){const d=deck();const s=e.dataset.sid;const nm=s==='u'?'Unsorted':s==='m'?'Maybeboard':secOf(d,s).name;openSearch({k:'deck',sid:s},'Add to '+nm)},
+  addSearch(e){const d=deck();const s=e.dataset.sid;const nm=s==='u'?'Unsorted':s==='m'?'Maybeboard':secOf(d,s).name;const pl=!!e.dataset.place;openSearch({k:'deck',sid:s,place:pl},pl?'Add cards':'Add to '+nm,pl?'<p class="muted small" style="margin:0">Each card goes into the first section it fits, the same as Sort.</p>':'')},
   fill(e){openFill(e.dataset.sid)},
   fillSrc(e){fillSrc(e.dataset.sid,e.dataset.src)},
   fillMine(e){fillMine(e.dataset.sid)},
