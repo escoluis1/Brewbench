@@ -729,8 +729,9 @@ button.dckbar>.ico{color:var(--danger);margin:0}
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.91.0';
+const VERSION='5.91.1';
 const NEWS=[
+ ['5.91.1','Dec 14',['Most similar keeps going until about 20 cards fit your deck\'s colors, at most two more rounds, and follows the cards in your colors first, since their similar cards tend to be in your colors too.']],
  ['5.91.0','Dec 14',['Similar cards is one button now, on the card sheet and when you hold a card. It opens on Most similar: EDHREC\'s similar cards for the card, then the cards EDHREC lists as similar to those, so you get about 20 instead of 6. Find more follows the next ring out. EDHREC\'s own six stay on top in its order, and everything is in your commander\'s colors.','The other ways to look are tabs in the same sheet: Same job (Scryfall\'s function tags, the old Similar cards) and Same wording and Same kind (what Cards that do this did). Open on EDHREC is still at the bottom.','Buttons that do the same thing have the same name: Export card list (the deck menu said Show card list to copy), Card finder (Add cards said Find by what cards do), Switch to the new sections, and Pick themes for this deck to get theme suggestions here.']],
  ['5.90.0','Dec 14',['Deck check on the Stats tab: commander, 100 cards, your commander\'s colors, the banned list and one copy of each card, each with a check mark or what to fix. Tap a card it lists to move it to the Maybeboard or remove it. When something keeps a deck from being legal, the Cards tab shows a bar that opens the check.','Estimated bracket from the cards in the deck (Game Changers, mass land denial and extra turns), in the deck check, the deck\'s facts line and its menu. Use it sets it as the deck\'s bracket. Two-card combos aren\'t checked yet.','Autofill can skip pricey cards: pick the most a card can cost, from $1 to $25. Cards you own always count.','Export card list has three formats: a plain list, a list grouped by your sections (Bolt the Bird reads it back into the same sections), and Archidekt\'s format with your sections as its categories.','Pasted lists: Archidekt categories like [Removal] and set codes like [C21] no longer end up in card names. A Commander heading or [Commander] sets the deck\'s commander when it has none, Sideboard and Maybeboard cards go to the Maybeboard, and section headings put cards straight into matching sections.','New deck: the second commander box only shows for commanders that can have one (Partner, Friends forever, Choose a Background, Doctor\'s companion), with popular picks that fit. The Create button no longer hides behind the keyboard after you pick a commander, and never hides on a computer.','Fixed long section searches (Targeted and Mass Disruption among them) finding no cards when sorting, tagging Plan themes and checking Only cards I own. Searches are now split to stay under Scryfall\'s 1,000-character limit.','When Scryfall doesn\'t answer, often because it asked the app to slow down, the app waits 30 seconds and tries again instead of failing. Searches are also spaced a little further apart.','Add to collection asks for the card first, then where it\'s stored.','Player card: set the name on your card in the Look tab. A card without a name says Player in the editor too, not You.','Narrow phones (iPhone SE and mini): the Decks title isn\'t cut off, Sections and Types stay on one line, and the stat tiles on the Stats tab are 2 by 2.']],
  ['5.89.0','Dec 14',['Arcane look refreshed. Boxes are soft glass with thin edges instead of card frames, and labels are in italic serif. Gold is saved for buttons that do something, and whatever you\'ve picked (a tab, a chip, a version) glows moonlight blue instead. Your commander\'s art gets a gold double frame.','The Fill button in each section is a gold outline now, so a deck page is no longer a column of solid gold buttons.','Fixed in Arcane: the life counter shows each player\'s color again, and Remove from deck and Delete are red.']],
@@ -3618,12 +3619,16 @@ async function edhSimOf(n,slug){const k=slug||edhSlug([n]);if(k in EDHSIM)return
 async function simEdh(n,d,mine,sec){const first=await edhSimOf(n);if(R!==mine)return;
   if(!first||!first.length)return simTag(n,d,mine,sec,first?`EDHREC lists no similar cards for ${frontOf(n)}, so these do the same job instead.`:'EDHREC didn\'t answer, so these do the same job instead.');
   const X=UI.simX={n,sc:new Map(),done:new Set([edhSlug([n])]),d,sec,busy:true};
-  first.forEach((x,i)=>simPut(X,x,100-i*2,1,i));await simShow(mine,true);await simGrow(mine,first,6)}
+  first.forEach((x,i)=>simPut(X,x,100-i*2,1,i));await simShow(mine,true);await simGrow(mine,first,6);
+  /* keep going until about 20 fit the deck's colors: at most two more rounds of six EDHREC pages */
+  for(let k=0;k<2&&R===mine&&R.cards.length<20;k++){const next=simNext(X);if(!next.length)break;await simGrow(mine,next,6)}
+  if(R===mine)await simShow(mine,false)}
+/* which cards to follow next: the best-placed ones in the deck's colors first, since their similar cards tend to be in those colors too */
+const simNext=X=>{const L=simOrder(X).filter(x=>!X.done.has(x.slug||edhSlug([x.n])));const id=X.d&&X.d.cmd.length?ident(X.d):null;const fit=x=>!id||(card(x.n).ci||[]).every(k=>id.includes(k));return[...L.filter(fit),...L.filter(x=>!fit(x))]};
 function simPut(X,x,s,h,r){if(frontOf(x.n)===frontOf(X.n))return;const o=X.sc.get(x.n);if(o){o.s+=s;o.h=Math.min(o.h,h)}else X.sc.set(x.n,{n:x.n,slug:x.slug,s,h,r:r||0})}
 async function simGrow(mine,from,k){const X=UI.simX;let grew=0;X.busy=true;
   for(const x of from){if(grew>=k||R!==mine)break;const slug=x.slug||edhSlug([x.n]);if(X.done.has(slug))continue;X.done.add(slug);grew++;
-    const me=X.sc.get(x.n)||{s:30,h:1};const sub=await edhSimOf(x.n,slug);if(R!==mine)return;(sub||[]).forEach((y,j)=>simPut(X,y,me.s*.3-j,me.h+1));await simShow(mine,true)}
-  if(R===mine)await simShow(mine,false)}
+    const me=X.sc.get(x.n)||{s:30,h:1};const sub=await edhSimOf(x.n,slug);if(R!==mine)return;(sub||[]).forEach((y,j)=>simPut(X,y,me.s*.3-j,me.h+1));await simShow(mine,true)}}
 /* EDHREC's own six stay on top in EDHREC's order; the rest follow by how often and how high they came up */
 const simOrder=X=>[...X.sc.values()].sort((a,b)=>a.h-b.h||(a.h===1?a.r-b.r:b.s-a.s));
 async function simShow(mine,busy){const X=UI.simX;const d=X.d;const order=simOrder(X);
@@ -3634,7 +3639,7 @@ async function simShow(mine,busy){const X=UI.simX;const d=X.d;const order=simOrd
   drawRes()}
 Object.assign(A,{simOf(e){const p=$('#peek');if(p)p.hidden=true;similarSheet(e.dataset.n)},
   simMode(e){const k=e.dataset.k,n=e.dataset.n;UI.simMode=k;if((k==='word'||k==='kind')&&UI.fSim===n&&UI.fnd&&R&&R.src==='find'){A.fMode({dataset:{k}});return}similarSheet(n,k)},
-  simMore(){const X=UI.simX;if(!X||!R||R.src!=='sim'||X.busy)return;const next=simOrder(X).filter(x=>!X.done.has(x.slug||edhSlug([x.n])));if(!next.length){toast('EDHREC has no more similar cards to follow');return}simGrow(R,next,6)}});
+  simMore(){const X=UI.simX;if(!X||!R||R.src!=='sim'||X.busy)return;const next=simNext(X);if(!next.length){toast('EDHREC has no more similar cards to follow');return}const mine=R;simShow(mine,true);simGrow(mine,next,6).then(()=>{if(R===mine)simShow(mine,false)})}});
 /* ---- Card finder: "When ___, it does ___", as a Scryfall search of rules text ----
    Each pattern works both as a Scryfall regular expression (newline-aware, case-insensitive) and in JavaScript, to read a card's own text */
 const FW=[['land','Land enters',/landfall|whenever you play a land|whenever [^.,]*\b(lands?|mountains?|forests?|islands?|swamps?|plains)\b[^.,]* enters?\b/,'a land enters (landfall)'],
