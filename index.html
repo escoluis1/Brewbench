@@ -669,8 +669,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.86.0';
+const VERSION='5.87.0';
 const NEWS=[
+ ['5.87.0','Dec 14',['MDFCs, cards with a spell on the front and a land on the back like Sea Gate Restoration, also show in your Lands section and count toward its target, wherever else they are. They\'re marked MDFC there. Cards that transform into a land, like Search for Azcanta, don\'t count, since you can\'t play them as a land. To keep one out of Lands, open it and turn off Lands under Also counts toward.']],
  ['5.86.0','Dec 13',['Plan shows which of your deck\'s Plan themes each card fits, like Spellslinger or Topdeck, as small tags under the card. The top of the section counts how many cards fit each theme. It\'s checked on Scryfall in the background and checked again when you change the themes.','Types view: Add cards is there too. Each card you add goes into the first section it fits, the same as Sort. Cards in Plan show their theme under the section name, like Plan · Spellslinger.']],
  ['5.85.0','Dec 13',['No more emoji: every emoji in the app is now a simple line icon drawn in the text color, so they match the tab bar. Deck stats, card sheets, deck folders, how-they-won tags, badges, the counters on the life counter and your player card image all use them.','More icons on the main buttons: Test deck, Autofill, Change commander, Menu, Add cards, Search, Scan, Paste, Re-sort, Similar cards, Cards that do this, Move, Remove from deck, and every item in the deck menus.','On a computer: the deck page puts the commander art on the left, with the deck\'s numbers, buttons, a small mana curve and the tabs beside it, instead of a banner across the whole screen. Decks show as tiles, Packages use two columns, and Setup and Play no longer stretch across wide screens.']],
  ['5.84.1','Dec 13',['A card you open from a list, like one mana value of your curve, has Back where Close was. Back takes you to the list, right where you were. Removing the card from the deck takes you back too, so you can trim cards one after another.']],
@@ -1061,7 +1062,7 @@ async function sf(path,body){const heavy=/^\/cards\/(search|named|random|collect
 }
 function slim(c){
   const f=(c.card_faces&&c.card_faces[0])||{};const iu=c.image_uris||f.image_uris||{};const pr=c.prices||{};
-  return CARDS[c.name]={n:c.name,mc:c.mana_cost||f.mana_cost||'',cmc:c.cmc||0,t:c.type_line||'',
+  return CARDS[c.name]={n:c.name,mc:c.mana_cost||f.mana_cost||'',cmc:c.cmc||0,t:c.type_line||'',ly:c.layout||'',
     o:c.oracle_text||(c.card_faces||[]).map(x=>x.name+'\n'+(x.oracle_text||'')).join('\n\n'),
     ci:c.color_identity||[],a:c.artist||f.artist||'',img:iu.normal||'',p:+(pr.usd||pr.usd_foil||0),pf:+(pr.usd_foil||pr.usd_etched||0),gc:!!c.game_changer,er:c.edhrec_rank||0,pm:c.produced_mana||[],img2:(c.card_faces&&c.card_faces[1]&&c.card_faces[1].image_uris&&c.card_faces[1].image_uris.normal)||'',
     fx:(c.card_faces&&c.card_faces.length>1?c.card_faces:[c]).map(x=>({n:x.name||c.name,mc:x.mana_cost||'',t:x.type_line||'',o:x.oracle_text||'',pt:x.power!=null?x.power+'/'+x.toughness:x.loyalty!=null?'Loyalty '+x.loyalty:x.defense!=null?'Defense '+x.defense:''}))};
@@ -1425,7 +1426,7 @@ async function afRun(sid){const d=deck();sheet('Autofilling…','<div id="afP" c
    <p class="muted small" style="margin:0">Cards marked "counts in more than one section" fill several sections with one slot. Tap a card to see it.</p>`,
    added?`<div class="row"><button data-act="afUndo">Undo</button><button class="pri grow" data-act="close">Keep</button></div>`:'')}
 function vDeck(){
-  const d=deck();edhLoad(d);pmRefresh(d);needThemes(d);const m=main(d);const own=d.cmd.filter(owned).length+m.filter(c=>owned(c.n)).reduce((a,c)=>a+Math.min(c.q,owned(c.n)),0);
+  const d=deck();edhLoad(d);pmRefresh(d);needThemes(d);mdfcLands(d);const m=main(d);const own=d.cmd.filter(owned).length+m.filter(c=>owned(c.n)).reduce((a,c)=>a+Math.min(c.q,owned(c.n)),0);
   const val=[...d.cmd.map(n=>dPrice(d,n)),...m.map(c=>dPrice(d,c.n)*c.q)].reduce((a,b)=>a+b,0);
   const gc=m.filter(c=>card(c.n).gc).length+d.cmd.filter(n=>card(n).gc).length;
   const non=m.filter(c=>!/Land/.test(card(c.n).t));const tot=Math.round(non.reduce((a,c)=>a+card(c.n).cmc*c.q,0)*10)/10;const curve=Array(8).fill(0);non.forEach(c=>curve[Math.min(7,Math.floor(card(c.n).cmc))]+=c.q);
@@ -1756,11 +1757,11 @@ function drawSheet(sid){UI.drawSid=sid;const d=deck();UI.drawBack=sid;const dd=d
    <button class="ghost small" data-act="drawAll">${UI.drawAll?'Show only draw pieces':'Rate another card in this deck'}</button>`,`<button data-act="oddsOpen" data-sid="${esc(sid||'')}">Back to chance of drawing</button>`)}
 function secHtml(d,s){
   const cs=inSec(d,s.id).sort((a,b)=>a.n.localeCompare(b.n));const n=cnt(cs);const special=s.id==='u'||s.id==='m';
-  const isDraw=!special&&/draw|advantage/i.test(s.name);const isPlan=!special&&s.role==='plan'&&d.themes.length>0;const dPill=nm=>{if(!isDraw||simpleV())return'';const x=drawRate(d,nm);const t=drawLbl(x,1);return`<span class="pill ${!x||x.k==='s'?'plain':x.k==='b'?'plain':drawTier(x)==='High'?'ok':''} dpill${x&&x.k==='s'?' sel':''}" title="${esc(x?drawDesc(x):'Not counted as card draw')}">${t}</span>`};
+  const isDraw=!special&&/draw|advantage/i.test(s.name);const isLandSec=!special&&landSecOf(d)===s;const isPlan=!special&&s.role==='plan'&&d.themes.length>0;const dPill=nm=>{if(!isDraw||simpleV())return'';const x=drawRate(d,nm);const t=drawLbl(x,1);return`<span class="pill ${!x||x.k==='s'?'plain':x.k==='b'?'plain':drawTier(x)==='High'?'ok':''} dpill${x&&x.k==='s'?' sel':''}" title="${esc(x?drawDesc(x):'Not counted as card draw')}">${t}</span>`};
   const cls=special||s.flex?'plain':n<s.target?'under':n===s.target?'ok':'over';const closed=UI.closed[d.id+s.id];
   const rows=UI.view==='grid'&&S.look!=='work'
    ?`<div class="grid">${cs.map(c=>`<button data-act="${UI.sel?'selTog':'cardSheet'}" class="${UI.sel&&UI.sel.has(c.n)?'on':''}${deckFoil(d,c.n)?' foil':''}" data-n="${esc(c.n)}" title="${esc(c.n)}">${card(c.n).img?`<img loading="lazy" alt="${esc(c.n)}" src="${esc(dImg(d,c.n,'small'))}">`:esc(c.n)}${c.q>1?`<span class="q">×${c.q}</span>`:''}${UI.vIn&&UI.vIn.has(c.n)?'<span class="vinb" title="Swapped in for this version">＋</span>':''}</button>`).join('')}</div>`
-   :cs.map(c=>`<button class="crow" data-act="${UI.sel?'selTog':'cardSheet'}" data-n="${esc(c.n)}" ${UI.sel?`aria-pressed="${UI.sel.has(c.n)}"`:''}>${UI.sel?`<span class="ck ${UI.sel.has(c.n)?'on':''}">✓</span>`:`<span class="dot ${owned(c.n)?'own':''}" title="${owned(c.n)?'Owned':'Not owned'}"></span>`}${isDraw||isPlan?`<span class="name" style="white-space:normal">${c.q>1?c.q+'× ':''}${esc(c.n)}<span class="tagl">${isPlan?thPills(d,c.n):''}${dPill(c.n)}${UI.vIn&&UI.vIn.has(c.n)?'<span class="pill vin dpill">＋ in</span>':''}${c.s!==s.id?'<span class="pill plain dpill">shared</span>':''}</span></span>`:`<span class="name">${c.q>1?c.q+'× ':''}${esc(c.n)}</span>${UI.vIn&&UI.vIn.has(c.n)?'<span class="pill vin" style="font-size:11px" title="Swapped in for this version">＋ in</span>':''}${c.s!==s.id?'<span class="pill plain" style="font-size:11px">shared</span>':''}`}${costOrMana(card(c.n))}</button>`).join('');
+   :cs.map(c=>`<button class="crow" data-act="${UI.sel?'selTog':'cardSheet'}" data-n="${esc(c.n)}" ${UI.sel?`aria-pressed="${UI.sel.has(c.n)}"`:''}>${UI.sel?`<span class="ck ${UI.sel.has(c.n)?'on':''}">✓</span>`:`<span class="dot ${owned(c.n)?'own':''}" title="${owned(c.n)?'Owned':'Not owned'}"></span>`}${isDraw||isPlan?`<span class="name" style="white-space:normal">${c.q>1?c.q+'× ':''}${esc(c.n)}<span class="tagl">${isPlan?thPills(d,c.n):''}${dPill(c.n)}${UI.vIn&&UI.vIn.has(c.n)?'<span class="pill vin dpill">＋ in</span>':''}${c.s!==s.id?'<span class="pill plain dpill">shared</span>':''}</span></span>`:`<span class="name">${c.q>1?c.q+'× ':''}${esc(c.n)}</span>${UI.vIn&&UI.vIn.has(c.n)?'<span class="pill vin" style="font-size:11px" title="Swapped in for this version">＋ in</span>':''}${isLandSec&&isMdfc(c.n)?'<span class="pill plain" style="font-size:11px" title="A spell with a land on the back">MDFC</span>':c.s!==s.id?'<span class="pill plain" style="font-size:11px">shared</span>':''}`}${costOrMana(card(c.n))}</button>`).join('');
   const thSum=isPlan&&!closed&&cs.length?(()=>{const by=d.themes.map(t=>[t.name,cs.filter(c=>(cardThemes(d,c.n)||[]).includes(t.name)).length]);const known=cs.filter(c=>cardThemes(d,c.n)!==null);
     if(!known.length)return`<p class="thsum muted small">Checking which theme each card fits…</p>`;const none=known.filter(c=>!cardThemes(d,c.n).length).length;
     return`<p class="thsum small">${by.map(([n,k])=>`<span class="pill dpill thp">${esc(n)}</span> <b class="num">${k}</b>`).join(' ')}${none?` <span class="muted">· ${none} fit no theme</span>`:''}${known.length<cs.length?' <span class="muted">· checking…</span>':''}</p>`})():'';
@@ -1954,6 +1955,11 @@ async function runThemes(d){const ps=planSec(d);if(!ps||!d.themes.length)return 
   if(d.thm!==m||thKey(d)!==k)return true;
   todo.forEach(c=>m.c[c.n]=got[c.n]||[]);save(false);if(location.hash==='#deck'&&deck()===d&&$('#sheet').hidden)rerender();return true}
 const thPills=(d,n)=>{const th=cardThemes(d,n);return th&&th.length?th.map(x=>`<span class="pill dpill thp">${esc(x)}</span>`).join(''):''};
+/* MDFCs: a spell on the front and a land on the back (Sea Gate Restoration, Shatterskull Smashing…). They also count toward the Lands section, wherever their home is.
+   Cards that transform into a land (Search for Azcanta) don't, since they can't be played as a land. Turning Lands off under "Also counts toward" keeps a card out. */
+const landSecOf=d=>d.sections.find(s=>/land/i.test(s.name));
+const isMdfc=n=>{const c=card(n);if(!c||!c.t||!/\/\//.test(c.t)||!/Land/.test(c.t)||pureLand(n))return false;if(c.ly)return c.ly==='modal_dfc';const f=c.fx||[];return !/transform/i.test((f.length?f[0].o:c.o)||'')};
+function mdfcLands(d){const ls=landSecOf(d);if(!ls)return 0;let n=0;d.cards.forEach(c=>{if(c.s==='u'||c.s==='m'||c.s===ls.id||c.nl||!isMdfc(c.n))return;n+=shareInto(c,ls.id)});if(n)save();return n}
 const shareInto=(c,sid)=>{if(c.s===sid||(c.x||[]).includes(sid))return 0;c.x=[...(c.x||[]),sid];return 1};
 /* Files Unsorted cards: lands (either face) to Lands, everything else to the first section it matches, shared into the rest. */
 async function autoSort(d,o={}){const todo=d.cards.filter(c=>c.s==='u');if(!todo.length){toast(o.resort?'Every card is placed by hand, so nothing was re-sorted':'Nothing in Unsorted to sort');return}
@@ -2580,7 +2586,7 @@ const A={
   oldTog(){S.oldText=!S.oldText;applyLook();save(false);writeNow();rerender()},
   driftTog(){S.drift=S.drift===false;applyLook();save(false);writeNow();rerender()},
   shareTog(){S.autoShare=S.autoShare===false;save();rerender()},
-  xTog(e){const c=deck().cards.find(c=>c.n===e.dataset.n);c.x=c.x||[];const i=e.dataset.sid;c.x=c.x.includes(i)?c.x.filter(k=>k!==i):[...c.x,i];c.pin=1;save();cardSheet(c.n)},
+  xTog(e){const d=deck();const c=d.cards.find(c=>c.n===e.dataset.n);c.x=c.x||[];const i=e.dataset.sid;const on=!c.x.includes(i);c.x=on?[...c.x,i]:c.x.filter(k=>k!==i);const ls=landSecOf(d);if(ls&&ls.id===i){if(on)delete c.nl;else c.nl=1}c.pin=1;save();cardSheet(c.n)},
   rmCard(e){const n=e.dataset.n;const b=UI.back&&UI.back.n===n?UI.back:null;removeCard(deck(),n);rerender();
     if(b){UI.back=null;b.fn();const bd=$('#sheet .body');if(bd)bd.scrollTop=b.st||0;toast('Removed '+n)}else closeSheet()},
   rmCmd(e){const d=deck();d.cmd=d.cmd.filter(n=>n!==e.dataset.n);save();closeSheet();rerender()},
