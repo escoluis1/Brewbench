@@ -632,8 +632,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.84.0';
+const VERSION='5.84.1';
 const NEWS=[
+ ['5.84.1','Dec 13',['A card you open from a list, like one mana value of your curve, has Back where Close was. Back takes you to the list, right where you were. Removing the card from the deck takes you back too, so you can trim cards one after another.']],
  ['5.84.0','Dec 9',['The card finder starts from the card itself. Same wording uses the card\'s own Scryfall text, cut into parts like “whenever a land you control enters” and “deals 1 damage to each opponent”. Tap a part to leave it out. Same kind switches to the wider When and It does search.','Start the finder from any card: type its name and Scryfall fills it in. Handy from Packages or Add cards, or for a card that isn\'t in a deck.']],
  ['5.83.0','Dec 9',['New card finder: pick what sets a card off (a land enters, a creature dies, you cast a spell…) and what it does (damage to opponents, draw, tokens…). It searches the rules text of every card on Scryfall, most played first. A land enters + Damage to opponents finds cards like Tannuk and Captain Michael Burnham.','Open it from any card with Cards that do this. It starts from that card\'s own wording, and you can change any part. It\'s also in Add cards and on the Packages page, and you can save a search as a package for Fill.']],
  ['5.82.1','Dec 9',['Fixed: when the life counter picks who goes first, the result card now sits on top. The turn button and the chosen player\'s glow were covering part of it.']],
@@ -915,7 +916,7 @@ function histSheet(){const d=deck();const H=d.hist||[];const secN=sid=>sid==='u'
    <h4 class="grp" style="margin:14px 0 4px">All changes</h4>
    ${groups.length?groups.slice(0,40).map(g=>{const add=g.ev.filter(e=>e.q>0),rm=g.ev.filter(e=>e.q<0),mv=g.ev.filter(e=>e.mv);const ln=(L,sign)=>L.slice(0,8).map(e=>`${sign}${Math.abs(e.q)>1?Math.abs(e.q)+' ':''}${esc(e.n)}`).join(', ')+(L.length>8?` and ${L.length-8} more`:'');
      return`<div class="secbox" style="padding:8px 12px;margin-bottom:6px"><span class="muted small">${day(g.t)}</span>${add.length?`<div class="small"><b style="color:var(--hi,#3fa66a)">Added ${add.reduce((a,e)=>a+e.q,0)}</b> · ${ln(add,'')}</div>`:''}${rm.length?`<div class="small"><b style="color:var(--warn)">Removed ${-rm.reduce((a,e)=>a+e.q,0)}</b> · ${ln(rm,'')}</div>`:''}${mv.length?`<div class="small"><b>Moved</b> · ${mv.slice(0,8).map(e=>esc(e.n)+' to '+(e.mv==='maybe'?'Maybeboard':'the deck')).join(', ')}</div>`:''}</div>`}).join(''):'<p class="muted small" style="margin:0">Changes you make from now on show up here: cards added, removed and moved to the Maybeboard.</p>'}
-   <p class="muted small" style="margin:8px 0 0">Keeps the last ${HMAX} changes.</p>`)}
+   <p class="muted small" style="margin:8px 0 0">Keeps the last ${HMAX} changes.</p>`);sheet.reopen=()=>histSheet()}
 function trashSheet(){const T=S.trash||[];sheet('🗑 Recently deleted',T.length?`<div class="list">${T.map((x,i)=>`<div class="item"><span class="name">${esc(x.deck.name)}<br><span class="muted small">${esc(x.deck.cmd.join(' + ')||'No commander')} · deleted ${new Date(x.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · gone for good in ${Math.max(1,30-Math.floor((Date.now()-x.at)/864e5))} days</span></span><button class="sm pri" data-act="trashRestore" data-i="${i}">Restore</button></div>`).join('')}</div><p class="muted small">Deleted decks stay here for 30 days.</p>`:'<p class="muted">Nothing here.</p>',T.length?`<button class="danger" data-act="trashEmptyAsk">Delete all for good</button>`:'')}
 function stampAdded(){if(!S||!S.coll)return;if(!S.addedSince)S.addedSince=Date.now();STAMP0=S.addedSince+60000;const A0=S.addedAt||(S.addedAt={});const now=Date.now();for(const n in S.coll)if(!A0[n])A0[n]=now;for(const n in A0)if(!(n in S.coll))delete A0[n]}
 /* deck history: compare each deck with how it looked at the last save and log what changed */
@@ -1501,7 +1502,7 @@ function primerView(){const d=deck();const p=primOf(d);const empty=!(p.arch||[])
   sheet('📖 '+d.name+' primer',`<div>${(p.arch||[]).length?`<div class="chips">${p.arch.map(a=>`<span class="chip on">${esc(a)}</span>`).join('')}</div>`:''}
    ${PRIMF.map(([k,l])=>p[k]?`<h4 class="grp" style="margin:12px 0 4px">${esc(l)}</h4><div class="otext">${esc(p[k])}</div>`:'').join('')}
    ${(p.key||[]).length?`<h4 class="grp" style="margin:12px 0 4px">Key cards</h4><div class="list">${p.key.map(n=>`<button class="item" data-act="cardSheet" data-n="${esc(n)}"><span class="name">${esc(n)}</span></button>`).join('')}</div>`:''}</div>`,
-   `<div class="row"><button class="grow" data-act="primCopy">Copy as text</button><button class="pri grow" data-act="primEdit">Edit</button></div>`)}
+   `<div class="row"><button class="grow" data-act="primCopy">Copy as text</button><button class="pri grow" data-act="primEdit">Edit</button></div>`);sheet.reopen=()=>primerView()}
 function primRead(){const d=deck();const p=primOf(d);PRIMF.forEach(([k])=>{const el=$('#pr_'+k);if(el)p[k]=el.value.trim()});return p}
 function primerEdit(){const d=deck();const p=primOf(d);if(!p.arch.length&&!p.touched)p.arch=primArchGuess(d);
   const opts=[...new Set([...PARCH,...(S.archetypes||[]).map(a=>a.name).filter(n=>n!=='Blank template'),...p.arch])];
@@ -1923,9 +1924,9 @@ async function runShare(){const items=[...SHAREQ];SHAREQ.clear();const byDeck={}
     if(n){save();if(location.hash==='#deck'&&$('#sheet').hidden&&deck()===d)rerender();toast(who.size===1?[...who][0]+' also counts toward another section':who.size+' cards also count toward other sections')}}}
 
 /* ================= sheets ================= */
-function sheet(title,body,foot){const el=$('#sheet');const was=!el.hidden;const ob=$('.body',el);const keep=was&&sheet.last===title&&ob?ob.scrollTop:0;sheet.last=title;UI.themeOpen=false;UI.tokOpen=false;UI.tyOpen=sheet.nextTy||'';sheet.nextTy='';el.hidden=false;
-  el.innerHTML=`<div class="scrim" data-act="scrim"><div class="sheet ${was?'still':''} ${/type="search"/.test(body)?'tall':''}" role="dialog" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2><button data-act="close">Close</button></header><div class="body">${body}</div>${foot?`<div class="body" style="border-top:1px solid var(--line);flex:none">${foot}</div>`:''}</div></div>`;if(keep&&$('.body',el))$('.body',el).scrollTop=keep}
-function closeSheet(){$('#sheet').hidden=true;$('#sheet').innerHTML='';R=null;UI.themeOpen=false;sheet.last=''}
+function sheet(title,body,foot){const el=$('#sheet');const was=!el.hidden;sheet.reopen=null;const bk=sheet.nextBack;sheet.nextBack=null;const ob=$('.body',el);const keep=was&&sheet.last===title&&ob?ob.scrollTop:0;sheet.last=title;UI.themeOpen=false;UI.tokOpen=false;UI.tyOpen=sheet.nextTy||'';sheet.nextTy='';el.hidden=false;
+  el.innerHTML=`<div class="scrim" data-act="scrim"><div class="sheet ${was?'still':''} ${/type="search"/.test(body)?'tall':''}" role="dialog" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2>${bk?`<button data-act="sheetBack" aria-label="Back to ${esc(bk.title||'the list')}">‹ Back</button>`:'<button data-act="close">Close</button>'}</header><div class="body">${body}</div>${foot?`<div class="body" style="border-top:1px solid var(--line);flex:none">${foot}</div>`:''}</div></div>`;if(keep&&$('.body',el))$('.body',el).scrollTop=keep}
+function closeSheet(){UI.back=null;sheet.nextBack=null;$('#sheet').hidden=true;$('#sheet').innerHTML='';R=null;UI.themeOpen=false;sheet.last=''}
 function peek(n){const c=card(n);const el=$('#peek');el.hidden=false;el.innerHTML=`<div class="peek" data-act="unpeek">${c.img?`<img alt="${esc(n)}" src="${esc(c.img)}">`:`<h2 style="color:#fff">${esc(n)}</h2>`}<p>${esc(c.t)}\n${esc(c.o)}</p><div class="row" style="justify-content:center;flex-wrap:wrap">${favBtn(n)}${deck()?`<button data-act="simOf" data-n="${esc(n)}">Similar cards</button>`:''}<button data-act="finderOf" data-n="${esc(n)}">Cards that do this</button></div><span style="color:#fff" class="small">Tap anywhere to close</span></div>`;
   const info=[c.p?money(c.p):'No price listed',owned(n)?'You own '+owned(n):'Not owned',R&&R.meta&&R.meta[n]].filter(Boolean);const b=document.createElement('b');b.className='num';b.style.cssText='color:#fff;font-size:16px;text-align:center';b.textContent=info.join(' · ');
   const im=$('.peek img',el)||$('.peek h2',el);im.after(b)}
@@ -2059,6 +2060,7 @@ function castLine(d,n){if(!d.cmd.length||anyLand(n)&&!/\/\//.test(card(n).t||'')
   return any||tl||dl?`<div style="display:grid;gap:4px">${rows}${tl}${dl}<details class="how"><summary>What this means</summary><p class="muted small">From playing this deck out many times. 🎨 is the chance you have the colored mana by then. 🚀 is the chance you have enough total mana by each turn, counting lands plus the rocks, mana creatures and land ramp you'd have cast on earlier turns, so it shows how often you can cast it early.</p></details></div>`:''}
 function cardSheet(n){const d=deck();const c=card(n);const e=d.cards.find(k=>k.n===n);const custom=S.packages.filter(p=>p.type==='custom');
   const opts=[{id:'u',name:'Unsorted'},...d.sections,{id:'m',name:'Maybeboard'}];const pr=deckPrt(d,n);const mine=(e&&e.prt)||(d.cmdPrt&&d.cmdPrt[n]);const price=dPrice(d,n);const foil=deckFoil(d,n);const canFoil=pr?!!pr.pf||!pr.p:true;
+  sheet.nextBack=UI.back&&UI.back.n===n&&!$('#sheet').hidden?UI.back:null;
   sheet(n,`${c.img?`<div class="cardwrap${foil?' foil':''}"><img class="cardimg" alt="${esc(n)}" src="${esc(dImg(d,n,'normal'))}"></div>`:''}
    ${pr&&pr.img?(pr.i2?`<button data-act="flipImg" data-a="${esc(pr.img)}" data-b="${esc(pr.i2)}">Show other side</button>`:''):flipBtn(c)}
    <div class="row wrapf"><b class="grow">${esc(c.t)}</b>${pips(c.mc)}${price?`<span class="muted num">${money(price)}</span>`:''}</div>
@@ -2482,7 +2484,8 @@ const A={
   rMk(e){fillSrc(R.ctx.sid,R.src,R.mk===e.dataset.k?'':e.dataset.k)},
   fillTarget(){const d=deck();const s=secOf(d,R.ctx.sid);const need=s.target-cnt(inSec(d,s.id));let add=[];
     if(fitOn()){for(let i=0;i<need;i++){const c=shown().find(c=>!inDeck(d,c.n));if(!c)break;addCard(d,c.n,s.id);add.push(c)}}else{add=shown().filter(c=>!inDeck(d,c.n)).slice(0,need);add.forEach(c=>addCard(d,c.n,s.id))}toast('Added '+add.length+' to '+s.name);drawRes()},
-  cardSheet(e){cardSheet(e.dataset.n)},
+  cardSheet(e){const n=e.dataset.n;if(e.closest&&e.closest('#sheet')&&sheet.reopen)UI.back={n,fn:sheet.reopen,title:sheet.last,st:($('#sheet .body')||{}).scrollTop||0};cardSheet(n)},
+  sheetBack(){const b=UI.back;UI.back=null;if(!b||!b.fn){A.close();return}b.fn();const bd=$('#sheet .body');if(bd)bd.scrollTop=b.st||0},
   autoSort(){autoSort(deck())},
   curveMv(e){curveSheet(+e.dataset.mv)},
   resortAsk(){const d=deck();const pins=main(d).filter(c=>c.pin).length;const keep=UI.rsKeep!==false;
@@ -2502,7 +2505,8 @@ const A={
   driftTog(){S.drift=S.drift===false;applyLook();save(false);writeNow();rerender()},
   shareTog(){S.autoShare=S.autoShare===false;save();rerender()},
   xTog(e){const c=deck().cards.find(c=>c.n===e.dataset.n);c.x=c.x||[];const i=e.dataset.sid;c.x=c.x.includes(i)?c.x.filter(k=>k!==i):[...c.x,i];c.pin=1;save();cardSheet(c.n)},
-  rmCard(e){removeCard(deck(),e.dataset.n);closeSheet();rerender()},
+  rmCard(e){const n=e.dataset.n;const b=UI.back&&UI.back.n===n?UI.back:null;removeCard(deck(),n);rerender();
+    if(b){UI.back=null;b.fn();const bd=$('#sheet .body');if(bd)bd.scrollTop=b.st||0;toast('Removed '+n)}else closeSheet()},
   rmCmd(e){const d=deck();d.cmd=d.cmd.filter(n=>n!==e.dataset.n);save();closeSheet();rerender()},
   ownInc(e){S.coll[e.dataset.n]=owned(e.dataset.n)+1;save();$('#ownN').textContent=owned(e.dataset.n)},
   ownDec(e){const n=e.dataset.n;if(owned(n)>1)S.coll[n]--;else{delete S.coll[n];delete S.loc[n];delete S.prt[n];if(S.px)delete S.px[n]}save();$('#ownN').textContent=owned(n)},
@@ -4410,7 +4414,7 @@ function curveSheet(mv){const d=deck();const m=main(d).filter(c=>!/Land/.test(ca
   const cs=m.filter(c=>at(c)===mv).sort((a,b)=>a.n.localeCompare(b.n));const sec=c=>c.s==='u'?'Unsorted':(secOf(d,c.s)||{}).name||'';const lbl=i=>i===7?'7+':String(i);
   const groups=[...TYPES,'Other'].map(t=>[t,cs.filter(c=>typeOf(c.n)===t)]).filter(g=>g[1].length);const pl=t=>t==='Sorcery'?'Sorceries':t==='Other'?'Other':t+'s';
   sheet(`${mv===7?'7 or more mana':mv+' mana'} · ${n[mv]} card${n[mv]===1?'':'s'}`,`<div class="chips dtabs" role="tablist" aria-label="Mana value">${n.map((v,i)=>`<button class="chip ${i===mv?'on':''}" role="tab" aria-selected="${i===mv}" data-act="curveMv" data-mv="${i}" ${v?'':'disabled'}>${lbl(i)} · ${v}</button>`).join('')}</div>
-   ${groups.map(([t,L])=>`<h3 class="cvh">${pl(t)} · ${L.reduce((a,c)=>a+c.q,0)}</h3><div class="list">${L.map(c=>`<button class="item" data-act="cardSheet" data-n="${esc(c.n)}"><span class="name" style="white-space:normal">${c.q>1?c.q+'× ':''}${esc(c.n)}<br><span class="muted small">${esc(sec(c))}${(c.x||[]).length?' · also '+esc(c.x.map(i=>(secOf(d,i)||{}).name).filter(Boolean).join(', ')):''}</span></span>${card(c.n).mc?pips(card(c.n).mc):''}</button>`).join('')}</div>`).join('')||'<div class="empty">No spells at this mana value.</div>'}`)}
+   ${groups.map(([t,L])=>`<h3 class="cvh">${pl(t)} · ${L.reduce((a,c)=>a+c.q,0)}</h3><div class="list">${L.map(c=>`<button class="item" data-act="cardSheet" data-n="${esc(c.n)}"><span class="name" style="white-space:normal">${c.q>1?c.q+'× ':''}${esc(c.n)}<br><span class="muted small">${esc(sec(c))}${(c.x||[]).length?' · also '+esc(c.x.map(i=>(secOf(d,i)||{}).name).filter(Boolean).join(', ')):''}</span></span>${card(c.n).mc?pips(card(c.n).mc):''}</button>`).join('')}</div>`).join('')||'<div class="empty">No spells at this mana value.</div>'}`);sheet.reopen=()=>curveSheet(mv)}
 /* ---- Deck stats: one line per indicator, tap to expand ---- */
 const simpleV=()=>S.simple!==false;
 function statsPanel(d,cv){const rows=[];const open=k=>UI.ds&&UI.ds[k];const SV=simpleV();const tiles=[];UI.dsB={};
