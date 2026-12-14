@@ -707,8 +707,12 @@ button.dckbar>.ico{color:var(--danger);margin:0}
 :root.work .nlbl{display:inline!important}:root.work .dckm .ico{display:inline-block!important}
 
 /* Similar cards: the four ways to look sit in one row of equal tabs */
-.chips.simw{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
-.chips.simw .chip{justify-content:center;text-align:center;white-space:normal;line-height:1.15;padding:7px 4px;font-size:14px;min-width:0}
+.chips.simw,.chips.eqtabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;overflow:visible}
+.chips.simw .chip,.chips.eqtabs .chip{justify-content:center;text-align:center;white-space:normal;line-height:1.15;padding:7px 4px;font-size:14px;min-width:0}
+
+.dcb{align-items:center;gap:6px}.dcb>.muted{font-size:13px}
+
+.trnew{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 </style>
 </head>
 <body>
@@ -729,8 +733,9 @@ button.dckbar>.ico{color:var(--danger);margin:0}
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.91.1';
+const VERSION='5.92.0';
 const NEWS=[
+ ['5.92.0','Dec 14',['Combos in the deck check: EDHREC\'s combo lists for your commander show which combos are already in the deck, with each card to tap. A two-card combo puts the estimated bracket at 3 or more, and 4 if it can go off early. Turns off with the EDHREC switch in Setup.','Friends\' trade lists refresh by themselves: when you open Trade, lists older than a few hours update in the background, and cards a friend newly has from your wants get a New tag and a message. Check now updates everyone at once.','Recap cards: after you save a game you get a picture to share, with the winner, the turn, how it was won and everyone\'s commander. Any game in Play → Games has Share recap, and Month recap shows your games, wins and win rate next to last month, plus your most played deck, your nemesis and how you won most.','Friend links and the QR on player cards open a player page, even for someone new to the app: their player card and decks, with Add as a friend. Without an account it sends them to sign in and adds the friend right after.','The Trade tabs fit on one line on phones.']],
  ['5.91.1','Dec 14',['Most similar keeps going until about 20 cards fit your deck\'s colors, at most two more rounds, and follows the cards in your colors first, since their similar cards tend to be in your colors too.']],
  ['5.91.0','Dec 14',['Similar cards is one button now, on the card sheet and when you hold a card. It opens on Most similar: EDHREC\'s similar cards for the card, then the cards EDHREC lists as similar to those, so you get about 20 instead of 6. Find more follows the next ring out. EDHREC\'s own six stay on top in its order, and everything is in your commander\'s colors.','The other ways to look are tabs in the same sheet: Same job (Scryfall\'s function tags, the old Similar cards) and Same wording and Same kind (what Cards that do this did). Open on EDHREC is still at the bottom.','Buttons that do the same thing have the same name: Export card list (the deck menu said Show card list to copy), Card finder (Add cards said Find by what cards do), Switch to the new sections, and Pick themes for this deck to get theme suggestions here.']],
  ['5.90.0','Dec 14',['Deck check on the Stats tab: commander, 100 cards, your commander\'s colors, the banned list and one copy of each card, each with a check mark or what to fix. Tap a card it lists to move it to the Maybeboard or remove it. When something keeps a deck from being legal, the Cards tab shows a bar that opens the check.','Estimated bracket from the cards in the deck (Game Changers, mass land denial and extra turns), in the deck check, the deck\'s facts line and its menu. Use it sets it as the deck\'s bracket. Two-card combos aren\'t checked yet.','Autofill can skip pricey cards: pick the most a card can cost, from $1 to $25. Cards you own always count.','Export card list has three formats: a plain list, a list grouped by your sections (Bolt the Bird reads it back into the same sections), and Archidekt\'s format with your sections as its categories.','Pasted lists: Archidekt categories like [Removal] and set codes like [C21] no longer end up in card names. A Commander heading or [Commander] sets the deck\'s commander when it has none, Sideboard and Maybeboard cards go to the Maybeboard, and section headings put cards straight into matching sections.','New deck: the second commander box only shows for commanders that can have one (Partner, Friends forever, Choose a Background, Doctor\'s companion), with popular picks that fit. The Create button no longer hides behind the keyboard after you pick a commander, and never hides on a computer.','Fixed long section searches (Targeted and Mass Disruption among them) finding no cards when sorting, tagging Plan themes and checking Only cards I own. Searches are now split to stay under Scryfall\'s 1,000-character limit.','When Scryfall doesn\'t answer, often because it asked the app to slow down, the app waits 30 seconds and tries again instead of failing. Searches are also spaced a little further apart.','Add to collection asks for the card first, then where it\'s stored.','Player card: set the name on your card in the Look tab. A card without a name says Player in the editor too, not You.','Narrow phones (iPhone SE and mini): the Decks title isn\'t cut off, Sections and Types stay on one line, and the stat tiles on the Stats tab are 2 by 2.']],
@@ -1041,7 +1046,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
    The card cache is not uploaded (it is fetched again from Scryfall), and a few settings stay on each device. ---- */
 var CL={fb:null,user:null,busy:false,t:null,err:'',state:'off',meta:null,unsub:null};
 const FB_CFG={apiKey:"AIzaSyBuCgDgrk1LpSyp9_HUTKZsiF-DgYgJuUs",authDomain:"bolt-the-bird-a256f.firebaseapp.com",projectId:"bolt-the-bird-a256f",storageBucket:"bolt-the-bird-a256f.firebasestorage.app",messagingSenderId:"1050696850486",appId:"1:1050696850486:web:b86951ba0dad651e160c97"};
-const FBV='10.12.2';const LOCAL_ONLY=['cards','syncAt','lastBackup','snooze','cloudUser','look','drift','device','scanGuide'];
+const FBV='10.12.2';const LOCAL_ONLY=['cards','syncAt','lastBackup','snooze','cloudUser','look','drift','device','scanGuide','pendFriend'];
 const homeApp=()=>navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 const noGoogle=()=>homeApp()&&/iPhone|iPad|iPod/.test(navigator.userAgent);
 const devName=()=>{const u=navigator.userAgent;return /iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android phone':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows PC':'another device'};
@@ -1054,7 +1059,7 @@ async function fbLoad(){if(CL.fb)return CL.fb;const u='https://www.gstatic.com/f
   const [app,auth,fs]=await Promise.all([import(u+'firebase-app.js'),import(u+'firebase-auth.js'),import(u+'firebase-firestore.js')]);
   const a=app.initializeApp(FB_CFG);CL.fb={auth,fs,A:auth.getAuth(a),D:fs.getFirestore(a)};
   auth.onAuthStateChanged(CL.fb.A,u=>{const was=CL.user&&CL.user.uid;CL.user=u||null;if(CL.unsub){CL.unsub();CL.unsub=null}
-    if(u){S.cloudUser=u.email||'signed in';const me=S.players.find(p=>p.id==='me');if(me&&(!me.name||me.name==='Me')&&u.displayName){me.name=u.displayName.split(' ')[0];save()}save(false);CL.unsub=fs.onSnapshot(metaRef(),snap=>{const m=snap.exists()?snap.data():null;if(m&&m.at>(S.syncAt||0)&&!CL.busy)cloudCheck('remote')},()=>{});if(was!==u.uid){cloudCheck('start');inboxCheck(true)}}
+    if(u){S.cloudUser=u.email||'signed in';const me=S.players.find(p=>p.id==='me');if(me&&(!me.name||me.name==='Me')&&u.displayName){me.name=u.displayName.split(' ')[0];save()}save(false);CL.unsub=fs.onSnapshot(metaRef(),snap=>{const m=snap.exists()?snap.data():null;if(m&&m.at>(S.syncAt||0)&&!CL.busy)cloudCheck('remote')},()=>{});if(was!==u.uid){cloudCheck('start');inboxCheck(true);if(S.pendFriend){const pc=S.pendFriend;S.pendFriend='';save(false);setTimeout(()=>addFriendSheet(pc),2500)}}}
     else{CL.state='off';CL.meta=null;if(S.cloudUser){S.cloudUser='';save(false)}}
     cloudRefresh()});
   return CL.fb}
@@ -1414,10 +1419,24 @@ function pairOk(a,b){const A=card(a),B=card(b);if(!(A.o||A.t)||!(B.o||B.t))retur
   const ff=x=>/Friends forever/i.test(o(x));if(ff(a)&&ff(b))return true;
   const cb=x=>/Choose a Background/i.test(o(x)),bg=x=>/Background/.test(t(x));if(cb(a)&&bg(b)||cb(b)&&bg(a))return true;
   const dc=x=>/Doctor's companion/i.test(o(x)),dr=x=>/Time Lord Doctor/i.test(t(x));return dc(a)&&dr(b)||dc(b)&&dr(a)}
+/* ---- Combos: EDHREC's combo lists for the commander. A combo whose cards are all in the deck shows in the deck check;
+   a two-card one puts the bracket estimate at 3 or more, since Brackets 1 and 2 have none and Bracket 3 only late in the game ---- */
+const COMBOS={};
+async function edhCombos(d){const key=d.cmd.join('|');if(key in COMBOS)return COMBOS[key];COMBOS[key]=null;
+  let j=await edhFetch(edhSlug(d.cmd),'combos');if(!j&&d.cmd.length>1)j=await edhFetch(edhSlug([...d.cmd].reverse()),'combos');
+  const out=[];((((j||{}).container||{}).json_dict||{}).cardlists||[]).forEach(l=>{const h=String(l.header||'');
+    let cards=h.replace(/\s*\([^)]*\)\s*$/,'').split(/\s+\+\s+/).map(x=>x.trim()).filter(Boolean);if(cards.length<2)cards=(l.cardviews||[]).map(c=>c&&c.name).filter(Boolean);
+    const m=h.match(/\(([\d.,]+)\s*(k?)\s*decks?\)/i);if(cards.length>=2)out.push({cards,n:m?Math.round(parseFloat(m[1].replace(/,/g,''))*(m[2]?1000:1)):0})});
+  COMBOS[key]=j?out:false;return COMBOS[key]}
+function combosIn(d){const L=COMBOS[d.cmd.join('|')];if(!Array.isArray(L))return null;const have=new Set([...d.cmd,...main(d).map(c=>c.n)].map(n=>frontOf(n).toLowerCase()));
+  return L.filter(c=>c.cards.every(x=>have.has(frontOf(x).toLowerCase())))}
+function queueCombos(d){if(S.noEdh||!d.cmd.length||d.cmd.join('|') in COMBOS)return;edhCombos(d).then(()=>{if(location.hash!=='#deck'||deck()!==d)return;if($('#sheet').hidden)rerender();else if(sheet.last==='Deck check')A.dckOpen()})}
 function brEst(d){const ns=[...d.cmd,...main(d).map(c=>c.n)];const gc=ns.filter(n=>card(n).gc),mld=ns.filter(n=>MLD_RX.test(card(n).o||'')),xt=ns.filter(n=>XT_RX.test(card(n).o||''));
-  return{b:gc.length>3||mld.length?4:gc.length?3:2,gc,mld,xt}}
+  const cb=combosIn(d);const two=(cb||[]).filter(c=>c.cards.length===2);
+  return{b:gc.length>3||mld.length?4:gc.length||two.length?3:2,gc,mld,xt,two,checked:!!cb}}
 const brWhy=e=>[e.gc.length?`${e.gc.length} Game Changer${e.gc.length>1?'s':''}${e.gc.length>3?', more than the 3 Bracket 3 allows':''}`:'No Game Changers',e.mld.length?'Mass land denial: '+e.mld.slice(0,2).map(frontOf).join(', '):'',
-  e.xt.length>1?`${e.xt.length} extra turn cards. Brackets 2 and 3 allow a few if they can't be chained`:'','Two-card combos aren\'t checked. An early one makes a deck Bracket 4'].filter(Boolean).join('. ')+'.';
+  e.xt.length>1?`${e.xt.length} extra turn cards. Brackets 2 and 3 allow a few if they can't be chained`:'',
+  e.two.length?`${e.two.length} two-card combo${e.two.length>1?'s':''}, so 3 at least, and 4 if ${e.two.length>1?'one':'it'} can go off early`:e.checked?'No two-card combos from EDHREC\'s list':'Two-card combos aren\'t checked. An early one makes a deck Bracket 4'].filter(Boolean).join('. ')+'.';
 const LGRUN={};
 function queueLg(d){if(LGRUN[d.id])return;const need=[...new Set([...d.cmd,...d.cards.map(c=>c.n)])].filter(n=>CARDS[n]&&CARDS[n].lg===undefined);if(!need.length)return;LGRUN[d.id]=1;
   setTimeout(async()=>{let ok=true;for(let i=0;i<need.length;i+=75){try{const j=await sf('/cards/collection',{identifiers:need.slice(i,i+75).map(n=>({name:n.split(' // ')[0]}))});(j.data||[]).forEach(slim)}catch(e){ok=false;break}}
@@ -1432,12 +1451,14 @@ function deckCheck(d){const id=ident(d),rows=deckRows(d),t=total(d),out=[];
   out.push(ban.length||nl.length?{ok:0,t:ban.length?`${ban.length} card${ban.length>1?'s':''} banned in Commander`:`${nl.length} card${nl.length>1?'s':''} not legal in Commander`,sub:nl.length?(ban.length?`Plus ${nl.length} not legal in Commander, like Un-set and digital-only cards.`:'Un-set, digital-only and other cards that can\'t be played in Commander.'):'',list:[...ban,...nl]}
     :wait?{ok:2,t:LGRUN[d.id]===2?'Couldn\'t check the banned list':'Checking the banned list…',sub:LGRUN[d.id]===2?'Scryfall didn\'t answer. It checks again next time you open the app.':''}:{ok:1,t:'Nothing banned'});
   const dup=rows.filter(r=>!r.cmd&&r.q>1&&!isBasic(r.n)&&!ANYNUM(r.n));
+  if(!S.noEdh&&d.cmd.length){const L=COMBOS[d.cmd.join('|')],cb=combosIn(d);out.push(L===false?{ok:2,t:'Couldn\'t get combos from EDHREC',sub:'They load again next time you open the app.'}:!cb?{ok:2,t:'Checking EDHREC for combos…'}
+    :cb.length?{ok:3,ic:'infinity',t:`${cb.length} combo${cb.length>1?'s':''} in the deck`,sub:'From EDHREC\'s combos for '+d.cmd.map(shortCmd).join(' + ')+'. Tap a card to see it.',combos:cb.sort((a,b)=>a.cards.length-b.cards.length||b.n-a.n)}:{ok:1,t:'No combos from EDHREC\'s list',sub:'EDHREC lists '+L.length+' for '+d.cmd.map(shortCmd).join(' + ')+'.'})}
   out.push(dup.length?{ok:0,t:`${dup.length} card${dup.length>1?'s have':' has'} more than one copy`,sub:'Commander allows one of each card, except basic lands.',list:dup}:{ok:1,t:'One copy of each card'});
   return out}
 const dckBad=d=>deckCheck(d).filter(x=>x.ok===0&&!x.soft);
 function dckHtml(d){const L=deckCheck(d),e=brEst(d),br=deckBracket(d);
-  const mk=x=>`<span class="dckm ${x.ok===1?'ok':x.ok===2||x.soft?'':'bad'}">${ico(x.ok===1?'check':x.ok===2?'clock':x.soft?'hourglass':'alert','solo')}</span>`;
-  return`<div class="dck">${L.map(x=>`<div class="dckr">${mk(x)}<div class="grow"><b>${esc(x.t)}</b>${x.sub?`<br><span class="muted small">${esc(x.sub)}</span>`:''}${x.list?`<div class="chips dckl">${x.list.map(r=>`<button class="chip" data-act="cardSheet" data-n="${esc(r.n)}">${r.q>1?r.q+'× ':''}${esc(r.n.split(' // ')[0])}</button>`).join('')}</div>`:''}</div>${x.act?`<button class="sm" data-act="${x.act}">${esc(x.btn)}</button>`:''}</div>`).join('')}
+  const mk=x=>`<span class="dckm ${x.ok===1?'ok':x.ok>=2||x.soft?'':'bad'}">${ico(x.ic||(x.ok===1?'check':x.ok===2?'clock':x.soft?'hourglass':'alert'),'solo')}</span>`;
+  return`<div class="dck">${L.map(x=>`<div class="dckr">${mk(x)}<div class="grow"><b>${esc(x.t)}</b>${x.sub?`<br><span class="muted small">${esc(x.sub)}</span>`:''}${x.list?`<div class="chips dckl">${x.list.map(r=>`<button class="chip" data-act="cardSheet" data-n="${esc(r.n)}">${r.q>1?r.q+'× ':''}${esc(r.n.split(' // ')[0])}</button>`).join('')}</div>`:''}${x.combos?x.combos.map(c=>`<div class="chips dckl dcb">${c.cards.map(n=>{const k=[...d.cmd,...d.cards.map(z=>z.n)].find(z=>frontOf(z).toLowerCase()===frontOf(n).toLowerCase())||n;return`<button class="chip" data-act="cardSheet" data-n="${esc(k)}">${esc(frontOf(n))}</button>`}).join('<span class="muted">+</span>')}${c.n?`<span class="muted small">${c.n.toLocaleString()} decks</span>`:''}</div>`).join(''):''}</div>${x.act?`<button class="sm" data-act="${x.act}">${esc(x.btn)}</button>`:''}</div>`).join('')}
    <div class="dckr"><span class="dckm">${ico('shield','solo')}</span><div class="grow"><b>Estimated bracket: ${e.b} ${BRACKETS[e.b]}</b><br><span class="muted small">${esc(brWhy(e))}${br&&br!==e.b?` You have it set to ${br} ${BRACKETS[br]}.`:''}</span></div>${br!==e.b?`<button class="sm" data-act="brUse" data-v="${e.b}">Use ${e.b}</button>`:''}</div></div>`}
 const dckBar=d=>{const b=dckBad(d);return b.length?`<button class="secbox dckbar" data-act="dckOpen">${ico('alert')}<span class="grow">${b.length===1?esc(b[0].t):b.length+' things keep this deck from being legal'}</span><span class="muted small">Check ›</span></button>`:''};
 /* ---- Autofill: fills sections to their targets with EDHREC's picks for the commander, then each section's own search, then lands ---- */
@@ -1555,7 +1576,7 @@ async function afRun(sid){const d=deck();sheet('Autofilling…','<div id="afP" c
    <p class="muted small" style="margin:0">Cards marked "counts in more than one section" fill several sections with one slot. Tap a card to see it.</p>`,
    added?`<div class="row"><button data-act="afUndo">Undo</button><button class="pri grow" data-act="close">Keep</button></div>`:'')}
 function vDeck(){
-  const d=deck();edhLoad(d);pmRefresh(d);needThemes(d);mdfcLands(d);queueLg(d);const m=main(d);const own=d.cmd.filter(owned).length+m.filter(c=>owned(c.n)).reduce((a,c)=>a+Math.min(c.q,owned(c.n)),0);
+  const d=deck();edhLoad(d);pmRefresh(d);needThemes(d);mdfcLands(d);queueLg(d);queueCombos(d);const m=main(d);const own=d.cmd.filter(owned).length+m.filter(c=>owned(c.n)).reduce((a,c)=>a+Math.min(c.q,owned(c.n)),0);
   const val=[...d.cmd.map(n=>dPrice(d,n)),...m.map(c=>dPrice(d,c.n)*c.q)].reduce((a,b)=>a+b,0);
   const gc=m.filter(c=>card(c.n).gc).length+d.cmd.filter(n=>card(n).gc).length;
   const non=m.filter(c=>!/Land/.test(card(c.n).t));const tot=Math.round(non.reduce((a,c)=>a+card(c.n).cmc*c.q,0)*10)/10;const curve=Array(8).fill(0);non.forEach(c=>curve[Math.min(7,Math.floor(card(c.n).cmc))]+=c.q);
@@ -2435,7 +2456,7 @@ function playGames(mine,dec,wins,dk){
    ${(()=>{const by=[1,2,3,4,5].map(b=>{const gs=mine.filter(g=>g.bracket===b);const dd=gs.filter(g=>g.winner);const tg=gs.filter(g=>g.turns);return{b,n:gs.length,w:dd.filter(g=>g.winner==='me').length,d:dd.length,t:tg.length?(tg.reduce((a,g)=>a+g.turns,0)/tg.length).toFixed(1):'–'}}).filter(x=>x.n);
      return by.length?`<h2>By bracket</h2><div class="list">${by.map(x=>`<div class="item"><span class="name"><b>${x.b} · ${BRACKETS[x.b]}</b><br><span class="muted small">${x.n} game${x.n===1?'':'s'} · avg ${x.t} turns</span></span><span class="num muted">${x.w}–${x.d-x.w}</span><b class="num" style="min-width:44px;text-align:right">${pct(x.w,x.d)}</b></div>`).join('')}</div>`:''})()}`:''}
    ${Object.keys(dk).length?`<h2>My decks</h2><div class="list">${Object.entries(dk).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>`<div class="item"><span class="name">${esc(k)}</span><span class="num muted">${v.w}–${v.n-v.w}</span><b class="num" style="min-width:44px;text-align:right">${pct(v.w,v.n)}</b></div>`).join('')}</div>`:''}
-   <div class="row"><h2 class="grow">Games</h2><button class="sm" data-act="gameLog">Log a game</button></div>
+   <div class="row"><h2 class="grow">Games</h2>${mine.length?`<button class="sm" data-act="rcMonth">${ico('sparkle')}Month recap</button>`:''}<button class="sm" data-act="gameLog">Log a game</button></div>
    ${S.games.length?`<div class="list">${S.games.map(g=>`<button class="item" data-act="gameSheet" data-id="${g.id}"><span class="name"><b>${g.winner?esc(pname(g.winner))+' won':'No winner'}</b>${(g.how||[]).length?` <span class="muted small">· ${g.how.map(k=>ico(WINHOW.find(x=>x[0]===k)?.[1]||'','tight')).join('')}</span>`:''}<br><span class="muted small">${esc(g.date)}${g.bracket?' · B'+g.bracket:''}${g.turns?' · '+g.turns+' turns':''} · ${g.players.map(p=>esc(pname(p.pid))).join(', ')}</span></span><span class="muted">›</span></button>`).join('')}</div>`:`<div class="empty">No games logged yet. Start one from the <b>Life counter</b> tab, or tap <b>Log a game</b> for one you already played.</div>`}`}
 /* Play → Friends: the people you play with, friend codes and your store */
 function playFriends(pl){
@@ -2691,6 +2712,7 @@ const A={
   afTog(e){const o=UI.af||(UI.af={own:true,ownOnly:false});o[e.dataset.k]=!o[e.dataset.k];if(e.dataset.k==='ownOnly'&&o.ownOnly)o.own=true;afAsk(e.dataset.sid)},
   afUndo(){if(!AFUNDO)return;const d=S.decks.find(x=>x.id===AFUNDO.id);if(d){d.cards=JSON.parse(AFUNDO.cards);save()}AFUNDO=null;closeSheet();rerender();toast('Autofill undone')},
   dckOpen(){const d=deck();sheet('Deck check',dckHtml(d))},
+  trRefNow(){trRefresh(true)},
   brUse(e){const d=deck();d.bracket=+e.dataset.v;save();rerender();if(!$('#sheet').hidden&&sheet.last==='Deck check')A.dckOpen();toast('Bracket set to '+d.bracket+' '+BRACKETS[d.bracket])},
   stCards(){statSheet('cards')},stOwned(){statSheet('owned')},stValue(){statSheet('value')},stGC(){statSheet('gc')},
   buyGo(e){copyNow(buyList(buyRows(deck())));toast('List copied. Paste it on '+SHOPS[+e.dataset.i][0])},
@@ -3029,7 +3051,7 @@ Object.assign(A,{
   resSave(){const w=$('#gWin').value;if(w==='?'){toast('Choose the winner, or pick No winner');return}
     const gk=pid=>isGuest(pid)?'gs_'+pid.slice(2):pid;
     const ng={id:uid(),date:$('#gDate').value||today(),players:RES.players.map(p=>({pid:gk(p.pid),deck:p.deck||''})),winner:w?gk(w):null,turns:parseInt($('#gTurns').value)||0,bracket:RES.bracket||0,notes:$('#gNotes').value.trim(),...(w&&RES.how.length?{how:RES.how.slice()}:{})};S.games.unshift(ng);
-    S.games.sort((a,b)=>b.date.localeCompare(a.date));RES.done();RES=null;UI.ptab='games';save();closeSheet();location.hash='play';rerender();toast('Game saved');
+    S.games.sort((a,b)=>b.date.localeCompare(a.date));RES.done();RES=null;UI.ptab='games';save();closeSheet();location.hash='play';rerender();toast('Game saved');recapSheet('game',ng.id,'Game saved');
     gameSend(ng).then(n=>{if(n)toast('Game saved and sent to '+n+' friend'+(n===1?'':'s'))})},
   liveOpen(){UI.liveOpen=true;drawLive();wake()},
   liveMin(){closeSheet();UI.liveOpen=false;drawLive();location.hash='play';rerender()},
@@ -3076,7 +3098,7 @@ Object.assign(A,{
   gameSheet(e){const g=S.games.find(g=>g.id===e.dataset.id);sheet(g.winner?pname(g.winner)+' won':'No winner',`<p class="muted small" style="margin:0">${esc(g.date)}${g.turns?' · '+g.turns+' turns':''}</p>
      <div class="list">${g.players.map(p=>`<div class="item"><span class="name">${esc(pname(p.pid))}${g.winner===p.pid?' <span class="pill ok">Winner</span>':''}</span><span class="muted small">${esc(p.deck||'Deck not recorded')}</span></div>`).join('')}</div>
      ${(g.how||[]).length?`<div class="chips">${g.how.map(k=>`<span class="chip on">${howHtml(k)}</span>`).join('')}</div>`:''}
-     ${g.bracket?`<p class="small" style="margin:0">Bracket ${g.bracket} · ${BRACKETS[g.bracket]}</p>`:''}${g.notes?`<div class="otext">${esc(g.notes)}</div>`:''}`,`<button class="danger" data-act="gameDel" data-id="${g.id}">Delete this game</button>`)},
+     ${g.bracket?`<p class="small" style="margin:0">Bracket ${g.bracket} · ${BRACKETS[g.bracket]}</p>`:''}${g.notes?`<div class="otext">${esc(g.notes)}</div>`:''}`,`<div class="row"><button class="danger grow" data-act="gameDel" data-id="${g.id}">Delete this game</button><button class="pri grow" data-act="rcGame" data-id="${g.id}">${ico('share')}Share recap</button></div>`)},
   gameDel(e){S.games=S.games.filter(g=>g.id!==e.dataset.id);save();closeSheet();rerender();toast('Game deleted')}
 });
 /* ================= card scanner: the camera reads the card name (Tesseract.js, open source), Scryfall's fuzzy name search turns it into a card ================= */
@@ -3473,6 +3495,7 @@ async function friendFetch(code){const fb=CL.fb;const d=await fb.fs.getDoc(fb.fs
 const friendLink=c=>location.origin+location.pathname+'#friend='+c;
 const friendPc=(card,code)=>card&&card.pc?{...card.pc,name:card.name,qr:true,qrLink:friendLink(code),qrLabel:'Scan to add '+card.name+' · '+code,st:card.pc.st||{games:0,wins:0,dec:0,dk:{}}}:null;
 async function pcShow(data,id){const el=document.getElementById(id);if(!el||!data)return;try{const c=await pcRender(data);const e2=document.getElementById(id);if(e2){e2.src=c.toDataURL('image/jpeg',.85);e2.hidden=false}}catch(e){}}
+Object.assign(A,{fpAdd(e){const c=e.dataset.k;if(CL.user){addFriendSheet(c);return}S.pendFriend=c;save(false);closeSheet();location.hash='setup';rerender();toast('Sign in or create a free account, and your friend is added next')}});
 const needSignIn=()=>`<p style="margin:0">Friend codes need an account, so sign in first in Setup → Account and sync. It's free.</p><button class="pri" data-act="goSetup">Go to Setup</button>`;
 async function qrSvg(text){await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:6,margin:3,scalable:true})}
 async function myCodeSheet(){if(!CL.user){sheet('Your friend code',needSignIn());return}
@@ -3525,7 +3548,18 @@ Object.assign(A,{
     if(!card||card.uid!==p.friend.uid){toast(p.name+' stopped sharing, or changed their code');return}const before=p.decks.length;await frMerge(p,{...card,code:p.friend.code});if(e.dataset.back==='trade'){toast(p.friend.trade?'Updated '+p.name+'\'s trade list':p.name+' hasn\'t shared a trade list');rerender();return}toast(p.decks.length>before?(p.decks.length-before)+' new deck'+(p.decks.length-before===1?'':'s'):'Already up to date');openPlayer(p.id)}
 });
 const _sheetClose=closeSheet;closeSheet=function(){frScanStop();return _sheetClose.apply(this,arguments)};
-window.addEventListener('hashchange',()=>{const m=/#friend=([A-Z0-9]{6})/i.exec(location.hash);if(m){history.replaceState(null,'',location.pathname+'#play');rerender();setTimeout(()=>addFriendSheet(m[1].toUpperCase()),300)}});
+window.addEventListener('hashchange',()=>{const m=/#friend=([A-Z0-9]{6})/i.exec(location.hash);if(m){history.replaceState(null,'',location.pathname+'#play');rerender();setTimeout(()=>friendPage(m[1].toUpperCase()),300)}});
+/* A friend link or the QR on someone's player card. Anyone who opens it sees that player's card and decks first, even on their first visit.
+   Adding a friend needs an account, so a visitor who isn't signed in is sent to sign in, and the friend is added right after. */
+async function friendPage(code){sheet('Player '+code,`<div class="empty">Looking up ${esc(code)}…</div>`);let card=null,err=null;
+  try{await fbLoad();if(!CL.user&&S.cloudUser)await new Promise(r=>setTimeout(r,1500));if(CL.user){addFriendSheet(code);return}card=await friendFetch(code)}catch(e){err=e}
+  const intro=`<p class="small" style="margin:0">Bolt the Bird is a free Commander app: deck building, your collection, a life counter and game tracking, on your phone or computer.</p>`;
+  const join=`<button class="pri" data-act="fpAdd" data-k="${code}">${card?'Add '+esc(card.name)+' as a friend':'Sign in to add them as a friend'}</button><button data-act="close">Look around first</button>`;
+  if(!card){sheet('Player '+code,`${err?`<p style="margin:0">Sign in to see this player's card and add them as a friend.</p>`:'<div class="empty">No one is sharing with that code right now. Ask them to turn on sharing in Play → Friends → Your code.</div>'}${intro}`,err?join:'<button data-act="close">Look around</button>');return}
+  UI.frCard={...card,code};
+  sheet(card.name+' on Bolt the Bird',`${card.pc?`<div class="pcprev"><img id="frPc" hidden alt="${esc(card.name)}'s player card"></div>`:''}
+   <div class="row"><b class="grow" style="font-size:20px">${esc(card.name)}</b><span class="muted small">${card.decks.length} deck${card.decks.length===1?'':'s'}</span></div>
+   ${card.decks.length?`<div class="chips">${card.decks.map(d=>`<span class="chip" style="cursor:default">${esc(d.label)}</span>`).join('')}</div>`:''}${intro}`,join);_frShowPc()}
 /* ---- Shared games: saving a game with linked friends drops a copy in each friend's inbox; they choose to add it or skip it ---- */
 const INB={items:[],at:0,busy:false};
 async function gameSend(g){if(!CL.user||!CL.fb)return 0;const fu=p=>p&&(p.friend&&p.friend.uid||p.fuid);const fr=g.players.map(x=>S.players.find(p=>p.id===x.pid)).filter(fu);if(!fr.length)return 0;
@@ -3932,6 +3966,72 @@ async function pcRender(D){const pc=D||pcData();const W=1080,H=1350;const c=docu
   x.fillStyle='#ffffff55';x.font=F(400,15);x.fillText('Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.',48,H-46);x.fillText('Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card art via Scryfall.',48,H-26);
   x.restore();return c}
 const pcMe=()=>{const m=(S.players.find(p=>p.id==='me')||{}).name;return m&&m!=='Me'?m:'Player'};
+/* ---- Recap cards: a picture to share after each game, and one for each month that shows what changed. Same look as the player card. ---- */
+const RCF=(w,sz)=>`${w} ${sz}px Inter, system-ui, -apple-system, sans-serif`;
+const rcCover=(x,im,X,Y,w,h)=>{const sc=Math.max(w/im.width,h/im.height);x.drawImage(im,X+w/2-im.width*sc/2,Y+h/2-im.height*sc/2,im.width*sc,im.height*sc)};
+/* the commander a game seat played: your deck's commander, or a card named like the deck label */
+function gpCmd(p){if(p.pid==='me'){const d=S.decks.find(d=>d.name===p.deck);if(d&&d.cmd.length)return d.cmd[0]}const l=(p.deck||'').split(' + ')[0].trim().toLowerCase();if(!l)return'';
+  const hit=Object.keys(CARDS).find(n=>n.toLowerCase()===l)||Object.keys(CARDS).find(n=>n.toLowerCase().split(',')[0]===l);return hit||''}
+async function rcBase(W,H,heroCmd,HH){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');try{await Promise.all(['800 96px Inter','600 40px Inter','500 26px Inter','700 64px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
+  x.save();pcRound(x,0,0,W,H,48);x.clip();x.fillStyle='#0e0a0b';x.fillRect(0,0,W,H);let credit='';
+  const cc=heroCmd?card(heroCmd):null;const im=cc?await pcImg(img(cc,'art_crop')):null;x.save();x.beginPath();x.rect(0,0,W,HH);x.clip();
+  if(im){rcCover(x,im,0,0,W,HH);credit=cc.a||''}else{const g=x.createLinearGradient(0,0,W,HH);g.addColorStop(0,'#3a1c22');g.addColorStop(1,'#12090b');x.fillStyle=g;x.fillRect(0,0,W,HH)}x.restore();
+  const fade=x.createLinearGradient(0,HH*.35,0,HH+4);fade.addColorStop(0,'#0e0a0b00');fade.addColorStop(.75,'#0e0a0bcc');fade.addColorStop(1,'#0e0a0b');x.fillStyle=fade;x.fillRect(0,0,W,HH+4);
+  const chip=(X,Y,w,h)=>{pcRound(x,X,Y,w,h,h/2);x.fillStyle='#0e0a0b99';x.fill();x.strokeStyle='#ffffff22';x.lineWidth=1.5;x.stroke()};
+  const logo=await pcImg('icon-256.png');x.font=RCF(600,26);const lt='Bolt the Bird';const lw=x.measureText(lt).width;chip(48,48,lw+96,60);if(logo)x.drawImage(logo,60,54,48,48);x.fillStyle='#fff';x.textBaseline='middle';x.fillText(lt,116,79);x.textBaseline='alphabetic';
+  if(credit){x.font=RCF(500,20);x.fillStyle='#ffffff88';x.textAlign='right';x.fillText('Art: '+credit,W-48,HH-150);x.textAlign='left'}
+  const tile=(X,Y,w,h,hi)=>{pcRound(x,X,Y,w,h,24);x.fillStyle=hi?'#d9b46a22':'#ffffff0d';x.fill();x.strokeStyle=hi?'#d9b46a':'#ffffff1a';x.lineWidth=hi?3:1.5;x.stroke()};
+  const legal=()=>{x.fillStyle='#ffffff55';x.font=RCF(400,15);x.fillText('Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.',48,H-46);x.fillText('Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card art via Scryfall.',48,H-26);x.restore()};
+  return{c,x,chip,tile,legal}}
+const rcDate=s=>{const d=new Date(s+'T12:00:00');return isNaN(d)?s:d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+async function recapRender(g){const W=1080,H=1350,HH=560;const cmds=g.players.map(gpCmd);
+  const want=g.players.map(p=>(p.deck||'').split(' + ')[0].trim()).filter(l=>l&&!gpCmd({pid:'',deck:l}));if(want.length)try{await byNames(want)}catch(e){}
+  const wi=g.players.findIndex(p=>p.pid===g.winner);const hero=gpCmd(g.players[wi>=0?wi:0]||{});const {c,x,chip,tile,legal}=await rcBase(W,H,hero,HH);
+  const dt=rcDate(g.date);x.font=RCF(600,26);const dw=x.measureText(dt).width+48;chip(W-48-dw,48,dw,60);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(dt,W-48-dw/2,79);x.textAlign='left';x.textBaseline='alphabetic';
+  const title=g.winner?pname(g.winner)+' won':'No winner';x.fillStyle='#fff';pcFit(x,title,W-96,{w:800,size:104,f:'Inter, system-ui, sans-serif'});x.fillText(title,48,HH-40);
+  const sub=[g.turns?'Turn '+g.turns:'',g.bracket?'Bracket '+g.bracket+' '+BRACKETS[g.bracket]:'',g.players.length+' players'].filter(Boolean).join(' · ');x.font=RCF(500,32);x.fillStyle='#ffffffb3';x.fillText(sub,48,HH+20);
+  let y=HH+50;if((g.how||[]).length){let bx=48;x.font=RCF(600,26);x.textBaseline='middle';for(const k of g.how){const w0=WINHOW.find(z=>z[0]===k);const t=howLbl(k);const iw=w0&&ICP[w0[1]]?36:0;const w=x.measureText(t).width+40+iw;if(bx+w>W-48)break;
+      pcRound(x,bx,y,w,52,26);x.fillStyle='#d9b46a26';x.fill();x.strokeStyle='#d9b46a80';x.lineWidth=1.5;x.stroke();if(iw)icDraw(x,w0[1],bx+18,y+13,26,'#fff');x.fillStyle='#fff';x.fillText(t,bx+20+iw,y+27);bx+=w+12}x.textBaseline='alphabetic';y+=76}
+  const n=g.players.length,room=H-110-y,RH=Math.min(118,Math.floor((room-12*(n-1))/n));
+  for(let i=0;i<n;i++){const p=g.players[i],win=p.pid===g.winner;tile(48,y,W-96,RH,win);const cc=cmds[i]?card(cmds[i]):null;const im=cc?await pcImg(img(cc,'art_crop')):null;const TW=Math.round(RH*1.37)-16,TH=RH-16;
+    x.save();pcRound(x,56,y+8,TW,TH,16);x.clip();if(im)rcCover(x,im,56,y+8,TW,TH);else{x.fillStyle='#ffffff14';x.fillRect(56,y+8,TW,TH)}x.restore();
+    const tx=56+TW+24;let rw=0;if(win){x.font=RCF(700,26);const w=x.measureText('Winner').width+36;rw=w+16;pcRound(x,W-48-20-w,y+RH/2-24,w,48,24);x.fillStyle='#d9b46a';x.fill();x.fillStyle='#1b1408';x.textAlign='center';x.fillText('Winner',W-48-20-w/2,y+RH/2+9);x.textAlign='left'}
+    const mw=W-48-20-tx-rw;x.fillStyle='#fff';const nm=pname(p.pid);pcFit(x,nm,mw,{w:700,size:Math.min(36,Math.round(RH*.34)),f:'Inter, system-ui, sans-serif'});x.fillText(nm,tx,y+RH*.46);
+    const dl=p.deck||'Deck not recorded';x.fillStyle='#ffffff8c';pcFit(x,dl,mw,{w:500,size:Math.min(26,Math.round(RH*.24)),f:'Inter, system-ui, sans-serif'});x.fillText(dl,tx,y+RH*.78);y+=RH+12}
+  x.fillStyle='#ffffff99';x.font=RCF(600,22);x.textAlign='right';x.fillText('Logged with Bolt the Bird',W-48,H-72);x.textAlign='left';legal();return c}
+/* one month of your games, and how it compares with the month before */
+function monthStats(ym){const gs=myGames().filter(g=>String(g.date).startsWith(ym));const me=g=>g.players.find(p=>p.pid==='me')||{};const dec=gs.filter(g=>g.winner),w=dec.filter(g=>g.winner==='me');
+  const dk={};gs.forEach(g=>{const k=me(g).deck||'';if(!k)return;const o=dk[k]=dk[k]||{n:0,w:0};o.n++;if(g.winner==='me')o.w++});
+  const nem={};dec.forEach(g=>{if(g.winner!=='me')nem[g.winner]=(nem[g.winner]||0)+1});const how={};w.forEach(g=>(g.how||[]).forEach(k=>how[k]=(how[k]||0)+1));
+  const top=o=>Object.entries(o).sort((a,b)=>(b[1].n||b[1])-(a[1].n||a[1]))[0]||null;return{n:gs.length,w:w.length,d:dec.length,rate:dec.length?w.length/dec.length:null,deck:top(dk),nem:top(nem),how:top(how)}}
+const ymPrev=ym=>{const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-2,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const ymName=ym=>{const [y,m]=ym.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})};
+async function recapMonthRender(ym){const W=1080,H=1350,HH=600;const a=monthStats(ym),b=monthStats(ymPrev(ym));const dd=a.deck?S.decks.find(d=>d.name===a.deck[0]):null;
+  const {c,x,chip,tile,legal}=await rcBase(W,H,dd&&dd.cmd[0],HH);const title=ymName(ym);x.fillStyle='#fff';pcFit(x,title,W-96,{w:800,size:104,f:'Inter, system-ui, sans-serif'});x.fillText(title,48,HH-40);
+  x.font=RCF(500,32);x.fillStyle='#ffffffb3';x.fillText(pcMe()+'’s month in Commander',48,HH+20);
+  let y=HH+60;const tw=(W-96-32)/3;const dl=(v,p,u)=>p==null||v==null?'':v===p?'Same as last month':(v>p?'+':'−')+Math.abs(Math.round((v-p)*(u||1)))+(u?' points':'')+' on last month';
+  [[String(a.n),'Games',dl(a.n,b.n)],[String(a.w),'Wins',dl(a.w,b.w)],[a.rate==null?'–':Math.round(a.rate*100)+'%','Win rate',a.rate!=null&&b.rate!=null?dl(a.rate,b.rate,100):'']].forEach(([v,l,d2],i)=>{const X=48+i*(tw+16);tile(X,y,tw,190);x.fillStyle=i===2?'#d9b46a':'#fff';x.font=RCF(700,64);x.fillText(v,X+28,y+86);x.fillStyle='#ffffff80';x.font=RCF(600,22);x.fillText(l,X+28,y+124);if(d2){x.fillStyle='#ffffffb3';pcFit(x,d2,tw-56,{w:500,size:20,f:'Inter, system-ui, sans-serif'});x.fillText(d2,X+28,y+162)}});
+  y+=214;const row=async(ic,lab,val,sub,cmd)=>{tile(48,y,W-96,112);let tx=80;const cc=cmd?card(cmd):null;const im=cc?await pcImg(img(cc,'art_crop')):null;
+    if(im){x.save();pcRound(x,56,y+8,138,96,16);x.clip();rcCover(x,im,56,y+8,138,96);x.restore();tx=56+138+24}else if(icDraw(x,ic,72,y+36,40,'#d9b46a'))tx=136;
+    x.fillStyle='#ffffff80';x.font=RCF(600,22);x.fillText(lab,tx,y+40);x.fillStyle='#fff';pcFit(x,val,W-48-28-tx,{w:700,size:34,f:'Inter, system-ui, sans-serif'});x.fillText(val,tx,y+80);if(sub){x.fillStyle='#ffffff8c';x.font=RCF(500,24);x.textAlign='right';x.fillText(sub,W-48-28,y+80);x.textAlign='left'}y+=124};
+  if(a.deck)await row('cards','Most played deck',a.deck[0],a.deck[1].n+' game'+(a.deck[1].n===1?'':'s')+(a.deck[1].w?', '+a.deck[1].w+' won':''),dd&&dd.cmd[0]);
+  if(a.nem)await row('sword','Nemesis',pname(a.nem[0]),'won '+a.nem[1]+' of your games','');
+  if(a.how){const w0=WINHOW.find(z=>z[0]===a.how[0]);await row(w0?w0[1]:'trophy','How you won most',howLbl(a.how[0]),a.how[1]+' win'+(a.how[1]===1?'':'s'),'')}
+  if(!a.n){x.fillStyle='#ffffffb3';x.font=RCF(500,32);x.fillText('No games logged this month yet.',48,y+40)}
+  x.fillStyle='#ffffff99';x.font=RCF(600,22);x.textAlign='right';x.fillText('Logged with Bolt the Bird',W-48,H-72);x.textAlign='left';legal();return c}
+async function recapSheet(kind,arg,title){UI.rc={kind,arg};sheet(title,`<div class="pcprev"><img id="rcImg" alt="Recap picture"></div>${kind==='month'?`<div class="chips">${[0,1,2].map(i=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return`<button class="chip ${arg===ym?'on':''}" data-act="rcMonth" data-k="${ym}">${ymName(ym).split(' ')[0]}</button>`}).join('')}</div>`:''}<p class="muted small" style="margin:0">${kind==='month'?'Your games this month next to last month. ':''}Share it with your group chat, or save it to your photos.</p>`,
+  `<div class="row"><button class="grow" data-act="rcSave">Save image</button><button class="pri grow" data-act="rcShare">Share</button></div>`);
+  try{const c=kind==='month'?await recapMonthRender(arg):await recapRender(S.games.find(g=>g.id===arg));UI.rcCanvas=c;const e=$('#rcImg');if(e)e.src=c.toDataURL('image/jpeg',.85)}catch(e){toast('Could not draw the recap: '+e.message)}}
+const rcBlob=()=>new Promise(r=>UI.rcCanvas?UI.rcCanvas.toBlob(r,'image/png'):r(null));
+Object.assign(A,{
+  rcGame(e){recapSheet('game',e.dataset.id,'Game recap')},
+  rcMonth(e){const d=new Date();recapSheet('month',e&&e.dataset&&e.dataset.k||d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),'Month recap')},
+  async rcShare(){const b=await rcBlob();if(!b)return;const f=new File([b],'recap.png',{type:'image/png'});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Commander recap',text:'Logged with Bolt the Bird'});return}}catch(err){if(err&&err.name==='AbortError')return}
+    await saveBlob(b,'recap.png','Commander recap');toast('Saved. Post it from your photos')},
+  async rcSave(){const b=await rcBlob();if(b){await saveBlob(b,'recap.png','Commander recap');toast('Saved')}}
+});
+
 function pcTitleUI(pc){const t=UI.pcTry||pc.title||{};const earned=pcBadges().filter(b=>b.got).map(b=>b.name);const lock=!SUPPORTER();
   const opt=(v,cur,l)=>`<option value="${l?'L|':''}${esc(v)}" ${cur===v?'selected':''}>${esc(v)}${l?' (supporter)':''}</option>`;
   const sel=(k,id,label,groups)=>`<label for="${id}">${label}</label><select id="${id}" data-k="${k}"><option value="">None</option>${groups.filter(g=>g[1].length).map(([gl,vs,l])=>`<optgroup label="${esc(gl)}">${vs.map(v=>opt(v,t[k],l)).join('')}</optgroup>`).join('')}</select>`;
@@ -4017,6 +4117,16 @@ const trVal=L=>L.reduce((a,[n,q])=>a+trP(n)*q,0);
 const trN=L=>L.reduce((a,x)=>a+x[1],0);
 const trWho=()=>{const id=TR().who;return id?S.players.find(p=>p.id===id)||null:null};
 const trFriends=()=>S.players.filter(p=>p.id!=='me'&&p.friend);
+/* Friends' trade lists refresh by themselves: when Trade opens (signed in), lists older than 6 hours are fetched one at a time in the background,
+   at most every 10 minutes. Cards a friend newly has from your wants are pointed out on the Friends tab and in a toast. */
+let TRBUSY=0,TRLAST=0;
+async function trRefresh(force){if(!CL.user||TRBUSY||(!force&&Date.now()-TRLAST<6e5))return;const fr=trFriends().filter(p=>p.friend.code&&(force||Date.now()-(p.friend.at||0)>6*36e5));TRLAST=Date.now();if(!fr.length){if(force)toast('Everyone\'s list is up to date');return}
+  TRBUSY=1;if(location.hash==='#trade'&&UI.trTab==='friends'&&$('#sheet').hidden)rerender();const news=[];let failed=false;
+  for(const p of fr){let card=null;try{card=await friendFetch(p.friend.code)}catch(e){failed=true;break}if(!card||card.uid!==p.friend.uid){p.friend.at=Date.now();continue}
+    const before=new Set(trMatch(p).get.map(x=>x[0]));await frMerge(p,{...card,code:p.friend.code});const nw=trMatch(p).get.filter(x=>!before.has(x[0]));if(nw.length){UI.trNew=UI.trNew||{};UI.trNew[p.id]=nw;news.push([p,nw])}}
+  TRBUSY=0;save(false);
+  if(news.length)toast(news.length===1?`${news[0][0].name} now has ${news[0][1].length===1?news[0][1][0][0]:news[0][1].length+' cards'} from your wants`:`New trade matches with ${news.length} friends`);else if(force)toast(failed?'Couldn\'t reach your friends\' lists. Try again in a bit.':'Checked. Nothing new.');
+  if(location.hash==='#trade'&&$('#sheet').hidden)rerender()}
 /* a shared list is stored as [{n,q}] (the database has no lists of lists); older test data may be [[n,q]] */
 const trTup=L=>(L||[]).map(x=>Array.isArray(x)?x:[x.n,x.q]).filter(x=>x[0]&&x[1]>0);
 /* copies no deck uses: what you own minus every copy in decks you haven't retired, minus what's already for trade (basic lands left out) */
@@ -4034,7 +4144,7 @@ const trRow=(n,sub,acts)=>`<div class="item trrow"><button class="name ghost" da
 const trStep=(act,n,q,side)=>`<span class="trstep"><button class="sm" data-act="${act}" data-n="${esc(n)}" data-d="-1"${side?` data-side="${side}"`:''} aria-label="One fewer ${esc(n)}">−</button><b class="num trq">${q}</b><button class="sm" data-act="${act}" data-n="${esc(n)}" data-d="1"${side?` data-side="${side}"`:''} aria-label="One more ${esc(n)}">+</button></span>`;
 const trTot=L=>`<p class="small" style="margin:0"><b class="num">${trN(L)}</b> card${trN(L)===1?'':'s'} · about <b class="num">${money(trVal(L))}</b></p>`;
 const trEach=n=>trP(n)?money(trP(n))+' each':'no price';
-function vTrade(){const t=TR();const tab=UI.trTab||'have';const H=trHaves().map(n=>[n,trHave(n)]),Wt=trWants().map(n=>[n,t.want[n]]);const G=trL(t.give),Gt=trL(t.get);const fr=trFriends();
+function vTrade(){const t=TR();setTimeout(()=>trRefresh(),400);const tab=UI.trTab||'have';const H=trHaves().map(n=>[n,trHave(n)]),Wt=trWants().map(n=>[n,t.want[n]]);const G=trL(t.give),Gt=trL(t.get);const fr=trFriends();
   const tabs=[['have','For trade',trN(H)],['want','Wants',trN(Wt)],['deal','Make a trade',trN(G)+trN(Gt)],['friends','Friends',fr.filter(p=>p.friend.trade).length]];let body='';
   if(tab==='have'){const sp=trSpares();
     body=`<p class="muted small" style="margin:0">Cards from your collection you'd trade away.${t.share?' Friends who have your code can see this list.':''}</p>
@@ -4053,17 +4163,18 @@ function vTrade(){const t=TR();const tab=UI.trTab||'have';const H=trHaves().map(
      <div class="row wrapf"><button data-act="trClear">Clear</button><button data-act="trCopy">Copy summary</button><button class="pri grow" data-act="trDone">Complete trade</button></div>`:''}
      ${t.log.length?`<h2>Past trades</h2><div class="list">${t.log.slice(0,20).map((e,i)=>`<div class="item"><span class="name" style="white-space:normal"><b>${esc(e.who||'Someone')}</b> <span class="muted small">· ${new Date(e.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><br><span class="small">Gave ${trN(e.give)} (${money(e.give.reduce((a,x)=>a+x[2]*x[1],0))}) · got ${trN(e.get)} (${money(e.get.reduce((a,x)=>a+x[2]*x[1],0))})</span><br><span class="muted small">${esc([...e.give.map(x=>'− '+x[0]),...e.get.map(x=>'+ '+x[0])].slice(0,6).join(', '))}${e.give.length+e.get.length>6?'…':''}</span></span>${i===0&&e.snap&&Date.now()-e.at<864e5?'<button class="sm" data-act="trUndo">Undo</button>':''}</div>`).join('')}</div>`:''}`}
   else body=trFriendsHtml();
-  page('<button class="ghost" data-act="trBack" aria-label="Back to collection">‹ Collection</button><h1>Trade</h1>','',`<div class="chips dtabs" role="tablist">${tabs.map(([k,l,c])=>`<button class="chip ${tab===k?'on':''}" role="tab" aria-selected="${tab===k}" data-act="trTab" data-k="${k}">${l}${c?' '+c:''}</button>`).join('')}</div>${body}`);
+  page('<button class="ghost" data-act="trBack" aria-label="Back to collection">‹ Collection</button><h1>Trade</h1>','',`<div class="chips eqtabs" role="tablist">${tabs.map(([k,l,c])=>`<button class="chip ${tab===k?'on':''}" role="tab" aria-selected="${tab===k}" data-act="trTab" data-k="${k}">${l}${c?' '+c:''}</button>`).join('')}</div>${body}`);
   trPrices([...H,...Wt,...G,...Gt].map(x=>x[0]))}
 function trFriendsHtml(){const t=TR();const fr=trFriends();
   const share=`<div class="list"><button class="item pctog" data-act="trShareTog" aria-pressed="${!!t.share}"><span class="name"><b>Share my trade list with friends</b><br><span class="muted small">Friends who have your friend code see what you have for trade and what you want, and can work out a trade with you.</span></span><span class="sw ${t.share?'on':''}" aria-hidden="true"></span></button></div>`;
   if(!CL.user)return share+`<div class="secbox" style="padding:12px;display:flex;flex-direction:column;gap:8px"><p class="small" style="margin:0">Sharing your list and updating friends' lists need an account. Sign in in Setup → Account and sync. It's free.</p><button data-act="goSetup">Go to Setup</button></div>`+(fr.length?trFrList(fr):'');
   return share+(t.share&&!S.share?`<p class="small" style="margin:0">Your lists travel with your friend code, and sharing it is off. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="myCode">Turn on sharing</button></p>`:'')+trFrList(fr)}
 function trFrList(fr){if(!fr.length)return'<div class="empty">No friends yet. In Play → Friends → Add friend, scan a friend\'s QR or type their code. When they share their trade list, you\'ll see here what you can trade.</div>';
-  return`<div class="list">${fr.map(p=>{const tr=p.friend.trade;const m=tr?trMatch(p):null;
-    return`<div class="item"><span class="name" style="white-space:normal"><b>${esc(p.name)}</b><br><span class="muted small">${tr?`${(tr.have||[]).length} for trade · ${(tr.want||[]).length} wanted`:'Hasn\'t shared a trade list'}</span>${m&&(m.get.length||m.give.length)?`<br><span class="small" style="color:var(--accent)"><b>They have ${m.get.length} you want · you have ${m.give.length} they want</b></span>${m.get.length?`<br><span class="small"><span class="muted">You get</span> ${trNames(m.get)}</span>`:''}${m.give.length?`<br><span class="small"><span class="muted">You give</span> ${trNames(m.give)}</span>`:''}`:''}</span>
+  const nw=UI.trNew||{};const last=Math.max(0,...fr.map(p=>p.friend.at||0));
+  return`${CL.user?`<div class="row"><span class="grow muted small">${TRBUSY?'Checking your friends\' lists…':'Friends\' lists refresh by themselves every few hours. Checked '+agoT(last)+'.'}</span><button class="sm" data-act="trRefNow" ${TRBUSY?'disabled':''}>${ico('refresh')}Check now</button></div>`:''}<div class="list">${fr.map(p=>{const tr=p.friend.trade;const m=tr?trMatch(p):null;const nn=(nw[p.id]||[]).filter(x=>m&&m.get.some(y=>y[0]===x[0]));
+    return`<div class="item"><span class="name" style="white-space:normal"><b>${esc(p.name)}</b><br><span class="muted small">${tr?`${(tr.have||[]).length} for trade · ${(tr.want||[]).length} wanted`:'Hasn\'t shared a trade list'}</span>${m&&(m.get.length||m.give.length)?`<br><span class="small" style="color:var(--accent)"><b>They have ${m.get.length} you want · you have ${m.give.length} they want</b></span>${nn.length?`<br><span class="pill dpill trnew">New</span> <span class="small">${trNames(nn)}</span>`:''}${m.get.length?`<br><span class="small"><span class="muted">You get</span> ${trNames(m.get)}</span>`:''}${m.give.length?`<br><span class="small"><span class="muted">You give</span> ${trNames(m.give)}</span>`:''}`:''}</span>
      <button class="sm" data-act="frUpdate" data-id="${p.id}" data-back="trade">Update</button>${tr?`<button class="sm pri" data-act="trWith" data-id="${p.id}">Trade</button>`:''}</div>`}).join('')}</div>
-   <p class="muted small" style="margin:0">Update fetches a friend's latest lists. Trade opens Make a trade with them and adds what matches.</p>`}
+   <p class="muted small" style="margin:0">Update fetches one friend's lists right away. Trade opens Make a trade with them and adds what matches.</p>`}
 /* up to four card names from a match, then how many more */
 const trNames=L=>L.slice(0,4).map(([n,q])=>esc(n)+(q>1?' ×'+q:'')).join(', ')+(L.length>4?`, +${L.length-4} more`:'');
 /* a list to pick from, filtered by name: your trade list, anything you own, your wants or a friend's list */
