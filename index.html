@@ -733,8 +733,9 @@ button.dckbar>.ico{color:var(--danger);margin:0}
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.92.0';
+const VERSION='5.92.1';
 const NEWS=[
+ ['5.92.1','Dec 14',['The Maybeboard never counts toward the deck: section counts and targets, Autofill, draw odds and the Plan theme counts leave its cards out, including cards that still had an Also counts toward share from before. Adding a basic land to the Maybeboard no longer adds one to the deck\'s Lands, and adding a card that\'s already in the deck to the Maybeboard moves it there.']],
  ['5.92.0','Dec 14',['Combos in the deck check: EDHREC\'s combo lists for your commander show which combos are already in the deck, with each card to tap. A two-card combo puts the estimated bracket at 3 or more, and 4 if it can go off early. Turns off with the EDHREC switch in Setup.','Friends\' trade lists refresh by themselves: when you open Trade, lists older than a few hours update in the background, and cards a friend newly has from your wants get a New tag and a message. Check now updates everyone at once.','Recap cards: after you save a game you get a picture to share, with the winner, the turn, how it was won and everyone\'s commander. Any game in Play → Games has Share recap, and Month recap shows your games, wins and win rate next to last month, plus your most played deck, your nemesis and how you won most.','Friend links and the QR on player cards open a player page, even for someone new to the app: their player card and decks, with Add as a friend. Without an account it sends them to sign in and adds the friend right after.','The Trade tabs fit on one line on phones.']],
  ['5.91.1','Dec 14',['Most similar keeps going until about 20 cards fit your deck\'s colors, at most two more rounds, and follows the cards in your colors first, since their similar cards tend to be in your colors too.']],
  ['5.91.0','Dec 14',['Similar cards is one button now, on the card sheet and when you hold a card. It opens on Most similar: EDHREC\'s similar cards for the card, then the cards EDHREC lists as similar to those, so you get about 20 instead of 6. Find more follows the next ring out. EDHREC\'s own six stay on top in its order, and everything is in your commander\'s colors.','The other ways to look are tabs in the same sheet: Same job (Scryfall\'s function tags, the old Similar cards) and Same wording and Same kind (what Cards that do this did). Open on EDHREC is still at the bottom.','Buttons that do the same thing have the same name: Export card list (the deck menu said Show card list to copy), Card finder (Add cards said Find by what cards do), Switch to the new sections, and Pick themes for this deck to get theme suggestions here.']],
@@ -1201,12 +1202,13 @@ const prtLabel=x=>x?`${x.s.toUpperCase()} #${x.cn}`:'';
 const prtFrom=c=>{const f=(c.card_faces&&c.card_faces[0])||{};const iu=c.image_uris||f.image_uris||{};const pr=c.prices||{};return{id:c.id||'',s:c.set||'',sn:c.set_name||'',cn:c.collector_number||'',img:iu.normal||'',i2:(c.card_faces&&c.card_faces[1]&&c.card_faces[1].image_uris||{}).normal||'',p:+(pr.usd||0),pf:+(pr.usd_foil||pr.usd_etched||0),yr:(c.released_at||'').slice(0,4)}};
 const isBasic=n=>/^Basic/.test(card(n).t);
 const secOf=(d,sid)=>d.sections.find(s=>s.id===sid);
-const inSec=(d,sid)=>d.cards.filter(c=>c.s===sid||(c.x||[]).includes(sid));
+/* a section's cards: the ones filed there plus the ones that also count toward it. Maybeboard cards only ever count in the Maybeboard. */
+const inSec=(d,sid)=>d.cards.filter(c=>c.s===sid||(c.s!=='m'&&(c.x||[]).includes(sid)));
 const cnt=cs=>cs.reduce((a,c)=>a+c.q,0);
 const main=d=>d.cards.filter(c=>c.s!=='m');
 const total=d=>d.cmd.length+cnt(main(d));
 const inDeck=(d,n)=>d.cmd.includes(n)||d.cards.some(c=>c.n===n);
-function addCard(d,n,sid){if(sid==='u'&&d.cmd.includes(n))return;if(sid!=='u'&&sid!=='m'&&!isBasic(n))queueShare(d,n);const e=d.cards.find(c=>c.n===n);if(e){if(isBasic(n))e.q++;else{e.s=sid;e.x=(e.x||[]).filter(i=>i!==sid)}}else d.cards.push({n,s:sid,q:1});save()}
+function addCard(d,n,sid){if(sid==='u'&&d.cmd.includes(n))return;if(sid!=='u'&&sid!=='m'&&!isBasic(n))queueShare(d,n);const e=d.cards.find(c=>c.n===n);if(e){if(sid==='m'&&e.s!=='m'){if(!isBasic(n))maybeIn(e)}else if(isBasic(n))e.q++;else{e.s=sid;e.x=(e.x||[]).filter(i=>i!==sid)}}else d.cards.push({n,s:sid,q:1});save()}
 function removeCard(d,n){d.cards=d.cards.filter(c=>c.n!==n);save()}
 const pips=mc=>'<span class="pips">'+(mc.match(/\{[^}]+\}/g)||[]).map(s=>{s=s.slice(1,-1);return`<span class="pip ${/^[WUBRG]$/.test(s)?s:''}">${esc(s.replace('/',''))}</span>`}).join('')+'</span>';
 /* mana a card makes, as pips; colors the current deck cannot use are dimmed */
@@ -2112,7 +2114,7 @@ function mdfcLands(d){const ls=landSecOf(d);if(!ls)return 0;let n=0;d.cards.forE
 /* The maybeboard holds cards you're thinking about. A card there leaves every section's count (its shares too), and remembers its section and shares so it can go back. */
 function maybeIn(c){if(c.s==='m')return;c.pm=c.s;c.px=c.x||[];c.x=[];c.s='m'}
 function maybeOut(d,c,sid){const ok=id=>id==='u'||d.sections.some(s=>s.id===id);const to=sid||(c.pm&&ok(c.pm)?c.pm:'u');
-  c.s=to;c.x=(c.px||[]).filter(id=>id!==to&&id!=='u'&&ok(id));delete c.pm;delete c.px;if(sid){if(to==='u')delete c.pin;else c.pin=1}return to}
+  c.s=to;c.x=[...new Set([...(c.px||[]),...(c.x||[])])].filter(id=>id!==to&&id!=='u'&&ok(id));delete c.pm;delete c.px;if(sid){if(to==='u')delete c.pin;else c.pin=1}return to}
 const shareInto=(c,sid)=>{if(c.s===sid||(c.x||[]).includes(sid))return 0;c.x=[...(c.x||[]),sid];return 1};
 /* Files Unsorted cards: lands (either face) to Lands, everything else to the first section it matches, shared into the rest. */
 async function autoSort(d,o={}){const todo=d.cards.filter(c=>c.s==='u');if(!todo.length){toast(o.resort?'Every card is placed by hand, so nothing was re-sorted':'Nothing in Unsorted to sort');return}
