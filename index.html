@@ -713,6 +713,11 @@ button.dckbar>.ico{color:var(--danger);margin:0}
 .dcb{align-items:center;gap:6px}.dcb>.muted{font-size:13px}
 
 .trnew{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+
+/* Commander ideas */
+.ciitem{display:flex;align-items:center;gap:12px;text-align:left}.ciitem>img,.ciitem>.ciph{width:64px;height:46px;border-radius:8px;object-fit:cover;flex:none;background:color-mix(in srgb,var(--muted) 18%,transparent)}
+.ciitem .pips{vertical-align:-3px}.cicol{padding:4px 6px;min-height:36px}.cicol .pip{margin:0}
+button.ciask{justify-self:start;padding:6px 0;min-height:0;text-align:left}
 </style>
 </head>
 <body>
@@ -733,8 +738,9 @@ button.dckbar>.ico{color:var(--danger);margin:0}
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.92.2';
+const VERSION='5.93.0';
 const NEWS=[
+ ['5.93.0','Dec 15',['Commander ideas, for when you don\'t know what to build next: open it from New deck. From your cards checks popular commanders against your collection, showing how many of each one\'s 60 most played cards on EDHREC you already own and what the rest costs. Like yours shows commanders EDHREC lists as similar to the ones you\'ve built, New to your table shows colors nobody in your logged games has played, and Popular shows EDHREC\'s top commanders this week. Tap colors to narrow any of them.','Start this deck opens New deck with that commander. A deck started from your cards remembers it, so Autofill opens with Only cards I own turned on.']],
  ['5.92.2','Dec 14',['The goes-first reasons are all Magic now: missed land drops, one-land keeps, land, Sol Ring, go, the upkeep trigger they will forget, and more.']],
  ['5.92.1','Dec 14',['The Maybeboard never counts toward the deck: section counts and targets, Autofill, draw odds and the Plan theme counts leave its cards out, including cards that still had an Also counts toward share from before. Adding a basic land to the Maybeboard no longer adds one to the deck\'s Lands, and adding a card that\'s already in the deck to the Maybeboard moves it there.']],
  ['5.92.0','Dec 14',['Combos in the deck check: EDHREC\'s combo lists for your commander show which combos are already in the deck, with each card to tap. A two-card combo puts the estimated bracket at 3 or more, and 4 if it can go off early. Turns off with the EDHREC switch in Setup.','Friends\' trade lists refresh by themselves: when you open Trade, lists older than a few hours update in the background, and cards a friend newly has from your wants get a New tag and a message. Check now updates everyone at once.','Recap cards: after you save a game you get a picture to share, with the winner, the turn, how it was won and everyone\'s commander. Any game in Play → Games has Share recap, and Month recap shows your games, wins and win rate next to last month, plus your most played deck, your nemesis and how you won most.','Friend links and the QR on player cards open a player page, even for someone new to the app: their player card and decks, with Add as a friend. Without an account it sends them to sign in and adds the friend right after.','The Trade tabs fit on one line on phones.']],
@@ -1558,7 +1564,7 @@ async function autofill(d,only,opt){
   save();rerender();
   log.short=fixed.filter(s=>need(s)>0).map(s=>({name:s.name,n:need(s),why:done.has(s.id)?'none':'room'}));return log}
 function afAsk(sid){const d=deck();if(!d.cmd.length){toast('Pick a commander first');return}const s=sid&&secOf(d,sid);
-  const o=UI.af||(UI.af={own:true,ownOnly:false});if(!o.mode)o.mode='syn';if(o.fit===undefined)o.fit=true;
+  if(UI.afDeck!==d.id){UI.af={own:true,ownOnly:!!(d.goal&&d.goal.own)};UI.afDeck=d.id}const o=UI.af;if(!o.mode)o.mode='syn';if(o.fit===undefined)o.fit=true;
   sheet(s?'Autofill '+s.name:'Autofill deck',`<p style="margin:0">${s?`Fills <b>${esc(s.name)}</b> up to ${s.flex?'about ':''}${s.target} cards`:`Fills every section up to its target and stops at 100 cards`}, ${S.noEdh?`using ${s?'the section\'s':'each section\'s'} own Scryfall search, most played cards first.${s&&/land/i.test(s.name)||!s?' Lands come from the Lands section\'s search plus basics split by your mana symbols.':''}`:`using what EDHREC players run with ${esc(d.cmd.join(' + '))} first, then ${s?'the section\'s':'each section\'s'} own Scryfall search.${s&&/land/i.test(s.name)||!s?' Lands use EDHREC\'s land picks plus basics split by your mana symbols.':''}`}</p>
    <p class="muted small" style="margin:0">Cards already in the deck stay. Cards in the Maybeboard are skipped. You can undo it right after.</p>
    ${S.noEdh?'<p class="muted small" style="margin:0">EDHREC is off in Setup, so cards are picked by how many decks play them overall, not with your commander.</p>':''}<div ${S.noEdh?'hidden':''}><b>Pick cards by</b><div class="chips" style="margin-top:6px"><button class="chip ${o.mode==='syn'?'on':''}" data-act="afMode" data-v="syn" data-sid="${sid||''}">Synergy with my Plan</button><button class="chip ${o.mode==='pop'?'on':''}" data-act="afMode" data-v="pop" data-sid="${sid||''}">Most popular</button></div>
@@ -2498,6 +2504,7 @@ function ndDraw(clearQ){const nd=UI.nd;const pq=nd.cmd.length===1?pairQ(nd.cmd[0
   sheet('New deck',`<label for="ndQ" style="margin-top:0">Commander <span class="muted small">(up to two, for partners)</span></label>
    ${nd.cmd.length?`<div class="chips">${nd.cmd.map(n=>{const im=img(card(n),'art_crop');return`<button class="chip on" data-act="ndCmdDel" data-n="${esc(n)}" style="display:inline-flex;align-items:center;gap:6px">${im?`<img src="${esc(im)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">`:''}${esc(n.split(' // ')[0])} ✕</button>`}).join('')}</div>`:''}
    ${nd.cmd.length<2&&pq!==null?`<input id="ndQ" type="text" placeholder="${nd.cmd.length?pairLbl(pq):'Start typing a commander'}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="search"><div id="ndBox" class="list" style="margin-top:6px"></div>`:''}
+   ${nd.cmd.length?'':`<button class="ghost small ciask" data-act="ciShow">${ico('sparkle')}Not sure what to build? Commander ideas</button>`}
    <label for="dName">Deck name</label><input id="dName" value="${esc(nd.name)}" placeholder="${esc(ph)}" autocomplete="off" enterkeyhint="done">
    <p class="muted small" style="margin:0">${nd.cmd.length?'Leave the name blank to use the commander\'s.':'You can also pick the commander later.'} Then pick the deck's themes.</p>`,
    `<div style="display:grid;gap:8px"><button class="pri" data-act="createDeck">Create deck</button><div class="row"><button class="grow" data-act="createDeck" data-then="scan">${ico('camera')}Create and scan cards</button><button class="grow" data-act="createDeck" data-then="paste">${ico('paste')}Create and paste a list</button></div></div>`);
@@ -2648,7 +2655,7 @@ const A={
   ndCmd(e){ndRead();const n=e.dataset.k;const c=UI.nd.cmd;if(!c.includes(n)){if(c.length>=2)c.shift();c.push(n)}ndDraw(true)},
   ndCmdDel(e){ndRead();UI.nd.cmd=UI.nd.cmd.filter(n=>n!==e.dataset.n);ndDraw()},
   createDeck(e){ndRead();const nd=UI.nd||{name:'',cmd:[]};const then=e&&e.dataset&&e.dataset.then;
-    const d={id:uid(),name:nd.name||(nd.cmd.length?nd.cmd.map(shortCmd).join(' + '):'Untitled deck'),cmd:nd.cmd.slice(),arch:'',themes:[],sections:withLands(S.template.map(x=>({...x,id:uid()}))),cards:[]};
+    const d={id:uid(),name:nd.name||(nd.cmd.length?nd.cmd.map(shortCmd).join(' + '):'Untitled deck'),cmd:nd.cmd.slice(),arch:'',themes:[],sections:withLands(S.template.map(x=>({...x,id:uid()}))),cards:[],...(nd.goal?{goal:nd.goal}:{})};
     S.decks.unshift(d);UI.nd=null;save();closeSheet();UI.deck=d.id;location.hash='deck';route();
     if(then==='scan'){scOpen(d.id);return}if(then==='paste'){A.pasteOpen({dataset:{sid:'u'}});return}
     if(!d.cmd.length)A.setCmd();else themeSheet()},
@@ -3969,6 +3976,73 @@ async function pcRender(D){const pc=D||pcData();const W=1080,H=1350;const c=docu
   x.fillStyle='#ffffff55';x.font=F(400,15);x.fillText('Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.',48,H-46);x.fillText('Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card art via Scryfall.',48,H-26);
   x.restore();return c}
 const pcMe=()=>{const m=(S.players.find(p=>p.id==='me')||{}).name;return m&&m!=='Me'?m:'Player'};
+/* ---- Commander ideas: what to build next.
+   From your cards: how many of each commander's most played cards (EDHREC) you already own, and what the rest costs.
+   Like yours: EDHREC's similar commanders for the ones you've built. New to your table: colors nobody in your logged games has played.
+   Popular: EDHREC's top commanders this week, or Scryfall's most played commanders when EDHREC is off or doesn't answer. ---- */
+const CI={pool:null,pages:{},tok:0};
+const CIW=[['own','From your cards'],['like','Like yours'],['new','New to your table'],['pop','Popular']];
+const idKey=ci=>'WUBRG'.split('').filter(k=>(ci||[]).includes(k)).join('')||'C';
+const ID_NAMES={W:'mono-white',U:'mono-blue',B:'mono-black',R:'mono-red',G:'mono-green',C:'colorless',WU:'Azorius',UB:'Dimir',BR:'Rakdos',RG:'Gruul',WG:'Selesnya',WB:'Orzhov',UR:'Izzet',BG:'Golgari',WR:'Boros',UG:'Simic',
+  WUB:'Esper',UBR:'Grixis',BRG:'Jund',WRG:'Naya',WUG:'Bant',WBG:'Abzan',WUR:'Jeskai',UBG:'Sultai',WBR:'Mardu',URG:'Temur',WUBR:'four-color (no green)',UBRG:'four-color (no white)',WBRG:'four-color (no blue)',WURG:'four-color (no black)',WUBG:'four-color (no red)',WUBRG:'five-color'};
+const ciPips=ci=>'<span class="pips sm">'+((ci||[]).length?'WUBRG'.split('').filter(k=>ci.includes(k)):['C']).map(x=>`<span class="pip ${x==='C'?'':x}">${x}</span>`).join('')+'</span>';
+const ciBuilt=()=>new Set(S.decks.flatMap(d=>d.cmd).map(n=>frontOf(n).toLowerCase()));
+const ciFits=n=>{const f=UI.ciCol||[];return!f.length||(card(n).ci||[]).every(k=>f.includes(k))};
+async function ciPool(){if(CI.pool)return CI.pool;const names=[];const j=await edhFetch('week','commanders');
+  ((((j||{}).container||{}).json_dict||{}).cardlists||[]).forEach(l=>(l.cardviews||[]).forEach(c=>{if(c&&c.name)names.push(String(c.name))}));
+  let sc=[];try{const r=await sf('/cards/search?q='+encodeURIComponent('is:commander legal:commander -t:background')+'&order=edhrec&unique=cards');sc=(r.data||[]).map(c=>{slim(c);return c.name})}catch(e){}
+  if(names.length)try{await byNames(names)}catch(e){}
+  const seen=new Set(),out=[];[...names,...sc].forEach(n=>{const k=frontOf(n).toLowerCase();if(seen.has(k)||!CARDS[n])return;seen.add(k);out.push({n,pop:out.length+1})});
+  CI.popSrc=names.length?'edh':'sf';if(out.length)CI.pool=out;return out}
+/* a commander's most played cards on EDHREC: up to 60, basics and the commander left out */
+async function ciPage(n){if(CI.pages[n])return CI.pages[n];const j=await edhFetch(edhSlug([n]));if(!j)return null;const m=new Map();
+  ((((j.container||{}).json_dict||{}).cardlists)||[]).forEach(l=>(l.cardviews||[]).forEach(c=>{if(!c||!c.name)return;const pct=c.potential_decks?(c.num_decks||c.inclusion||0)/c.potential_decks:0;const o=m.get(c.name);if(!o||pct>o)m.set(c.name,pct)}));
+  const top=[...m.entries()].filter(([x])=>x!==n&&!/^(Plains|Island|Swamp|Mountain|Forest|Wastes)$/.test(x)).sort((a,b)=>b[1]-a[1]).slice(0,60).map(x=>x[0]);
+  const own=new Set(Object.keys(S.coll).filter(k=>S.coll[k]>0).map(k=>frontOf(k).toLowerCase()));const have=top.filter(x=>own.has(frontOf(x).toLowerCase()));
+  const sim=(Array.isArray(j.similar)?j.similar:[]).map(x=>typeof x==='string'?x:x&&x.name).filter(Boolean);
+  return CI.pages[n]={top,have,miss:top.filter(x=>!have.includes(x)),sim,cost:null}}
+const ciRow=(n,why)=>{const c=card(n);const im=img(c,'art_crop');return`<button class="item ciitem" data-act="ciOpen" data-n="${esc(n)}">${im?`<img src="${esc(im)}" alt="" loading="lazy">`:'<span class="ciph"></span>'}<span class="grow"><span class="name">${esc(frontOf(n))}</span> ${ciPips(c.ci)}<br><span class="muted small">${why}</span></span></button>`};
+function ciShow(tab){tab=tab||UI.ciTab||(Object.keys(S.coll).length>=30?'own':'pop');UI.ciTab=tab;const tok=++CI.tok;const col=UI.ciCol||[];
+  sheet('Commander ideas',`<div class="chips eqtabs" role="tablist">${CIW.filter(([k])=>!S.noEdh||k==='pop'||k==='new').map(([k,l])=>`<button class="chip ${tab===k?'on':''}" role="tab" aria-selected="${tab===k}" data-act="ciTab" data-k="${k}">${l}</button>`).join('')}</div>
+   <div class="chips" aria-label="Colors">${'WUBRG'.split('').map(x=>`<button class="chip cicol ${col.includes(x)?'on':''}" data-act="ciCol" data-k="${x}" aria-pressed="${col.includes(x)}" aria-label="${{W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'}[x]}"><span class="pip ${x}">${x}</span></button>`).join('')}<span class="muted small" style="align-self:center">${col.length?'Only these colors':'Any colors'}</span></div>
+   <p class="muted small" style="margin:0" id="ciWhy"></p><div class="list" id="ciList"><div class="empty">Looking…</div></div>`);
+  ({own:ciOwn,like:ciLike,new:ciNew,pop:ciPop}[tab]||ciPop)(tok)}
+const ciPut=(tok,why,rows,empty)=>{if(tok!==CI.tok)return;const w=$('#ciWhy'),l=$('#ciList');if(w)w.innerHTML=why;if(l)l.innerHTML=rows.length?rows.join(''):`<div class="empty">${empty}</div>`};
+async function ciOwn(tok){const owned=Object.keys(S.coll).filter(k=>S.coll[k]>0);
+  if(owned.length<30){ciPut(tok,'',[],'Add your cards to the Collection first (scan them, paste a list or import a file). Then this shows the commanders you can build mostly from cards you already have.');return}
+  if(S.noEdh){ciPut(tok,'',[],'This needs EDHREC, which is turned off in Setup.');return}
+  const pool=await ciPool();if(tok!==CI.tok)return;const built=ciBuilt();
+  const fit=n=>{const id=card(n).ci||[];let k=0;for(const o of owned){const x=CARDS[o];if(x&&(x.ci||[]).length&&x.ci.every(z=>id.includes(z)))k++}return k};
+  const per={};const cand=pool.filter(x=>!built.has(frontOf(x.n).toLowerCase())&&ciFits(x.n)).map(x=>({...x,f:fit(x.n)/Math.max(1,(card(x.n).ci||[]).length)})).filter(x=>x.f>0).sort((a,b)=>b.f-a.f||a.pop-b.pop).filter(x=>{const k=idKey(card(x.n).ci);per[k]=(per[k]||0)+1;return per[k]<=2}).slice(0,12);
+  if(!cand.length){ciPut(tok,'',[],'No commanders in these colors to check.');return}
+  const draw=done=>{const L=cand.filter(x=>CI.pages[x.n]&&CI.pages[x.n].have.length).sort((a,b)=>CI.pages[b.n].have.length-CI.pages[a.n].have.length);
+    ciPut(tok,`Popular commanders checked against your collection: how many of each one's 60 most played cards on EDHREC you already own.${done?'':' Checking '+(cand.length-L.length)+' more…'}`,L.map(x=>{const p=CI.pages[x.n];return ciRow(x.n,`You own <b>${p.have.length}</b> of its ${p.top.length} most played cards${p.cost!=null?` · the other ${p.miss.length} cost about ${money(p.cost)}`:''}`)}),done?(cand.some(x=>CI.pages[x.n])?'None of the popular commanders\' most played cards are in your collection yet.':'EDHREC didn\'t answer. Try again in a bit.'):'Checking…')};
+  for(const x of cand){if(tok!==CI.tok)return;await ciPage(x.n);draw(false)}
+  draw(true);const best=cand.filter(x=>CI.pages[x.n]).sort((a,b)=>CI.pages[b.n].have.length-CI.pages[a.n].have.length).slice(0,6);
+  for(const x of best){const p=CI.pages[x.n];if(p.cost!=null)continue;try{await byNames(p.miss)}catch(e){break}p.cost=p.miss.reduce((a,n)=>a+(card(n).p||0),0);if(tok!==CI.tok)return;draw(true)}}
+async function ciLike(tok){const ds=S.decks.filter(d=>d.cmd.length).slice(0,6);if(!ds.length){ciPut(tok,'',[],'Build a deck with a commander first. Then this shows commanders like the ones you play.');return}
+  const sc=new Map(),from={};const built=ciBuilt();
+  for(const d of ds){const p=await ciPage(d.cmd[0]);if(tok!==CI.tok)return;((p&&p.sim)||[]).forEach((n,i)=>{if(built.has(frontOf(n).toLowerCase()))return;sc.set(n,(sc.get(n)||0)+10-i);(from[n]=from[n]||[]).push(shortCmd(d.cmd[0]))})}
+  const names=[...sc.keys()];if(names.length)try{await byNames(names)}catch(e){}if(tok!==CI.tok)return;
+  const L=names.filter(n=>CARDS[n]&&ciFits(n)).sort((a,b)=>sc.get(b)-sc.get(a));
+  ciPut(tok,'Commanders EDHREC lists as similar to the ones you\'ve built.',L.map(n=>ciRow(n,'Like '+esc([...new Set(from[n])].slice(0,2).join(' and ')))),'EDHREC didn\'t list similar commanders for your decks'+(UI.ciCol&&UI.ciCol.length?' in these colors':'')+'.')}
+async function ciNew(tok){const pool=await ciPool();if(tok!==CI.tok)return;const seen=new Set();let games=0;
+  (S.games||[]).forEach(g=>{games++;g.players.forEach(p=>{const c=gpCmd(p);if(c&&CARDS[c])seen.add(idKey(CARDS[c].ci))})});
+  S.decks.forEach(d=>{if(d.cmd.length)seen.add(idKey(ident(d)))});const built=ciBuilt();const per={};
+  const L=pool.filter(x=>!built.has(frontOf(x.n).toLowerCase())&&ciFits(x.n)&&!seen.has(idKey(card(x.n).ci))).filter(x=>{const k=idKey(card(x.n).ci);per[k]=(per[k]||0)+1;return per[k]<=2}).slice(0,24);
+  ciPut(tok,games?`Colors nobody has played in your ${games} logged game${games===1?'':'s'}, and you haven't built.`:'Colors you haven\'t built yet. Log games and this also leaves out what your table plays.',
+    L.map(x=>ciRow(x.n,(games?'Nobody at your table has played ':'You haven\'t built ')+esc(ID_NAMES[idKey(card(x.n).ci)]||'this')+(games?'':' yet'))),'Your table has played every color combination. Nice.')}
+async function ciPop(tok){const pool=await ciPool();if(tok!==CI.tok)return;const L=pool.filter(x=>ciFits(x.n)).slice(0,40);
+  ciPut(tok,CI.popSrc==='edh'?'The most built commanders on EDHREC this week.':'The most played commanders, by EDHREC rank on Scryfall.',L.map(x=>ciRow(x.n,'#'+x.pop+(CI.popSrc==='edh'?' on EDHREC this week':' most played'))),'Couldn\'t reach EDHREC or Scryfall. Try again in a bit.')}
+async function ciOpen(n){const c=card(n);const p=CI.pages[n];const own=UI.ciTab==='own';
+  const chips=(L,max)=>`<div class="chips">${L.slice(0,max).map(x=>`<span class="chip" style="cursor:default">${esc(frontOf(x))}</span>`).join('')}${L.length>max?`<span class="muted small" style="align-self:center">and ${L.length-max} more</span>`:''}</div>`;
+  sheet(frontOf(n),`<div class="row" style="gap:14px;align-items:flex-start">${c.img?`<img src="${esc(c.img)}" alt="${esc(n)}" style="width:140px;border-radius:10px;flex:none">`:''}<div class="grow"><b>${esc(n)}</b><br>${ciPips(c.ci)} <span class="muted small">${esc(ID_NAMES[idKey(c.ci)]||'')}</span><p class="small" style="margin:8px 0 0">${esc((c.t||'').split(' // ')[0])}</p></div></div>
+   ${p&&p.top.length?`<p style="margin:0">You own <b>${p.have.length}</b> of its ${p.top.length} most played cards on EDHREC${p.cost!=null?`. The other ${p.miss.length} cost about <b>${money(p.cost)}</b>`:''}.</p>${p.have.length?'<span class="grp" style="margin:0">You have</span>'+chips(p.have,14):''}${p.miss.length?'<span class="grp" style="margin:0">You\'d need</span>'+chips(p.miss,14):''}`:''}`,
+   `<div class="row"><button class="grow" data-act="ciShowBack">Back</button>${S.noEdh?'':`<a class="btn grow" href="https://edhrec.com/commanders/${edhSlug([n])}" target="_blank" rel="noopener">EDHREC ↗</a>`}<button class="pri grow" data-act="ciStart" data-n="${esc(n)}">Start this deck</button></div>`);
+  if(p&&p.cost==null&&p.miss.length){try{await byNames(p.miss)}catch(e){return}p.cost=p.miss.reduce((a,x)=>a+(card(x).p||0),0);if(sheet.last===frontOf(n))ciOpen(n)}}
+Object.assign(A,{ciShow(){ciShow()},ciShowBack(){ciShow(UI.ciTab)},ciTab(e){ciShow(e.dataset.k)},ciCol(e){const k=e.dataset.k;const f=UI.ciCol||[];UI.ciCol=f.includes(k)?f.filter(x=>x!==k):[...f,k];ciShow(UI.ciTab)},
+  ciOpen(e){ciOpen(e.dataset.n)},
+  ciStart(e){const n=e.dataset.n;UI.nd={name:'',cmd:[n],goal:UI.ciTab==='own'?{own:1}:null};ndDraw(true)}});
 /* ---- Recap cards: a picture to share after each game, and one for each month that shows what changed. Same look as the player card. ---- */
 const RCF=(w,sz)=>`${w} ${sz}px Inter, system-ui, -apple-system, sans-serif`;
 const rcCover=(x,im,X,Y,w,h)=>{const sc=Math.max(w/im.width,h/im.height);x.drawImage(im,X+w/2-im.width*sc/2,Y+h/2-im.height*sc/2,im.width*sc,im.height*sc)};
