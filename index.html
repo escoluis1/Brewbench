@@ -721,6 +721,8 @@ button.ciask{justify-self:start;padding:6px 0;min-height:0;text-align:left}
 
 .dckm.warn{color:#b97800;background:color-mix(in srgb,#e3a400 20%,transparent)}
 details.ndgoal{display:grid;gap:8px}details.ndgoal>summary{cursor:pointer;font-weight:600;padding:4px 0}details.ndgoal[open]>summary{margin-bottom:4px}
+
+.dckbtns{display:flex;flex-direction:column;gap:6px;flex:none;align-items:stretch}.dckbtns:empty{display:none}
 </style>
 </head>
 <body>
@@ -741,8 +743,9 @@ details.ndgoal{display:grid;gap:8px}details.ndgoal>summary{cursor:pointer;font-w
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.94.0';
+const VERSION='5.95.0';
 const NEWS=[
+ ['5.95.0','Dec 15',['Ready to play, under the deck check on the Stats tab: legal, bracket set, every card in hand (or marked ordered), pulled from your binders and sleeved. When all five are done, Play a game with it opens a new game with the deck picked and moves it to Core.']],
  ['5.94.0','Dec 15',['Deck goals: when you make a deck, open Goals to pick the bracket you\'re aiming for, the most a card can cost and whether to use your cards first. You can change them later in the deck\'s menu.','Autofill goes by them: it starts with your price limit and Only cards I own, and a deck aiming for Bracket 1 or 2 gets no Game Changers or mass land denial (Bracket 1 no extra turns either). Bracket 3 gets no mass land denial and at most 3 Game Changers.','The deck check goes by them too: it flags a deck that plays above the bracket you set, with the cards that push it up, and cards over your price limit that you don\'t own.']],
  ['5.93.0','Dec 15',['Commander ideas, for when you don\'t know what to build next: open it from New deck. From your cards checks popular commanders against your collection, showing how many of each one\'s 60 most played cards on EDHREC you already own and what the rest costs. Like yours shows commanders EDHREC lists as similar to the ones you\'ve built, New to your table shows colors nobody in your logged games has played, and Popular shows EDHREC\'s top commanders this week. Tap colors to narrow any of them.','Start this deck opens New deck with that commander. A deck started from your cards remembers it, so Autofill opens with Only cards I own turned on.']],
  ['5.92.2','Dec 14',['The goes-first reasons are all Magic now: missed land drops, one-land keeps, land, Sol Ring, go, the upkeep trigger they will forget, and more.']],
@@ -1618,6 +1621,7 @@ function vDeck(){
      <button class="stat" data-act="stGC"><b class="num">${gc}</b><span>Changers</span></button>
    </div>
    <div class="secbox dckbox"><span class="grp" style="margin:0">Deck check</span>${dckHtml(d)}</div>
+   <div class="secbox dckbox"><span class="grp" style="margin:0">Ready to play</span>${readyHtml(d)}</div>
    ${statsPanel(d,{tot,non,avg,curve,mx})}`
     :dtab==='primer'?primerTab(d)
     :`${dckBar(d)}<div class="chips" style="align-items:center"><span class="grp" style="margin:0">Plan</span>${d.themes.map((t,i)=>`<button class="chip on" data-act="thEdit" data-i="${i}">${esc(t.name)}</button>`).join('')}<button class="chip" data-act="themes">${d.themes.length?'Edit':'Pick this deck\'s game plan themes'}</button></div>
@@ -2736,7 +2740,7 @@ const A={
   afCap(e){(UI.af=UI.af||{own:true,ownOnly:false}).cap=+e.dataset.v;afAsk(e.dataset.sid)},
   afTog(e){const o=UI.af||(UI.af={own:true,ownOnly:false});o[e.dataset.k]=!o[e.dataset.k];if(e.dataset.k==='ownOnly'&&o.ownOnly)o.own=true;afAsk(e.dataset.sid)},
   afUndo(){if(!AFUNDO)return;const d=S.decks.find(x=>x.id===AFUNDO.id);if(d){d.cards=JSON.parse(AFUNDO.cards);save()}AFUNDO=null;closeSheet();rerender();toast('Autofill undone')},
-  dckOpen(){const d=deck();sheet('Deck check',dckHtml(d))},
+  dckOpen(){const d=deck();sheet('Deck check',dckHtml(d)+'<span class="grp" style="margin:0">Ready to play</span>'+readyHtml(d))},
   trRefNow(){trRefresh(true)},
   brUse(e){const d=deck();d.bracket=+e.dataset.v;save();rerender();if(!$('#sheet').hidden&&sheet.last==='Deck check')A.dckOpen();toast('Bracket set to '+d.bracket+' '+BRACKETS[d.bracket])},
   stCards(){statSheet('cards')},stOwned(){statSheet('owned')},stValue(){statSheet('value')},stGC(){statSheet('gc')},
@@ -3991,6 +3995,18 @@ async function pcRender(D){const pc=D||pcData();const W=1080,H=1350;const c=docu
   x.fillStyle='#ffffff55';x.font=F(400,15);x.fillText('Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.',48,H-46);x.fillText('Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card art via Scryfall.',48,H-26);
   x.restore();return c}
 const pcMe=()=>{const m=(S.players.find(p=>p.id==='me')||{}).name;return m&&m!=='Me'?m:'Player'};
+/* ---- Ready to play: the finish line. Legal, bracket set, every card in hand, pulled from the binders, sleeved. Then play a game with it. ---- */
+function readySteps(d){const L=deckCheck(d);const all=[...d.cmd.map(n=>({n,q:1})),...main(d)];const tot=cnt(all);const own=all.filter(c=>owned(c.n));const ownN=cnt(own);const pl=d.pulled||{};const pulled=own.filter(c=>pl[c.n]).length;const rd=d.ready||{};
+  return[{ok:!L.some(x=>x.ok===0),t:'Legal for Commander',sub:L.some(x=>x.ok===0)?'Fix what the deck check flags above.':''},
+   {ok:!!d.bracket,t:d.bracket?`Bracket ${d.bracket} ${BRACKETS[d.bracket]}`:'Set the bracket',sub:d.bracket?'':'So your table knows what to expect.',act:d.bracket?'':'brUse',v:brEst(d).b,btn:d.bracket?'':'Use '+brEst(d).b},
+   {ok:tot>0&&ownN>=tot,t:ownN>=tot&&tot?'Every card in hand':`You own ${ownN} of ${tot} cards`,sub:ownN<tot?'Order the rest from the buy list, or mark them ordered.':'',act:ownN<tot?'stValue':'',btn:'Buy list',chk:ownN<tot?'ordered':'',on:rd.ordered},
+   {ok:own.length>0&&pulled>=own.length,t:'Pulled from your binders',sub:own.length?`${pulled} of ${own.length} pulled`:'Nothing to pull until you own some of the cards',act:own.length?'pull':'',btn:'Pull list'},
+   {ok:!!rd.sleeved,t:'Sleeved',chk:'sleeved',on:rd.sleeved}]}
+function readyHtml(d){const st=readySteps(d);const n=st.filter(x=>x.ok||(x.chk==='ordered'&&x.on)).length;const done=n===st.length;
+  return`<div class="dck">${st.map(x=>{const ok=x.ok||(x.chk&&x.on);return`<div class="dckr"><span class="dckm ${ok?'ok':''}">${ico(ok?'check':'clock','solo')}</span><div class="grow"><b>${esc(x.t)}</b>${x.sub&&!ok?`<br><span class="muted small">${esc(x.sub)}</span>`:''}</div><span class="dckbtns">${x.act&&!ok?`<button class="sm" data-act="${x.act}" data-v="${x.v||''}">${esc(x.btn)}</button>`:''}${x.chk?`<button class="sm" data-act="readyTog" data-k="${x.chk}" aria-pressed="${!!x.on}">${x.on?(x.chk==='ordered'?'Ordered':'Done'):x.chk==='ordered'?'Mark ordered':'Mark done'}</button>`:''}</span></div>`}).join('')}
+   ${done?`<button class="pri" data-act="readyPlay">${ico('play')}Play a game with it</button>`:`<p class="muted small" style="margin:0">${n} of ${st.length} done.</p>`}</div>`}
+Object.assign(A,{readyTog(e){const d=deck();const k=e.dataset.k;d.ready={...(d.ready||{}),[k]:!(d.ready||{})[k]};save();rerender();if(!$('#sheet').hidden&&sheet.last==='Deck check')A.dckOpen()},
+  readyPlay(){const d=deck();if(!d.status)d.status='core';save();closeSheet();location.hash='play';rerender();gameSetup('live');if(GS&&GS.rows[0]){GS.rows[0].deck=d.name;if(d.bracket)GS.bracket=d.bracket;drawGS()}}});
 /* ---- Commander ideas: what to build next.
    From your cards: how many of each commander's most played cards (EDHREC) you already own, and what the rest costs.
    Like yours: EDHREC's similar commanders for the ones you've built. New to your table: colors nobody in your logged games has played.
