@@ -100,6 +100,77 @@ check('goes-first reasons and the life counter', async () => {
   assert.deepStrictEqual(errs, []); await close();
 });
 
+// cards with real Oracle wording, for the damage clock checks
+const DMG_CARDS = [
+  ['Guttersnipe', 'Creature — Goblin Shaman', '{2}{R}', 3, 'Whenever you cast an instant or sorcery spell, Guttersnipe deals 2 damage to each opponent.', '2/2'],
+  ['Tunneling Geopede', 'Creature — Insect', '{2}{R}', 3, 'Landfall — Whenever a land you control enters, Tunneling Geopede deals 1 damage to each opponent.', '3/2'],
+  ['Fiery Confluence', 'Sorcery', '{2}{R}{R}', 4, 'Choose three. You may choose the same mode more than once.\n• Fiery Confluence deals 1 damage to each creature.\n• Fiery Confluence deals 2 damage to each opponent.\n• Destroy target artifact.'],
+  ['Crackle with Power', 'Sorcery', '{X}{X}{X}{R}{R}', 2, 'Crackle with Power deals five times X damage to each of up to X targets.'],
+  ['Torbran, Thane of Red Fell', 'Legendary Creature — Dwarf Noble', '{1}{R}{R}{R}', 4, 'If a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead.', '2/4'],
+  ["Artist's Talent", 'Enchantment — Class', '{1}{R}', 2, "(Gain the next level as a sorcery to add its ability.)\nWhenever you cast a noncreature spell, you may discard a card. If you do, draw a card.\n{2}{R}: Level 2\nNoncreature spells you cast cost {1} less to cast.\n{2}{R}: Level 3\nIf a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead."],
+  ['Sheoldred, the Apocalypse', 'Legendary Creature — Phyrexian Praetor', '{2}{B}{B}', 4, 'Deathtouch\nWhenever you draw a card, you gain 2 life.\nWhenever an opponent draws a card, they lose 2 life.', '4/5'],
+  ['Blood Artist', 'Creature — Vampire', '{1}{B}', 2, 'Whenever Blood Artist or another creature dies, target player loses 1 life and you gain 1 life.', '0/1'],
+  ['Thermo-Alchemist', 'Creature — Human Shaman', '{1}{R}', 2, 'Defender\n{T}: Thermo-Alchemist deals 1 damage to each opponent.\nWhenever you cast an instant or sorcery spell, untap Thermo-Alchemist.', '0/3'],
+  ['Harrow', 'Instant', '{2}{G}', 3, 'As an additional cost to cast this spell, sacrifice a land.\nSearch your library for up to two basic land cards, put them onto the battlefield, then shuffle.'],
+  ['Wooded Foothills', 'Land', '', 0, '{T}, Pay 1 life, Sacrifice Wooded Foothills: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.'],
+];
+const seedDmg = (p, list) => p.evaluate(([L, cards]) => {
+  cards.forEach(([n, t, mc, cmc, o, pt]) => { CARDS[n] = { n, t, mc, cmc, o, ci: (mc.match(/[WUBRG]/g) || []), img: '', p: 0.25, lg: 'legal', pm: [], fx: [{ n, mc, t, o, pt: pt || '' }] }; });
+  CARDS.Mountain.pm = ['R']; CARDS.Island.pm = ['U'];
+  const d = deck(); if (L) d.cards = L.map(([n, q]) => ({ n, q, s: 'u' }));
+  for (const k in DSIM) delete DSIM[k];
+}, [list, DMG_CARDS]);
+
+check('the damage clock reads pingers, burn, amplifiers and Class levels', async () => {
+  const { p, errs, close } = await open();
+  await seedDmg(p, null);
+  const r = await p.evaluate(() => { const c = n => dmgCard(n); const one = (n, k) => c(n).parts.find(q => q.k === k) || null;
+    return { snipe: one('Guttersnipe', 'trig'), geo: one('Tunneling Geopede', 'trig').on, conf: c('Fiery Confluence').burn, crackle: c('Crackle with Power').burn[0], xN: c('Crackle with Power').xN,
+      torb: one('Torbran, Thane of Red Fell', 'amp'), talent: c("Artist's Talent").parts.map(q => q.k + q.lv), talentLv: c("Artist's Talent").lv, sheol: one('Sheoldred, the Apocalypse', 'trig'),
+      blood: [c('Blood Artist').dmg, c('Blood Artist').skip], bolt: c('Lightning Bolt').burn, thermo: c('Thermo-Alchemist').parts.map(q => q.k + (q.tap ? ':tap' : '') + (q.un ? ':untap' : '')),
+      harrow: c('Harrow').ramp, archer: one('Firebrand Archer', 'trig').f({ cre: true, tl: 'creature', col: [] }) }; });
+  assert.strictEqual(r.snipe.on, 'cast'); assert.deepStrictEqual(r.snipe.e, { n: 2, each: 1 });
+  assert.strictEqual(r.geo, 'land');
+  assert.deepStrictEqual(r.conf, [{ n: 2, each: 1, rep: 3 }], 'Fiery Confluence: three times 2 to each opponent');
+  assert.deepStrictEqual([r.crackle.n, r.crackle.xm, r.crackle.upx, r.xN], ['x', 5, 1, 3]);
+  assert.deepStrictEqual([r.torb.add, r.torb.c], [2, 'R']);
+  assert.deepStrictEqual(r.talent, ['red2', 'amp3']); assert.deepStrictEqual(r.talentLv, { 2: 3, 3: 3 });
+  assert.deepStrictEqual([r.sheol.on, r.sheol.e.n, r.sheol.e.loss], ['opd', 2, 1]);
+  assert.deepStrictEqual(r.blood, [false, true], 'death triggers are listed as not counted');
+  assert.deepStrictEqual(r.bolt, [{ n: 3, that: 0 }]);
+  assert.deepStrictEqual(r.thermo, ['act:tap', 'trig:untap']);
+  assert.deepStrictEqual([r.harrow.bf, r.harrow.sac, r.harrow.tap], [2, 1, false]);
+  assert.strictEqual(r.archer, false, 'Firebrand Archer only counts noncreature spells');
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('the damage clock plays out the same way twice and shows in Deck stats', async () => {
+  const { p, errs, close } = await open();
+  await seedDmg(p, [['Mountain', 34], ['Wooded Foothills', 4], ['Guttersnipe', 1], ['Tunneling Geopede', 1], ['Thermo-Alchemist', 1], ['Torbran, Thane of Red Fell', 1], ["Artist's Talent", 1],
+    ['Fiery Confluence', 1], ['Crackle with Power', 1], ['Harrow', 1], ['Lightning Bolt', 20], ['Opt', 24], ['Firebrand Archer', 10]]);
+  const r = await p.evaluate(() => { const d = deck(); const a = dmgSim(d); for (const k in DSIM) delete DSIM[k]; const b = dmgSim(d);
+    UI.dtab = 'stats'; S.simple = true; rerender(); const tile = document.querySelector('[data-act="dsSheet"][data-k="dmg"]'); tile.click(); const sheetText = document.querySelector('#sheet').textContent; closeSheet();
+    S.simple = false; UI.ds = { dmg: true }; rerender(); const open = !!document.querySelector('.dsr.open table.odds');
+    d.cards = d.cards.filter(c => c.n !== 'Firebrand Archer'); d.cards.find(c => c.n === 'Guttersnipe').q = 11; const more = dmgSim(d);
+    return { same: JSON.stringify(a) === JSON.stringify(b), cum: a.cum, med: a.med, more: more.cum[10], src: a.src.length, pieces: a.pieces.length, tier: tile.textContent, sheet: /All three dead/.test(sheetText) && /Where the damage comes from/i.test(sheetText), open }; });
+  assert.ok(r.same, 'the same deck gives the same answer');
+  assert.ok(r.cum.every((v, i) => v >= 0 && v <= 1 && (i === 0 || v >= r.cum[i - 1])), 'kill chance only goes up');
+  assert.ok(r.med.every((v, i) => i === 0 || v >= r.med[i - 1]), 'damage only goes up');
+  assert.ok(r.cum[12] > 0.2 && r.cum[5] < 0.05, 'kills sometimes, but not by turn 5: ' + r.cum[12] + ' / ' + r.cum[5]);
+  assert.ok(r.more > r.cum[10] + 0.1, `Guttersnipes (2 a spell) should be faster than Firebrand Archers (1 a spell): ${r.more} vs ${r.cum[10]}`);
+  assert.ok(r.src >= 4 && r.pieces >= 8);
+  assert.ok(/Damage clock\s*T\d+/.test(r.tier), r.tier); assert.ok(r.sheet); assert.ok(r.open);
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('the damage clock stays out of decks without pingers or burn', async () => {
+  const { p, errs, close } = await open();
+  await seedDmg(p, [['Island', 36], ['Opt', 40], ['Rhystic Study', 1], ['Lightning Bolt', 1]]);
+  const r = await p.evaluate(() => { UI.dtab = 'stats'; rerender(); return { row: !!document.querySelector('[data-k="dmg"]'), clock: dmgRow(deck()) }; });
+  assert.deepStrictEqual(r, { row: false, clock: null });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {
