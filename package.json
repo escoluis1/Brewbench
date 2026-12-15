@@ -1,0 +1,11 @@
+{
+  "name": "bolt-the-bird",
+  "private": true,
+  "description": "Bolt the Bird, a Commander deck builder, collection tracker and life counter. The app itself is index.html; this file only sets up the tests.",
+  "scripts": {
+    "test": "node tests/smoke.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}
