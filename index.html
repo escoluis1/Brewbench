@@ -718,6 +718,9 @@ button.dckbar>.ico{color:var(--danger);margin:0}
 .ciitem{display:flex;align-items:center;gap:12px;text-align:left}.ciitem>img,.ciitem>.ciph{width:64px;height:46px;border-radius:8px;object-fit:cover;flex:none;background:color-mix(in srgb,var(--muted) 18%,transparent)}
 .ciitem .pips{vertical-align:-3px}.cicol{padding:4px 6px;min-height:36px}.cicol .pip{margin:0}
 button.ciask{justify-self:start;padding:6px 0;min-height:0;text-align:left}
+
+.dckm.warn{color:#b97800;background:color-mix(in srgb,#e3a400 20%,transparent)}
+details.ndgoal{display:grid;gap:8px}details.ndgoal>summary{cursor:pointer;font-weight:600;padding:4px 0}details.ndgoal[open]>summary{margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -738,8 +741,9 @@ button.ciask{justify-self:start;padding:6px 0;min-height:0;text-align:left}
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.93.0';
+const VERSION='5.94.0';
 const NEWS=[
+ ['5.94.0','Dec 15',['Deck goals: when you make a deck, open Goals to pick the bracket you\'re aiming for, the most a card can cost and whether to use your cards first. You can change them later in the deck\'s menu.','Autofill goes by them: it starts with your price limit and Only cards I own, and a deck aiming for Bracket 1 or 2 gets no Game Changers or mass land denial (Bracket 1 no extra turns either). Bracket 3 gets no mass land denial and at most 3 Game Changers.','The deck check goes by them too: it flags a deck that plays above the bracket you set, with the cards that push it up, and cards over your price limit that you don\'t own.']],
  ['5.93.0','Dec 15',['Commander ideas, for when you don\'t know what to build next: open it from New deck. From your cards checks popular commanders against your collection, showing how many of each one\'s 60 most played cards on EDHREC you already own and what the rest costs. Like yours shows commanders EDHREC lists as similar to the ones you\'ve built, New to your table shows colors nobody in your logged games has played, and Popular shows EDHREC\'s top commanders this week. Tap colors to narrow any of them.','Start this deck opens New deck with that commander. A deck started from your cards remembers it, so Autofill opens with Only cards I own turned on.']],
  ['5.92.2','Dec 14',['The goes-first reasons are all Magic now: missed land drops, one-land keeps, land, Sol Ring, go, the upkeep trigger they will forget, and more.']],
  ['5.92.1','Dec 14',['The Maybeboard never counts toward the deck: section counts and targets, Autofill, draw odds and the Plan theme counts leave its cards out, including cards that still had an Also counts toward share from before. Adding a basic land to the Maybeboard no longer adds one to the deck\'s Lands, and adding a card that\'s already in the deck to the Maybeboard moves it there.']],
@@ -1459,14 +1463,16 @@ function deckCheck(d){const id=ident(d),rows=deckRows(d),t=total(d),out=[];
   const ban=rows.filter(r=>card(r.n).lg==='banned'),nl=rows.filter(r=>card(r.n).lg==='not_legal'),wait=rows.some(r=>CARDS[r.n]&&CARDS[r.n].lg===undefined);
   out.push(ban.length||nl.length?{ok:0,t:ban.length?`${ban.length} card${ban.length>1?'s':''} banned in Commander`:`${nl.length} card${nl.length>1?'s':''} not legal in Commander`,sub:nl.length?(ban.length?`Plus ${nl.length} not legal in Commander, like Un-set and digital-only cards.`:'Un-set, digital-only and other cards that can\'t be played in Commander.'):'',list:[...ban,...nl]}
     :wait?{ok:2,t:LGRUN[d.id]===2?'Couldn\'t check the banned list':'Checking the banned list…',sub:LGRUN[d.id]===2?'Scryfall didn\'t answer. It checks again next time you open the app.':''}:{ok:1,t:'Nothing banned'});
-  const dup=rows.filter(r=>!r.cmd&&r.q>1&&!isBasic(r.n)&&!ANYNUM(r.n));
+  const dup=rows.filter(r=>!r.cmd&&r.q>1&&!isBasic(r.n)&&!ANYNUM(r.n));const g=d.goal||{};
+  if(d.bracket&&d.bracket<4){const e=brEst(d);if(e.b>d.bracket){const ns=[...new Set([...e.gc,...e.mld])];out.push({ok:4,t:`Plays above Bracket ${d.bracket} ${BRACKETS[d.bracket]}`,sub:brWhy(e),list:ns.map(n=>({n,q:1}))})}else out.push({ok:1,t:`Fits Bracket ${d.bracket} ${BRACKETS[d.bracket]}`,sub:'The bracket you set for this deck.'})}
+  if(g.cap){const over=rows.filter(r=>!r.cmd&&!owned(r.n)&&card(r.n).p>g.cap);out.push(over.length?{ok:4,t:`${over.length} card${over.length>1?'s':''} over your $${g.cap} limit`,sub:'Cards you own don\'t count. Tap one to swap it out.',list:over}:{ok:1,t:`Every card you still need is $${g.cap} or less`})}
   if(!S.noEdh&&d.cmd.length){const L=COMBOS[d.cmd.join('|')],cb=combosIn(d);out.push(L===false?{ok:2,t:'Couldn\'t get combos from EDHREC',sub:'They load again next time you open the app.'}:!cb?{ok:2,t:'Checking EDHREC for combos…'}
     :cb.length?{ok:3,ic:'infinity',t:`${cb.length} combo${cb.length>1?'s':''} in the deck`,sub:'From EDHREC\'s combos for '+d.cmd.map(shortCmd).join(' + ')+'. Tap a card to see it.',combos:cb.sort((a,b)=>a.cards.length-b.cards.length||b.n-a.n)}:{ok:1,t:'No combos from EDHREC\'s list',sub:'EDHREC lists '+L.length+' for '+d.cmd.map(shortCmd).join(' + ')+'.'})}
   out.push(dup.length?{ok:0,t:`${dup.length} card${dup.length>1?'s have':' has'} more than one copy`,sub:'Commander allows one of each card, except basic lands.',list:dup}:{ok:1,t:'One copy of each card'});
   return out}
 const dckBad=d=>deckCheck(d).filter(x=>x.ok===0&&!x.soft);
 function dckHtml(d){const L=deckCheck(d),e=brEst(d),br=deckBracket(d);
-  const mk=x=>`<span class="dckm ${x.ok===1?'ok':x.ok>=2||x.soft?'':'bad'}">${ico(x.ic||(x.ok===1?'check':x.ok===2?'clock':x.soft?'hourglass':'alert'),'solo')}</span>`;
+  const mk=x=>`<span class="dckm ${x.ok===1?'ok':x.ok===4?'warn':x.ok>=2||x.soft?'':'bad'}">${ico(x.ic||(x.ok===1?'check':x.ok===2?'clock':x.soft?'hourglass':'alert'),'solo')}</span>`;
   return`<div class="dck">${L.map(x=>`<div class="dckr">${mk(x)}<div class="grow"><b>${esc(x.t)}</b>${x.sub?`<br><span class="muted small">${esc(x.sub)}</span>`:''}${x.list?`<div class="chips dckl">${x.list.map(r=>`<button class="chip" data-act="cardSheet" data-n="${esc(r.n)}">${r.q>1?r.q+'× ':''}${esc(r.n.split(' // ')[0])}</button>`).join('')}</div>`:''}${x.combos?x.combos.map(c=>`<div class="chips dckl dcb">${c.cards.map(n=>{const k=[...d.cmd,...d.cards.map(z=>z.n)].find(z=>frontOf(z).toLowerCase()===frontOf(n).toLowerCase())||n;return`<button class="chip" data-act="cardSheet" data-n="${esc(k)}">${esc(frontOf(n))}</button>`}).join('<span class="muted">+</span>')}${c.n?`<span class="muted small">${c.n.toLocaleString()} decks</span>`:''}</div>`).join(''):''}</div>${x.act?`<button class="sm" data-act="${x.act}">${esc(x.btn)}</button>`:''}</div>`).join('')}
    <div class="dckr"><span class="dckm">${ico('shield','solo')}</span><div class="grow"><b>Estimated bracket: ${e.b} ${BRACKETS[e.b]}</b><br><span class="muted small">${esc(brWhy(e))}${br&&br!==e.b?` You have it set to ${br} ${BRACKETS[br]}.`:''}</span></div>${br!==e.b?`<button class="sm" data-act="brUse" data-v="${e.b}">Use ${e.b}</button>`:''}</div></div>`}
 const dckBar=d=>{const b=dckBad(d);return b.length?`<button class="secbox dckbar" data-act="dckOpen">${ico('alert')}<span class="grow">${b.length===1?esc(b[0].t):b.length+' things keep this deck from being legal'}</span><span class="muted small">Check ›</span></button>`:''};
@@ -1512,7 +1518,10 @@ async function autofill(d,only,opt){
   const landSec=d.sections.find(s=>/land/i.test(s.name));const have=s=>cnt(inSec(d,s.id));const need=s=>s.target-have(s);
   const lands=()=>cnt(main(d).filter(c=>anyLand(c.n)));const spells=()=>cnt(main(d).filter(c=>!anyLand(c.n)));
   const landGoal=landSec?landSec.target:38;const spellRoom=()=>100-d.cmd.length-Math.max(landGoal,lands())-spells();
-  const want=c=>(!opt.ownOnly||owned(c.n))&&(!opt.cap||owned(c.n)||!(card(c.n).p>opt.cap));const ownB=n=>opt.own&&owned(n)?1:0;
+  /* the deck's bracket: 1 and 2 skip Game Changers and mass land denial (1 also extra turns), 3 skips mass land denial and stops at 3 Game Changers */
+  const br=d.bracket||0;const gcN=()=>[...d.cmd,...main(d).map(c=>c.n)].filter(n=>card(n).gc).length;
+  const brOk=n=>{const c=card(n),o=c.o||'';if(!br||br>=4)return true;if(MLD_RX.test(o))return false;if(br<=2&&c.gc)return false;if(br===1&&XT_RX.test(o))return false;return true};
+  const want=c=>(!opt.ownOnly||owned(c.n))&&(!opt.cap||owned(c.n)||!(card(c.n).p>opt.cap))&&brOk(c.n);const ownB=n=>opt.own&&owned(n)?1:0;
   const targets=d.sections.filter(s=>s!==landSec&&(!only||only===s.id));const fixed=targets.filter(s=>!s.flex),flex=targets.filter(s=>s.flex);
   // 1. candidates: EDHREC picks for the commander, plus the top results of every section's own search
   prog(S.noEdh?'Searching Scryfall…':'Getting EDHREC picks for '+d.cmd.join(' + ')+'…');
@@ -1535,7 +1544,7 @@ async function autofill(d,only,opt){
   if(list.length&&targets.length){try{const res=await matchSections(d,list.map(c=>({n:c.n})),(s,i,n)=>prog('Checking which cards fit '+s.name+' ('+(i+1)+' of '+n+')'));
     res.forEach(r=>r.names.forEach(n=>{const c=C.get(n);if(c)c.fits.add(r.s.id)}))}catch(e){}}
   const FX=opt.fit!==false?fitCtx(d):null;const fitV=n=>FX?fitAdj(FX,n).v:0;
-  const put=(c,s,why)=>{if(inDeck(d,c.n))return false;if(FX)fitAdd(FX,c.n);const also=[...c.fits].filter(i=>i!==s.id&&i!==landSec?.id);d.cards.push({n:c.n,s:s.id,q:1,...(also.length?{x:also}:{})});C.delete(c.n);log.push({n:c.n,s:s.name,why,multi:also.length});return true};
+  const put=(c,s,why)=>{if(inDeck(d,c.n))return false;if(br===3&&card(c.n).gc&&gcN()>=3)return false;if(FX)fitAdd(FX,c.n);const also=[...c.fits].filter(i=>i!==s.id&&i!==landSec?.id);d.cards.push({n:c.n,s:s.id,q:1,...(also.length?{x:also}:{})});C.delete(c.n);log.push({n:c.n,s:s.name,why,multi:also.length});return true};
   // 3. take turns: each section that still needs cards gets one card per round, preferring cards that also fill other needy sections
   const planIds=new Set(flex.map(s=>s.id));const done=new Set();
   prog('Filling sections…');
@@ -1564,9 +1573,9 @@ async function autofill(d,only,opt){
   save();rerender();
   log.short=fixed.filter(s=>need(s)>0).map(s=>({name:s.name,n:need(s),why:done.has(s.id)?'none':'room'}));return log}
 function afAsk(sid){const d=deck();if(!d.cmd.length){toast('Pick a commander first');return}const s=sid&&secOf(d,sid);
-  if(UI.afDeck!==d.id){UI.af={own:true,ownOnly:!!(d.goal&&d.goal.own)};UI.afDeck=d.id}const o=UI.af;if(!o.mode)o.mode='syn';if(o.fit===undefined)o.fit=true;
+  if(UI.afDeck!==d.id){const g=d.goal||{};UI.af={own:true,ownOnly:!!g.own,cap:g.cap||0};UI.afDeck=d.id}const o=UI.af;if(!o.mode)o.mode='syn';if(o.fit===undefined)o.fit=true;
   sheet(s?'Autofill '+s.name:'Autofill deck',`<p style="margin:0">${s?`Fills <b>${esc(s.name)}</b> up to ${s.flex?'about ':''}${s.target} cards`:`Fills every section up to its target and stops at 100 cards`}, ${S.noEdh?`using ${s?'the section\'s':'each section\'s'} own Scryfall search, most played cards first.${s&&/land/i.test(s.name)||!s?' Lands come from the Lands section\'s search plus basics split by your mana symbols.':''}`:`using what EDHREC players run with ${esc(d.cmd.join(' + '))} first, then ${s?'the section\'s':'each section\'s'} own Scryfall search.${s&&/land/i.test(s.name)||!s?' Lands use EDHREC\'s land picks plus basics split by your mana symbols.':''}`}</p>
-   <p class="muted small" style="margin:0">Cards already in the deck stay. Cards in the Maybeboard are skipped. You can undo it right after.</p>
+   <p class="muted small" style="margin:0">Cards already in the deck stay. Cards in the Maybeboard are skipped. You can undo it right after.${d.bracket&&d.bracket<4?` Aiming for Bracket ${d.bracket}, so it skips mass land denial${d.bracket<=2?(d.bracket===1?', Game Changers and extra turns':' and Game Changers'):' and stops at 3 Game Changers'}.`:''}</p>
    ${S.noEdh?'<p class="muted small" style="margin:0">EDHREC is off in Setup, so cards are picked by how many decks play them overall, not with your commander.</p>':''}<div ${S.noEdh?'hidden':''}><b>Pick cards by</b><div class="chips" style="margin-top:6px"><button class="chip ${o.mode==='syn'?'on':''}" data-act="afMode" data-v="syn" data-sid="${sid||''}">Synergy with my Plan</button><button class="chip ${o.mode==='pop'?'on':''}" data-act="afMode" data-v="pop" data-sid="${sid||''}">Most popular</button></div>
    <p class="muted small" style="margin:6px 0 0">${o.mode==='syn'?`Favors cards EDHREC marks as high synergy with ${esc(d.cmd.join(' + '))}, and cards that fit your Plan themes${d.themes.length?' ('+esc(d.themes.map(t=>t.name).join(', '))+')':''}.`:`Favors the cards played in the most ${esc(d.cmd.join(' + '))} decks on EDHREC, whatever the theme.`}</p></div>
    <div class="row"><span class="grow">Put cards I own first</span><button class="sm" data-act="afTog" data-k="own" data-sid="${sid||''}" aria-pressed="${o.own}">${o.own?'On':'Off'}</button></div>
@@ -2505,11 +2514,17 @@ function ndDraw(clearQ){const nd=UI.nd;const pq=nd.cmd.length===1?pairQ(nd.cmd[0
    ${nd.cmd.length?`<div class="chips">${nd.cmd.map(n=>{const im=img(card(n),'art_crop');return`<button class="chip on" data-act="ndCmdDel" data-n="${esc(n)}" style="display:inline-flex;align-items:center;gap:6px">${im?`<img src="${esc(im)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">`:''}${esc(n.split(' // ')[0])} ✕</button>`}).join('')}</div>`:''}
    ${nd.cmd.length<2&&pq!==null?`<input id="ndQ" type="text" placeholder="${nd.cmd.length?pairLbl(pq):'Start typing a commander'}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="search"><div id="ndBox" class="list" style="margin-top:6px"></div>`:''}
    ${nd.cmd.length?'':`<button class="ghost small ciask" data-act="ciShow">${ico('sparkle')}Not sure what to build? Commander ideas</button>`}
+   ${(()=>{const g=nd.goal||{};const sum=[nd.br?'Bracket '+nd.br:'',g.cap?'under $'+g.cap+' a card':'',g.own?'your cards first':''].filter(Boolean).join(', ')||'none yet';
+     return`<details class="ndgoal" ${nd.gOpen?'open':''}><summary>Goals <span class="muted small">(${esc(sum)})</span></summary>
+     <span class="muted small">Bracket you're aiming for</span><div class="chips">${[1,2,3,4,5].map(b=>`<button class="chip ${nd.br===b?'on':''}" data-act="ndBr" data-v="${b}">${b} ${BRACKETS[b]}</button>`).join('')}</div>
+     <span class="muted small">Most a card can cost</span><div class="chips">${[0,1,3,5,10,25].map(v=>`<button class="chip ${(g.cap||0)===v?'on':''}" data-act="ndCap" data-v="${v}">${v?'$'+v:'Any price'}</button>`).join('')}</div>
+     <div class="row"><span class="grow">Use cards I own first</span><button class="sm" data-act="ndOwn" aria-pressed="${!!g.own}">${g.own?'On':'Off'}</button></div>
+     <p class="muted small" style="margin:0">Autofill and the deck check go by these. You can change them later in the deck's menu.</p></details>`})()}
    <label for="dName">Deck name</label><input id="dName" value="${esc(nd.name)}" placeholder="${esc(ph)}" autocomplete="off" enterkeyhint="done">
    <p class="muted small" style="margin:0">${nd.cmd.length?'Leave the name blank to use the commander\'s.':'You can also pick the commander later.'} Then pick the deck's themes.</p>`,
    `<div style="display:grid;gap:8px"><button class="pri" data-act="createDeck">Create deck</button><div class="row"><button class="grow" data-act="createDeck" data-then="scan">${ico('camera')}Create and scan cards</button><button class="grow" data-act="createDeck" data-then="paste">${ico('paste')}Create and paste a list</button></div></div>`);
   const sh=$('#sheet .sheet');if(sh)sh.classList.add('nd');
-  const q=$('#ndQ');if(q){q.addEventListener('input',()=>{ndSuggest(q.value)});if(!nd.cmd.length)q.focus();else if(pq)ndSuggest('')}}
+  const q=$('#ndQ');if(q){q.addEventListener('input',()=>{ndSuggest(q.value)});if(!nd.cmd.length){if(clearQ!=='goal')q.focus()}else if(pq)ndSuggest('')}}
 function ndSuggest(v){const box=$('#ndBox');if(!box)return;clearTimeout(UI.ndT);const q=v.trim();const nd=UI.nd||{cmd:[]};const pq=nd.cmd.length===1?pairQ(nd.cmd[0])||'':'';if(q.length<2&&!pq){box.innerHTML='';return}box.innerHTML='<p class="muted small" style="margin:4px 0">Searching…</p>';
   UI.ndT=setTimeout(async()=>{const tag=UI.ndQ=q+'|'+pq;let L=[];try{const j=await sf('/cards/search?q='+encodeURIComponent((q.length>=2?q.replace(/"/g,'')+' ':'')+(pq?'('+pq+')':'is:commander'))+'&order=edhrec&unique=cards');L=(j.data||[]).filter(c=>!nd.cmd.includes(c.name)).slice(0,6).map(c=>{slim(c);return c.name})}catch(e){}
     if(UI.ndQ!==tag||!box.isConnected)return;
@@ -2655,7 +2670,7 @@ const A={
   ndCmd(e){ndRead();const n=e.dataset.k;const c=UI.nd.cmd;if(!c.includes(n)){if(c.length>=2)c.shift();c.push(n)}ndDraw(true)},
   ndCmdDel(e){ndRead();UI.nd.cmd=UI.nd.cmd.filter(n=>n!==e.dataset.n);ndDraw()},
   createDeck(e){ndRead();const nd=UI.nd||{name:'',cmd:[]};const then=e&&e.dataset&&e.dataset.then;
-    const d={id:uid(),name:nd.name||(nd.cmd.length?nd.cmd.map(shortCmd).join(' + '):'Untitled deck'),cmd:nd.cmd.slice(),arch:'',themes:[],sections:withLands(S.template.map(x=>({...x,id:uid()}))),cards:[],...(nd.goal?{goal:nd.goal}:{})};
+    const d={id:uid(),name:nd.name||(nd.cmd.length?nd.cmd.map(shortCmd).join(' + '):'Untitled deck'),cmd:nd.cmd.slice(),arch:'',themes:[],sections:withLands(S.template.map(x=>({...x,id:uid()}))),cards:[],...(nd.goal?{goal:nd.goal}:{}),...(nd.br?{bracket:nd.br}:{})};
     S.decks.unshift(d);UI.nd=null;save();closeSheet();UI.deck=d.id;location.hash='deck';route();
     if(then==='scan'){scOpen(d.id);return}if(then==='paste'){A.pasteOpen({dataset:{sid:'u'}});return}
     if(!d.cmd.length)A.setCmd();else themeSheet()},
@@ -4754,10 +4769,17 @@ Object.assign(A,{
   deckTab(e){S.deckTab=e.dataset.v;save(false);rerender()},
   deckFold(e){const d=deck();const v=e.dataset.v;d.status=d.status===v?'':v;save();rerender();toast(d.status?'Moved to '+DFOLD.find(f=>f[0]===v)[2]:'Folder set automatically');A.deckActs({dataset:{id:d.id}})},
   deckBr(e){const d=deck();const v=+e.dataset.v;d.bracket=d.bracket===v?0:v;save();rerender();A.deckActs({dataset:{id:d.id}})},
+  deckCap(e){const d=deck();d.goal={...(d.goal||{}),cap:+e.dataset.v};UI.afDeck=null;save();rerender();A.deckActs({dataset:{id:d.id}})},
+  deckOwn(){const d=deck();const g=d.goal||{};d.goal={...g,own:g.own?0:1};UI.afDeck=null;save();rerender();A.deckActs({dataset:{id:d.id}})},
+  ndBr(e){ndRead();const v=+e.dataset.v;UI.nd.br=UI.nd.br===v?0:v;UI.nd.gOpen=1;ndDraw('goal')},
+  ndCap(e){ndRead();UI.nd.goal={...(UI.nd.goal||{}),cap:+e.dataset.v};UI.nd.gOpen=1;ndDraw('goal')},
+  ndOwn(){ndRead();const g=UI.nd.goal||{};UI.nd.goal={...g,own:g.own?0:1};UI.nd.gOpen=1;ndDraw('goal')},
   deckActs(e){UI.deck=e.dataset.id;const d=deck();const top=S.decks[0]===d;
     sheet(d.name,`<p class="muted small" style="margin:0">${esc(d.cmd.join(' + ')||'No commander yet')} · ${total(d)}/100 cards</p>
      <label style="margin-top:8px">Folder <span class="muted small">(${d.status?'set by you':'automatic: Core at 99+ cards'})</span></label><div class="chips">${DFOLD.map(([k,ic,l])=>`<button class="chip ${dStatus(d)===k?'on':''}" data-act="deckFold" data-v="${k}">${ico(ic)}${l}</button>`).join('')}</div>
-     <label style="margin-top:8px">Bracket <span class="muted small">(${d.bracket?'set by you':deckBracket(d)?'from your last game with it':main(d).length?'not set · the cards look like '+brEst(d).b:'not set'})</span></label><div class="chips">${[1,2,3,4,5].map(b=>`<button class="chip ${deckBracket(d)===b?'on':''}" data-act="deckBr" data-v="${b}">${b} ${BRACKETS[b]}</button>`).join('')}</div><div class="list">
+     <label style="margin-top:8px">Bracket <span class="muted small">(${d.bracket?'set by you':deckBracket(d)?'from your last game with it':main(d).length?'not set · the cards look like '+brEst(d).b:'not set'})</span></label><div class="chips">${[1,2,3,4,5].map(b=>`<button class="chip ${deckBracket(d)===b?'on':''}" data-act="deckBr" data-v="${b}">${b} ${BRACKETS[b]}</button>`).join('')}</div>
+     <label style="margin-top:8px">Most a card can cost <span class="muted small">(Autofill and the deck check go by it)</span></label><div class="chips">${[0,1,3,5,10,25].map(v=>`<button class="chip ${((d.goal||{}).cap||0)===v?'on':''}" data-act="deckCap" data-v="${v}">${v?'$'+v:'Any price'}</button>`).join('')}</div>
+     <div class="row" style="margin-top:8px"><span class="grow">Use cards I own first <span class="muted small">(Autofill starts with Only cards I own)</span></span><button class="sm" data-act="deckOwn" aria-pressed="${!!(d.goal||{}).own}">${(d.goal||{}).own?'On':'Off'}</button></div><div class="list">
      <button class="item" data-act="openDeck" data-id="${d.id}">${ico('open')}Open</button>
      <button class="item" data-act="test">${ico('play')}Test deck</button>
      <button class="item" data-act="rename">${ico('edit')}Rename</button>
