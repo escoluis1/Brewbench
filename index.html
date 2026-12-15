@@ -749,8 +749,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.96.0';
+const VERSION='5.97.0';
 const NEWS=[
+ ['5.97.0','Dec 15',['Share a link to this deck, in the deck\'s menu: the whole list rides in the link, so anyone can open it, with or without the app. It opens as a read-only deck page with the commander, sections, card count and price, and Copy to my decks.','Import a deck takes links too: paste an Archidekt deck link and it reads the list with its categories, commander and Maybeboard. Moxfield doesn\'t let other apps read its decks, so a Moxfield link tells you how to copy the list from there instead.']],
  ['5.96.0','Dec 15',['Lands from your curve: the Lands section shows how many lands your spells suggest, using Frank Karsten\'s formula for Commander (average mana value, less a little for each cheap ramp and draw spell). Tap it to see the math and turn Match my curve on or off. When it\'s on, the Lands target follows the deck as it changes; off, it only suggests.','Pick them myself, 3 at a time: in the Autofill and Fill sheets. You get three cards for a section, best first, each with why it\'s there (how many decks with your commander run it, its synergy, whether you own it, its price). Add one or ask for three more. From Autofill it moves on to the next section that needs cards. It goes by the deck\'s goals.']],
  ['5.95.0','Dec 15',['Ready to play, under the deck check on the Stats tab: legal, bracket set, every card in hand (or marked ordered), pulled from your binders and sleeved. When all five are done, Play a game with it opens a new game with the deck picked and moves it to Core.']],
  ['5.94.0','Dec 15',['Deck goals: when you make a deck, open Goals to pick the bracket you\'re aiming for, the most a card can cost and whether to use your cards first. You can change them later in the deck\'s menu.','Autofill goes by them: it starts with your price limit and Only cards I own, and a deck aiming for Bracket 1 or 2 gets no Game Changers or mass land denial (Bracket 1 no extra turns either). Bracket 3 gets no mass land denial and at most 3 Game Changers.','The deck check goes by them too: it flags a deck that plays above the bracket you set, with the cards that push it up, and cards over your price limit that you don\'t own.']],
@@ -3584,6 +3585,7 @@ Object.assign(A,{
     if(!card||card.uid!==p.friend.uid){toast(p.name+' stopped sharing, or changed their code');return}const before=p.decks.length;await frMerge(p,{...card,code:p.friend.code});if(e.dataset.back==='trade'){toast(p.friend.trade?'Updated '+p.name+'\'s trade list':p.name+' hasn\'t shared a trade list');rerender();return}toast(p.decks.length>before?(p.decks.length-before)+' new deck'+(p.decks.length-before===1?'':'s'):'Already up to date');openPlayer(p.id)}
 });
 const _sheetClose=closeSheet;closeSheet=function(){frScanStop();return _sheetClose.apply(this,arguments)};
+if(/#v=/.test(location.hash))setTimeout(()=>window.dispatchEvent(new HashChangeEvent('hashchange')),700);
 window.addEventListener('hashchange',()=>{const m=/#friend=([A-Z0-9]{6})/i.exec(location.hash);if(m){history.replaceState(null,'',location.pathname+'#play');rerender();setTimeout(()=>friendPage(m[1].toUpperCase()),300)}});
 /* A friend link or the QR on someone's player card. Anyone who opens it sees that player's card and decks first, even on their first visit.
    Adding a friend needs an account, so a visitor who isn't signed in is sent to sign in, and the friend is added right after. */
@@ -4824,6 +4826,39 @@ Object.assign(A,{
 /* ================= deck options on the Decks tab ================= */
 const deckText=d=>[...d.cmd.map(n=>'1 '+n),...main(d).map(c=>c.q+' '+c.n)].join('\n');
 function deckFile(d){const cards={};[...d.cmd,...d.cards.map(c=>c.n)].forEach(n=>{if(CARDS[n])cards[n]=CARDS[n]});return JSON.stringify({brewbench:'deck',v:1,deck:d,cards})}
+/* ---- Deck links: the whole list rides in the link itself (compressed), so anyone can open it, with or without the app, and no server is needed.
+   Opening one shows a read-only deck page with Copy to my decks. ---- */
+const b64u={en:u8=>{let s='';u8.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},de:t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))}};
+async function zipStr(str,back){const u=back?b64u.de(str):new TextEncoder().encode(str);if(typeof CompressionStream==='undefined')return null;
+  const st=new Blob([u]).stream().pipeThrough(back?new DecompressionStream('deflate-raw'):new CompressionStream('deflate-raw'));const out=new Uint8Array(await new Response(st).arrayBuffer());return back?new TextDecoder().decode(out):b64u.en(out)}
+async function deckLink(d){const j={v:1,n:d.name,c:d.cmd,t:(d.themes||[]).map(t=>t.name),s:d.sections.map(x=>[x.id,x.name,x.target,x.flex?1:0,x.role||'']),k:d.cards.map(c=>[c.n,c.s,c.q,...((c.x||[]).length?[c.x]:[])])};
+  const raw=JSON.stringify(j);let z=null;try{z=await zipStr(raw)}catch(e){}const tag=z?'z'+z:'j'+b64u.en(new TextEncoder().encode(raw));return location.origin+location.pathname+'#v='+tag}
+async function readLink(tag){const raw=tag[0]==='z'?await zipStr(tag.slice(1),true):new TextDecoder().decode(b64u.de(tag.slice(1)));const j=JSON.parse(raw);if(!j||j.v!==1||!Array.isArray(j.k))throw new Error('bad link');
+  return{name:String(j.n||'Shared deck'),cmd:(j.c||[]).map(String),arch:'',themes:(j.t||[]).map(n=>({name:String(n)})),sections:(j.s||[]).map(x=>({id:String(x[0]),name:String(x[1]),target:+x[2]||0,flex:!!x[3],...(x[4]?{role:x[4]}:{})})),cards:j.k.map(x=>({n:String(x[0]),s:String(x[1]),q:+x[2]||1,...(x[3]?{x:x[3]}:{})}))}}
+async function deckPage(tag){sheet('Shared deck','<div class="empty">Opening the deck…</div>');let d;try{d=await readLink(tag)}catch(e){sheet('Shared deck','<p style="margin:0">This deck link is broken or cut off. Ask for it again.</p>');return}
+  UI.shared=d;try{await byNames([...d.cmd,...d.cards.map(c=>c.n)])}catch(e){}if(UI.shared!==d)return;
+  const m=d.cards.filter(c=>c.s!=='m'),tot=d.cmd.length+m.reduce((a,c)=>a+c.q,0),val=[...d.cmd.map(n=>({n,q:1})),...m].reduce((a,c)=>a+(card(c.n).p||0)*c.q,0);const c0=d.cmd[0]?card(d.cmd[0]):null;
+  const grp=[...d.sections,{id:'u',name:'Unsorted'},{id:'m',name:'Maybeboard'}].map(s=>({s,cs:d.cards.filter(c=>c.s===s.id).sort((a,b)=>a.n.localeCompare(b.n))})).filter(g=>g.cs.length);
+  sheet(d.name,`${c0&&c0.img?`<div class="row" style="gap:14px;align-items:flex-start"><img src="${esc(c0.img)}" alt="${esc(d.cmd[0])}" style="width:120px;border-radius:8px;flex:none"><div class="grow"><b>${esc(d.cmd.join(' + '))}</b><br><span class="muted small">${tot} cards · about ${money(val)}${d.themes.length?' · '+esc(d.themes.map(t=>t.name).join(', ')):''}</span></div></div>`:`<p style="margin:0"><b>${esc(d.cmd.join(' + ')||'No commander')}</b> · ${tot} cards</p>`}
+   ${grp.map(g=>`<div><span class="grp" style="margin:0">${esc(g.s.name)} · ${g.cs.reduce((a,c)=>a+c.q,0)}</span><div class="list">${g.cs.map(c=>`<button class="crow" data-act="peekN" data-n="${esc(c.n)}"><span class="dot ${owned(c.n)?'own':''}" title="${owned(c.n)?'You own it':'You don\'t own it'}"></span><span class="name">${c.q>1?c.q+'× ':''}${esc(c.n)}</span>${costOrMana(card(c.n))}</button>`).join('')}</div></div>`).join('')}
+   <p class="muted small" style="margin:0">Shared with Bolt the Bird, a free Commander app for building decks, tracking your collection and playing.${Object.keys(S.coll).length?' Filled dots are cards you own.':''}</p>`,
+   `<button class="pri" data-act="sharedCopy">Copy to my decks</button>`)}
+Object.assign(A,{
+  async deckLinkOut(){const d=deck();let url;try{url=await deckLink(d)}catch(e){toast('Could not make the link');return}
+    try{if(navigator.share){await navigator.share({title:d.name,text:d.name+' on Bolt the Bird',url});return}}catch(e){if(e&&e.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){sheet('Deck link',`<textarea readonly id="exp">${esc(url)}</textarea>`,`<button class="pri" data-act="copyExp">Copy</button>`)}},
+  sharedCopy(){const d=UI.shared;if(!d)return;const nd=addDeckFromFile({deck:JSON.parse(JSON.stringify(d)),cards:{}});UI.shared=null;closeSheet();UI.deck=nd.id;location.hash='deck';route();toast('Copied '+nd.name+' to your decks');hydrate()},
+  peekN(e){peek(e.dataset.n)}});
+window.addEventListener('hashchange',()=>{const m=/#v=([A-Za-z0-9_-]+)/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname+'#decks');rerender();setTimeout(()=>deckPage(m[1]),200)}});
+/* Import from a deck link: Archidekt shares its decks with other apps; Moxfield doesn't, so a Moxfield link explains how to paste the list instead */
+async function linkImport(url){const a=url.match(/archidekt\.com\/(?:api\/)?decks\/(\d+)/i),mx=/moxfield\.com/i.test(url);
+  if(mx)throw new Error('Moxfield doesn\'t let other apps read its decks. In Moxfield, open the deck, tap More → Export → Copy plain text, and paste it here.');
+  if(!a)throw new Error('That link isn\'t a deck from Archidekt. Paste the card list instead.');
+  let j;try{const r=await fetch('https://archidekt.com/api/decks/'+a[1]+'/');if(!r.ok)throw 0;j=await r.json()}catch(e){throw new Error('Couldn\'t read that Archidekt deck. If it\'s private, make it public, or use Export → Copy on Archidekt and paste the list here.')}
+  const cats={};(j.categories||[]).forEach(c=>{cats[c.name]=c});
+  const lines=(j.cards||[]).map(c=>{const n=(((c.card||{}).oracleCard)||{}).name||((c.card||{}).name);if(!n)return'';const cs=(c.categories||[]).filter(Boolean);const k=cs[0]||'';const off=k&&cats[k]&&cats[k].includedInDeck===false;
+    return`${c.quantity||1}x ${n}${/^commander$/i.test(k)?' [Commander]':off?' [Maybeboard]':k?' ['+k+']':''}`}).filter(Boolean);
+  return{name:j.name||'Archidekt deck',text:lines.join('\n')}}
 function addDeckFromFile(j){const d=j.deck;if(!d||!Array.isArray(d.cards)||!Array.isArray(d.sections))throw 0;Object.entries(j.cards||{}).forEach(([n,c])=>{if(!CARDS[n])CARDS[n]=c});
   const nd={...d,id:uid(),themes:d.themes||[],cmd:d.cmd||[],pulled:{}};nd.sections.forEach(applyRole);if(S.decks.some(x=>x.name===nd.name))nd.name+=' (imported)';S.decks.unshift(nd);save();return nd}
 Object.assign(A,{
@@ -4845,6 +4880,7 @@ Object.assign(A,{
      <button class="item" data-act="test">${ico('play')}Test deck</button>
      <button class="item" data-act="rename">${ico('edit')}Rename</button>
      <button class="item" data-act="deckDup">${ico('dup')}Duplicate</button>
+     <button class="item" data-act="deckLinkOut">${ico('link')}Share a link to this deck</button>
      <button class="item" data-act="deckShare">${ico('share')}Share card list</button>
      <button class="item" data-act="deckFileOut">${ico('export')}Share as a Bolt the Bird deck file</button>
      <button class="item" data-act="exportDeck">${ico('export')}Export card list</button>
@@ -4862,13 +4898,15 @@ Object.assign(A,{
     try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:d.name});closeSheet();return}}catch(e){if(e&&e.name==='AbortError')return}
     download(name,txt);closeSheet();toast('Deck file downloaded')},
   deckImport(){sheet('Import a deck',`<label for="diName">Deck name</label><input id="diName" placeholder="Used when you paste a card list" autocomplete="off">
-     <label for="diText">Paste a card list</label><textarea id="diText" placeholder="1 Sol Ring&#10;1 Arcane Signet"></textarea>
+     <label for="diText">Paste a card list or a deck link</label><textarea id="diText" placeholder="1 Sol Ring&#10;1 Arcane Signet&#10;or https://archidekt.com/decks/…"></textarea>
      <p class="muted small" style="margin:0">One card per line. Cards are filed into sections automatically. If the list marks the commander (a Commander heading, or [Commander] from Archidekt), it's set for you. Otherwise you pick it afterwards.</p>
      <label for="diFile">Or choose a Bolt the Bird deck file</label><input id="diFile" type="file" accept=".json,application/json">
      <p class="muted small" style="margin:0">A deck file from someone else's Bolt the Bird keeps its sections and themes.</p>`,`<button class="pri" data-act="deckImportGo">Import</button>`)},
   async deckImportGo(){const f=$('#diFile').files[0];let txt=$('#diText').value.trim();
     if(f){try{txt=await f.text()}catch(e){toast('Could not read that file');return}}
     if(!txt){toast('Paste a card list or choose a file');return}
+    const lv=txt.match(/#v=([A-Za-z0-9_-]+)/);if(lv&&!/\n/.test(txt)){closeSheet();deckPage(lv[1]);return}
+    if(/^https?:\/\/\S+$/.test(txt)){toast('Reading the deck link…');try{const r=await linkImport(txt);txt=r.text;if(!$('#diName').value.trim())$('#diName').value=r.name}catch(e){toast(e.message);return}}
     if(txt[0]==='{'){try{const j=JSON.parse(txt);if(j.brewbench!=='deck')throw 0;const d=addDeckFromFile(j);closeSheet();UI.deck=d.id;location.hash='deck';route();toast('Imported '+d.name);hydrate()}catch(e){toast(/"decks"/.test(txt)?'That is a full backup. Use Setup → Import backup for it.':'That is not a Bolt the Bird deck file')}return}
     const d={id:uid(),name:$('#diName').value.trim()||'Imported deck',cmd:[],arch:'',themes:[],sections:withLands(S.template.map(x=>({...x,id:uid()}))),cards:[]};
     S.decks.unshift(d);save();UI.deck=d.id;closeSheet();location.hash='deck';route();importList(txt,'deck')}
