@@ -749,8 +749,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.98.0';
+const VERSION='5.99.0';
 const NEWS=[
+ ['5.99.0','Dec 15',['Commander brackets from Wizards\' December 14, 2026 update. The brackets are now Exhibition, Battlecruiser, Clash, High-Power and Unlimited. High-Power is a new Bracket 4, and Wizards merged the old 4 (Optimized) and 5 (cEDH) into Unlimited, so decks and games you had at 4 moved to 5. If a deck fits High-Power, its deck check offers Use 4.','The bracket estimate, the deck check, Autofill and Pick them myself follow the new rules: Clash allows up to 3 Game Changers but no fast mana, High-Power up to 6 with 3 fast mana at most, Brackets 1 to 3 allow no two-card combos and one extra turn card at most, and only Unlimited allows mass land denial.','The new Game Changers list is built in, with its five categories (Disruption, Tutors, Resource Advantage, Permanent Fast Mana and Combo Pieces), so it\'s right even on cards saved before the update. The Changers sheet shows each card\'s category.','Griselbrand and Sylvan Primordial are legal in Commander again (both are now Game Changers), so the deck check no longer calls them banned.']],
  ['5.98.0','Dec 15',['Damage clock, a new row in Deck stats for decks with pingers and burn: the app plays your deck out against three opponents at 40 life and shows the turn they\'re all dead in half of games, the chance by each turn, how much each opponent takes for each land and each spell, and which cards deal the damage.','It reads landfall, spell-cast, creature-enters, draw and upkeep triggers, burn and life loss, amplifiers like Torbran, cost reducers, extra land drops, Treasures, lands from your graveyard and playing from the top of your library, with delirium when a card asks for it. Combat, tokens and death triggers aren\'t counted, and How this is worked out lists the cards it counted and any it couldn\'t.']],
  ['5.97.2','Dec 15',['Behind the scenes: the app now has smoke tests in the tests folder (loading in every look, pasted lists, export, deck check, the Maybeboard, search length, deck links, lands from the curve, deck goals, recap cards and the life counter). GitHub runs them on every push.']],
  ['5.97.1','Dec 15',['Commander ideas works without EDHREC too: when EDHREC is off or doesn\'t answer, From your cards checks the most played cards in each commander\'s colors on Scryfall instead of that commander\'s own list.']],
@@ -1025,6 +1026,7 @@ function norm(){S.loc=S.loc||{};S.fq=S.fq||{};
   if(!S.mStd2){S.mStd2=1;S.template=STD()}
   if(!S.mInt){S.mInt=1;[S.template,...(S.decks||[]).map(d=>d.sections)].forEach(l=>l.forEach(x=>{if(x.q===INTERACT_OLD)x.q=INTERACT}))}S.games=S.games||[];S.players=S.players||[];if(!S.players.some(p=>p.id==='me'))S.players.unshift({id:'me',name:'Me'});S.players.forEach(p=>{p.decks=p.decks||[];p.notes=p.notes||'';p.tag=p.tag||''});
   if(!S.mDraw){S.mDraw=1;(S.decks||[]).forEach(d=>(d.sections||[]).forEach(s=>{if(s.name==='Card Advantage')s.name='Draw'}));(S.archetypes||[]).forEach(a=>(a.sections||[]).forEach(s=>{if(s.name==='Card Advantage')s.name='Draw'}))}
+  if(!S.mBr26){S.mBr26=1;const up=x=>{if(x&&x.bracket===4)x.bracket=5};(S.decks||[]).forEach(d=>{up(d);up(d.vbase);(d.vars||[]).forEach(up)});(S.games||[]).forEach(up);up(S.live);if(S.lastBracket===4)S.lastBracket=5}
   if(!S.m38){S.m38=1;(S.archetypes||[]).forEach(a=>a.sections.forEach(s=>{if(s.name==='Lands'&&s.target===37)s.target=38}))}}
 /* storage: the browser's large store (IndexedDB), falling back to the small one (localStorage) when it is unavailable */
 let DB=null;let STORE='';
@@ -1162,6 +1164,20 @@ async function sf(path,body,again){const heavy=/^\/cards\/(search|named|random|c
   if(r.status===404)return{data:[]};
   const j=await r.json();if(!r.ok)throw new Error(j.details||'Scryfall could not run that search.');return j;
 }
+/* ---- Game Changers, from the Commander Brackets Beta Update of December 14, 2026 (Wizards of the Coast): 59 cards in five categories.
+   This list is the app's source of truth, so a card's Game Changer flag doesn't wait on Scryfall or on cards saved before the update.
+   Wizards' next check-ins: March 8, June 21, October 4 and December 13, 2027. Update this list, GCV and NOW_LEGAL after each one. ---- */
+const GCV='2026-12-14';
+const GC_CATS={'Disruption':['Aura Shards','Braids, Cabal Minion','Cyclonic Rift','Drannith Magistrate','Farewell','Fierce Guardianship','Force of Will','Glacial Chasm','Grand Arbiter Augustin IV','Humility','Narset, Parter of Veils','Notion Thief','Opposition Agent','Orcish Bowmasters',"Teferi's Protection",'Tergrid, God of Fright','The Tabernacle at Pendrell Vale'],
+  'Tutors':['Crop Rotation','Demonic Consultation','Demonic Tutor','Enlightened Tutor','Entomb','Gamble','Gifts Ungiven','Imperial Seal','Intuition','Mystical Tutor','Natural Order','Survival of the Fittest','Tainted Pact','Vampiric Tutor','Worldly Tutor'],
+  'Resource Advantage':["Bolas's Citadel",'Field of the Dead','Griselbrand',"Jeska's Will",'Mana Drain','Necropotence','Rhystic Study','Seedborn Muse','Smothering Tithe','Sylvan Primordial','The One Ring'],
+  'Permanent Fast Mana':['Ancient Tomb','Chrome Mox',"Gaea's Cradle",'Gemstone Caverns','Grim Monolith',"Lion's Eye Diamond",'Mana Vault',"Mishra's Workshop",'Mox Amber','Mox Diamond','Mox Opal',"Serra's Sanctum"],
+  'Combo Pieces':['Ad Nauseam','Displacer Kitten',"Thassa's Oracle",'Underworld Breach']};
+const GC_OF={};Object.entries(GC_CATS).forEach(([k,L])=>L.forEach(n=>GC_OF[n]=k));
+const gcCat=n=>GC_OF[String(n||'').split(' // ')[0]]||'';
+const isFastGC=n=>gcCat(n)==='Permanent Fast Mana';
+/* unbanned in Commander on December 14, 2026, in case a card saved earlier (or Scryfall) still says banned */
+const NOW_LEGAL={'Griselbrand':1,'Sylvan Primordial':1};
 /* Scryfall's q can be at most 1000 characters. Splits card names into groups so "(q) (!"a" or !"b" …)" always fits. */
 function qChunks(q,items,nm){nm=nm||(x=>x);const room=1000-q.length-8;const out=[];if(room<40)return out;let cur=[],len=0;
   items.forEach(it=>{const t=nm(it).split(' // ')[0].replace(/"/g,'').length+7;if(cur.length&&len+t>room){out.push(cur);cur=[];len=0}cur.push(it);len+=t});if(cur.length)out.push(cur);return out}
@@ -1170,7 +1186,7 @@ function slim(c){
   const f=(c.card_faces&&c.card_faces[0])||{};const iu=c.image_uris||f.image_uris||{};const pr=c.prices||{};
   return CARDS[c.name]={n:c.name,mc:c.mana_cost||f.mana_cost||'',cmc:c.cmc||0,t:c.type_line||'',ly:c.layout||'',
     o:c.oracle_text||(c.card_faces||[]).map(x=>x.name+'\n'+(x.oracle_text||'')).join('\n\n'),
-    ci:c.color_identity||[],a:c.artist||f.artist||'',img:iu.normal||'',p:+(pr.usd||pr.usd_foil||0),pf:+(pr.usd_foil||pr.usd_etched||0),gc:!!c.game_changer,er:c.edhrec_rank||0,lg:(c.legalities||{}).commander||'',pm:c.produced_mana||[],img2:(c.card_faces&&c.card_faces[1]&&c.card_faces[1].image_uris&&c.card_faces[1].image_uris.normal)||'',
+    ci:c.color_identity||[],a:c.artist||f.artist||'',img:iu.normal||'',p:+(pr.usd||pr.usd_foil||0),pf:+(pr.usd_foil||pr.usd_etched||0),gc:!!gcCat(c.name),gv:GCV,er:c.edhrec_rank||0,lg:NOW_LEGAL[c.name]?'legal':(c.legalities||{}).commander||'',pm:c.produced_mana||[],img2:(c.card_faces&&c.card_faces[1]&&c.card_faces[1].image_uris&&c.card_faces[1].image_uris.normal)||'',
     fx:(c.card_faces&&c.card_faces.length>1?c.card_faces:[c]).map(x=>({n:x.name||c.name,mc:x.mana_cost||'',t:x.type_line||'',o:x.oracle_text||'',pt:x.power!=null?x.power+'/'+x.toughness:x.loyalty!=null?'Loyalty '+x.loyalty:x.defense!=null?'Defense '+x.defense:''}))};
 }
 async function search(q){const j=await sf('/cards/search?order=edhrec&q='+encodeURIComponent(q));return j.data.map(slim)}
@@ -1200,7 +1216,9 @@ function parseList(text){const lines=text.split(/\r?\n/);const head=csvRow(lines
 
 /* ================= deck helpers ================= */
 const deck=()=>S.decks.find(d=>d.id===UI.deck);
-const card=n=>CARDS[n]||{n,mc:'',cmc:0,t:'',o:'',ci:[],img:'',p:0};
+const card=n=>{const c=CARDS[n];if(!c)return{n,mc:'',cmc:0,t:'',o:'',ci:[],img:'',p:0};
+  /* cards saved before the latest Game Changers list catch up the first time they're read */
+  if(c.gv!==GCV){c.gc=!!gcCat(n);if(NOW_LEGAL[String(n).split(' // ')[0]])c.lg='legal';c.gv=GCV}return c};
 const ident=d=>[...new Set(d.cmd.flatMap(n=>card(n).ci))];
 const idf=d=>d.cmd.length?` id<=${ident(d).join('')||'c'} f:commander`:' f:commander';
 const owned=n=>S.coll[n]||0;
@@ -1421,8 +1439,8 @@ function statSheet(k){const d=deck();UI.stat=k;const rows=deckRows(d);let body='
       return`<div class="item"><button class="name ghost" style="text-align:left;color:inherit;padding:0;flex:1;min-width:0" data-act="peek" data-n="${esc(r.n)}">${r.q>1?r.q+'× ':''}${esc(r.n)}<br><span class="muted small">${sub}${on?' · in the order':''}</span></button><span class="num small">${pr}</span>${UI.buyAll?'':`<button class="sm${on?' pri':''}" data-act="buyOne" data-n="${esc(r.n)}" aria-pressed="${on}">${on?'✓ Buy':'+ Buy'}</button>`}</div>`}).join('')}</div>
      <p class="muted small" style="margin:0">Prices are Scryfall's lowest US price for each card${noP?`; ${noP} card${noP>1?'s have':' has'} no listed price`:''}. Store prices will differ.</p>`}
   if(k==='gc'){const g=rows.filter(r=>card(r.n).gc);
-    body=`<p class="muted small" style="margin:0">Game Changers are cards on Wizards of the Coast's official list of especially powerful Commander cards. How many a deck runs decides which bracket it fits in.</p>
-     <div class="list">${g.length?g.map(r=>statRow(r.n,1,r.cmd?'Commander':'',card(r.n).p?money(card(r.n).p):'')).join(''):'<div class="empty">This deck has no Game Changers.</div>'}</div>
+    body=`<p class="muted small" style="margin:0">Game Changers are the 59 cards on Wizards of the Coast's list of especially powerful Commander cards (December 14, 2026). Exhibition and Battlecruiser allow none, Clash up to 3 with no Permanent Fast Mana, High-Power up to 6 with 3 Permanent Fast Mana at most, and Unlimited any number.</p>
+     <div class="list">${g.length?g.map(r=>statRow(r.n,1,[r.cmd?'Commander':'',gcCat(r.n)].filter(Boolean).join(' · '),card(r.n).p?money(card(r.n).p):'')).join(''):'<div class="empty">This deck has no Game Changers.</div>'}</div>
      <button class="pri" data-act="gcAdd">Add Game Changers</button>`}
   sheet({cards:'Cards in '+d.name,owned:'Cards you own',value:'Deck value',gc:'Game Changers'}[k],body)}
 function deckExport(d,f){const sn=sid=>(secOf(d,sid)||{}).name||'';const mb=d.cards.filter(c=>c.s==='m');
@@ -1447,7 +1465,7 @@ function pairOk(a,b){const A=card(a),B=card(b);if(!(A.o||A.t)||!(B.o||B.t))retur
   const cb=x=>/Choose a Background/i.test(o(x)),bg=x=>/Background/.test(t(x));if(cb(a)&&bg(b)||cb(b)&&bg(a))return true;
   const dc=x=>/Doctor's companion/i.test(o(x)),dr=x=>/Time Lord Doctor/i.test(t(x));return dc(a)&&dr(b)||dc(b)&&dr(a)}
 /* ---- Combos: EDHREC's combo lists for the commander. A combo whose cards are all in the deck shows in the deck check;
-   a two-card one puts the bracket estimate at 3 or more, since Brackets 1 and 2 have none and Bracket 3 only late in the game ---- */
+   a two-card one puts the bracket estimate at 4 or more, since Brackets 1 to 3 allow none (from December 14, 2026) ---- */
 const COMBOS={};
 async function edhCombos(d){const key=d.cmd.join('|');if(key in COMBOS)return COMBOS[key];COMBOS[key]=null;
   let j=await edhFetch(edhSlug(d.cmd),'combos');if(!j&&d.cmd.length>1)j=await edhFetch(edhSlug([...d.cmd].reverse()),'combos');
@@ -1458,12 +1476,16 @@ async function edhCombos(d){const key=d.cmd.join('|');if(key in COMBOS)return CO
 function combosIn(d){const L=COMBOS[d.cmd.join('|')];if(!Array.isArray(L))return null;const have=new Set([...d.cmd,...main(d).map(c=>c.n)].map(n=>frontOf(n).toLowerCase()));
   return L.filter(c=>c.cards.every(x=>have.has(frontOf(x).toLowerCase())))}
 function queueCombos(d){if(S.noEdh||!d.cmd.length||d.cmd.join('|') in COMBOS)return;edhCombos(d).then(()=>{if(location.hash!=='#deck'||deck()!==d)return;if($('#sheet').hidden)rerender();else if(sheet.last==='Deck check')A.dckOpen()})}
-function brEst(d){const ns=[...d.cmd,...main(d).map(c=>c.n)];const gc=ns.filter(n=>card(n).gc),mld=ns.filter(n=>MLD_RX.test(card(n).o||'')),xt=ns.filter(n=>XT_RX.test(card(n).o||''));
+/* Brackets 1-2: no Game Changers. Clash (3): up to 3, none of them fast mana. High-Power (4): up to 6, at most 3 fast mana; combos and extra turns allowed.
+   Brackets 1-3: no two-card combos and no more than one extra turn. Brackets 1-4: no mass land denial. Unlimited (5): anything goes. */
+function brEst(d){const ns=[...d.cmd,...main(d).map(c=>c.n)];const gc=ns.filter(n=>card(n).gc),fast=gc.filter(isFastGC),mld=ns.filter(n=>MLD_RX.test(card(n).o||'')),xt=ns.filter(n=>XT_RX.test(card(n).o||''));
   const cb=combosIn(d);const two=(cb||[]).filter(c=>c.cards.length===2);
-  return{b:gc.length>3||mld.length?4:gc.length||two.length?3:2,gc,mld,xt,two,checked:!!cb}}
-const brWhy=e=>[e.gc.length?`${e.gc.length} Game Changer${e.gc.length>1?'s':''}${e.gc.length>3?', more than the 3 Bracket 3 allows':''}`:'No Game Changers',e.mld.length?'Mass land denial: '+e.mld.slice(0,2).map(frontOf).join(', '):'',
-  e.xt.length>1?`${e.xt.length} extra turn cards. Brackets 2 and 3 allow a few if they can't be chained`:'',
-  e.two.length?`${e.two.length} two-card combo${e.two.length>1?'s':''}, so 3 at least, and 4 if ${e.two.length>1?'one':'it'} can go off early`:e.checked?'No two-card combos from EDHREC\'s list':'Two-card combos aren\'t checked. An early one makes a deck Bracket 4'].filter(Boolean).join('. ')+'.';
+  return{b:mld.length||gc.length>6||fast.length>3?5:gc.length>3||fast.length||two.length||xt.length>1?4:gc.length?3:2,gc,fast,mld,xt,two,checked:!!cb}}
+const brWhy=e=>{const pl=(n,w)=>n+' '+w+(n===1?'':'s');return[e.gc.length?pl(e.gc.length,'Game Changer')+(e.gc.length>6?', more than the 6 High-Power allows':e.gc.length>3?', more than the 3 Clash allows':''):'No Game Changers',
+  e.fast.length?pl(e.fast.length,'fast mana Game Changer')+' ('+e.fast.slice(0,3).map(frontOf).join(', ')+(e.fast.length>3?'), more than the 3 High-Power allows':'), which Clash doesn\'t allow'):'',
+  e.mld.length?'Mass land denial: '+e.mld.slice(0,2).map(frontOf).join(', ')+'. Only Unlimited allows it':'',
+  e.xt.length>1?pl(e.xt.length,'extra turn card')+'. Brackets 1 to 3 expect one at most':'',
+  e.two.length?pl(e.two.length,'two-card combo')+', which Brackets 1 to 3 don\'t allow':e.checked?'No two-card combos from EDHREC\'s list':'Two-card combos aren\'t checked. One puts a deck in High-Power or higher'].filter(Boolean).join('. ')+'.'};
 const LGRUN={};
 function queueLg(d){if(LGRUN[d.id])return;const need=[...new Set([...d.cmd,...d.cards.map(c=>c.n)])].filter(n=>CARDS[n]&&CARDS[n].lg===undefined);if(!need.length)return;LGRUN[d.id]=1;
   setTimeout(async()=>{let ok=true;for(let i=0;i<need.length;i+=75){try{const j=await sf('/cards/collection',{identifiers:need.slice(i,i+75).map(n=>({name:n.split(' // ')[0]}))});(j.data||[]).forEach(slim)}catch(e){ok=false;break}}
@@ -1478,7 +1500,7 @@ function deckCheck(d){const id=ident(d),rows=deckRows(d),t=total(d),out=[];
   out.push(ban.length||nl.length?{ok:0,t:ban.length?`${ban.length} card${ban.length>1?'s':''} banned in Commander`:`${nl.length} card${nl.length>1?'s':''} not legal in Commander`,sub:nl.length?(ban.length?`Plus ${nl.length} not legal in Commander, like Un-set and digital-only cards.`:'Un-set, digital-only and other cards that can\'t be played in Commander.'):'',list:[...ban,...nl]}
     :wait?{ok:2,t:LGRUN[d.id]===2?'Couldn\'t check the banned list':'Checking the banned list…',sub:LGRUN[d.id]===2?'Scryfall didn\'t answer. It checks again next time you open the app.':''}:{ok:1,t:'Nothing banned'});
   const dup=rows.filter(r=>!r.cmd&&r.q>1&&!isBasic(r.n)&&!ANYNUM(r.n));const g=d.goal||{};
-  if(d.bracket&&d.bracket<4){const e=brEst(d);if(e.b>d.bracket){const ns=[...new Set([...e.gc,...e.mld])];out.push({ok:4,t:`Plays above Bracket ${d.bracket} ${BRACKETS[d.bracket]}`,sub:brWhy(e),list:ns.map(n=>({n,q:1}))})}else out.push({ok:1,t:`Fits Bracket ${d.bracket} ${BRACKETS[d.bracket]}`,sub:'The bracket you set for this deck.'})}
+  if(d.bracket&&d.bracket<5){const e=brEst(d);if(e.b>d.bracket){const ns=[...new Set([...(d.bracket<=2?e.gc:d.bracket===3?[...e.fast,...(e.gc.length>3?e.gc:[])]:[...(e.gc.length>6?e.gc:[]),...(e.fast.length>3?e.fast:[])]),...e.mld,...(d.bracket<=3&&e.xt.length>1?e.xt:[]),...(d.bracket<=3?e.two.flatMap(c=>c.cards):[])])];out.push({ok:4,t:`Plays above Bracket ${d.bracket} ${BRACKETS[d.bracket]}`,sub:brWhy(e),list:ns.map(n=>({n,q:1}))})}else out.push({ok:1,t:`Fits Bracket ${d.bracket} ${BRACKETS[d.bracket]}`,sub:'The bracket you set for this deck.'})}
   if(g.cap){const over=rows.filter(r=>!r.cmd&&!owned(r.n)&&card(r.n).p>g.cap);out.push(over.length?{ok:4,t:`${over.length} card${over.length>1?'s':''} over your $${g.cap} limit`,sub:'Cards you own don\'t count. Tap one to swap it out.',list:over}:{ok:1,t:`Every card you still need is $${g.cap} or less`})}
   if(!S.noEdh&&d.cmd.length){const L=COMBOS[d.cmd.join('|')],cb=combosIn(d);out.push(L===false?{ok:2,t:'Couldn\'t get combos from EDHREC',sub:'They load again next time you open the app.'}:!cb?{ok:2,t:'Checking EDHREC for combos…'}
     :cb.length?{ok:3,ic:'infinity',t:`${cb.length} combo${cb.length>1?'s':''} in the deck`,sub:'From EDHREC\'s combos for '+d.cmd.map(shortCmd).join(' + ')+'. Tap a card to see it.',combos:cb.sort((a,b)=>a.cards.length-b.cards.length||b.n-a.n)}:{ok:1,t:'No combos from EDHREC\'s list',sub:'EDHREC lists '+L.length+' for '+d.cmd.map(shortCmd).join(' + ')+'.'})}
@@ -1532,9 +1554,11 @@ async function autofill(d,only,opt){
   const landSec=d.sections.find(s=>/land/i.test(s.name));const have=s=>cnt(inSec(d,s.id));const need=s=>s.target-have(s);
   const lands=()=>cnt(main(d).filter(c=>anyLand(c.n)));const spells=()=>cnt(main(d).filter(c=>!anyLand(c.n)));
   const landGoal=landSec?landSec.target:38;const spellRoom=()=>100-d.cmd.length-Math.max(landGoal,lands())-spells();
-  /* the deck's bracket: 1 and 2 skip Game Changers and mass land denial (1 also extra turns), 3 skips mass land denial and stops at 3 Game Changers */
-  const br=d.bracket||0;const gcN=()=>[...d.cmd,...main(d).map(c=>c.n)].filter(n=>card(n).gc).length;
-  const brOk=n=>{const c=card(n),o=c.o||'';if(!br||br>=4)return true;if(MLD_RX.test(o))return false;if(br<=2&&c.gc)return false;if(br===1&&XT_RX.test(o))return false;return true};
+  /* the deck's bracket (December 14, 2026 rules): 1 to 4 skip mass land denial; 1 and 2 skip Game Changers; 3 skips fast mana Game Changers and stops at 3;
+     4 stops at 6, 3 of them fast mana; 1 to 3 take one extra turn card at most */
+  const br=d.bracket||0;const dk=()=>[...d.cmd,...main(d).map(c=>c.n)];const gcN=()=>dk().filter(n=>card(n).gc).length,fastN=()=>dk().filter(isFastGC).length,xtN=()=>dk().filter(n=>XT_RX.test(card(n).o||'')).length;
+  const brOk=n=>{const c=card(n),o=c.o||'';if(!br||br>=5)return true;if(MLD_RX.test(o))return false;if(br<=2&&c.gc)return false;if(br===3&&isFastGC(n))return false;return true};
+  const brRoom=n=>{if(!br||br>=5)return true;const c=card(n);if(br<=3&&XT_RX.test(c.o||'')&&xtN()>=1)return false;if(c.gc&&(br===3&&gcN()>=3||br===4&&(gcN()>=6||isFastGC(n)&&fastN()>=3)))return false;return true};
   const want=c=>(!opt.ownOnly||owned(c.n))&&(!opt.cap||owned(c.n)||!(card(c.n).p>opt.cap))&&brOk(c.n);const ownB=n=>opt.own&&owned(n)?1:0;
   const targets=d.sections.filter(s=>s!==landSec&&(!only||only===s.id));const fixed=targets.filter(s=>!s.flex),flex=targets.filter(s=>s.flex);
   // 1. candidates: EDHREC picks for the commander, plus the top results of every section's own search
@@ -1558,7 +1582,7 @@ async function autofill(d,only,opt){
   if(list.length&&targets.length){try{const res=await matchSections(d,list.map(c=>({n:c.n})),(s,i,n)=>prog('Checking which cards fit '+s.name+' ('+(i+1)+' of '+n+')'));
     res.forEach(r=>r.names.forEach(n=>{const c=C.get(n);if(c)c.fits.add(r.s.id)}))}catch(e){}}
   const FX=opt.fit!==false?fitCtx(d):null;const fitV=n=>FX?fitAdj(FX,n).v:0;
-  const put=(c,s,why)=>{if(inDeck(d,c.n))return false;if(br===3&&card(c.n).gc&&gcN()>=3)return false;if(FX)fitAdd(FX,c.n);const also=[...c.fits].filter(i=>i!==s.id&&i!==landSec?.id);d.cards.push({n:c.n,s:s.id,q:1,...(also.length?{x:also}:{})});C.delete(c.n);log.push({n:c.n,s:s.name,why,multi:also.length});return true};
+  const put=(c,s,why)=>{if(inDeck(d,c.n))return false;if(!brRoom(c.n))return false;if(FX)fitAdd(FX,c.n);const also=[...c.fits].filter(i=>i!==s.id&&i!==landSec?.id);d.cards.push({n:c.n,s:s.id,q:1,...(also.length?{x:also}:{})});C.delete(c.n);log.push({n:c.n,s:s.name,why,multi:also.length});return true};
   // 3. take turns: each section that still needs cards gets one card per round, preferring cards that also fill other needy sections
   const planIds=new Set(flex.map(s=>s.id));const done=new Set();
   prog('Filling sections…');
@@ -1589,7 +1613,7 @@ async function autofill(d,only,opt){
 function afAsk(sid){const d=deck();if(!d.cmd.length){toast('Pick a commander first');return}const s=sid&&secOf(d,sid);
   if(UI.afDeck!==d.id){const g=d.goal||{};UI.af={own:true,ownOnly:!!g.own,cap:g.cap||0};UI.afDeck=d.id}const o=UI.af;if(!o.mode)o.mode='syn';if(o.fit===undefined)o.fit=true;
   sheet(s?'Autofill '+s.name:'Autofill deck',`<p style="margin:0">${s?`Fills <b>${esc(s.name)}</b> up to ${s.flex?'about ':''}${s.target} cards`:`Fills every section up to its target and stops at 100 cards`}, ${S.noEdh?`using ${s?'the section\'s':'each section\'s'} own Scryfall search, most played cards first.${s&&/land/i.test(s.name)||!s?' Lands come from the Lands section\'s search plus basics split by your mana symbols.':''}`:`using what EDHREC players run with ${esc(d.cmd.join(' + '))} first, then ${s?'the section\'s':'each section\'s'} own Scryfall search.${s&&/land/i.test(s.name)||!s?' Lands use EDHREC\'s land picks plus basics split by your mana symbols.':''}`}</p>
-   <p class="muted small" style="margin:0">Cards already in the deck stay. Cards in the Maybeboard are skipped. You can undo it right after.${d.bracket&&d.bracket<4?` Aiming for Bracket ${d.bracket}, so it skips mass land denial${d.bracket<=2?(d.bracket===1?', Game Changers and extra turns':' and Game Changers'):' and stops at 3 Game Changers'}.`:''}</p>
+   <p class="muted small" style="margin:0">Cards already in the deck stay. Cards in the Maybeboard are skipped. You can undo it right after.${d.bracket&&d.bracket<5?` Aiming for ${BRACKETS[d.bracket]} (Bracket ${d.bracket}), so it skips mass land denial${d.bracket<=2?' and Game Changers, and adds one extra turn card at most':d.bracket===3?' and fast mana, stops at 3 Game Changers and adds one extra turn card at most':' and stops at 6 Game Changers, 3 of them fast mana'}.`:''}</p>
    ${S.noEdh?'<p class="muted small" style="margin:0">EDHREC is off in Setup, so cards are picked by how many decks play them overall, not with your commander.</p>':''}<div ${S.noEdh?'hidden':''}><b>Pick cards by</b><div class="chips" style="margin-top:6px"><button class="chip ${o.mode==='syn'?'on':''}" data-act="afMode" data-v="syn" data-sid="${sid||''}">Synergy with my Plan</button><button class="chip ${o.mode==='pop'?'on':''}" data-act="afMode" data-v="pop" data-sid="${sid||''}">Most popular</button></div>
    <p class="muted small" style="margin:6px 0 0">${o.mode==='syn'?`Favors cards EDHREC marks as high synergy with ${esc(d.cmd.join(' + '))}, and cards that fit your Plan themes${d.themes.length?' ('+esc(d.themes.map(t=>t.name).join(', '))+')':''}.`:`Favors the cards played in the most ${esc(d.cmd.join(' + '))} decks on EDHREC, whatever the theme.`}</p></div>
    <div class="row"><span class="grow">Put cards I own first</span><button class="sm" data-act="afTog" data-k="own" data-sid="${sid||''}" aria-pressed="${o.own}">${o.own?'On':'Off'}</button></div>
@@ -2229,6 +2253,12 @@ function drawRes(){const box=$('#res');if(!box||!R)return;
   box.innerHTML=head+(cs.length&&S.resPics?`<div class="rgrid">${cs.map(c=>{const st=status(c);return`<div class="rtile"><button class="info" data-act="peek" data-n="${esc(c.n)}">${c.img?`<img loading="lazy" alt="${esc(c.n)}" src="${esc(img(c,'normal'))}">`:`<span class="rname">${esc(c.n)}</span>`}${owned(c.n)?'<span class="rown">Owned</span>':''}</button><div class="rmeta"><span class="muted small">${esc(((R.meta&&R.meta[c.n])||'').replace(/^in /,'').replace(/ of decks/,'').replace(/synergy /,''))}${c.p?((R.meta&&R.meta[c.n])?' · ':'')+money(c.p):''}</span><button class="add ${st.on?'in':''}${st.part?' part':''}" data-act="pick" data-n="${esc(c.n)}" aria-label="${st.on?'In deck':st.part?'In your deck in another section. Tap to also count it here:':'Add'} ${esc(c.n)}">${st.l}</button></div></div>`}).join('')}</div>`:cs.length?`<div class="list">${cs.map(c=>{const st=status(c);return`<div class="res"><button class="info" data-act="peek" data-n="${esc(c.n)}"><div><span class="dot ${owned(c.n)?'own':''}" style="display:inline-block;margin-right:6px"></span>${esc(c.n)}</div><div class="muted small">${esc((R.meta&&R.meta[c.n])||c.t)}${c.p?' · '+money(c.p):''}${makesInline(c)}</div>${fitTags(c.n)}</button>${costOrMana(c)}<button class="add ${st.on?'in':''}${st.part?' part':''}" data-act="pick" data-n="${esc(c.n)}" ${st.part?'aria-label="In your deck in another section. Tap to also count it here"':''}>${st.l}</button></div>`}).join('')}</div>`:`<div class="empty">${R.started?'No cards found.':'Type a card name. Scryfall search terms like <b>t:dragon</b> or <b>o:haste</b> work too.'}</div>`);
 }
 /* runs q; if it errors or finds nothing, tries each fallback in order and shows that fallback's note */
+/* every Game Changer on the built-in list that fits the deck's colors, most played first */
+async function gcFind(d){if(!R)return;const mine=R;R.loading=true;R.err='';R.note='';drawRes();
+  try{const{cards}=await byNames(Object.keys(GC_OF));if(R!==mine)return;const id=ident(d);
+    const all=cards.filter(Boolean).sort((a,b)=>(a.er||1e9)-(b.er||1e9));let cs=d.cmd.length?all.filter(c=>(c.ci||[]).every(x=>id.includes(x))):all;
+    if(!cs.length){cs=all;R.note='Showing every Game Changer, since none matched your colors.'}R.cards=cs}
+  catch(e){if(R!==mine)return;R.err=e.message;R.cards=[]}R.loading=false;drawRes()}
 async function runQuery(q,alts,first){alts=(alts||[]).filter(Boolean);if(!R)return;const mine=R;R.loading=true;R.err='';R.note='';R.won='';R.started=true;drawRes();
   try{let cs=[];try{cs=await search(q)}catch(e){if(!alts.length)throw e}
     if(R!==mine)return;if(cs.length&&first){R.note=first.note||'';R.won=first.raw||''}
@@ -2438,7 +2468,11 @@ const pname=id=>{const p=S.players.find(p=>p.id===id);if(p)return p.name;if(/^gs
   if(/^g_\d+$/.test(id||'')){const g=S.live&&S.live.players.find(x=>x.pid===id);return(g&&g.nm)||'Player '+id.slice(2)}return'Removed player'};
 const isGuest=id=>/^g_\d+$/.test(id||'');
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
-const BRACKETS=['','Exhibition','Core','Upgraded','Optimized','cEDH'];
+/* names from December 14, 2026; Unlimited took in the old Optimized and cEDH brackets, and High-Power is new */
+const BRACKETS=['','Exhibition','Battlecruiser','Clash','High-Power','Unlimited'];
+/* Wizards' guide to game length: turns of setup before someone loses (Unlimited has none) */
+const BR_TURNS=['','around 9 turns','around 8 turns','around 7 turns','around 5 turns',''];
+const brLen=b=>b===5?'Unlimited decks are fast and can end games very quickly.':BR_TURNS[b]?`${BRACKETS[b]}: expect ${BR_TURNS[b]} of setup before someone loses.`:'';
 function deckGames(d){const nm=d.name.toLowerCase();const gs=S.games.filter(g=>g.players.some(p=>p.pid==='me'&&(p.deck||'').toLowerCase()===nm));return{gs,w:gs.filter(g=>g.winner==='me').length}}
 function deckBracket(d,gs){if(d.bracket)return d.bracket;const b=(gs||deckGames(d).gs).find(g=>g.bracket);return b?b.bracket:0}
 const brChips=(cur,act)=>`<div class="chips">${[1,2,3,4,5].map(b=>`<button class="chip ${cur===b?'on':''}" data-act="${act}" data-v="${b}">${b} · ${BRACKETS[b]}</button>`).join('')}<button class="chip ${!cur?'on':''}" data-act="${act}" data-v="0">Not set</button></div>`;
@@ -2956,8 +2990,8 @@ const A={
   favTog(e){const n=e.dataset.n;const p=favPkg(true);const on=!p.cards.includes(n);p.cards=on?[...p.cards,n]:p.cards.filter(x=>x!==n);save();
     e.classList.toggle('on',on);e.setAttribute('aria-pressed',on);e.innerHTML=ico('star',on?'fill':'')+'Favorite';toast(on?n+' added to Favorite cards':n+' removed from Favorite cards');if(location.hash==='#packages')rerender()},
   gcAdd(){const d=deck();if(!d)return;R={ctx:{k:'deck',sid:'u',ty:'gc'},cards:[],fill:true,ownedFirst:true,ownedOnly:false,loading:true,started:true};
-    sheet('Add Game Changers',`<p class="muted small" style="margin:0">Game Changers in your commander's colors, most played first. Each one you add raises the deck's bracket: 1 to 3 Game Changers fits bracket 3, more fits bracket 4.</p><div id="res"></div>`,`<button data-act="gcBack">Back to Game Changers</button>`);
-    drawRes();runQuery('is:gamechanger'+idf(d),[{q:'is:gamechanger f:commander',note:'Showing every Game Changer, since none matched your colors.'}])},
+    sheet('Add Game Changers',`<p class="muted small" style="margin:0">Game Changers in your commander's colors, most played first. Each one can raise the deck's bracket: Clash (3) takes up to 3 but no Permanent Fast Mana, High-Power (4) up to 6 with 3 fast mana at most, and more is Unlimited (5).</p><div id="res"></div>`,`<button data-act="gcBack">Back to Game Changers</button>`);
+    drawRes();gcFind(d)},
   gcBack(){statSheet('gc')},
   cSelMode(){UI.cSel=UI.cSel?null:new Set();rerender()},
   cSelTog(e){const n=e.dataset.n;UI.cSel.has(n)?UI.cSel.delete(n):UI.cSel.add(n);const on=UI.cSel.has(n);e.classList.toggle('on',on);e.setAttribute('aria-pressed',on);e.querySelector('.box').textContent=on?'✓':'';cSelBar()},
@@ -4026,7 +4060,9 @@ Object.assign(A,{landOpen(){landSheet()},landAuto(){const d=deck();d.autoLands=!
 const GP={};
 function gpQs(d,s){const tq=t=>t.q||(autoQueries(t.name)[0]||{}).raw||'';return(s.role==='plan'?[s.q,...d.themes.map(tq)]:[s.q||(s.flex?'':tq(s))]).filter(Boolean)}
 function gpOk(d,n){const c=card(n),o=c.o||'',g=d.goal||{},br=d.bracket||0;if(d.cmd.includes(n)||d.cards.some(x=>x.n===n))return false;if(g.cap&&!owned(n)&&c.p>g.cap)return false;
-  if(br&&br<4){if(MLD_RX.test(o))return false;if(br<=2&&c.gc)return false;if(br===1&&XT_RX.test(o))return false;if(br===3&&c.gc&&[...d.cmd,...main(d).map(x=>x.n)].filter(x=>card(x).gc).length>=3)return false}return true}
+  if(br&&br<5){const dk=[...d.cmd,...main(d).map(x=>x.n)],gcN=dk.filter(x=>card(x).gc).length,fastN=dk.filter(isFastGC).length,xtN=dk.filter(x=>XT_RX.test(card(x).o||'')).length;
+    if(MLD_RX.test(o))return false;if(br<=2&&c.gc)return false;if(br===3&&isFastGC(n))return false;if(br<=3&&XT_RX.test(o)&&xtN>=1)return false;
+    if(c.gc&&(br===3&&gcN>=3||br===4&&(gcN>=6||isFastGC(n)&&fastN>=3)))return false}return true}
 async function gpLoad(d,s){const key=d.id+'|'+s.id;if(GP[key])return GP[key];const e=EDH[d.cmd.join('|')];const em=new Map();
   ((e&&e.lists)||[]).forEach(l=>l.cards.forEach(c=>{const o=em.get(c.name);if(!o||(c.pct||0)>(o.pct||0))em.set(c.name,c)}));const isLand=/land/i.test(s.name);const pool=new Map();
   for(const q of gpQs(d,s).slice(0,4)){let cs=[];try{cs=await search('('+q+')'+idf(d))}catch(e){}cs.slice(0,60).forEach((c,j)=>{if(isLand?!anyLand(c.n):pureLand(c.n))return;const r=.25*(1-j/60);const o=pool.get(c.n);if(!o||r>o.r)pool.set(c.n,{n:c.n,r})})}
@@ -4877,7 +4913,7 @@ Object.assign(A,{
   deckActs(e){UI.deck=e.dataset.id;const d=deck();const top=S.decks[0]===d;
     sheet(d.name,`<p class="muted small" style="margin:0">${esc(d.cmd.join(' + ')||'No commander yet')} · ${total(d)}/100 cards</p>
      <label style="margin-top:8px">Folder <span class="muted small">(${d.status?'set by you':'automatic: Core at 99+ cards'})</span></label><div class="chips">${DFOLD.map(([k,ic,l])=>`<button class="chip ${dStatus(d)===k?'on':''}" data-act="deckFold" data-v="${k}">${ico(ic)}${l}</button>`).join('')}</div>
-     <label style="margin-top:8px">Bracket <span class="muted small">(${d.bracket?'set by you':deckBracket(d)?'from your last game with it':main(d).length?'not set · the cards look like '+brEst(d).b:'not set'})</span></label><div class="chips">${[1,2,3,4,5].map(b=>`<button class="chip ${deckBracket(d)===b?'on':''}" data-act="deckBr" data-v="${b}">${b} ${BRACKETS[b]}</button>`).join('')}</div>
+     <label style="margin-top:8px">Bracket <span class="muted small">(${d.bracket?'set by you':deckBracket(d)?'from your last game with it':main(d).length?'not set · the cards look like '+brEst(d).b:'not set'})</span></label><div class="chips">${[1,2,3,4,5].map(b=>`<button class="chip ${deckBracket(d)===b?'on':''}" data-act="deckBr" data-v="${b}">${b} ${BRACKETS[b]}</button>`).join('')}</div>${deckBracket(d)?`<p class="muted small" style="margin:0">${brLen(deckBracket(d))}</p>`:''}
      <label style="margin-top:8px">Most a card can cost <span class="muted small">(Autofill and the deck check go by it)</span></label><div class="chips">${[0,1,3,5,10,25].map(v=>`<button class="chip ${((d.goal||{}).cap||0)===v?'on':''}" data-act="deckCap" data-v="${v}">${v?'$'+v:'Any price'}</button>`).join('')}</div>
      <div class="row" style="margin-top:8px"><span class="grow">Use cards I own first <span class="muted small">(Autofill starts with Only cards I own)</span></span><button class="sm" data-act="deckOwn" aria-pressed="${!!(d.goal||{}).own}">${(d.goal||{}).own?'On':'Off'}</button></div><div class="list">
      <button class="item" data-act="openDeck" data-id="${d.id}">${ico('open')}Open</button>

@@ -171,6 +171,60 @@ check('the damage clock stays out of decks without pingers or burn', async () =>
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('brackets follow the December 14, 2026 rules', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    const d = deck(); d.cards = d.cards.filter(c => c.n !== 'Rhystic Study'); const base = d.cards.slice();
+    const mk = (n, o, ci) => { if (!CARDS[n]) CARDS[n] = { n, t: 'Sorcery', o: o || '', ci: ci || [], mc: '{2}', cmc: 2, img: '', p: 1, lg: 'legal' }; };
+    const est = (names, o) => { names.forEach(n => mk(n, o)); d.cards = base.concat(names.map(n => ({ n, s: 'u', q: 1 }))); return brEst(d).b; };
+    // cards saved before the update still carry Scryfall's old flags
+    CARDS['Consecrated Sphinx'] = { n: 'Consecrated Sphinx', t: 'Creature', o: '', ci: ['U'], mc: '{4}{U}{U}', cmc: 6, img: '', p: 30, gc: true, lg: 'legal' };
+    CARDS['Entomb'] = { n: 'Entomb', t: 'Instant', o: '', ci: ['B'], mc: '{B}', cmc: 1, img: '', p: 10, gc: false, lg: 'legal' };
+    CARDS['Griselbrand'] = { n: 'Griselbrand', t: 'Legendary Creature', o: '', ci: ['B'], mc: '{4}{B}{B}{B}{B}', cmc: 8, img: '', p: 5, gc: false, lg: 'banned' };
+    const out = { names: BRACKETS.slice(1), count: Object.keys(GC_OF).length, fastCount: GC_CATS['Permanent Fast Mana'].length,
+      sphinx: card('Consecrated Sphinx').gc, entomb: card('Entomb').gc, gris: [card('Griselbrand').lg, card('Griselbrand').gc], cat: gcCat('Mox Opal'),
+      none: est([]), two: est(['Demonic Tutor', 'Smothering Tithe']), fast: est(['Mana Vault']),
+      five: est(['Demonic Tutor', 'Smothering Tithe', 'Cyclonic Rift', 'Force of Will', 'Necropotence']),
+      seven: est(['Demonic Tutor', 'Smothering Tithe', 'Cyclonic Rift', 'Force of Will', 'Necropotence', 'Vampiric Tutor', 'Rhystic Study']),
+      fourFast: est(['Mana Vault', 'Ancient Tomb', 'Chrome Mox', 'Mox Diamond']),
+      mld: est(['Armageddon'], 'Destroy all lands.'),
+      oneTurn: est(['Time Warp'], 'Target player takes an extra turn after this one.'),
+      twoTurns: est(['Time Warp', 'Temporal Manipulation'], 'Target player takes an extra turn after this one.') };
+    // a two-card combo is High-Power or higher, and the deck check names its cards
+    d.cards = base.slice(); COMBOS[d.cmd.join('|')] = [{ cards: ['Opt', 'Ponder'], n: 500 }];
+    out.combo = brEst(d).b; d.bracket = 3; const row = deckCheck(d).find(x => /Plays above/.test(x.t)); out.comboRow = row ? row.t + ' | ' + row.list.map(x => x.n).join(',') : '';
+    out.why = brWhy(brEst(d)); delete COMBOS[d.cmd.join('|')];
+    // Pick them myself goes by the same rules
+    d.cards = base.concat(['Demonic Tutor', 'Smothering Tithe', 'Cyclonic Rift'].map(n => ({ n, s: 'u', q: 1 })));
+    out.b3 = { fourthGC: gpOk(d, 'Necropotence'), fastGC: (d.cards = base.slice(), gpOk(d, 'Mana Vault')), plain: gpOk(d, 'Ponder2') };
+    d.bracket = 4; d.cards = base.concat(['Mana Vault', 'Ancient Tomb', 'Chrome Mox'].map(n => ({ n, s: 'u', q: 1 })));
+    out.b4 = { fourthFast: gpOk(d, 'Mox Diamond'), otherGC: gpOk(d, 'Demonic Tutor'), mld: gpOk(d, 'Armageddon') };
+    d.bracket = 2; d.cards = base.concat([{ n: 'Time Warp', s: 'u', q: 1 }]);
+    out.b2 = { gc: gpOk(d, 'Demonic Tutor'), secondTurn: gpOk(d, 'Temporal Manipulation') };
+    // Add Game Changers uses the built-in list and the commander's colors
+    d.cards = base.slice(); d.bracket = 0;
+    Object.keys(GC_OF).forEach(n => { mk(n); CARDS[n].ci = n === 'Enlightened Tutor' ? ['W'] : n === 'Demonic Tutor' ? ['B'] : []; });
+    A.gcAdd(); await new Promise(res => setTimeout(res, 300)); out.add = R.cards.map(c => c.n); closeSheet();
+    // saved data moves once: the old Bracket 4 (Optimized) joined the old 5 (cEDH) in Unlimited
+    d.bracket = 4; S.games.push({ id: 'g1', date: '2026-12-01', players: [{ pid: 'me', deck: d.name }], bracket: 4 }, { id: 'g2', date: '2026-12-02', players: [{ pid: 'me', deck: d.name }], bracket: 3 });
+    S.lastBracket = 4; S.mBr26 = 0; norm(); const once = [d.bracket, S.games.find(g => g.id === 'g1').bracket, S.games.find(g => g.id === 'g2').bracket, S.lastBracket];
+    d.bracket = 4; norm(); out.migrate = { once, again: d.bracket };
+    return out; });
+  assert.deepStrictEqual(r.names, ['Exhibition', 'Battlecruiser', 'Clash', 'High-Power', 'Unlimited']);
+  assert.strictEqual(r.count, 59); assert.strictEqual(r.fastCount, 12);
+  assert.strictEqual(r.sphinx, false, 'Consecrated Sphinx left the list'); assert.strictEqual(r.entomb, true, 'Entomb joined the list');
+  assert.deepStrictEqual(r.gris, ['legal', true], 'Griselbrand is unbanned and a Game Changer'); assert.strictEqual(r.cat, 'Permanent Fast Mana');
+  assert.deepStrictEqual([r.none, r.two, r.fast, r.five, r.seven, r.fourFast, r.mld, r.oneTurn, r.twoTurns], [2, 3, 4, 4, 5, 5, 5, 2, 4]);
+  assert.strictEqual(r.combo, 4); assert.ok(/Plays above Bracket 3 Clash \| .*Opt.*Ponder|Plays above Bracket 3 Clash \| .*Ponder.*Opt/.test(r.comboRow), r.comboRow);
+  assert.ok(/two-card combo/.test(r.why) && !/undefined/.test(r.why), r.why);
+  assert.deepStrictEqual(r.b3, { fourthGC: false, fastGC: false, plain: true });
+  assert.deepStrictEqual(r.b4, { fourthFast: false, otherGC: true, mld: false });
+  assert.deepStrictEqual(r.b2, { gc: false, secondTurn: false });
+  assert.strictEqual(r.add.length, 57); assert.ok(!r.add.includes('Enlightened Tutor') && !r.add.includes('Demonic Tutor'));
+  assert.deepStrictEqual(r.migrate, { once: [5, 5, 3, 5], again: 4 }, 'moves once, and a deck set to the new High-Power stays there');
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {
