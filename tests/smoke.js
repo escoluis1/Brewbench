@@ -171,6 +171,37 @@ check('the damage clock stays out of decks without pingers or burn', async () =>
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('the damage clock counts combat, tokens, counters, poison and combos', async () => {
+  const { p, errs, close } = await open();
+  await seedDmg(p, null);
+  const r = await p.evaluate(() => {
+    const mk = (n, t, mc, cmc, o, pt) => { CARDS[n] = { n, t, mc, cmc, o, ci: (mc.match(/[WUBRG]/g) || []), img: '', p: 0.25, lg: 'legal', pm: [], fx: [{ n, mc, t, o, pt: pt || '' }] }; };
+    mk('Grizzly Bears', 'Creature — Bear', '{1}{G}', 2, '', '2/2'); mk('Raging Goblin', 'Creature — Goblin Berserker', '{R}', 1, 'Haste', '1/1'); mk('Goblin Piker', 'Creature — Goblin Warrior', '{R}', 1, '', '1/1');
+    mk('Glorious Anthem', 'Enchantment', '{1}{W}{W}', 3, 'Creatures you control get +1/+1.');
+    mk('Young Pyromancer', 'Creature — Human Shaman', '{1}{R}', 2, 'Whenever you cast an instant or sorcery spell, create a 1/1 red Elemental creature token.', '2/1');
+    mk('Hunger of the Howlpack', 'Instant', '{G}', 1, 'Put a +1/+1 counter on target creature.\nMorbid — Put three +1/+1 counters on that creature instead if a creature died this turn.');
+    mk('Spike Feeder', 'Creature — Spike', '{1}{G}', 2, 'This creature enters with two +1/+1 counters on it.', '0/0'); mk('Glistener Elf', 'Creature — Phyrexian Elf Warrior', '{G}', 1, 'Infect', '1/1');
+    const c = n => dmgCard(n); const out = { anth: c('Glorious Anthem').parts.find(q => q.k === 'anth'), pyro: c('Young Pyromancer').parts[0].tok, hunger: c('Hunger of the Howlpack').ctrs, spike: c('Spike Feeder').ctr0, elf: c('Glistener Elf').inf, gob: c('Raging Goblin').haste };
+    const d = deck(); const run = (L, o = {}) => { d.cards = L.map(([n, q]) => ({ n, q, s: 'u' })); Object.assign(d, { dmgCombat: true, dmgCombo: true }, o); for (const k in DSIM) delete DSIM[k]; return dmgSim(d); };
+    const bears = run([['Mountain', 38], ['Grizzly Bears', 30], ['Opt', 31]]); const off = run([['Mountain', 38], ['Grizzly Bears', 30], ['Opt', 31]], { dmgCombat: false });
+    const haste = run([['Mountain', 38], ['Raging Goblin', 30], ['Opt', 31]]), slow = run([['Mountain', 38], ['Goblin Piker', 30], ['Opt', 31]]);
+    const anth = run([['Mountain', 38], ['Grizzly Bears', 30], ['Glorious Anthem', 10], ['Opt', 21]]);
+    const pois = run([['Mountain', 38], ['Glistener Elf', 30], ['Opt', 31]]), plain = run([['Mountain', 38], ['Goblin Piker', 30], ['Opt', 31]]);
+    const ctr = run([['Mountain', 38], ['Spike Feeder', 30], ['Opt', 31]]);
+    COMBOS[d.cmd.join('|')] = [{ cards: ['Opt', 'Ponder'], n: 500 }]; const combo = run([['Mountain', 38], ['Opt', 30], ['Ponder', 31]]); delete COMBOS[d.cmd.join('|')];
+    // the toggle in the stats sheet
+    d.cards = [['Mountain', 38], ['Grizzly Bears', 30], ['Opt', 31]].map(([n, q]) => ({ n, q, s: 'u' })); d.dmgCombat = true; UI.dtab = 'stats'; S.simple = true; rerender();
+    document.querySelector('[data-act="dsSheet"][data-k="dmg"]').click(); document.querySelector('#sheet [data-act="dmgOpt"][data-k="dmgCombat"]').click(); out.toggled = d.dmgCombat; closeSheet();
+    return { ...out, bears: bears.cum[12], bearsCmb: bears.cmb, off: off.cum[12], haste: haste.med[4], slow: slow.med[4], anthKill: anth.med[8], bears9: bears.med[8], pois: pois.cum[10], plain: plain.cum[10], ctr: ctr.med[6], bearsMed6: bears.med[6], combo: combo.cw, comboT: combo.topC }; });
+  assert.deepStrictEqual([r.anth.n, r.anth.w], [1, '']); assert.deepStrictEqual([r.pyro.c, r.pyro.pw], [1, 1]);
+  assert.deepStrictEqual(r.hunger[0], { n: 1, t: 'one', other: 0, w: '' }); assert.strictEqual(r.spike, 2); assert.ok(r.elf && r.gob);
+  assert.ok(r.bears > 0.02 && r.bearsCmb > 0.9, 'bears kill by turn 12: ' + r.bears); assert.strictEqual(r.off, 0, 'combat off: bears deal nothing');
+  assert.ok(r.haste > r.slow, `haste hits a turn earlier: ${r.haste} vs ${r.slow}`); assert.ok(r.anthKill > r.bears9, `anthems speed it up: ${r.anthKill} vs ${r.bears9}`);
+  assert.ok(r.pois > r.plain, `infect 1/1s beat plain 1/1s: ${r.pois} vs ${r.plain}`); assert.ok(r.ctr >= r.bearsMed6 * 0.9, `0/0s with two counters hit like bears: ${r.ctr} vs ${r.bearsMed6}`);
+  assert.ok(r.combo > 0.5 && r.comboT === 'Opt + Ponder', 'combo wins: ' + r.combo); assert.strictEqual(r.toggled, false);
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 check('brackets follow the December 14, 2026 rules', async () => {
   const { p, errs, close } = await open();
   const r = await p.evaluate(async () => {
