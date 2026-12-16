@@ -710,7 +710,11 @@ button.dckbar>.ico{color:var(--danger);margin:0}
 .chips.simw,.chips.eqtabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;overflow:visible}
 .chips.simw .chip,.chips.eqtabs .chip{justify-content:center;text-align:center;white-space:normal;line-height:1.15;padding:7px 4px;font-size:14px;min-width:0}
 
-.dcb{align-items:center;gap:6px}.dcb>.muted{font-size:13px}
+.dcb{align-items:center;gap:6px}
+.cbrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;margin:8px 0 0;padding:10px 12px;white-space:normal;line-height:1.35}
+.cbrow .cbn{font-weight:600}.cbrow .cbr{opacity:.95}
+.cbpics{display:flex;gap:8px;overflow-x:auto;margin:0 0 10px}.cbpic{flex:0 0 auto;width:30%;min-width:96px;max-width:150px;padding:0;display:flex;flex-direction:column;gap:4px;background:none;border:0;box-shadow:none;white-space:normal;font-size:12px;line-height:1.25}
+.cbpic img{width:100%;border-radius:5%;display:block}ul.cbl,ol.cbl{display:block;margin:0 0 6px;padding-left:20px}ul.cbl{list-style:disc}ol.cbl{list-style:decimal}.cbl li{display:list-item;margin:3px 0}.cbver>b{display:block;margin-top:10px}.cbver .grp,.cbres+.cbver .grp{display:block}.cbres li{font-weight:600}.cbver{margin:4px 0 0}.dcb>.muted{font-size:13px}
 
 .trnew{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 
@@ -749,8 +753,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.100.0';
+const VERSION='5.101.0';
 const NEWS=[
+ ['5.101.0','Dec 16',['Combos in the deck check now say what they do (like infinite landfall triggers or infinite tokens) and how many decks play them, and the same cards listed twice now show once.','Tap a combo to see its cards, what it does, what you need to start it and how it works step by step, with links to EDHREC and Commander Spellbook. When EDHREC doesn\'t explain a combo, the app asks Commander Spellbook.']],
  ['5.100.0','Dec 16',['The damage clock now counts combat. Every creature that can attack does, and opponents never block, so it shows your fastest clock. Creatures can\'t attack the turn they come out unless they have haste or something gives it to them, and each game is a fresh shuffle, so what you draw and the mana you have each turn decide what gets cast.','Combat follows power, double strike, anthems, creature tokens your cards make, +1/+1 counters, attack and combat damage triggers, commander damage (21 kills) and infect and toxic (10 poison kills).','Combos count as wins: one from EDHREC\'s list for your commander wins the turn its last pieces can come out with the mana to cast them. Instants and sorceries in a combo wait in hand for it.','Two switches in the Damage clock turn Combat and Combo wins on or off, and it tells you how much of the damage is combat and how often a combo wins. Decks with eight or more attackers or a combo now get a clock too.']],
  ['5.99.0','Dec 15',['Commander brackets from Wizards\' December 14, 2026 update. The brackets are now Exhibition, Battlecruiser, Clash, High-Power and Unlimited. High-Power is a new Bracket 4, and Wizards merged the old 4 (Optimized) and 5 (cEDH) into Unlimited, so decks and games you had at 4 moved to 5. If a deck fits High-Power, its deck check offers Use 4.','The bracket estimate, the deck check, Autofill and Pick them myself follow the new rules: Clash allows up to 3 Game Changers but no fast mana, High-Power up to 6 with 3 fast mana at most, Brackets 1 to 3 allow no two-card combos and one extra turn card at most, and only Unlimited allows mass land denial.','The new Game Changers list is built in, with its five categories (Disruption, Tutors, Resource Advantage, Permanent Fast Mana and Combo Pieces), so it\'s right even on cards saved before the update. The Changers sheet shows each card\'s category.','Griselbrand and Sylvan Primordial are legal in Commander again (both are now Game Changers), so the deck check no longer calls them banned.']],
  ['5.98.0','Dec 15',['Damage clock, a new row in Deck stats for decks with pingers and burn: the app plays your deck out against three opponents at 40 life and shows the turn they\'re all dead in half of games, the chance by each turn, how much each opponent takes for each land and each spell, and which cards deal the damage.','It reads landfall, spell-cast, creature-enters, draw and upkeep triggers, burn and life loss, amplifiers like Torbran, cost reducers, extra land drops, Treasures, lands from your graveyard and playing from the top of your library, with delirium when a card asks for it. Combat, tokens and death triggers aren\'t counted, and How this is worked out lists the cards it counted and any it couldn\'t.']],
@@ -1472,15 +1477,54 @@ async function edhCombos(d){const key=d.cmd.join('|');if(key in COMBOS)return CO
   let j=await edhFetch(edhSlug(d.cmd),'combos');if(!j&&d.cmd.length>1)j=await edhFetch(edhSlug([...d.cmd].reverse()),'combos');
   const out=[];((((j||{}).container||{}).json_dict||{}).cardlists||[]).forEach(l=>{const h=String(l.header||'');
     let cards=h.replace(/\s*\([^)]*\)\s*$/,'').split(/\s+\+\s+/).map(x=>x.trim()).filter(Boolean);if(cards.length<2)cards=(l.cardviews||[]).map(c=>c&&c.name).filter(Boolean);
-    const m=h.match(/\(([\d.,]+)\s*(k?)\s*decks?\)/i);if(cards.length>=2)out.push({cards,n:m?Math.round(parseFloat(m[1].replace(/,/g,''))*(m[2]?1000:1)):0})});
+    const m=h.match(/\(([\d.,]+)\s*(k?)\s*decks?\)/i);if(cards.length>=2)out.push({cards,n:m?Math.round(parseFloat(m[1].replace(/,/g,''))*(m[2]?1000:1)):0,...cbInfo(l)})});
   COMBOS[key]=j?out:false;return COMBOS[key]}
+/* what a combo does, read from whatever EDHREC's entry carries: results, prerequisites, steps and its page */
+function cbPick(o,rx,skip){let out;const seen=new Set();const walk=(v,dp)=>{if(out!==undefined||!v||typeof v!=='object'||dp>4||seen.has(v))return;seen.add(v);
+  for(const[k,x]of Object.entries(v)){if(out!==undefined)return;if(skip&&skip.test(k))continue;if(rx.test(k)&&x!=null&&x!==''){out=x;return}if(typeof x==='object')walk(x,dp+1)}};walk(o,0);return out}
+const cbStrs=v=>v==null?[]:Array.isArray(v)?v.map(x=>typeof x==='string'?x:x&&(x.name||x.feature&&x.feature.name||x.text||x.description)||'').map(x=>String(x).trim()).filter(Boolean):typeof v==='string'?v.split(/\n+/).map(x=>x.trim()).filter(Boolean):[];
+function cbInfo(l){const sk=/^cardviews$/;const res=cbStrs(cbPick(l,/^(results?|produces|features)$/i,sk)),pre=cbStrs(cbPick(l,/prereq|requirement/i,sk)),steps=cbStrs(cbPick(l,/^(steps|description)$/i,sk)).map(x=>x.replace(/^\d+[.)]\s*/,''));
+  let href='';const walk=(v,dp)=>{if(href||!v||dp>4)return;if(typeof v==='string'){if(/\/combos\/[a-z-]+\/[\d-]+/.test(v))href=v;return}if(typeof v==='object')Object.values(v).forEach(x=>walk(x,dp+1))};walk(l,0);
+  if(href&&!/^https?:/.test(href))href='https://edhrec.com'+(href[0]==='/'?'':'/')+href.replace(/^\/?pages/,'');return{res,pre,steps,href}}
+/* the same cards can be listed more than once (different setups for the same combo): show them once, with every version kept */
+function cbGroup(L){const g={};for(const c of L){const k=c.cards.map(x=>frontOf(x).toLowerCase()).sort().join('|');const x=g[k]||(g[k]={cards:c.cards,n:0,vers:[]});x.n=Math.max(x.n,c.n||0);x.vers.push(c)}
+  return Object.values(g).map(x=>({...x,res:[...new Set(x.vers.flatMap(v=>v.res||[]))]}))}
+/* Commander Spellbook explains combos (results, what you need, steps) when EDHREC's data doesn't */
+const CSB={};
+async function csbFetch(cards){const k=cards.map(x=>frontOf(x).toLowerCase()).sort().join('|');if(k in CSB)return CSB[k];CSB[k]=null;
+  try{const q=cards.map(x=>`card:"${frontOf(x)}"`).join(' ');const r=await fetch('https://backend.commanderspellbook.com/variants/?limit=20&q='+encodeURIComponent(q));if(!r.ok)throw 0;const j=await r.json();
+    const want=new Set(k.split('|'));const L=(j.results||[]).filter(v=>{const u=(v.uses||[]).map(x=>frontOf((x.card||{}).name||'').toLowerCase());return u.length===want.size&&u.every(x=>want.has(x))})
+      .map(v=>({res:cbStrs(v.produces),pre:cbStrs([v.easyPrerequisites,v.notablePrerequisites].filter(Boolean).join('\n')),steps:cbStrs(v.description).map(x=>x.replace(/^\d+[.)]\s*/,'')),mana:v.manaNeeded||'',id:v.id||''}));
+    CSB[k]=L}catch(e){CSB[k]=false}return CSB[k]}
+/* fills in "what it does" on deck check rows one combo at a time, without redrawing the sheet */
+const CSBQ=[];let CSBRUN=false;
+function csbQueue(cards){const k=cards.map(x=>frontOf(x).toLowerCase()).sort().join('|');if(k in CSB||CSBQ.some(q=>q.k===k))return;CSBQ.push({k,cards});if(CSBRUN)return;CSBRUN=true;
+  (async()=>{while(CSBQ.length){const q=CSBQ.shift();const L=await csbFetch(q.cards);const res=Array.isArray(L)?[...new Set(L.flatMap(v=>v.res))]:[];
+    const b=[...document.querySelectorAll('.cbrow')].find(x=>x.dataset.k===q.k);if(b&&res.length){const m=b.querySelector('.muted.small');const r=document.createElement('span');r.className='small cbr';r.textContent=res.slice(0,3).join(' · ')+(res.length>3?` · +${res.length-3} more`:'');b.insertBefore(r,m);if(m)m.textContent=m.textContent.replace(/( · )?Tap to see what it does/,'')}
+    await new Promise(r=>setTimeout(r,300))}CSBRUN=false})()}
+const csbLink=cards=>'https://commanderspellbook.com/search/?q='+encodeURIComponent(cards.map(x=>`card:"${frontOf(x)}"`).join(' '));
+function comboSheet(i){const d=deck();const L=cbGroup(combosIn(d)||[]);const c=L[i];if(!c)return;const k=c.cards.map(x=>frontOf(x).toLowerCase()).sort().join('|');const sp=CSB[k];
+  const vers=c.vers.some(v=>v.res.length||v.pre.length||v.steps.length)?c.vers:Array.isArray(sp)&&sp.length?sp:[];
+  const deckN=n=>[...d.cmd,...d.cards.map(z=>z.n)].find(z=>frontOf(z).toLowerCase()===frontOf(n).toLowerCase())||n;
+  const pics=`<div class="cbpics">${c.cards.map(n=>{const x=card(deckN(n));return`<button class="cbpic" data-act="cardSheet" data-n="${esc(deckN(n))}">${x.img?`<img src="${esc(x.img)}" alt="">`:''}<span>${esc(frontOf(n))}</span></button>`}).join('')}</div>`;
+  const res=[...new Set(vers.flatMap(v=>v.res||[]))];const cmdN=d.cmd.map(shortCmd).join(' + ');
+  const verHtml=vers.map((v,j)=>`<div class="cbver">${vers.length>1?`<b>Version ${j+1}${v.res&&v.res.length&&res.length>(v.res||[]).length?`: ${esc(v.res.join(', '))}`:''}</b>`:''}
+    ${v.pre&&v.pre.length?`<span class="grp" style="margin:8px 0 4px">What you need</span><ul class="cbl">${v.pre.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    ${v.mana?`<p class="small" style="margin:4px 0">Mana to start it: ${esc(v.mana)}</p>`:''}
+    ${v.steps&&v.steps.length?`<details class="how"><summary>How it works (${v.steps.length} steps)</summary><ol class="cbl">${v.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}</div>`).join('');
+  const href=(c.vers.find(v=>v.href)||{}).href||`https://edhrec.com/combos/${edhSlug(d.cmd)}`;
+  const body=`${pics}${res.length?`<span class="grp" style="margin:4px 0">What it does</span><ul class="cbl cbres">${res.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:sp===null?'<p class="muted small">Looking up what this combo does…</p>':'<p class="muted small">EDHREC and Commander Spellbook didn\'t say what this combo does here. Open it on either site to read the steps.</p>'}
+    ${verHtml}
+    <p class="muted small" style="margin:8px 0 0">${c.n?`In ${c.n.toLocaleString()} decks on EDHREC. `:''}${c.vers.length>1?`EDHREC lists ${c.vers.length} versions of it for ${esc(cmdN)}. `:''}${c.cards.length===2?'Two-card combos like this put a deck in High-Power (Bracket 4) or higher.':''}</p>`;
+  sheet('Combo',body,`<a class="btn" href="${esc(href)}" target="_blank" rel="noopener">Open on EDHREC ↗</a><a class="btn" href="${esc(vers.find(v=>v.id)?'https://commanderspellbook.com/combo/'+vers.find(v=>v.id).id+'/':csbLink(c.cards))}" target="_blank" rel="noopener">Open on Commander Spellbook ↗</a>`);
+  if(!res.length&&!(k in CSB))csbFetch(c.cards).then(()=>{if(!$('#sheet').hidden&&sheet.last==='Combo')comboSheet(i)})}
 function combosIn(d){const L=COMBOS[d.cmd.join('|')];if(!Array.isArray(L))return null;const have=new Set([...d.cmd,...main(d).map(c=>c.n)].map(n=>frontOf(n).toLowerCase()));
   return L.filter(c=>c.cards.every(x=>have.has(frontOf(x).toLowerCase())))}
 function queueCombos(d){if(S.noEdh||!d.cmd.length||d.cmd.join('|') in COMBOS)return;edhCombos(d).then(()=>{if(location.hash!=='#deck'||deck()!==d)return;if($('#sheet').hidden)rerender();else if(sheet.last==='Deck check')A.dckOpen()})}
 /* Brackets 1-2: no Game Changers. Clash (3): up to 3, none of them fast mana. High-Power (4): up to 6, at most 3 fast mana; combos and extra turns allowed.
    Brackets 1-3: no two-card combos and no more than one extra turn. Brackets 1-4: no mass land denial. Unlimited (5): anything goes. */
 function brEst(d){const ns=[...d.cmd,...main(d).map(c=>c.n)];const gc=ns.filter(n=>card(n).gc),fast=gc.filter(isFastGC),mld=ns.filter(n=>MLD_RX.test(card(n).o||'')),xt=ns.filter(n=>XT_RX.test(card(n).o||''));
-  const cb=combosIn(d);const two=(cb||[]).filter(c=>c.cards.length===2);
+  const cb=combosIn(d);const two=cbGroup(cb||[]).filter(c=>c.cards.length===2);
   return{b:mld.length||gc.length>6||fast.length>3?5:gc.length>3||fast.length||two.length||xt.length>1?4:gc.length?3:2,gc,fast,mld,xt,two,checked:!!cb}}
 const brWhy=e=>{const pl=(n,w)=>n+' '+w+(n===1?'':'s');return[e.gc.length?pl(e.gc.length,'Game Changer')+(e.gc.length>6?', more than the 6 High-Power allows':e.gc.length>3?', more than the 3 Clash allows':''):'No Game Changers',
   e.fast.length?pl(e.fast.length,'fast mana Game Changer')+' ('+e.fast.slice(0,3).map(frontOf).join(', ')+(e.fast.length>3?'), more than the 3 High-Power allows':'), which Clash doesn\'t allow'):'',
@@ -1504,13 +1548,14 @@ function deckCheck(d){const id=ident(d),rows=deckRows(d),t=total(d),out=[];
   if(d.bracket&&d.bracket<5){const e=brEst(d);if(e.b>d.bracket){const ns=[...new Set([...(d.bracket<=2?e.gc:d.bracket===3?[...e.fast,...(e.gc.length>3?e.gc:[])]:[...(e.gc.length>6?e.gc:[]),...(e.fast.length>3?e.fast:[])]),...e.mld,...(d.bracket<=3&&e.xt.length>1?e.xt:[]),...(d.bracket<=3?e.two.flatMap(c=>c.cards):[])])];out.push({ok:4,t:`Plays above Bracket ${d.bracket} ${BRACKETS[d.bracket]}`,sub:brWhy(e),list:ns.map(n=>({n,q:1}))})}else out.push({ok:1,t:`Fits Bracket ${d.bracket} ${BRACKETS[d.bracket]}`,sub:'The bracket you set for this deck.'})}
   if(g.cap){const over=rows.filter(r=>!r.cmd&&!owned(r.n)&&card(r.n).p>g.cap);out.push(over.length?{ok:4,t:`${over.length} card${over.length>1?'s':''} over your $${g.cap} limit`,sub:'Cards you own don\'t count. Tap one to swap it out.',list:over}:{ok:1,t:`Every card you still need is $${g.cap} or less`})}
   if(!S.noEdh&&d.cmd.length){const L=COMBOS[d.cmd.join('|')],cb=combosIn(d);out.push(L===false?{ok:2,t:'Couldn\'t get combos from EDHREC',sub:'They load again next time you open the app.'}:!cb?{ok:2,t:'Checking EDHREC for combos…'}
-    :cb.length?{ok:3,ic:'infinity',t:`${cb.length} combo${cb.length>1?'s':''} in the deck`,sub:'From EDHREC\'s combos for '+d.cmd.map(shortCmd).join(' + ')+'. Tap a card to see it.',combos:cb.sort((a,b)=>a.cards.length-b.cards.length||b.n-a.n)}:{ok:1,t:'No combos from EDHREC\'s list',sub:'EDHREC lists '+L.length+' for '+d.cmd.map(shortCmd).join(' + ')+'.'})}
+    :cb.length?{ok:3,ic:'infinity',t:`${cbGroup(cb).length} combo${cbGroup(cb).length>1?'s':''} in the deck`,sub:'From EDHREC\'s combos for '+d.cmd.map(shortCmd).join(' + ')+'. Tap one to see what it does and what it needs.',combos:cbGroup(cb).sort((a,b)=>a.cards.length-b.cards.length||b.n-a.n)}:{ok:1,t:'No combos from EDHREC\'s list',sub:'EDHREC lists '+L.length+' for '+d.cmd.map(shortCmd).join(' + ')+'.'})}
   out.push(dup.length?{ok:0,t:`${dup.length} card${dup.length>1?'s have':' has'} more than one copy`,sub:'Commander allows one of each card, except basic lands.',list:dup}:{ok:1,t:'One copy of each card'});
   return out}
 const dckBad=d=>deckCheck(d).filter(x=>x.ok===0&&!x.soft);
 function dckHtml(d){const L=deckCheck(d),e=brEst(d),br=deckBracket(d);
   const mk=x=>`<span class="dckm ${x.ok===1?'ok':x.ok===4?'warn':x.ok>=2||x.soft?'':'bad'}">${ico(x.ic||(x.ok===1?'check':x.ok===2?'clock':x.soft?'hourglass':'alert'),'solo')}</span>`;
-  return`<div class="dck">${L.map(x=>`<div class="dckr">${mk(x)}<div class="grow"><b>${esc(x.t)}</b>${x.sub?`<br><span class="muted small">${esc(x.sub)}</span>`:''}${x.list?`<div class="chips dckl">${x.list.map(r=>`<button class="chip" data-act="cardSheet" data-n="${esc(r.n)}">${r.q>1?r.q+'× ':''}${esc(r.n.split(' // ')[0])}</button>`).join('')}</div>`:''}${x.combos?x.combos.map(c=>`<div class="chips dckl dcb">${c.cards.map(n=>{const k=[...d.cmd,...d.cards.map(z=>z.n)].find(z=>frontOf(z).toLowerCase()===frontOf(n).toLowerCase())||n;return`<button class="chip" data-act="cardSheet" data-n="${esc(k)}">${esc(frontOf(n))}</button>`}).join('<span class="muted">+</span>')}${c.n?`<span class="muted small">${c.n.toLocaleString()} decks</span>`:''}</div>`).join(''):''}</div>${x.act?`<button class="sm" data-act="${x.act}">${esc(x.btn)}</button>`:''}</div>`).join('')}
+  return`<div class="dck">${L.map(x=>`<div class="dckr">${mk(x)}<div class="grow"><b>${esc(x.t)}</b>${x.sub?`<br><span class="muted small">${esc(x.sub)}</span>`:''}${x.list?`<div class="chips dckl">${x.list.map(r=>`<button class="chip" data-act="cardSheet" data-n="${esc(r.n)}">${r.q>1?r.q+'× ':''}${esc(r.n.split(' // ')[0])}</button>`).join('')}</div>`:''}${x.combos?x.combos.map((c,i)=>{const sp=CSB[c.cards.map(z=>frontOf(z).toLowerCase()).sort().join('|')];const res=c.res.length?c.res:Array.isArray(sp)?[...new Set(sp.flatMap(v=>v.res))]:[];
+      if(!res.length&&!S.noEdh)csbQueue(c.cards);return`<button class="cbrow" data-act="comboOpen" data-i="${i}" data-k="${esc(c.cards.map(z=>frontOf(z).toLowerCase()).sort().join('|'))}"><span class="cbn">${c.cards.map(n=>esc(frontOf(n))).join(' <span class="muted">+</span> ')}</span>${res.length?`<span class="small cbr">${esc(res.slice(0,3).join(' · '))}${res.length>3?` · +${res.length-3} more`:''}</span>`:''}<span class="muted small">${[c.n?c.n.toLocaleString()+' decks':'',c.vers.length>1?c.vers.length+' versions':''].filter(Boolean).join(' · ')}${res.length?'':(c.n||c.vers.length>1?' · ':'')+'Tap to see what it does'}</span></button>`}).join(''):''}</div>${x.act?`<button class="sm" data-act="${x.act}">${esc(x.btn)}</button>`:''}</div>`).join('')}
    <div class="dckr"><span class="dckm">${ico('shield','solo')}</span><div class="grow"><b>Estimated bracket: ${e.b} ${BRACKETS[e.b]}</b><br><span class="muted small">${esc(brWhy(e))}${br&&br!==e.b?` You have it set to ${br} ${BRACKETS[br]}.`:''}</span></div>${br!==e.b?`<button class="sm" data-act="brUse" data-v="${e.b}">Use ${e.b}</button>`:''}</div></div>`}
 const dckBar=d=>{const b=dckBad(d);return b.length?`<button class="secbox dckbar" data-act="dckOpen">${ico('alert')}<span class="grow">${b.length===1?esc(b[0].t):b.length+' things keep this deck from being legal'}</span><span class="muted small">Check ›</span></button>`:''};
 /* ---- Autofill: fills sections to their targets with EDHREC's picks for the commander, then each section's own search, then lands ---- */
@@ -5373,6 +5418,7 @@ function dmgRow(d){if(!main(d).length)return null;const r=dmgSim(d);if(r.pieces.
    <p class="muted small">Pingers and burn: landfall, spell-cast, creature-enters, draw, upkeep and end-step triggers, tap and loyalty abilities, burn and life loss (burn at one target hits the opponent with the most life), and amplifiers like Torbran or Fiery Emancipation. A fetch land counts as two lands entering. It also follows playing from the top of your library, lands from your graveyard, cost reducers, Treasures and extra land drops. Other draw pieces add cards at their Card velocity rating once they're out. Not counted: copies and death triggers.</p>
    <p class="muted small">Damage pieces in this deck (${r.pieces.length}): ${r.pieces.length?nm(r.pieces):'none'}.${r.skip.length?` Damage it can't follow: ${nm(r.skip)}.`:''}${r.wins.length?` Win-the-game cards it can't follow: ${nm(r.wins)}.`:''}</p></details>`;
   return{tier,cls,sub,body}}
+Object.assign(A,{comboOpen(e){comboSheet(+e.dataset.i)}});
 Object.assign(A,{dmgOpt(e){const d=deck();const k=e.dataset.k;d[k]=d[k]===false;save();rerender();if(!$('#sheet').hidden&&sheet.last==='Damage clock')A.dsSheet({dataset:{k:'dmg'}})}});
 /* ---- Deck stats: one line per indicator, tap to expand ---- */
 const simpleV=()=>S.simple!==false;

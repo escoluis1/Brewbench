@@ -202,6 +202,20 @@ check('the damage clock counts combat, tokens, counters, poison and combos', asy
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('combos say what they do, once per set of cards', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    const l = { header: 'A + B (1,200 decks)', cardviews: [{ name: 'A', url: '/cards/a' }], combo: { results: ['Infinite mana', 'Infinite ETB'], prerequisites: 'A on the battlefield.\nB in hand.', steps: ['1. Cast B.', '2. Repeat.'], href: '/combos/g/1-2' } };
+    const i = cbInfo(l); const g = cbGroup([{ cards: ['A', 'B'], n: 10, ...i }, { cards: ['B', 'A'], n: 20, res: ['Infinite tokens'], pre: [], steps: [], href: '' }, { cards: ['C', 'D'], n: 5, res: [], pre: [], steps: [], href: '' }]);
+    const sp = await csbFetch(['C', 'D']);
+    return { i, g: g.map(x => [x.cards.join('+'), x.n, x.vers.length, x.res.join(',')]), sp, link: csbLink(['C', 'D']) }; });
+  assert.deepStrictEqual(r.i, { res: ['Infinite mana', 'Infinite ETB'], pre: ['A on the battlefield.', 'B in hand.'], steps: ['Cast B.', 'Repeat.'], href: 'https://edhrec.com/combos/g/1-2' });
+  assert.deepStrictEqual(r.g, [['A+B', 20, 2, 'Infinite mana,Infinite ETB,Infinite tokens'], ['C+D', 5, 1, '']]);
+  assert.strictEqual(r.sp, false, 'no Commander Spellbook in tests: it says so instead of hanging');
+  assert.ok(r.link.startsWith('https://commanderspellbook.com/search/?q='));
+  assert.deepStrictEqual(errs.filter(e => !/Failed to load resource/.test(e)), []); await close();
+});
+
 check('brackets follow the December 14, 2026 rules', async () => {
   const { p, errs, close } = await open();
   const r = await p.evaluate(async () => {
