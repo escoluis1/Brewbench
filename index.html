@@ -9,8 +9,20 @@
 <title>Bolt the Bird</title>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-256.png" type="image/png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Sorts+Mill+Goudy:ital@0;1&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Cinzel:wght@600;700&display=swap">
+<script>
+/* web fonts load per look: Original uses Inter and Space Grotesk, Retro frame and Arcane use Sorts Mill Goudy and Source Serif 4, At work uses none.
+   Cinzel loads when the life counter opens. The last look is remembered so the right fonts start loading before the app's data is read. */
+var FONTS={plain:'family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700',old:'family=Sorts+Mill+Goudy:ital@0;1&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400',life:'family=Cinzel:wght@600;700'};
+function needFonts(){var ps=[];for(var i=0;i<arguments.length;i++){var k=arguments[i];if(!FONTS[k])continue;var l=document.getElementById('gf-'+k);
+  if(!l){l=document.createElement('link');l.id='gf-'+k;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?'+FONTS[k]+'&display=swap';l._p=new Promise(function(r){l.onload=l.onerror=r;setTimeout(r,2500)});document.head.appendChild(l)}ps.push(l._p)}return Promise.all(ps)}
+try{var lk=localStorage.getItem('bb.fonts');needFonts(lk===null?'old':lk)}catch(e){needFonts('old')}
+</script>
 <style>
+/* corner radius scale: controls, boxes and cards, chips and pills, sheets. Retro frame keeps its crisp 3px frame, At work stays square */
+:root{--r-ctl:8px;--r-box:12px;--r-pill:999px;--r-sheet:14px 14px 0 0}
+:root.bolt:not([data-c="A"]){--r-ctl:3px;--r-box:3px;--r-sheet:6px 6px 0 0}
+:root.work{--r-ctl:0px;--r-box:0px;--r-pill:0px;--r-sheet:0px}
+
 /* Layout: one column, phone first. Sticky top bar, fixed bottom tabs, bottom sheets for every action. Wider screens get a centred 760px column. */
 :root{
   --bg:#f3f4f1;--surface:#ffffff;--sunk:#e9ece8;--ink:#1b2422;--muted:#62706c;--line:#d5dbd7;
@@ -26,13 +38,13 @@ body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);-webkit-te
   padding:env(safe-area-inset-top,0) 0 calc(64px + env(safe-area-inset-bottom,0))}
 [hidden]{display:none!important}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px;min-height:38px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-ctl);padding:8px 12px;min-height:38px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 button.pri,a.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 button.ghost{background:none;border-color:transparent;color:var(--accent);padding:8px}
 button.danger{color:var(--danger)}
 button.sm{min-height:32px;padding:4px 10px;font-size:13px}
-input,select,textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px}
+input,select,textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-ctl);padding:9px 10px;font-size:16px}
 textarea{min-height:140px;font-size:16px}
 /* ===== At work: looks like a plain spreadsheet, no card pictures ===== */
 :root.work{--bg:#fff;--surface:#fff;--sunk:#f3f3f3;--ink:#1f1f1f;--muted:#5f5f5f;--line:#d4d4d4;--accent:#217346;--accent-ink:#fff;--warn:#9c5700;--ok:#217346;--over:#5b5fc7;--danger:#c42b1c;--hi:#217346;--med:#9c5700;
@@ -43,11 +55,14 @@ textarea{min-height:140px;font-size:16px}
 :root.work header.top,:root.work .top{background:#217346;color:#fff;border-bottom:0}:root.work .top h1,:root.work .top a{color:#fff}
 :root.work .top button{background:#fff;color:#1f1f1f;border-color:#c8c8c8}:root.work .top button.pri{background:#1a5c38;color:#fff;border-color:#fff}
 :root.work .list,:root.work .sec,:root.work .secbox,:root.work .stat{border:1px solid #d4d4d4;background:#fff}
-:root.work .list>.item,:root.work .list>div,:root.work .item{border-bottom:1px solid #e1e1e1}
+/* At work: one 1px line between rows (each row draws only its top line) */
+:root.work .list>.item,:root.work .list>div,:root.work .item{border-top:1px solid #e1e1e1;border-bottom:0}:root.work .list>:first-child{border-top:0}
 :root.work .item:nth-child(even){background:#fafafa}
 :root.work .sec>header,:root.work .dstats>header{background:#f3f3f3;border-bottom:1px solid #d4d4d4}
 :root.work .chip{background:#fff;border:1px solid #c8c8c8;color:#1f1f1f}:root.work .chip.on{background:#e6f2ea;border-color:#217346;color:#14532d;font-weight:600}
-:root.work button{background:#fff;border-color:#c8c8c8}:root.work button.pri{background:#217346;border-color:#217346;color:#fff}
+:root.work button{background:#fff;border-color:#c8c8c8}
+/* the life counter keeps its own dark panels in At work: the white button style hid the life totals */
+:root.work #live .pan .zone{background:none;color:#ffffff80}:root.work #live .pan .zone:active{background:#ffffff22}:root.work #live .pan .pbtns button{background:#00000055;color:#fff;border-color:#ffffff66}:root.work button.pri{background:#217346;border-color:#217346;color:#fff}
 :root.work .pill{border-radius:0!important}:root.work .pip{border-radius:0!important;border:1px solid #c8c8c8;background:#fff!important;color:#1f1f1f!important}
 :root.work nav.tabs{background:#f3f3f3;border-top:1px solid #c8c8c8;gap:0;justify-content:flex-start}
 :root.work nav.tabs a{flex:none;padding:8px 14px;color:#444;border-right:1px solid #d4d4d4;font-size:13px}
@@ -72,8 +87,8 @@ h1{font-size:22px}h2{font-size:17px}h3{font-size:15px}
 .top .wrap{display:flex;align-items:center;gap:8px;min-height:52px}
 .top h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brand{display:flex;align-items:center;gap:10px}.logo{width:40px;height:40px;flex:none;margin:-4px 0;filter:drop-shadow(0 1px 2px #0008)}
-.vn{font:600 12px/1 system-ui,sans-serif;color:var(--muted,#999);border:1px solid currentColor;border-radius:99px;padding:3px 8px;margin-left:8px;vertical-align:middle;font-variant-numeric:tabular-nums;letter-spacing:.02em;opacity:.9}
-.wn{border:1px dashed var(--line,#8886);border-radius:12px;padding:12px 14px}.wn summary{cursor:pointer;font:600 18px var(--display);list-style-position:inside}
+.vn{font:600 12px/1 system-ui,sans-serif;color:var(--muted,#999);border:1px solid currentColor;border-radius:var(--r-pill);padding:3px 8px;margin-left:8px;vertical-align:middle;font-variant-numeric:tabular-nums;letter-spacing:.02em;opacity:.9}
+.wn{border:1px dashed var(--line,#8886);border-radius:var(--r-box);padding:12px 14px}.wn summary{cursor:pointer;font:600 18px var(--display);list-style-position:inside}
 .rn{margin-top:6px;font-size:15px;line-height:1.5}.rn p{margin:10px 0}.rn b{font-variant-numeric:lining-nums tabular-nums}.rn small{color:var(--muted,#999);margin-left:4px}
 .about{display:flex;align-items:center;gap:14px}.about img{width:84px;height:84px;filter:drop-shadow(0 2px 4px #0008)}.about div{display:flex;flex-direction:column;gap:2px}.about b{font-family:var(--display);font-size:22px}
 main{padding-block:14px;display:flex;flex-direction:column;gap:14px}
@@ -84,20 +99,20 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;transform:translateZ(0
 nav.tabs a{flex:1;text-align:center;padding:10px 4px;text-decoration:none;color:var(--muted);font-size:12px;font-weight:500}
 nav.tabs a b{display:block;font:700 15px var(--display)}
 nav.tabs a.on{color:var(--accent)}
-.list{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-box);overflow:hidden}
 .opp .star{background:none;border:0;border-radius:0;font-size:22px;min-width:46px;min-height:52px;color:var(--muted);padding:0}.opp .star.on{color:#d8a21a}
 .opp .oppb{flex:1;display:flex;align-items:center;gap:10px;background:none;border:0;border-radius:0;text-align:left;padding:10px 12px 10px 0;min-height:52px;color:inherit}
 .item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line);min-height:46px;width:100%;text-align:left;background:none;border-radius:0;border-width:1px 0 0}
 .item:first-child{border-top:0}
 .item .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.empty{border:1px dashed var(--line);border-radius:10px;padding:18px;color:var(--muted);text-align:center}
+.empty{border:1px dashed var(--line);border-radius:var(--r-box);padding:18px;color:var(--muted);text-align:center}
 /* deck header */
 .cmd{display:flex;gap:10px;align-items:stretch}
-.cmd .art{flex:1;min-width:0;aspect-ratio:1.37;max-height:250px;border-radius:10px;background:var(--sunk) center 30%/cover;border:1px solid var(--line);
+.cmd .art{flex:1;min-width:0;aspect-ratio:1.37;max-height:250px;border-radius:var(--r-box);background:var(--sunk) center 30%/cover;border:1px solid var(--line);
   display:flex;align-items:flex-end;padding:8px;color:#fff;font:700 14px var(--display);text-shadow:0 1px 3px #000,0 0 8px #000}
 .cmd .art.none{color:var(--muted);text-shadow:none;align-items:center;justify-content:center;font-weight:500}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-box);padding:8px 10px}
 button.stat{text-align:left;width:100%;min-height:0;font:inherit;color:inherit;position:relative}.stats button.stat{padding:8px 13px 8px 8px}.stats button.stat span{letter-spacing:0}button.stat::after{right:5px!important}button.stat::after{content:'›';position:absolute;right:7px;bottom:5px;color:var(--muted);font-size:15px;line-height:1}
 .buy{display:grid;grid-template-columns:1fr 1fr;gap:8px}.buy a{text-align:center}
 .stat b{display:block;font:700 17px var(--display)}
@@ -111,22 +126,33 @@ button.stat{text-align:left;width:100%;min-height:0;font:inherit;color:inherit;p
 .curve .cvb:disabled{opacity:1;cursor:default}.curve .cvb:not(:disabled):active i,.curve .cvb:not(:disabled):hover i{filter:brightness(1.18)}
 .cvh{margin:6px 2px 0;font-size:14px}
 /* sections */
-.sec{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sec{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-box);overflow:hidden}
 .sec>header{display:flex;align-items:center;gap:8px;padding:10px 12px}
 .sec>header .ttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none;border:0;padding:0;text-align:left;min-height:0;font:700 15px var(--display)}
-.pill{font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;border:1px solid currentColor;white-space:nowrap}
+.pill{font-size:12px;font-weight:600;border-radius:var(--r-pill);padding:2px 9px;border:1px solid currentColor;white-space:nowrap}
 .pill.under{color:var(--warn)}.pill.ok{color:var(--ok)}.pill.over{color:var(--over)}.pill.plain{color:var(--muted)}
 .bar{height:3px;background:var(--sunk)}.bar i{display:block;height:100%;background:var(--accent)}
 .grp{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 2px -6px}
 .crow{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);width:100%;background:none;border-width:1px 0 0;border-radius:0;text-align:left;min-height:42px}
 .crow .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dot{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--muted);flex:none}.dot.own{background:var(--ok);border-color:var(--ok)}
+/* owned or not, at a glance: a faint ring when missing, a filled dot with a check when owned (the shape tells them apart, not only the color) */
+.dot{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--muted);flex:none;opacity:.35;position:relative;box-sizing:border-box}
+.dot.own{background:var(--ok);border-color:var(--ok);opacity:1;box-shadow:0 0 0 1px color-mix(in srgb,var(--ok) 35%,transparent)}
+.dot.own::after{content:'';position:absolute;left:2.6px;top:.6px;width:2.6px;height:5.2px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+:root.work .dot{opacity:.5}:root.work .dot.own{box-shadow:none;opacity:1}
+/* card row tags: what a card is doing here (shared, swapped in, MDFC) is a soft tint with no border; ratings and Plan themes keep their outline */
+.pill.stag{border-color:transparent!important;background:color-mix(in srgb,currentColor 13%,transparent)}
+.pill.stag.vin{background:color-mix(in srgb,var(--hi,#3fa66a) 18%,transparent);color:var(--hi,#2a7a4b)}
+:root.bolt[data-c="A"] .pill.stag.vin{color:#8fe0a8}
+/* a light press on rows and tiles, since phones have no hover */
+@media (hover:none){:is(.stat,.dkrow,.dst2,.trentry,.crow,.item):active{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}}
+@media (hover:none) and (prefers-reduced-motion:no-preference){:is(.stat,.dkrow,.dst2,.trentry){transition:transform .09s ease}:is(.stat,.dkrow,.dst2,.trentry):active{transform:scale(.985)}}
 .pips{display:inline-flex;gap:2px;flex:none}
 .pip{width:17px;height:17px;border-radius:50%;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;color:#1b2422;background:#cfd4d2}
 .pip.W{background:#f3ecc9}.pip.U{background:#a9d3ef}.pip.B{background:#b3a5ad}.pip.R{background:#f0a48c}.pip.G{background:#9fd3ad}
 .pips.sm .pip{width:14px;height:14px;font-size:9px}
 :root.bolt a.btn:not(.pri){color:var(--b-ink)}
-.btn{display:block;text-align:center;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 12px;color:inherit;text-decoration:none}
+.btn{display:block;text-align:center;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-ctl);padding:9px 12px;color:inherit;text-decoration:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;padding:8px;border-top:1px solid var(--line)}
 .grid button{padding:0;border:0;background:var(--sunk);border-radius:6px;overflow:hidden;aspect-ratio:488/680;min-height:0;position:relative;font-size:11px}
 .grid img{width:100%;height:100%;object-fit:cover;display:block}
@@ -140,14 +166,14 @@ button.stat{text-align:left;width:100%;min-height:0;font:inherit;color:inherit;p
 html:has(#sheet:not([hidden])),html:has(#sheet:not([hidden])) body{overflow:hidden}
 #collQ{position:sticky;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:3}
 body.kb #collList{min-height:100vh}
-.sheet{background:var(--bg);width:100%;max-width:760px;max-height:92%;border-radius:14px 14px 0 0;display:flex;flex-direction:column;
+.sheet{background:var(--bg);width:100%;max-width:760px;max-height:92%;border-radius:var(--r-sheet);display:flex;flex-direction:column;
   padding-bottom:env(safe-area-inset-bottom,0)}
 .sheet>header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .sheet>header h2{flex:1;min-width:0}
 .sheet .body{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
 .sheet .body>*{flex-shrink:0}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border-radius:99px;min-height:32px;padding:4px 12px;font-size:13px}
+.chip{border-radius:var(--r-pill);min-height:32px;padding:4px 12px;font-size:13px}
 .chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .res{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-top:1px solid var(--line)}
 .res:first-child{border-top:0}
@@ -159,10 +185,10 @@ body.kb #collList{min-height:100vh}
 .peek p{color:#fff;max-width:420px;white-space:pre-wrap;font-size:14px;margin:0;max-height:22vh;overflow:auto}
 .cardimg{align-self:center;width:min(260px,70%);border-radius:12px;aspect-ratio:488/680;object-fit:cover;background:var(--sunk)}
 .drow{padding:10px 12px;border-bottom:1px solid var(--line)}.drow:last-child{border-bottom:0}.dtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dname{font-size:16px}
-.seg{display:flex;margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{flex:1;min-height:34px;padding:4px 0;border:0;border-right:1px solid var(--line);border-radius:0;font-size:13px;background:transparent;box-shadow:none}.seg button:last-child{border-right:0}.seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.seg{display:flex;margin-top:8px;border:1px solid var(--line);border-radius:var(--r-ctl);overflow:hidden}.seg button{flex:1;min-height:34px;padding:4px 0;border:0;border-right:1px solid var(--line);border-radius:0;font-size:13px;background:transparent;box-shadow:none}.seg button:last-child{border-right:0}.seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
 .dstats .dsr{border-top:1px solid var(--line)}.dsh{display:grid;grid-template-columns:26px 1fr 14px;align-items:center;column-gap:10px;row-gap:1px;width:100%;padding:10px 12px;background:transparent;border:0;box-shadow:none;border-radius:0;text-align:left;min-height:52px}.dsh .dsi{grid-row:1/3}.dsh .dsc{grid-row:1/3;grid-column:3}.dsh .dst{display:flex;align-items:center;gap:8px;flex-wrap:wrap;grid-column:2}.dsh .dss{grid-column:2;text-align:left;min-width:0}
 .dsi{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 8%,transparent);flex:none;font-size:15px}.dsl{font-weight:600}.dss{flex:1}.dsc{opacity:.6;flex:none}
-.dsgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 8px 10px}.dst2{display:grid;grid-template-columns:24px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;padding:8px 10px;min-height:56px;border:1px solid var(--line);border-radius:10px;background:transparent;box-shadow:none}.dst2 .dsi{grid-row:1/3;width:24px;height:24px;font-size:14px}.dst2 .dl{font-weight:600;font-size:14px;line-height:1.2}.dst2 .vt{justify-self:start;margin-top:3px}.dstats>header .chips .chip{min-height:30px;padding:2px 10px;font-size:13px}.secodds{border:0;background:none;box-shadow:none;padding:2px 4px;min-height:34px;font-size:13px;color:var(--muted)}
+.dsgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 8px 10px}.dst2{display:grid;grid-template-columns:24px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;padding:8px 10px;min-height:56px;border:1px solid var(--line);border-radius:var(--r-box);background:transparent;box-shadow:none}.dst2 .dsi{grid-row:1/3;width:24px;height:24px;font-size:14px}.dst2 .dl{font-weight:600;font-size:14px;line-height:1.2}.dst2 .vt{justify-self:start;margin-top:3px}.dstats>header .chips .chip{min-height:30px;padding:2px 10px;font-size:13px}.secodds{border:0;background:none;box-shadow:none;padding:2px 4px;min-height:34px;font-size:13px;color:var(--muted)}
 .dsb{padding:0 12px 12px;display:grid;gap:8px}.dsb .cbl,.dsb .cb{margin-left:-12px;margin-right:-12px}.vt.Short{color:var(--warn)}.vt.Close{color:var(--med,#d9a13a)}
 .tagl{display:flex;gap:6px;margin-top:3px;flex-wrap:wrap}
 .pill.warn{color:var(--warn);border-color:var(--warn)}
@@ -171,7 +197,7 @@ body.kb #collList{min-height:100vh}
 .dpill{font-size:11px;flex:none;white-space:nowrap}
 .thp{border-color:var(--accent);color:var(--accent);background:none}
 .thsum{margin:0;padding:6px 12px 4px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;line-height:1.4}
-.oddsl{display:flex;align-items:center;gap:8px;width:calc(100% - 16px);margin:2px 8px 6px;text-align:left;padding:6px 8px;color:var(--ink);font-size:14px;min-height:0;border-radius:8px;line-height:1.3}.oddsl b{color:var(--ink)}
+.oddsl{display:flex;align-items:center;gap:8px;width:calc(100% - 16px);margin:2px 8px 6px;text-align:left;padding:6px 8px;color:var(--ink);font-size:14px;min-height:0;border-radius:var(--r-ctl);line-height:1.3}.oddsl b{color:var(--ink)}
 .oddsl .ic{flex:none;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:14px;line-height:1}.oddsl .tx{flex:1;min-width:0}.oddsl .go{flex:none;opacity:.6}
 button.ghost.oddsl{color:var(--ink)}:root.bolt button.ghost.oddsl{font-size:14px}label .small{text-transform:none;letter-spacing:0}
 .fitw{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px;font-size:12.5px}.fitw .fp{color:var(--hi,#3fa66a)}.fitw .fm{color:var(--warn)}
@@ -194,7 +220,7 @@ html.desk .ftiles button{flex-direction:row;gap:0}html.desk .ftiles button .ico{
 .vtabs .chip{flex:1 1 auto;min-height:40px;padding:4px 7px;font-size:13.5px;font-weight:600;white-space:nowrap;justify-content:center;text-align:center}
 html.desk .vtabs{max-width:560px}
 /* plain look: the tabs join into one control */
-:root:not(.bolt):not(.work) .vtabs{gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+:root:not(.bolt):not(.work) .vtabs{gap:0;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--surface)}
 :root:not(.bolt):not(.work) .vtabs .chip{border:0;border-right:1px solid var(--line);border-radius:0;background:transparent}
 :root:not(.bolt):not(.work) .vtabs .chip:last-child{border-right:0}:root:not(.bolt):not(.work) .vtabs .chip.on{background:var(--accent)}
 /* Retro frame and Arcane: the same joined tabs, in their own button style */
@@ -203,14 +229,14 @@ html.desk .vtabs{max-width:560px}
 :root.bolt .vtabs .chip:first-child{border-radius:3px 0 0 3px!important;margin-left:0!important}
 :root.bolt .vtabs .chip:last-child{border-radius:0 3px 3px 0!important}
 :root.bolt .vtabs .chip.on{z-index:1}
-.ndot{display:inline-block;min-width:18px;padding:0 5px;border-radius:99px;background:var(--danger);color:#fff;font-size:11px;line-height:18px;font-weight:700}
+.ndot{display:inline-block;min-width:18px;padding:0 5px;border-radius:var(--r-pill);background:var(--danger);color:#fff;font-size:11px;line-height:18px;font-weight:700}
 .qs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .qs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:66px;padding:6px 2px}
 .qs b{font:700 24px/1.1 var(--display)}.qs span{color:var(--muted)}
 .livebox{width:100%;text-align:left;padding:12px;display:flex;gap:12px;align-items:center;border-color:var(--accent)}
 .pctab{text-align:center}.pctab img{height:min(52vh,460px);max-width:100%;width:auto;aspect-ratio:1080/1350;border-radius:14px;box-shadow:0 6px 18px #0006;background:#2a0b0d}
 nav.tabs a{padding:5px 4px 6px}
-nav.tabs .tw{display:flex;align-items:center;justify-content:center;width:52px;height:28px;margin:0 auto 1px;border-radius:99px}
+nav.tabs .tw{display:flex;align-items:center;justify-content:center;width:52px;height:28px;margin:0 auto 1px;border-radius:var(--r-pill)}
 nav.tabs .tw svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs .tw circle[r="1.4"]{fill:currentColor;stroke:none}
 nav.tabs a.on .tw{background:color-mix(in srgb,currentColor 17%,transparent)}
@@ -246,21 +272,21 @@ select.half{min-width:0;flex:1 1 0}
 .ogrid{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:start;margin-bottom:6px}.olab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:9px;white-space:nowrap}.ogrid .chips{gap:5px}.ogrid .chip{min-height:34px;padding:3px 9px;font-size:14px}.chip.on .small,.chip.on .muted{color:inherit;opacity:.85}
 .oddsl.odd{border:1px solid var(--line);border-left:3px solid #4a90d9;background:#4a90d914}.oddsl.odd .ic{background:#4a90d933}
 .oddsl.vel{background:#e0a03a17;border:1px solid var(--line);border-left:3px solid #e0a03a}.oddsl.vel .ic{background:#e0a03a33}
-.vt{display:inline-block;padding:1px 7px;border-radius:999px;font-weight:700;font-size:12px;border:1px solid currentColor}.vt.High{color:var(--hi,#3fa66a)}.vt.Medium{color:var(--med,#d9a13a)}.vt.Low,.vt.None{color:var(--muted)}
+.vt{display:inline-block;padding:1px 7px;border-radius:var(--r-pill);font-weight:700;font-size:12px;border:1px solid currentColor}.vt.High{color:var(--hi,#3fa66a)}.vt.Medium{color:var(--med,#d9a13a)}.vt.Low,.vt.None{color:var(--muted)}
 .tblwrap{overflow-x:auto}table.odds{width:100%;border-collapse:collapse;font-size:15px}table.odds th,table.odds td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line)}table.odds th:first-child,table.odds td:first-child{text-align:left}table.odds tr.on td{background:color-mix(in srgb,var(--accent) 12%,transparent)}table.odds td.hit{font-weight:700;color:var(--accent)}
 .cprow{gap:10px;align-items:center}.cpth{flex:none;padding:0;width:52px;height:72px;border-radius:5px;overflow:hidden;background:var(--sunk)}.cpth img{width:100%;height:100%;object-fit:cover;display:block}
 .cardph{display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;color:var(--muted);font-size:14px}
 #collList.rgrid{margin-top:4px}.rtile .rq{position:absolute;right:4px;top:4px;background:#000c;color:#fff;font:700 12px/1 system-ui,sans-serif;padding:4px 6px;border-radius:6px}.rtile .rfoil{position:absolute;left:4px;bottom:4px;background:#000c;color:#f2d49b;font:600 11px/1 system-ui,sans-serif;padding:3px 5px;border-radius:4px}
 .rqty{display:flex;align-items:center;justify-content:space-between;gap:4px}.rqty .sm{min-width:34px;padding:4px 0}
-.prim{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface)}
+.prim{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:var(--r-box);padding:10px 12px;background:var(--surface)}
 .prim h4{margin:12px 0 4px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 details.how{font-size:14px;color:var(--muted)}details.how>summary{cursor:pointer;list-style:none;color:var(--ink);font-weight:600;padding:4px 0}details.how>summary::-webkit-details-marker{display:none}details.how>summary::before{content:'ⓘ ';font-weight:400}details.how[open]>summary{margin-bottom:4px}details.how p{margin:0}
-.otext{white-space:pre-wrap;font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px}
+.otext{white-space:pre-wrap;font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-ctl);padding:10px}
 .secrow{display:grid;grid-template-columns:1fr 64px 38px;gap:6px}
 .secrow input.q{grid-column:1/-1}
 .pill.vin{background:var(--hi,#3fa66a);color:#fff;border-color:transparent}
 .grid .vinb{position:absolute;left:4px;top:4px;background:var(--hi,#3fa66a);color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-weight:700;font-size:14px}
-.secbox{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface)}
+.secbox{border:1px solid var(--line);border-radius:var(--r-box);padding:8px;background:var(--surface)}
 .secbox select.cmb{width:auto;max-width:100%;font-size:.85em;padding:4px 28px 4px 10px;min-height:32px;color:var(--muted);display:block}
 
 /* life counter: one deliberate dark look so it reads at arm's length on a table */
@@ -270,7 +296,7 @@ details.how{font-size:14px;color:var(--muted)}details.how>summary{cursor:pointer
 .lbar button,.lend{background:#1d262a;border-color:#33404a}
 .lend{margin:0 4px}
 .lgrid{flex:1;display:grid;gap:4px;padding:0 4px 4px;grid-auto-rows:1fr;min-height:0}
-.pan{position:relative;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.pan{position:relative;border-radius:var(--r-box);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
 .pan.rot{transform:rotate(180deg)}
 .pan.out{filter:grayscale(1) brightness(.5)}
 .pan .zone{position:absolute;top:0;bottom:0;width:50%;background:none;border:0;border-radius:0;font-size:30px;display:flex;align-items:center;padding:0 14px;min-height:0}
@@ -300,7 +326,7 @@ body.kb nav.tabs{display:none}
 #test button.go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 .tbar{display:flex;align-items:center;gap:6px;padding:6px 8px;flex-wrap:wrap}
 .tzone{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:0 6px;min-height:0}
-.trow{background:#141b1e;border-radius:10px;padding:6px}
+.trow{background:#141b1e;border-radius:var(--r-box);padding:6px}
 .trow h3{font:600 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:#9fb0ab;margin:0 0 4px}
 .tcards{display:flex;gap:6px;overflow-x:auto;min-height:93px;align-items:center;touch-action:pan-x pan-y}
 .tc{flex:none;width:64px;height:89px;min-height:0;border-radius:5px;position:relative;font-size:10px;display:flex;align-items:flex-end;padding:3px;overflow:hidden;border:0;text-align:left}
@@ -310,19 +336,22 @@ body.kb nav.tabs{display:none}
 .topen{position:absolute;inset:0;z-index:5;background:#0c1113;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 :root.bolt .topen{background:var(--marble-l),var(--marble-d),var(--frame)}
 .ohead{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:18px}.obody{flex:1;overflow-y:auto;padding:4px 14px 14px}
-.overd{display:flex;flex-direction:column;align-items:center;gap:2px;margin:4px 0 10px;padding:12px;border-radius:12px;text-align:center;font-size:15px}.overd b{font-size:24px}
+.overd{display:flex;flex-direction:column;align-items:center;gap:2px;margin:4px 0 10px;padding:12px;border-radius:var(--r-box);text-align:center;font-size:15px}.overd b{font-size:24px}
 .overd.good{background:#2e8a4a33;border:1px solid #57c27a88}.overd.good b{color:#8fe0a8}.overd.bad{background:#b0503033;border:1px solid #e0886088}.overd.bad b{color:#ffb38a}
-.ostats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}.ostat{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:10px;background:#ffffff0d;border:1px solid #ffffff1a}
+.ostats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}.ostat{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:var(--r-box);background:#ffffff0d;border:1px solid #ffffff1a}
 .ostat b{font-size:22px;line-height:1.1}.ostat span{font-size:12px;opacity:.75}.ostat.bad{border-color:#e08860aa;background:#b0503022}.ostat.bad b{color:#ffb38a}
 .ofan{position:relative;margin:6px 0 4px}#test .ocard{position:absolute;left:50%;top:14px;width:var(--cw);aspect-ratio:488/680;border-radius:calc(var(--cw)*.045);border:0;padding:0;background:#26323a;color:#fff;font-size:12px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;min-height:0;transform-origin:50% 100%;transform:translateX(calc(-50% + var(--x))) translateY(var(--y)) rotate(var(--a));box-shadow:0 6px 18px #000a,0 0 0 1px #0008;transition:transform .18s ease}
 #test .ocard img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}#test .ocard:active{transform:translateX(calc(-50% + var(--x))) translateY(calc(var(--y) - 10px)) rotate(var(--a))}
 .ocard span{background:#000a;padding:2px 4px;border-radius:3px;margin:4px}#test .ocard.sel{transform:translateX(calc(-50% + var(--x))) translateY(calc(var(--y) - 22px)) rotate(var(--a));outline:3px solid #ffb38a;outline-offset:-3px}#test .ocard.sel img{filter:brightness(.55)}.ocard i{position:absolute;top:40%;left:0;right:0;text-align:center;font-style:normal;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
-.ocurve{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;justify-content:center;cursor:pointer}.ochip{padding:3px 9px;border-radius:999px;font-size:13px;font-weight:600;background:#ffffff12}.ochip.oc-curve{background:#2e8a4a44;color:#8fe0a8}.ochip.oc-part{background:#c9952e33;color:#f6cf7a}.ochip.oc-miss{background:#b0503033;color:#ffb38a}
+.ocurve{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;justify-content:center;cursor:pointer}.ochip{padding:3px 9px;border-radius:var(--r-pill);font-size:13px;font-weight:600;background:#ffffff12}.ochip.oc-curve{background:#2e8a4a44;color:#8fe0a8}.ochip.oc-part{background:#c9952e33;color:#f6cf7a}.ochip.oc-miss{background:#b0503033;color:#ffb38a}
 #test .topen .chip.on{background:var(--accent,#4fc2a6)!important;color:var(--accent-ink,#06231c)!important;border-color:var(--accent,#4fc2a6)!important;font-weight:600}
 .kq{display:flex;flex-direction:column;gap:4px;margin:0 0 12px}.kq b{font-size:15px}.kq .chips{margin-top:2px}
 .ofoot{display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0))}.ofoot button{min-height:52px;font-size:17px}
 .tc .tsick{position:absolute;bottom:18px;right:3px;background:#000000b8;color:#cfe0ff;border-radius:5px;padding:0 4px;font-size:10px;font-weight:700}
 .tc .tmore{position:absolute;top:2px;right:2px;width:26px;height:22px;display:grid;place-items:center;background:#000000b8;color:#fff;border-radius:6px;font-weight:700;font-size:14px;line-height:1;cursor:pointer}
+/* a tapped card is drawn smaller, so its options button grows to stay about 30px on screen */
+.tc.tap .tmore{top:0;right:0;width:42px;height:40px;font-size:20px;border-radius:0 0 0 10px}
+html.desk .tc.tap .tmore{width:36px;height:34px;font-size:18px}
 .tc .nm{background:#000000aa;border-radius:3px;padding:1px 3px;line-height:1.2}
 .thand{border-top:1px solid #2c373a;padding:6px 6px 4px}
 .thand .tcards{min-height:130px}
@@ -387,12 +416,12 @@ html.desk .rgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .add.part{border-style:dashed!important;opacity:.7}
 .item.prt{gap:12px;align-items:center}.item.prt img,.item.prt .noimg{width:72px;aspect-ratio:488/680;border-radius:4px;flex:none;object-fit:cover;box-shadow:0 1px 4px #0005;background:#0002}
 html.desk .item.prt img,html.desk .item.prt .noimg{width:90px}
-.selbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--panel,#2a1614f0);color:var(--ink-on,#fff);box-shadow:0 4px 14px #0006}
+.selbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-radius:var(--r-box);background:var(--panel,#2a1614f0);color:var(--ink-on,#fff);box-shadow:0 4px 14px #0006}
 .item.csel{width:100%;text-align:left;gap:12px;align-items:center}.item.csel .box{width:26px;height:26px;flex:none;border:2px solid currentColor;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;opacity:.7}
 .item.csel.on .box{background:#2e7d4f;border-color:#2e7d4f;color:#fff;opacity:1}.item.csel .name{flex:1;min-width:0}
 .item button.arm{background:#b3261e!important;border-color:#b3261e!important;color:#fff!important;min-width:84px;transition:opacity .2s}.item button.arm.wait{opacity:.55}
 .sc-res{flex-wrap:wrap}.sc-top3{flex-basis:100%;order:5;display:flex;flex-direction:column;gap:6px;margin-top:4px}.sc-top3 .row{gap:8px;flex-wrap:nowrap}
-.sc-top3 button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;border-radius:8px;background:#ffffff14;border:2px solid transparent;color:#eee;font-size:12px}
+.sc-top3 button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;border-radius:var(--r-ctl);background:#ffffff14;border:2px solid transparent;color:#eee;font-size:12px}
 .sc-top3 button.on{border-color:#7be08a}.sc-top3 img{width:100%;max-width:84px;border-radius:5px}.sc-top3 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #scan.adj .sc-bar{pointer-events:auto;cursor:move;touch-action:none;border-style:dashed;border-width:4px}
 .sc-adj{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:3;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
@@ -482,7 +511,7 @@ body.sel{padding-bottom:calc(150px + env(safe-area-inset-bottom,0))}
 :root.bolt :is(#test,#live) button{box-shadow:none;border-radius:8px}
 :root.bolt .pan .life{font-family:"Space Grotesk","Avenir Next",sans-serif}
 #toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);
-  padding:9px 14px;border-radius:8px;font-size:14px;max-width:90%}
+  padding:9px 14px;border-radius:var(--r-ctl);font-size:14px;max-width:90%}
 
 /* ================= computer layout (html.desk). The phone layout above stays the default; this only adds to it. ================= */
 .secs{display:flex;flex-direction:column;gap:14px}
@@ -494,7 +523,7 @@ html.desk nav.tabs{top:0;bottom:0;right:auto;width:200px;flex-direction:column;j
 html.desk nav.tabs::before{content:"";position:absolute;top:12px;left:12px;width:52px;height:52px;background:url(icon-256.png) center/contain no-repeat}
 html.desk.work nav.tabs::before{display:none}html.desk.work nav.tabs::after{left:16px;font:700 15px var(--body);color:#217346}html.desk.work nav.tabs a:hover{background:#e6f2ea}
 html.desk nav.tabs::after{content:"Bolt the Bird";position:absolute;top:28px;left:70px;font:700 17px var(--display);color:var(--ink)}
-html.desk nav.tabs a{flex:none;text-align:left;padding:10px 14px;border-radius:8px}
+html.desk nav.tabs a{flex:none;text-align:left;padding:10px 14px;border-radius:var(--r-ctl)}
 html.desk nav.tabs a:hover{background:#ffffff12}
 html.desk nav.tabs a b{font-size:17px}
 html.desk main{padding-bottom:40px}
@@ -528,7 +557,7 @@ html.desk #app[data-v=play] .wrap{max-width:1000px}
 html.desk .bkup .row .grow{flex:0 1 auto}
 /* decks as tiles */
 html.desk .list.dkl{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px;border:0!important;background:none!important;box-shadow:none!important;overflow:visible;border-radius:0!important}
-html.desk .list.dkl>.item{border:1px solid var(--line);border-radius:10px;background:var(--surface);min-height:72px}
+html.desk .list.dkl>.item{border:1px solid var(--line);border-radius:var(--r-box);background:var(--surface);min-height:72px}
 :root.bolt.desk .list.dkl>.item{border:2px solid var(--rim);border-radius:3px;box-shadow:0 0 0 1px var(--edge),inset 1px 1px 3px #0000004d}
 :root.bolt.desk[data-c="A"] .list.dkl>.item{background:color-mix(in srgb,#1b2655 86%,transparent);border:1px solid #3b4c96;box-shadow:0 0 0 1px #0006,0 6px 22px #0007,inset 0 1px 0 #ffffff12}
 /* packages in two columns */
@@ -536,8 +565,8 @@ html.desk .list.dkl>.item{border:1px solid var(--line);border-radius:10px;backgr
 html.desk .pkgcols{display:block;columns:2 380px;column-gap:16px}
 html.desk .pkgg{display:flex;flex-direction:column;gap:8px;break-inside:avoid;margin:0 0 16px}
 html.desk .scrim{align-items:center;padding:24px}
-html.desk .sheet{max-width:640px;max-height:86%;border-radius:14px}
-html.desk body.kb .sheet{height:auto;max-height:86%;border-radius:14px}
+html.desk .sheet{max-width:640px;max-height:86%;border-radius:var(--r-box)}
+html.desk body.kb .sheet{height:auto;max-height:86%;border-radius:var(--r-box)}
 html.desk .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 html.desk #toast{bottom:24px}
 :root.bolt.desk nav.tabs{border-right:2px solid var(--edge)}
@@ -567,7 +596,7 @@ html.desk .tc.dragging{opacity:.35}
 #scan .sc-tip{position:absolute;left:0;right:0;top:calc(13% + min(60vw,34vh,360px)*88/63 + 8px);text-align:center;font-size:14px;color:#ddd;padding:0 16px;text-shadow:0 1px 3px #000}
 #scan .sc-top{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;display:flex;gap:8px;align-items:center;background:linear-gradient(#000c,#0000)}
 #scan .sc-top.deck input{flex-basis:100%;order:5}
-#scan .sc-top input{flex:1;min-width:0;background:#ffffffe6;color:#111;border-radius:8px;padding:8px 10px;border:0}
+#scan .sc-top input{flex:1;min-width:0;background:#ffffffe6;color:#111;border-radius:var(--r-ctl);padding:8px 10px;border:0}
 #scan button{color:#fff;background:#1d262acc;border:1px solid #ffffff40}
 #scan button.go{background:#7a1f22;border-color:#f2d49b}
 #scan .sc-st{position:absolute;left:0;right:0;top:calc(13% - 30px);text-align:center;font-weight:600;text-shadow:0 1px 3px #000}
@@ -575,23 +604,23 @@ html.desk .tc.dragging{opacity:.35}
 body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan .sc-tip,body.kb #scan .sc-list{display:none}
 .pgrid button{aspect-ratio:auto}.pgrid img{height:auto;aspect-ratio:488/680}
 #scan .sc-bot{position:absolute;left:0;right:0;bottom:0;max-height:36%;display:flex;flex-direction:column;gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(#0000,#000e 18%)}
-#scan .sc-res{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:#141b1ef0;border-radius:12px;padding:8px}
+#scan .sc-res{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:#141b1ef0;border-radius:var(--r-box);padding:8px}
 #scan .sc-res>.grow{flex:1 1 60%}#scan .sc-res>button{flex:0 0 auto}
 #scan .sc-res img{width:58px;border-radius:5px}
-#scan .sc-list{overflow:auto;background:#141b1ef0;border-radius:12px}
+#scan .sc-list{overflow:auto;background:#141b1ef0;border-radius:var(--r-box)}
 #scan .sc-list .r{display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid #ffffff1a}
 #scan .sc-list .r:first-child{border-top:0}
 #scan .sc-man{display:flex;gap:8px}
-#scan .sc-man input{flex:1;min-width:0;background:#ffffffe6;color:#111;border:0;border-radius:8px;padding:8px 10px}
+#scan .sc-man input{flex:1;min-width:0;background:#ffffffe6;color:#111;border:0;border-radius:var(--r-ctl);padding:8px 10px}
 
 /* life counter: colors by life left, flashes on gain and loss, poison, who-goes-first spotlight */
-.pan::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:12px;transition:background .5s,box-shadow .5s}
+.pan::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:var(--r-box);transition:background .5s,box-shadow .5s}
 .pan.lv-mid::after{background:linear-gradient(#ffb02e00,#ffb02e33);box-shadow:inset 0 0 0 2px #ffb02e66}
 .pan.lv-low::after{background:linear-gradient(#ff6a2e10,#ff6a2e55);box-shadow:inset 0 0 0 3px #ff6a2e99}
 .pan.lv-crit::after{background:linear-gradient(#ff1e2e22,#ff1e2e77);box-shadow:inset 0 0 0 4px #ff3b3bcc;animation:crit 1.2s ease-in-out infinite}
 @keyframes crit{50%{box-shadow:inset 0 0 0 4px #ff3b3b55,inset 0 0 40px #ff1e2e88}}
 .pan.gain .life{animation:gain .6s ease-out}.pan.hurt .life{animation:hurt .45s ease-out}
-.pan.gain::before,.pan.hurt::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:12px;animation:flash .7s ease-out forwards}
+.pan.gain::before,.pan.hurt::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:var(--r-box);animation:flash .7s ease-out forwards}
 .pan.gain::before{background:radial-gradient(circle,#4cff8a66,#4cff8a00 70%)}.pan.hurt::before{background:radial-gradient(circle,#ff2e3e66,#ff2e3e00 70%)}
 @keyframes flash{from{opacity:1}to{opacity:0}}
 @keyframes gain{30%{transform:scale(1.14);color:#9dffb8;text-shadow:0 0 18px #4cff8a}}
@@ -600,7 +629,7 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 .pan .pbtns{position:relative;z-index:1;display:flex;gap:6px;margin-top:4px}
 .pan .pbtns button{background:#00000055;border-color:#ffffff66;font-size:12px;min-height:30px;padding:2px 10px}
 .pan .pbtns .po.on{background:#1f5a2acc;border-color:#7be08a;color:#c9ffd4}.pan .pbtns .po.hi{background:#3c8a2acc;border-color:#b6ff7a;animation:crit 1.2s infinite}
-.pan::before{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;border-radius:12px;border:0 solid transparent}
+.pan::before{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;border-radius:var(--r-box);border:0 solid transparent}
 .pan.spot{outline:5px solid #f2d49b;outline-offset:-5px;box-shadow:inset 0 0 34px #f2d49bcc}
 .pan.first{outline:6px solid #ffd84a;outline-offset:-6px;box-shadow:inset 0 0 40px #ffd84acc;animation:firstp 1.4s ease-in-out 2}
 @keyframes firstp{50%{box-shadow:inset 0 0 70px #ffd84a}}
@@ -624,6 +653,7 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 .pan .cdc{position:absolute;bottom:46px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;pointer-events:none;z-index:1}
 .pan .cdc span{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid #ffffff80;box-shadow:0 1px 3px #0008}
 .pan .cdc span.lethal{border-color:#ffd84a;box-shadow:0 0 8px #ff3b3b}
+@container (max-width:230px){.pan .cdc{gap:3px;left:6px;right:6px;bottom:44px}.pan .cdc span{font-size:11px;padding:0 6px}}
 .lhub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;display:flex;gap:4px;align-items:center;background:#0c1113;border-radius:999px;padding:4px;box-shadow:0 0 0 3px #0c1113,0 4px 14px #000c}
 #live .lhub button{min-height:0;border-radius:999px;background:#1d262a;border:1px solid #3c4a54;padding:0}
 .lhub .ht{width:58px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
@@ -663,7 +693,7 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 /* ===== Arcane, refined: a night sky and gold leaf. Gold is for actions, moonlight blue for what's chosen.
    Boxes are glass with hairline edges instead of card frames, labels are italic serif, and the commander gets a gilded double frame. ===== */
 :root.bolt[data-c="A"]:not(.x){--moon:#9cc8ff;--gild:#f0c25e;--hair:#8fa2ff40;--b-line:#8fa2ff2e;--line:#2b3a78}
-:root.bolt[data-c="A"] :is(.sec,.list,.stat,.secbox,.otext,.empty){background:linear-gradient(#1e2a5cee,#151e49ee);border:1px solid var(--hair)!important;border-radius:12px!important;box-shadow:0 10px 28px #02041299,inset 0 1px 0 #ffffff14!important}
+:root.bolt[data-c="A"] :is(.sec,.list,.stat,.secbox,.otext,.empty){background:linear-gradient(#1e2a5cee,#151e49ee);border:1px solid var(--hair)!important;border-radius:var(--r-box)!important;box-shadow:0 10px 28px #02041299,inset 0 1px 0 #ffffff14!important}
 :root.bolt[data-c="A"] .empty{border-style:dashed!important;border-color:#8fa2ff52!important}
 :root.bolt[data-c="A"] :is(.crow,.item,.cb){border-color:#8fa2ff1f}
 :root.bolt[data-c="A"] .sec>header .ttl{text-shadow:0 1px 2px #000c}
@@ -673,9 +703,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 /* labels: italic serif, not small capitals */
 :root.bolt[data-c="A"] :is(.grp,label){font-family:var(--display);font-style:italic;text-transform:none;letter-spacing:.01em;font-size:15px;color:#bcc5ef}
 /* buttons: glass with a hairline edge */
-:root.bolt[data-c="A"] button:not(.pri):not(.chip.on):not(.art):not(.ghost):not(.ttl):not(.crow):not(.item):not(.cb):not(.info):not(.zone):not(.tc):not(.stat):not(.star):not(.oppb):not(.grid button){background:#ffffff0d;color:#e8edff;border:1px solid #8fa2ff57;border-radius:9px;box-shadow:inset 0 1px 0 #ffffff12}
+:root.bolt[data-c="A"] button:not(.pri):not(.chip.on):not(.art):not(.ghost):not(.ttl):not(.crow):not(.item):not(.cb):not(.info):not(.zone):not(.tc):not(.stat):not(.star):not(.oppb):not(.grid button){background:#ffffff0d;color:#e8edff;border:1px solid #8fa2ff57;border-radius:var(--r-ctl);box-shadow:inset 0 1px 0 #ffffff12}
 :root.bolt[data-c="A"] .seg button.on{background:linear-gradient(#f3cf73,#d49a32)!important;color:#1a1206!important;font-weight:700}
-:root.bolt[data-c="A"] button.pri:not(.ghost),:root.bolt[data-c="A"] a.btn.pri{background:linear-gradient(#f8da8a,#dba743)!important;color:#20160a!important;border:1px solid #9c7323!important;border-radius:9px!important;box-shadow:0 4px 16px #f0c25e2e,inset 0 1px 0 #fffa!important}
+:root.bolt[data-c="A"] button.pri:not(.ghost),:root.bolt[data-c="A"] a.btn.pri{background:linear-gradient(#f8da8a,#dba743)!important;color:#20160a!important;border:1px solid #9c7323!important;border-radius:var(--r-ctl)!important;box-shadow:0 4px 16px #f0c25e2e,inset 0 1px 0 #fffa!important}
 /* a Fill in every section header would be a column of gold: there it's a gold outline */
 :root.bolt[data-c="A"] .sec>header button.pri.sm{background:#f0c25e14!important;color:#f3cf74!important;border-color:#f0c25e8c!important;box-shadow:none!important}
 /* chips are pills; the chosen one is lit by moonlight */
@@ -686,9 +716,9 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 :root.bolt[data-c="A"] .vtabs .chip:first-child{border-radius:10px 0 0 10px!important}
 :root.bolt[data-c="A"] .vtabs .chip:last-child{border-radius:0 10px 10px 0!important}
 /* the commander portrait: gilded double frame */
-:root.bolt[data-c="A"] .cmd .art{border:1px solid #f0c25ec4!important;border-radius:14px!important;box-shadow:0 0 0 5px #0d1435,0 0 0 6px #f0c25e4d,0 14px 36px #000a,0 0 60px #3f6bff30!important}
+:root.bolt[data-c="A"] .cmd .art{border:1px solid #f0c25ec4!important;border-radius:var(--r-box)!important;box-shadow:0 0 0 5px #0d1435,0 0 0 6px #f0c25e4d,0 14px 36px #000a,0 0 60px #3f6bff30!important}
 :root.bolt[data-c="A"] .dkart img,:root.bolt[data-c="A"] .dkart i{border-color:#f0c25e99}
-:root.bolt[data-c="A"] :is(input,select,textarea){background:#0b1233;border:1px solid #8fa2ff4d;border-radius:9px}
+:root.bolt[data-c="A"] :is(input,select,textarea){background:#0b1233;border:1px solid #8fa2ff4d;border-radius:var(--r-ctl)}
 :root.bolt[data-c="A"] :is(button,input,select,textarea,[tabindex]):focus-visible{outline-color:var(--moon)}
 :root.bolt[data-c="A"] .dsi{background:#9cc8ff1f;color:#d6e7ff;border-radius:8px}
 :root.bolt[data-c="A"] .thp{border-color:var(--moon);color:var(--moon)}
@@ -707,6 +737,17 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 .dckl{margin-top:6px}.dckl .chip{font-size:13px;padding:4px 10px;min-height:32px}
 button.dckbar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 14px;font-weight:600;border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line))}
 button.dckbar>.ico{color:var(--danger);margin:0}
+/* Fill in section headers is tinted, not solid, so the screen's real primary buttons stand out; a section that has met its target gets a quiet one */
+:root .sec>header button.fillb{background:color-mix(in srgb,var(--accent) 13%,transparent)!important;color:var(--accent)!important;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent)!important;box-shadow:none!important;font-weight:650}
+:root .sec>header button.fillb.done{background:transparent!important;color:var(--muted)!important;border-color:var(--line)!important;font-weight:500}
+:root.bolt[data-c="A"] .sec>header button.fillb{background:#f0c25e14!important;color:#f3cf74!important;border-color:#f0c25e8c!important}
+:root.bolt[data-c="A"] .sec>header button.fillb.done{background:transparent!important;color:var(--muted)!important;border-color:#ffffff2e!important}
+:root.work .sec>header button.fillb{background:transparent!important;color:var(--accent)!important;border-color:var(--accent)!important}
+:root.work .sec>header button.fillb.done{color:var(--muted)!important;border-color:var(--line)!important}
+/* phones: the deck's colors sit on the commander art (inline in At work, which hides art) */
+.cmd .art{position:relative}.apips{display:none}
+:root:not(.desk):not(.work) .cmd .apips{display:flex;position:absolute;top:7px;left:7px;gap:2px;padding:3px 5px;border-radius:999px;background:#000a;box-shadow:0 1px 4px #0006}
+:root:not(.desk):not(.work) .dhead:has(.apips .pip) .dact>.pips{display:none}
 /* phones: the commander art stops at 185px tall and keeps its shape, so none of it is cut off; the deck's view controls share one row */
 :root:not(.desk) .cmd .art{max-height:185px}
 :root:not(.desk) .cmd:has(>.art:only-child){justify-content:center}
@@ -714,9 +755,11 @@ button.dckbar>.ico{color:var(--danger);margin:0}
 .dctl{gap:5px;flex-wrap:nowrap;align-items:center}
 .dctl .chips{flex-wrap:nowrap;gap:3px;flex:none}
 .dctl button{white-space:nowrap;min-height:36px;font-size:14px;padding-left:9px;padding-right:9px}
-.dctl .ic{padding-left:8px;padding-right:8px}
+.dctl .dseg .chip{padding-left:12px;padding-right:12px}
+.dctl .ic,.dctl .dseg .chip.ic{padding-left:8px;padding-right:8px}
+@media (max-width:400px){.dctl .nw{display:none}}
+@media (max-width:380px){.dctl{gap:3px}.dctl .dseg .chip{padding-left:8px;padding-right:8px}.dctl .ic,.dctl .dseg .chip.ic{padding-left:6px;padding-right:6px}}
 @media (max-width:380px){.dctl .nw{display:none}}
-:root.work .dctl .nw{display:inline!important}
 .dctl .ic>.ico{margin:0}
 .dctl .wl{display:none}
 :root.work .dctl{flex-wrap:wrap}
@@ -772,9 +815,10 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.103.0';
+const VERSION='5.104.0';
 const NEWS=[
- ['5.103.0','Dec 17',['On phones, the Deck screen is tighter: the commander picture is shorter (and still shows the whole art), and Sections/Types, List/Images, Edit sections and Add cards share one row, so your first section starts about 100 px higher. The "targets add up to" total is in Edit sections.','On a computer, Types view keeps a steady two-column layout, so closing a type no longer makes the others jump.','The ± count on a deck version only counts the deck\'s own cards, so moving a card to the Maybeboard no longer shows ±2.','Cards like Hare Apparent are offered to matching sections again when you add them.','Deck history keeps a basic land in the Maybeboard apart from the same land in the deck.','Printing pictures that haven\'t loaded yet show a light box in Original light.','New deck: tapping a Goal no longer wipes the partner you were searching for.','Importing a CSV of a card you already own keeps the printing you had and adds the new one as an extra printing, with the right foil counts.','Closing the card scanner or the friend code scanner while the camera is still starting now turns the camera off.','Undoing a trade puts back your extra printings and foils exactly as they were.','Deck tester: transforming cards like Delver of Secrets no longer offer "Play the other side" from your hand. Modal cards like Shatterskull Smashing still do.','Life counter: turning "Has partners?" on or off keeps the commander damage already dealt.','A partial or hand-edited backup now loads without breaking any screen, and a file that isn\'t a backup leaves your data alone. The same goes for a damaged online copy when syncing.']],
+ ['5.104.0','Dec 17',['Deck screen: "Set commander" only shows on a deck that has no commander yet. To swap a commander, use Menu, or tap the commander and choose Change commander.','On phones, the commander\'s colors sit on a small dark tag over the art.','Fill buttons are softer so Autofill, Test deck and Add cards stand out, and they go quiet once a section is full.','At work shows one thin line between rows instead of a double line, and every look has more consistent rounded corners: rounder in Original and Arcane, sharper in Retro, square in At work.','The app only loads the fonts your look uses, so it opens faster. The Life Counter\'s lettering loads when you open it.','Owned cards show a clear check mark, and cards you don\'t own are fainter. Tags like shared and MDFC are plain tints, so they stand apart from ratings and themes.','Rows and tiles give a little press feedback when you tap them (turned off if your phone is set to reduce motion).','Life Counter: with 5 or 6 players, the life total shrinks and moves up to make room for commander damage, poison and Monarch, so nothing covers it. Damage from guests reads "P2 9" instead of "Player 9".','Deck tester: the options button on a tapped card stays big enough to hit easily.','At work: the Life Counter shows the life totals again (they were white on white).']],
+['5.103.0','Dec 17',['On phones, the Deck screen is tighter: the commander picture is shorter (and still shows the whole art), and Sections/Types, List/Images, Edit sections and Add cards share one row, so your first section starts about 100 px higher. The "targets add up to" total is in Edit sections.','On a computer, Types view keeps a steady two-column layout, so closing a type no longer makes the others jump.','The ± count on a deck version only counts the deck\'s own cards, so moving a card to the Maybeboard no longer shows ±2.','Cards like Hare Apparent are offered to matching sections again when you add them.','Deck history keeps a basic land in the Maybeboard apart from the same land in the deck.','Printing pictures that haven\'t loaded yet show a light box in Original light.','New deck: tapping a Goal no longer wipes the partner you were searching for.','Importing a CSV of a card you already own keeps the printing you had and adds the new one as an extra printing, with the right foil counts.','Closing the card scanner or the friend code scanner while the camera is still starting now turns the camera off.','Undoing a trade puts back your extra printings and foils exactly as they were.','Deck tester: transforming cards like Delver of Secrets no longer offer "Play the other side" from your hand. Modal cards like Shatterskull Smashing still do.','Life counter: turning "Has partners?" on or off keeps the commander damage already dealt.','A partial or hand-edited backup now loads without breaking any screen, and a file that isn\'t a backup leaves your data alone. The same goes for a damaged online copy when syncing.']],
  ['5.102.1','Dec 17',['Behind the scenes: the repository now has a CLAUDE.md with the app\'s notes and rules, so Claude Code can pick up work on the app, plus a screenshot tool in the tests folder. The tests now also check the Original look, which they had been skipping.']],
  ['5.102.0','Dec 16',['Offline, every version of a deck keeps its card pictures, prices and text, and so do Recently deleted decks and cards on your trade wants. Before, only the version you were on was kept.','In a deck version, a card you move to the Maybeboard stays there when you switch versions. Turning a Maybeboard card on for a version moves it back into the deck instead of doing nothing.','Adding your commander to a section now says it\'s your commander instead of adding a second copy. Cards like Relentless Rats stack when you add more, and adding a basic land to the deck no longer bumps the Maybeboard\'s copy.','Pasted lists merge the same card whatever the capital letters, and keep the deck, Commander and Maybeboard apart. A collection CSV with several printings of a card keeps every printing when you import it.','Card velocity works each card out once (it opens faster), and shows what the deck loses without it, so amplifiers and graveyard pieces show their real worth. From Deck stats it no longer shows a Back button that went nowhere.','Chance of drawing drops a mana value filter that no longer matches any card instead of sitting at 0%. The deck check no longer passes 100 cards with no commander, and says when a bracket comes from your last game rather than one you set.','Sections named just by mana value, like 1-drops or Two drops, get that search. Autofill keeps colorless decks to a few Wastes, and when a section has no room it says why.','The picked rating in Card velocity is easy to read in every look (it didn\'t show at all in Arcane), as are highlighted rows in Chance of drawing and the deck check\'s warnings. On a computer, opening or closing a section no longer moves the others between columns.']],
  ['5.101.0','Dec 16',['Combos in the deck check now say what they do (like infinite landfall triggers or infinite tokens) and how many decks play them, and the same cards listed twice now show once.','Tap a combo to see its cards, what it does, what you need to start it and how it works step by step, with links to EDHREC and Commander Spellbook. When EDHREC doesn\'t explain a combo, the app asks Commander Spellbook.']],
@@ -1325,7 +1369,7 @@ const money=v=>'$'+v.toFixed(2);
 const isDesk=()=>S&&S.device==='pc'?true:S&&S.device==='phone'?false:!!(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches&&innerWidth>=900);
 function applyDevice(){const r=document.documentElement,was=r.classList.contains('desk'),now=isDesk();r.classList.toggle('desk',now);if(was!==now&&S){if(T)drawTest();if(location.hash)rerender()}}
 window.addEventListener('resize',()=>{clearTimeout(window.__dv);window.__dv=setTimeout(applyDevice,200)});
-function applyLook(){applyDevice();const w=S.look==='work';const b=S.look!=='plain'&&!w;const r=document.documentElement;r.classList.toggle('work',w);if(w){if(!UI.realTitle)UI.realTitle=document.title;document.title='Inventory.xlsx'}else if(UI.realTitle){document.title=UI.realTitle;UI.realTitle=''}{const fi=document.querySelector('link[rel=icon]');if(fi)fi.href=w?"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23217346'/%3E%3Cpath d='M3 4h10M3 8h10M3 12h10M8 4v8' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E":'icon-256.png'}r.classList.toggle('bolt',b);r.classList.toggle('drift',b&&S.drift!==false);r.classList.toggle('oldtext',b&&!!S.oldText);r.dataset.c=LOOKS[S.look]?S.look:S.look==='A'?'A':'R';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=w?'#217346':b?getComputedStyle(r).getPropertyValue('--theme').trim()||'#5e1a1e':'#12181a'}
+function applyLook(){applyDevice();const w=S.look==='work';const b=S.look!=='plain'&&!w;{const fk=w?'none':b?'old':'plain';needFonts(fk);try{localStorage.setItem('bb.fonts',fk)}catch(e){}}const r=document.documentElement;r.classList.toggle('work',w);if(w){if(!UI.realTitle)UI.realTitle=document.title;document.title='Inventory.xlsx'}else if(UI.realTitle){document.title=UI.realTitle;UI.realTitle=''}{const fi=document.querySelector('link[rel=icon]');if(fi)fi.href=w?"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23217346'/%3E%3Cpath d='M3 4h10M3 8h10M3 12h10M8 4v8' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E":'icon-256.png'}r.classList.toggle('bolt',b);r.classList.toggle('drift',b&&S.drift!==false);r.classList.toggle('oldtext',b&&!!S.oldText);r.dataset.c=LOOKS[S.look]?S.look:S.look==='A'?'A':'R';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=w?'#217346':b?getComputedStyle(r).getPropertyValue('--theme').trim()||'#5e1a1e':'#12181a'}
 const LOOKS={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'};
 const lookKind=()=>S.look==='plain'?'plain':S.look==='work'?'work':S.look==='A'?'A':'frame';
 function route(){if(!S)return;if(!DSNAP._i){DSNAP={_i:1};for(const d of S.decks)DSNAP[d.id]=snapOf(d)}applyLook();if(UI.sel&&(location.hash!=='#deck'||UI.selDeck!==UI.deck))selEnd(true);const h=location.hash.slice(1)||'decks';const v=['decks','deck','packages','collection','play','setup','trade'].includes(h)?h:'decks';
@@ -1733,7 +1777,8 @@ function vDeck(){
   const gc=m.filter(c=>card(c.n).gc).length+d.cmd.filter(n=>card(n).gc).length;
   const non=m.filter(c=>!/Land/.test(card(c.n).t));const tot=Math.round(non.reduce((a,c)=>a+card(c.n).cmc*c.q,0)*10)/10;const curve=Array(8).fill(0);non.forEach(c=>curve[Math.min(7,Math.floor(card(c.n).cmc))]+=c.q);
   const mx=Math.max(1,...curve);const avg=cnt(non)?(non.reduce((a,c)=>a+card(c.n).cmc*c.q,0)/cnt(non)).toFixed(2):'0';
-  const cmdHtml=d.cmd.length?d.cmd.map(n=>`<button class="art" data-act="cardSheet" data-n="${esc(n)}" style="background-image:linear-gradient(#0000 45%,#000c),url('${esc(dImg(d,n,'art_crop'))}')">${esc(n)}</button>`).join(''):`<div class="art none">No commander set</div>`;
+  const apips=`<span class="apips pips" aria-hidden="true">${ident(d).map(c=>`<span class="pip ${c}">${c}</span>`).join('')}</span>`;
+  const cmdHtml=d.cmd.length?d.cmd.map((n,i)=>`<button class="art" data-act="cardSheet" data-n="${esc(n)}" style="background-image:linear-gradient(#0000 45%,#000c),url('${esc(dImg(d,n,'art_crop'))}')">${i?'':apips}${esc(n)}</button>`).join(''):`<div class="art none">No commander set</div>`;
   const dg=deckGames(d);const dbr=deckBracket(d,dg.gs);
   const dFacts=`<span class="dfacts wideonly muted small">${total(d)}/100 cards · average mana value ${avg}${val?' · '+money(val):''}${dbr?` · Bracket ${dbr} ${BRACKETS[dbr]}`:main(d).length?` · Est. bracket ${brEst(d).b}`:''}${dg.gs.length?` · ${dg.gs.length} game${dg.gs.length===1?'':'s'}, ${dg.w} win${dg.w===1?'':'s'}`:''}</span>`;
   const dCurve=cnt(non)?`<div class="dmini secbox wideonly"><span class="grp" style="margin:0">Curve · tap a bar for its cards</span><div class="curve">${curve.map((v,i)=>`<button class="cvb" data-act="curveMv" data-mv="${i}" ${v?'':'disabled'} aria-label="${v} card${v===1?'':'s'} at mana value ${i===7?'7 or more':i}"><span class="num">${v||''}</span><i style="height:${v/mx*70}%"></i><span>${i===7?'7+':i}</span></button>`).join('')}</div></div>`:'';
@@ -1743,7 +1788,7 @@ function vDeck(){
   page(`<button class="ghost" data-act="back" aria-label="Back to decks">‹ Decks</button><h1 class="dname${d.name.length>18?' long':''}">${esc(d.name)}</h1>`,`<button data-act="deckMenu" aria-label="Deck menu">${ico('menu')}Menu</button>`,`
    <div class="dhead${d.cmd.length>1?' two':''}"><div class="cmd">${cmdHtml}</div><div class="dhr">
    <div class="row wrapf dact"><span class="pips">${ident(d).map(c=>`<span class="pip ${c}">${c}</span>`).join('')}</span>${dFacts}<span class="grow"></span>
-     ${d.cmd.length&&total(d)<100?'<button class="sm pri" data-act="afAsk">'+ico('wand')+'Autofill</button>':''}<button class="sm ${d.cmd.length&&total(d)<100?'':'pri'}" data-act="test">${ico('play')}Test deck</button><button class="sm" data-act="setCmd">${ico('crown')}${d.cmd.length?'Change commander':'Set commander'}</button></div>
+     ${d.cmd.length&&total(d)<100?'<button class="sm pri" data-act="afAsk">'+ico('wand')+'Autofill</button>':''}<button class="sm ${d.cmd.length&&total(d)<100?'':'pri'}" data-act="test">${ico('play')}Test deck</button>${d.cmd.length?'':`<button class="sm" data-act="setCmd">${ico('crown')}Set commander</button>`}</div>
    ${dCurve}${varBar(d)}
    ${dTabs(d)}</div></div>
    ${dtab==='stats'?`<div class="stats">
@@ -1893,7 +1938,7 @@ function typeHtml(d){const m=main(d);if(!m.length)return`<div class="secs"><div 
     const rows=UI.view==='grid'&&S.look!=='work'
      ?`<div class="grid">${cs.map(c=>`<button data-act="${UI.sel?'selTog':'cardSheet'}" class="${UI.sel&&UI.sel.has(c.n)?'on':''}${deckFoil(d,c.n)?' foil':''}" data-n="${esc(c.n)}" title="${esc(c.n)}">${card(c.n).img?`<img loading="lazy" alt="${esc(c.n)}" src="${esc(dImg(d,c.n,'small'))}">`:esc(c.n)}${c.q>1?`<span class="q">×${c.q}</span>`:''}${UI.vIn&&UI.vIn.has(c.n)?'<span class="vinb" title="Swapped in for this version">＋</span>':''}</button>`).join('')}</div>`
      :cs.map(c=>`<button class="crow" data-act="${UI.sel?'selTog':'cardSheet'}" data-n="${esc(c.n)}" ${UI.sel?`aria-pressed="${UI.sel.has(c.n)}"`:''}>${UI.sel?`<span class="ck ${UI.sel.has(c.n)?'on':''}">✓</span>`:`<span class="dot ${owned(c.n)?'own':''}" title="${owned(c.n)?'Owned':'Not owned'}"></span>`}<span class="name">${c.q>1?c.q+'× ':''}${esc(c.n)}<br><span class="muted small">${esc(secName(c))}</span></span>${costOrMana(card(c.n))}</button>`).join('');
-    return{h:`<section class="sec"><header><button class="ttl" data-act="toggle" data-sid="t${t}" aria-expanded="${!closed}">${closed?'▸':'▾'} ${t==='Sorcery'?'Sorceries':t==='Other'?'Other':t+'s'}</button><span class="pill num plain">${cnt(cs)}</span>${t==='Other'?'':`<button class="sm" data-act="tySearch" data-t="${t}">Search</button><button class="sm pri" data-act="tyFill" data-t="${t}">Fill</button>`}</header>${closed?'':rows}</section>`,w:3+cnt(cs)}}).filter(Boolean);
+    return{h:`<section class="sec"><header><button class="ttl" data-act="toggle" data-sid="t${t}" aria-expanded="${!closed}">${closed?'▸':'▾'} ${t==='Sorcery'?'Sorceries':t==='Other'?'Other':t+'s'}</button><span class="pill num plain">${cnt(cs)}</span>${t==='Other'?'':`<button class="sm" data-act="tySearch" data-t="${t}">Search</button><button class="sm fillb" data-act="tyFill" data-t="${t}">Fill</button>`}</header>${closed?'':rows}</section>`,w:3+cnt(cs)}}).filter(Boolean);
   return twoCols(items)+`
     <div class="row wrapf">${[...TYPES].filter(t=>!m.some(c=>typeOf(c.n)===t)).map(t=>`<button class="sm" data-act="tyFill" data-t="${t}">+ ${t==='Sorcery'?'Sorceries':t+'s'}</button>`).join('')}</div>`}
 /* ---- chance of drawing (hypergeometric), with Commander's free first mulligan ---- */
@@ -2087,13 +2132,13 @@ function secHtml(d,s){
   const cls=special||s.flex?'plain':n<s.target?'under':n===s.target?'ok':'over';const closed=UI.closed[d.id+s.id];
   const rows=UI.view==='grid'&&S.look!=='work'
    ?`<div class="grid">${cs.map(c=>`<button data-act="${UI.sel?'selTog':'cardSheet'}" class="${UI.sel&&UI.sel.has(c.n)?'on':''}${deckFoil(d,c.n)?' foil':''}" data-n="${esc(c.n)}" title="${esc(c.n)}">${card(c.n).img?`<img loading="lazy" alt="${esc(c.n)}" src="${esc(dImg(d,c.n,'small'))}">`:esc(c.n)}${c.q>1?`<span class="q">×${c.q}</span>`:''}${UI.vIn&&UI.vIn.has(c.n)?'<span class="vinb" title="Swapped in for this version">＋</span>':''}</button>`).join('')}</div>`
-   :cs.map(c=>`<button class="crow" data-act="${UI.sel?'selTog':'cardSheet'}" data-n="${esc(c.n)}" ${UI.sel?`aria-pressed="${UI.sel.has(c.n)}"`:''}>${UI.sel?`<span class="ck ${UI.sel.has(c.n)?'on':''}">✓</span>`:`<span class="dot ${owned(c.n)?'own':''}" title="${owned(c.n)?'Owned':'Not owned'}"></span>`}${isDraw||isPlan?`<span class="name" style="white-space:normal">${c.q>1?c.q+'× ':''}${esc(c.n)}<span class="tagl">${isPlan?thPills(d,c.n):''}${dPill(c.n)}${UI.vIn&&UI.vIn.has(c.n)?'<span class="pill vin dpill">＋ in</span>':''}${c.s!==s.id?'<span class="pill plain dpill">shared</span>':''}</span></span>`:`<span class="name">${c.q>1?c.q+'× ':''}${esc(c.n)}</span>${UI.vIn&&UI.vIn.has(c.n)?'<span class="pill vin" style="font-size:11px" title="Swapped in for this version">＋ in</span>':''}${isLandSec&&isMdfc(c.n)?'<span class="pill plain" style="font-size:11px" title="A spell with a land on the back">MDFC</span>':c.s!==s.id?'<span class="pill plain" style="font-size:11px">shared</span>':''}`}${costOrMana(card(c.n))}</button>`).join('');
+   :cs.map(c=>`<button class="crow" data-act="${UI.sel?'selTog':'cardSheet'}" data-n="${esc(c.n)}" ${UI.sel?`aria-pressed="${UI.sel.has(c.n)}"`:''}>${UI.sel?`<span class="ck ${UI.sel.has(c.n)?'on':''}">✓</span>`:`<span class="dot ${owned(c.n)?'own':''}" title="${owned(c.n)?'Owned':'Not owned'}"></span>`}${isDraw||isPlan?`<span class="name" style="white-space:normal">${c.q>1?c.q+'× ':''}${esc(c.n)}<span class="tagl">${isPlan?thPills(d,c.n):''}${dPill(c.n)}${UI.vIn&&UI.vIn.has(c.n)?'<span class="pill stag vin dpill">＋ in</span>':''}${c.s!==s.id?'<span class="pill stag plain dpill">shared</span>':''}</span></span>`:`<span class="name">${c.q>1?c.q+'× ':''}${esc(c.n)}</span>${UI.vIn&&UI.vIn.has(c.n)?'<span class="pill stag vin" style="font-size:11px" title="Swapped in for this version">＋ in</span>':''}${isLandSec&&isMdfc(c.n)?'<span class="pill stag plain" style="font-size:11px" title="A spell with a land on the back">MDFC</span>':c.s!==s.id?'<span class="pill stag plain" style="font-size:11px" title="Filed in another section and also counts here">shared</span>':''}`}${costOrMana(card(c.n))}</button>`).join('');
   const thSum=isPlan&&!closed&&cs.length?(()=>{const by=d.themes.map(t=>[t.name,cs.filter(c=>(cardThemes(d,c.n)||[]).includes(t.name)).length]);const known=cs.filter(c=>cardThemes(d,c.n)!==null);
     if(!known.length)return`<p class="thsum muted small">Checking which theme each card fits…</p>`;const none=known.filter(c=>!cardThemes(d,c.n).length).length;
     return`<p class="thsum small">${by.map(([n,k])=>`<span class="pill dpill thp">${esc(n)}</span> <b class="num">${k}</b>`).join(' ')}${none?` <span class="muted">· ${none} fit no theme</span>`:''}${known.length<cs.length?' <span class="muted">· checking…</span>':''}</p>`})():'';
   return`<section class="sec"><header><button class="ttl" data-act="toggle" data-sid="${s.id}" aria-expanded="${!closed}">${closed?'▸':'▾'} ${esc(s.name)}</button>
     <span class="pill num ${cls}">${special?n:s.flex?n+' · about '+s.target:n+'/'+s.target}</span>${simpleV()&&!special&&n?(()=>{const c=oddsCfg(d,s);const p=oddsPD(d,oddsK(d,s,c.mv),c,c.t);return`<button class="secodds num" data-act="oddsOpen" data-sid="${s.id}" aria-label="Chance of drawing ${pctS(p)} ${byT(c.t)}">${ico('dice','tight')}${pctS(p)}</button>`})():''}
-    ${s.id==='u'?'':`<button class="sm" data-act="addSearch" data-sid="${s.id}">Search</button>`}${special?'':`<button class="sm pri" data-act="fill" data-sid="${s.id}">Fill</button>`}</header>${s.id==='u'?`<div class="uacts"><button class="sm" data-act="addSearch" data-sid="u">${ico('search')}Search</button><button class="sm" data-act="scan" data-deck="${d.id}">${ico('scan')}Scan</button><button class="sm" data-act="pasteOpen" data-sid="u">${ico('paste')}Paste</button>${n?'<button class="sm pri" data-act="autoSort" aria-label="Auto-sort into sections">'+ico('sort')+'Sort</button>':main(d).length?'<button class="sm" data-act="resortAsk">'+ico('sort')+'Re-sort all</button>':''}</div>`:''}
+    ${s.id==='u'?'':`<button class="sm" data-act="addSearch" data-sid="${s.id}">Search</button>`}${special?'':`<button class="sm fillb${n>=s.target&&!s.flex?' done':''}" data-act="fill" data-sid="${s.id}">Fill</button>`}</header>${s.id==='u'?`<div class="uacts"><button class="sm" data-act="addSearch" data-sid="u">${ico('search')}Search</button><button class="sm" data-act="scan" data-deck="${d.id}">${ico('scan')}Scan</button><button class="sm" data-act="pasteOpen" data-sid="u">${ico('paste')}Paste</button>${n?'<button class="sm pri" data-act="autoSort" aria-label="Auto-sort into sections">'+ico('sort')+'Sort</button>':main(d).length?'<button class="sm" data-act="resortAsk">'+ico('sort')+'Re-sort all</button>':''}</div>`:''}
     ${special?'':`<div class="bar"><i style="width:${Math.min(100,s.target?n/s.target*100:0)}%"></i></div>${simpleV()?(isLandSec?landLine(d,s):''):isDraw?(dd=>`<button class="ghost small oddsl vel" data-act="drawOpen" data-sid="${s.id}" aria-label="Card velocity ${dd.tier}"><span class="ic" aria-hidden="true">${ico('bolt','solo')}</span><span class="tx">Card velocity <span class="vt ${dd.tier}">${dd.tier}</span> <span class="small">+${dd.x6.toFixed(1)} cards by turn 6${dd.sel?` · ${dd.sel} selection`:''}</span></span><span class="go" aria-hidden="true">›</span></button>`)(deckDraw(d)):isLandSec?landLine(d,s):''}${simpleV()?'':oddsLine(d,s)}`}
     ${s.id==='u'&&n>1&&!UI.sel?'<button class="ghost small" style="padding:4px 12px 10px" data-act="selStart" data-u="1">Select several to assign</button>':''}${closed?'':(cs.length?thSum+rows:s.id==='u'?`<p class="muted small" style="margin:0;padding:0 12px 10px">${main(d).length?'Cards you add without picking a section wait here for Sort. Re-sort all files every card again, for example after you change sections or themes.':'Add cards here without choosing a section. Tap Sort when you want them filed into sections, or tap a card to place it yourself.'}</p>`:'')}</section>`;
 }
@@ -2492,7 +2537,7 @@ function cardSheet(n){const d=deck();const c=card(n);const e=d.cards.find(k=>k.n
    ${e?`${e.pin&&e.s!=='m'?`<p class="muted small" style="margin:0">${ico('pin')}You placed this card, so re-sorting leaves it here. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="unpin" data-n="${esc(n)}">Let re-sort move it</button></p>`:''}${e.s!=='m'&&d.sections.some(s=>s.id!==e.s)?`<label>Also counts toward</label><div class="chips">${d.sections.filter(s=>s.id!==e.s).map(s=>`<button class="chip ${(e.x||[]).includes(s.id)?'on':''}" data-act="xTog" data-n="${esc(n)}" data-sid="${s.id}">${esc(s.name)}</button>`).join('')}</div>`:''}`:'<p class="muted small" style="margin:0">This is your commander.</p>'}
    ${e&&isBasic(n)?`<div class="row"><span class="grow">Copies in deck</span><button class="sm" data-act="qDec" data-n="${esc(n)}" aria-label="One fewer in deck">−</button><b class="num" style="min-width:22px;text-align:center">${e.q}</b><button class="sm" data-act="qInc" data-n="${esc(n)}" aria-label="One more in deck">+</button></div>`:''}
    ${custom.length?`<label for="toPkg">Add to one of your packages</label><select id="toPkg" data-n="${esc(n)}"><option value="">Choose a package</option>${custom.map(p=>`<option value="${p.id}">${esc(p.name)}${p.cards.includes(n)?' (already in)':''}</option>`).join('')}</select>`:''}`,
-   e?`<div class="ftbtns">${e.s==='m'?`<button class="grow" data-act="fromMaybe" data-n="${esc(n)}">${ico('undo')}Back to the deck</button>`:`<button class="grow" data-act="toMaybe" data-n="${esc(n)}">${ico('box')}Move to maybeboard</button>`}<button class="danger grow" data-act="rmCard" data-n="${esc(n)}">${ico('remove')}Remove from deck</button></div>`:`<button class="danger" data-act="rmCmd" data-n="${esc(n)}">${ico('remove')}Remove as commander</button>`);
+   e?`<div class="ftbtns">${e.s==='m'?`<button class="grow" data-act="fromMaybe" data-n="${esc(n)}">${ico('undo')}Back to the deck</button>`:`<button class="grow" data-act="toMaybe" data-n="${esc(n)}">${ico('box')}Move to maybeboard</button>`}<button class="danger grow" data-act="rmCard" data-n="${esc(n)}">${ico('remove')}Remove from deck</button></div>`:`<div class="row"><button class="grow" data-act="setCmd">${ico('crown')}Change commander</button><button class="danger grow" data-act="rmCmd" data-n="${esc(n)}">${ico('remove')}Remove as commander</button></div>`);
 }
 
 /* plain-English reading of a Scryfall search, shown under search boxes */
@@ -2730,7 +2775,7 @@ function resultSheet(players,def,done){RES={players,done,bracket:def.bracket||0,
    <label>Bracket</label><div id="resBr">${brChips(RES.bracket,'resBr')}</div>
    <label for="gNotes">Notes (optional)</label><textarea id="gNotes" style="min-height:70px" placeholder="How it was won, what you would change"></textarea>`,`<button class="pri" data-act="resSave">Save game</button>`)}
 function wake(){try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
-function drawLive(){const el=$('#live');const L=S.live;if(!L||!UI.liveOpen){el.hidden=true;el.innerHTML='';return}el.hidden=false;
+function drawLive(){const el=$('#live');const L=S.live;if(L&&UI.liveOpen)needFonts('life');if(!L||!UI.liveOpen){el.hidden=true;el.innerHTML='';return}el.hidden=false;
   const ps=L.table?[...L.players.filter(p=>p.pid!=='me'),...L.players.filter(p=>p.pid==='me')]:L.players;const n=ps.length;const alive=L.players.filter(p=>!dead(p));
   el.innerHTML=`${alive.length===1?`<button class="lend" data-act="liveEnd">${esc(pname(alive[0].pid))} is the last one standing. End game</button>`:''}
    <div class="lgrid ${n>2?'two':'one'}" style="grid-template-columns:${n>2?'1fr 1fr':'1fr'}"><div class="lhub" style="top:${(r=>Math.floor(r/2)/r*100)(n>2?Math.ceil(n/2):n)}%"><button class="ht" data-act="liveTurn" aria-label="Turn ${L.turn}. Tap for the next turn"><small>Turn</small><b>${L.turn}</b><i>›</i></button><button class="hm" data-act="liveMenu" aria-label="Game menu">⋯</button></div>${ps.map((p,i)=>{const d=DELTA[p.pid];const art=artOf(p.pid,p.deck);const cd=Math.max(0,...Object.values(p.cd));
@@ -2739,7 +2784,13 @@ function drawLive(){const el=$('#live');const L=S.live;if(!L||!UI.liveOpen){el.h
       <button class="zone minus" data-life="-1" data-pid="${p.pid}" aria-label="Lower ${esc(pname(p.pid))}'s life">−</button><button class="zone plus" data-life="1" data-pid="${p.pid}" aria-label="Raise ${esc(pname(p.pid))}'s life">+</button>
       <div class="who">${esc(pname(p.pid))}${p.deck?' · '+esc(p.deck):''}</div><div class="life" id="life-${p.pid}">${p.life}</div><div class="delta" id="delta-${p.pid}">${d&&d.d?(d.d>0?'+':'')+d.d:''}</div>
       ${L.first===p.pid&&L.turn===1?'<span class="crown">'+ico('crown')+'Goes first</span>':''}${cdChips(p)}
-      <div class="pbtns"><button data-act="liveDmg" data-pid="${p.pid}">${dead(p)?'Out · ':''}Damage &amp; counters</button></div></div>`}).join('')}</div>${UI.firstMsg||''}`}
+      <div class="pbtns"><button data-act="liveDmg" data-pid="${p.pid}">${dead(p)?'Out · ':''}Damage &amp; counters</button></div></div>`}).join('')}</div>${UI.firstMsg||''}`;fitLife(el)}
+/* keep the life total clear of the damage chips: shrink it and move it up into the space above them */
+function fitLife(el){el.querySelectorAll('.pan').forEach(pan=>{const life=pan.querySelector('.life'),cdc=pan.querySelector('.cdc'),dl=pan.querySelector('.delta'),who=pan.querySelector('.who');if(!life)return;life.style.fontSize='';life.style.top='';if(dl)dl.style.top='';if(!cdc)return;
+  const top=who?who.offsetTop+who.offsetHeight+2:28,bot=cdc.offsetTop-4,avail=bot-top;if(avail<24)return;
+  let h=life.offsetHeight;if(h>avail){const fs=parseFloat(getComputedStyle(life).fontSize);life.style.fontSize=Math.max(24,Math.floor(fs*avail/h))+'px';h=life.offsetHeight}
+  const want=(top+bot)/2,cur=life.offsetTop+h/2;if(cur>want){life.style.position='relative';life.style.top=Math.round(want-cur)+'px'}if(dl)dl.style.top=Math.round(Math.min(want,pan.clientHeight/2))+'px'})}
+addEventListener('resize',()=>{const el=$('#live');if(el&&!el.hidden)fitLife(el)});
 /* who goes first: a spotlight hops between players, slows down and lands on one, then a reason nobody asked for */
 const FIRST_WHY=["they missed their last three land drops and need the head start","they kept a one-lander and are feeling lucky","their opening hand is land, Sol Ring, go","someone has to eat the first Sol Ring","they swear their deck is only a 7","they promised not to Cyclonic Rift turn one","they will absolutely forget an upkeep trigger","they are definitely not the archenemy (yet)","they mulliganed to five last game and the shuffle owes them","their Rhystic Study needs someone who won't pay the one","they look like they're holding a counterspell","they have been mana screwed since the last set came out","the shuffle gods have spoken","the commander tax office approved it","it's a precon with \"a few upgrades\"","they'll be the table's target by turn three anyway","their mana base is three basics and a prayer","someone has to be the first to say \"in response\"","they're going to durdle for six turns either way","they're not the threat, the green player is the threat","their deck needs every turn it can get","they flooded out all last game and deserve a draw step","it's their turn to make questionable keeps","they'll tutor for Sol Ring anyway","their salt score is the lowest at the table","they're the only one who brought dice for the tokens","they asked everyone's bracket and nobody would answer","they've never once been on the play with this deck","they shuffled for five minutes and earned it","their deck is just a pile of little guys","they promise the combo isn't in this deck","they kingmade last game and owe the table one","they swore this game they'll actually attack","the bird picked them","their commander has been sitting in the command zone all week","the stack resolved in their favor"];
 let FIRST_T=null;
@@ -2819,7 +2870,7 @@ const PCTR=[['poison','flask','Poison',10,'#1f5a2a'],['rad','radiation','Radiati
 const PFLAG=[['monarch','crown','The Monarch',true],['initiative','castle','The Initiative',true],['blessing','sparkle',"City's Blessing",false]];
 const pval=(p,k)=>k==='poison'?p.poison||0:((p.k||{})[k]||0);
 function cdChips(p){const L=S.live;const out=[];L.players.forEach((o,oi)=>{if(o.pid===p.pid)return;const cs=cmdsOf(o);const keys=cs?cs.map((c,i)=>[o.pid+'#'+i,shortName(c.split(' ')[0])]):[[o.pid,pname(o.pid)]];
-  keys.forEach(([k,label])=>{const v=p.cd[k];if(v)out.push(`<span class="${v>=15?'lethal':''}" style="background:${PCOL[oi%6]}">${esc(cs?label:pname(o.pid).split(' ')[0])} ${v}</span>`)})});
+  keys.forEach(([k,label])=>{const v=p.cd[k];if(v)out.push(`<span class="${v>=15?'lethal':''}" style="background:${PCOL[oi%6]}">${esc(cs?label:(m=>m?'P'+m[1]:pname(o.pid).split(' ')[0])(/^Player (\d+)$/.exec(pname(o.pid))))} ${v}</span>`)})});
   PCTR.forEach(([k,ic,nm,lim,col])=>{const v=pval(p,k);if(v)out.push(`<span class="${lim&&v>=lim-3?'lethal':''}" style="background:${col}" title="${nm}">${icx(ic)}${v}</span>`)});
   PFLAG.forEach(([k,ic,nm])=>{if((p.f||{})[k])out.push(`<span style="background:#6b5414" title="${esc(nm)}">${icx(ic)}${esc(nm.replace(/^The /,''))}</span>`)});
   return out.length?`<div class="cdc" aria-label="Damage and counters">${out.join('')}</div>`:''}
@@ -2963,6 +3014,7 @@ const A={
     <button class="item" data-act="resortAsk">${ico('sort')}Re-sort every card into sections</button>
     <button class="item" data-act="recheck">${ico('layers')}Find more sections cards fit (nothing moves)</button>
     <button class="item" data-act="pull">${ico('list')}Pull list: find these cards in my collection</button>
+    <button class="item" data-act="setCmd">${ico('crown')}${d.cmd.length?'Change commander':'Set commander'}</button>
     <button class="item" data-act="rename">${ico('edit')}Rename deck</button>
     <button class="item" data-act="editSecs">${ico('sliders')}Edit sections and targets</button>
     <button class="item" data-act="themes">${ico('tag')}Edit Plan themes</button>
@@ -4117,6 +4169,7 @@ function pcDivider(x,cx,y,w){x.save();x.strokeStyle='#7a5a2a';x.lineWidth=2;x.be
 const ag0=(x,acc)=>{const g=x.createLinearGradient(48,0,700,0);acc.forEach((a,i)=>g.addColorStop(i/(acc.length-1),a));return g};
 const PACC={W:'#eadfb8',U:'#4a90d9',B:'#a58fc2',R:'#e0533d',G:'#3fa66a'};
 async function pcRender(D){const pc=D||pcData();const W=1080,H=1350;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  try{await needFonts('plain','life');await document.fonts.load('700 40px Cinzel')}catch(e){}
   try{await Promise.all(['800 96px Inter','600 40px Inter','500 26px Inter','700 64px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
   const F=(w,sz)=>`${w} ${sz}px Inter, system-ui, -apple-system, sans-serif`;
   const name=pc.name||'Player';const st=pc.st||{games:0,wins:0,dec:0,dk:{}};const decks=pc.decks?(pc.deckList||[]):[];const allDecks=pc.deckList||[];
@@ -4301,7 +4354,7 @@ const rcCover=(x,im,X,Y,w,h)=>{const sc=Math.max(w/im.width,h/im.height);x.drawI
 /* the commander a game seat played: your deck's commander, or a card named like the deck label */
 function gpCmd(p){if(p.pid==='me'){const d=S.decks.find(d=>d.name===p.deck);if(d&&d.cmd.length)return d.cmd[0]}const l=(p.deck||'').split(' + ')[0].trim().toLowerCase();if(!l)return'';
   const hit=Object.keys(CARDS).find(n=>n.toLowerCase()===l)||Object.keys(CARDS).find(n=>n.toLowerCase().split(',')[0]===l);return hit||''}
-async function rcBase(W,H,heroCmd,HH){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');try{await Promise.all(['800 96px Inter','600 40px Inter','500 26px Inter','700 64px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
+async function rcBase(W,H,heroCmd,HH){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');try{await needFonts('plain')}catch(e){}try{await Promise.all(['800 96px Inter','600 40px Inter','500 26px Inter','700 64px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
   x.save();pcRound(x,0,0,W,H,48);x.clip();x.fillStyle='#0e0a0b';x.fillRect(0,0,W,H);let credit='';
   const cc=heroCmd?card(heroCmd):null;const im=cc?await pcImg(img(cc,'art_crop')):null;x.save();x.beginPath();x.rect(0,0,W,HH);x.clip();
   if(im){rcCover(x,im,0,0,W,HH);credit=cc.a||''}else{const g=x.createLinearGradient(0,0,W,HH);g.addColorStop(0,'#3a1c22');g.addColorStop(1,'#12090b');x.fillStyle=g;x.fillRect(0,0,W,HH)}x.restore();

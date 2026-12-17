@@ -445,6 +445,43 @@ check('partial or broken backups never break the app', async () => {
   }
 });
 
+check('design pass: single rows in At work, roomy life counter, tapped card button', async () => {
+  // At work: rows in a list show one line between them, never two
+  { const { p, errs, close } = await open({ look: 'work' });
+    const gaps = await p.evaluate(() => { A.deckMenu(); const rows = [...document.querySelectorAll('#sheet .list > *')]; const px = (e, k) => parseFloat(getComputedStyle(e)[k]) || 0;
+      return rows.slice(1).map((e, i) => px(rows[i], 'borderBottomWidth') + px(e, 'borderTopWidth')) });
+    assert.ok(gaps.length > 5, 'the deck menu has rows'); assert.ok(gaps.every(g => g === 1), `lines between rows: ${gaps}`);
+    assert.deepStrictEqual(errs, []); await close(); }
+  // hero: Set commander only shows for a deck without one; it lives in the Menu otherwise
+  { const { p, errs, close } = await open();
+    const r = await p.evaluate(() => { const has = !!document.querySelector('.dhead [data-act=setCmd]'); A.deckMenu(); const inMenu = !!document.querySelector('#sheet [data-act=setCmd]'); closeSheet();
+      deck().cmd = []; rerender(); return { has, inMenu, empty: !!document.querySelector('[data-act=setCmd]') } });
+    assert.deepStrictEqual(r, { has: false, inMenu: true, empty: true }); assert.deepStrictEqual(errs, []); await close(); }
+  // life counter: 5 and 6 players with damage chips, poison and monarch never cover the life total
+  for (const look of ['plain', 'R', 'A', 'work']) for (const n of [5, 6]) {
+    const { p, errs, close } = await open({ look }); await p.setViewportSize({ width: 390, height: 844 });
+    const bad = await p.evaluate(async n => {
+      location.hash = 'play'; route(); A.qStart({ dataset: { n: String(n) } }); await new Promise(r => setTimeout(r, 200)); closeSheet();
+      S.live.players.forEach((pl, i) => { S.live.players.filter(x => x !== pl).slice(0, 3).forEach((q, j) => pl.cd[q.pid] = 5 + j * 4); pl.poison = 4; pl.f = { monarch: i % 2 === 0 } }); drawLive();
+      const box = e => { const b = e.getBoundingClientRect(); return b }, hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      return [...document.querySelectorAll('#live .pan')].filter(pan => { const rg = document.createRange(); rg.selectNodeContents(pan.querySelector('.life')); const life = rg.getBoundingClientRect();
+        const cdc = pan.querySelector('.cdc'), pb = pan.querySelector('.pbtns'), z = getComputedStyle(pan.querySelector('.zone')).backgroundColor;
+        return !cdc || hit(life, box(cdc)) || hit(life, box(pb)) || life.top < box(pan).top || !/rgba\(0, 0, 0, 0\)|transparent/.test(z) }).length;
+    }, n);
+    assert.strictEqual(bad, 0, `${bad} of ${n} life totals covered in ${look}`); assert.deepStrictEqual(errs, []); await close();
+  }
+  // tester: the options button on a tapped card stays about 30px and a tap there hits it, not the card
+  for (const desk of [false, true]) {
+    const { p, errs, close } = await open({ desk });
+    const r = await p.evaluate(async () => {
+      A.test(); await new Promise(r => setTimeout(r, 100)); T.phase = 'play'; for (let i = 0; i < 3; i++) { const c = T.lib.shift(); T.bf.push(c); c.tapped = true } drawTest();
+      const e = document.querySelector('#test .tc.tap'); e.scrollIntoView({ block: 'center' }); const m = e.querySelector('.tmore').getBoundingClientRect();
+      const at = document.elementFromPoint(m.left + m.width / 2, m.top + m.height / 2); return { w: m.width, h: m.height, hit: !!(at && at.closest('.tmore')) };
+    });
+    assert.ok(r.w >= 26 && r.h >= 26, `tapped card button is ${r.w}x${r.h}`); assert.ok(r.hit, 'a tap lands on the button'); assert.deepStrictEqual(errs, []); await close();
+  }
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {
