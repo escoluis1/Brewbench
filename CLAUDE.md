@@ -1,0 +1,77 @@
+# Bolt the Bird
+
+A phone-first Magic: The Gathering Commander app: deck builder, collection tracker, trade lists, life counter, game log and deck tester. It's live at https://escoluis1.github.io/Brewbench/ (GitHub Pages, served from `main`). It's used by its owner and his friends, and may go public one day.
+
+## Working with the owner
+
+- He isn't a programmer and tests on an iPhone. Explain things in plain language, describe what changed in the app (not in the code), and keep replies short.
+- Ask before major changes: redesigns, removing a feature, or changing how something works. Clear requests and fixes: just do them.
+- Anything the app works out automatically (like the land target that follows the mana curve) gets an on/off switch.
+- No emoji anywhere in the app. Use the line icons (`ICP`, `ico(name)`).
+- When you're unsure what a Magic card says, look it up on Scryfall instead of guessing. In deck lists you write out, give basic lands with their real counts ("8 Island", not one Island).
+- He often sends iPhone screenshots. Check which look they show (see Looks) before fixing anything.
+
+## What the app is for
+
+- Build a whole Commander deck start to finish inside the app: commander ideas, sections and targets, themes, Autofill, picks, deck check, brackets, buying, readiness.
+- Track the collection (with printings, foils and where each card lives) and trade lists.
+- Track games and players: life counter, player cards, friends through Firebase sign-in.
+- Phone first. The computer layout must work too.
+
+## Every change: the standing rule
+
+1. Bump `VERSION` near the top of the script in `index.html`. New feature or redesign: MINOR (5.103.0). Fix or small tweak: PATCH (5.102.1). Big overhaul: MAJOR (6.0.0).
+2. Add an entry at the top of `NEWS`, right below `VERSION`, like `['5.102.1','Dec 17',['...']]`. Write it for players: plain sentences about what's different, no code words. Changes that only touch the repo start with "Behind the scenes:". The tests fail if `VERSION` doesn't match the newest `NEWS` entry.
+3. Run the tests and add a check for what you built or fixed.
+4. Commit and push to `main` (the owner's standing approval), then confirm the GitHub Actions "Tests" run passed (`gh run list --repo escoluis1/Brewbench`).
+
+## The code
+
+- The whole app is one file, `index.html` (about 940 KB): HTML, CSS and plain JavaScript, with no build step and no libraries. Lines can be thousands of characters long. Make targeted edits with exact, unique anchors and never rewrite the file. After editing, pull out the largest `<script>` block and run `node --check` on it.
+- `S` is everything saved: localStorage key `brewbench.v1`, plus optional sign-in sync to Firebase Firestore under `users/<uid>/sync`. Keys listed in `LOCAL_ONLY` stay on the device. `UI` holds screen-only state. Call `save()` after changing `S`. `save(false)` stores without counting as an edit.
+- One-time data fixes live in `norm()`, each behind a flag in `S` (for example `S.mBr26`), so they run once per account.
+- Buttons carry `data-act="name"`, and one click listener calls `A[name](el, ev)`. Features add actions with `Object.assign(A,{...})`. That call must come after `const A={` in the file, or the whole app breaks at load.
+- Screens come from the URL hash through `route()`: `decks`, `deck`, `packages`, `collection`, `play`, `setup` and `trade`, plus deep links `#v=` (shared deck) and `#friend=`. `rerender()` is just `route()`. Pop-ups: `sheet(title, body, foot)`, `closeSheet()`, and `sheet.last` is the open sheet's title. Short messages: `toast(text)`.
+- Cards: `CARDS[name]` holds trimmed Scryfall data from `slim()`. Always read cards through `card(n)`, which also applies the built-in Game Changers list.
+- Decks: `{id, name, cmd:[], sections:[{id, name, target}], cards:[{n, q, s, x}], bracket, goal, ...}`. Section `'u'` is Unsorted and `'m'` is the Maybeboard. `x` lists the other sections a card also counts in. `main(d)` is the deck without the Maybeboard, which never counts toward totals. `total(d)` includes the commanders. `inSec(d, id)` gives a section's cards.
+- Deck versions: `d.vbase` is the base list, `d.vars` holds each version as a difference (`add`, `rem`, `cmd`), and `d.av` is the active one. See `vDiff`, `vApply` and `vSync`. Maybeboard copies have their own key in the differences.
+- Offline, the card cache keeps exactly the cards in `allCardNames()`: every deck and version, Recently deleted, the collection, packages, friends' decks and trade lists. Anything new that shows cards must be added there.
+- Other files: `cards.bin` holds card picture fingerprints for the scanner. `.github/workflows/card-fingerprints.yml` rebuilds it monthly with `tools/build_hashes.py`, whose fingerprint math must match the scanner code in the app.
+
+## Outside data (all fetched from the browser)
+
+- Scryfall through `sf()`. It spaces heavy requests at least 600 ms apart (Scryfall allows 2 a second), and after a 429 it waits 30 seconds and retries once. A search's `q` must stay under 1,000 characters, so use `qChunks()` for lists of names. Look up many names at once with `byNames()`.
+- EDHREC JSON through `edhFetch(slug, kind)`. json.edhrec.com allows browser requests, and a card page's `similar` is a list of 6 names. Not yet confirmed: the `week` commanders list path, a commander page's `similar`, and which fields combo lists carry beyond the header "A + B (N decks)". The code copes when they're missing. `S.noEdh` turns EDHREC off.
+- Commander Spellbook (`csbFetch`) explains combos when EDHREC doesn't. Not confirmed whether it allows browser requests; without it, combos show links instead.
+- Archidekt deck links (`linkImport`): not confirmed whether its API allows browser requests. Moxfield links can't be read, and the app explains that.
+
+## Commander brackets (Wizards' December 14, 2026 update)
+
+- `BRACKETS`: 1 Exhibition, 2 Battlecruiser, 3 Clash, 4 High-Power, 5 Unlimited.
+- Brackets 1 and 2 allow no Game Changers. Bracket 3 allows up to 3, none of them Permanent Fast Mana. Bracket 4 allows up to 6, at most 3 of them fast mana. Brackets 1 to 3 allow no two-card combos and one extra-turn card at most. Brackets 1 to 4 allow no mass land denial.
+- The Game Changers list is built in (`GC_CATS`: 59 cards in 5 categories) and overrides Scryfall's flag.
+- Wizards checks in on March 8, June 21, October 4 and December 13, 2027. After each check-in, update `GC_CATS`, `GCV` and `NOW_LEGAL` (newly unbanned cards). If the rules changed, also update `brEst`/`brWhy`, Autofill (`brOk`, `brRoom`), Pick 3 at a time (`gpOk`) and the bracket check in `tests/smoke.js`.
+- The `S.mBr26` migration moved old Bracket 4 (Optimized) decks and games to 5, because Wizards merged the old 4 and 5.
+
+## Tests and screenshots
+
+- `npm test` runs `tests/smoke.js` with Playwright. Run `npm install` and `npx playwright install chromium` first. If Playwright is installed globally instead, run `NODE_PATH=$(npm root -g) node tests/smoke.js`. It takes a few minutes, and GitHub Actions runs it on every push.
+- `tests/helpers.js` serves the repo locally and answers every other request with a 404, so tests never touch the network. `open({look, desk})` opens the app on an iPhone-size screen, or 1280×800 with `desk`, with a seeded deck called "Desert slinger" (commander Muad'Dib). To fake Scryfall or EDHREC, replace `window.sf` or `edhFetch` inside `p.evaluate`.
+- `node tests/shot.js [look] [screen] [desk] [dark]` saves screenshots to `shots/`, in every look by default. Look at them before calling a visual change done.
+
+## Looks (check UI changes in all of them)
+
+- `S.look`: `plain` is Original (light or dark, following the phone). `R`, `W`, `U`, `B` and `G` are the Retro frame colors (red is the default). `A` is Arcane. `work` is At work, which hides icons and looks like a spreadsheet.
+- Retro frame and Arcane restyle buttons inside boxes with their own color tokens. Arcane's glass buttons override many styles with `!important`, so check selected states (`.on`) there. Use the tokens (`--accent`, `--accent-ink`, `--ink`, `--sunk`, `--warn`) rather than fixed colors.
+- The computer layout is `html.desk`: a mouse and a window at least 900 px wide, or chosen in Setup.
+- Simple view (`simpleV()`, on by default) hides some detail lines.
+
+## Writing in the app
+
+Use plain words and sentence case, and name buttons for what they do. Magic community terms are welcome. Errors and empty screens should say what to do next.
+
+## Open items
+
+- Deck screen density on phones (smaller commander art, fewer rows above Unsorted): the owner hasn't decided.
+- The December 2026 audit didn't review these areas: the new deck flow, the card sheet and printings, the collection importer and scanner, the trade tab, the deck tester and damage clock, play (life counter and player cards), and setup and backups.
+- Before any public launch: get EDHREC's written OK or turn the EDHREC features off, keep Scryfall data free, and add the Wizards Fan Content notice. Wizards' Fan Content Policy allows ads, sponsorships and donations, but not putting content behind a paywall.

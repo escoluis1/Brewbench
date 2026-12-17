@@ -7,13 +7,13 @@ const checks = [];
 const check = (name, fn) => checks.push({ name, fn });
 
 check('loads in every look, phone and computer, without errors', async () => {
-  for (const look of ['', 'R', 'A', 'work']) for (const desk of [false, true]) {
+  for (const look of ['plain', 'R', 'A', 'work']) for (const desk of [false, true]) {
     const { p, errs, close } = await open({ look, desk });
     const r = await p.evaluate(() => ({ v: VERSION, top: NEWS[0][0], secs: document.querySelectorAll('.sec').length }));
     assert.strictEqual(r.v, r.top, 'VERSION should match the newest NEWS entry');
     assert.ok(r.secs > 3, 'deck sections should render');
     await p.evaluate(() => { UI.dtab = 'stats'; rerender(); location.hash = 'decks'; route(); location.hash = 'play'; route(); location.hash = 'collection'; route(); });
-    assert.deepStrictEqual(errs, [], `errors in look "${look || 'Original'}"${desk ? ' on a computer' : ''}`);
+    assert.deepStrictEqual(errs, [], `errors in look "${look}"${desk ? ' on a computer' : ''}`);
     await close();
   }
 });
@@ -270,9 +270,9 @@ check('audit fixes: offline cache, adding cards, versions and pasted lists', asy
 
 check('audit fixes: looks, life counter ring and steady desktop columns', async () => {
   const out = {};
-  for (const look of ['A', 'R', '']) {
+  for (const look of ['A', 'R', 'plain']) {
     const { p, errs, close } = await open({ look });
-    out[look || 'plain'] = await p.evaluate(() => { drawSheet(''); const on = document.querySelector('#sheet .seg button.on'), off = document.querySelector('#sheet .seg button:not(.on)');
+    out[look] = await p.evaluate(() => { drawSheet(''); const on = document.querySelector('#sheet .seg button.on'), off = document.querySelector('#sheet .seg button:not(.on)');
       const c = e => getComputedStyle(e); const el = document.createElement('div'); el.className = 'pan first'; document.body.appendChild(el); const ring = c(el).outlineStyle + ' ' + c(el).outlineWidth; el.remove();
       return { differ: c(on).backgroundImage + c(on).backgroundColor !== c(off).backgroundImage + c(off).backgroundColor, ink: c(on).color, ring }; });
     assert.deepStrictEqual(errs, []); await close();

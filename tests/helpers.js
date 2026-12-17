@@ -24,7 +24,7 @@ let browser, server;
 async function start() { server = await serve(); browser = await chromium.launch(); }
 async function stop() { if (browser) await browser.close(); if (server) server.close(); }
 
-// look: '' (Original), 'R' (Retro frame), 'A' (Arcane), 'work' (At work); desk: computer layout
+// look: 'plain' (Original), 'R' 'W' 'U' 'B' 'G' (Retro frame colors), 'A' (Arcane), 'work' (At work); '' keeps the default (Retro frame, red); desk: computer layout
 async function open({ look = '', desk = false } = {}) {
   const ctx = await browser.newContext(desk ? { viewport: { width: 1280, height: 800 } } : { ...devices['iPhone 13'] });
   const p = await ctx.newPage();
