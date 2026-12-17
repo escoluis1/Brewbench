@@ -340,6 +340,111 @@ check('brackets follow the December 14, 2026 rules', async () => {
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('v5.102 follow-ups: version counts, history, auto-share, Types columns', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    const d = deck(), out = {};
+    // version chips count only the deck's own changes, like the pull list
+    out.count = [vCount({ rem: { [MBK + 'Opt']: 1, Opt: 1 }, add: [{ n: 'Opt', q: 1, s: 'm' }] }), vCount({ rem: { [MBK + 'Opt']: 1 }, add: [] }), vCount({ rem: { Opt: 2 }, add: [{ n: 'Ponder', q: 1, s: 'u' }] })];
+    // an Island in the Maybeboard doesn't overwrite the deck's 8 Islands in the history
+    d.hist = []; addCard(d, 'Island', 'm'); save();
+    out.isl = d.hist.map(h => [h.n, h.q, h.s]);
+    d.hist = []; const o = d.cards.find(c => c.n === 'Opt'); maybeIn(o); save();
+    out.mv = d.hist.map(h => [h.n, h.q, h.mv || '']);
+    // a multi-copy card added to a section is offered to other matching sections; basics aren't
+    CARDS['Hare Apparent'] = { n: 'Hare Apparent', t: 'Creature — Rabbit Noble', mc: '{1}{W}', cmc: 2, o: 'A deck can have any number of cards named Hare Apparent.', ci: ['W'], img: '', lg: 'legal' };
+    SHAREQ.clear(); const sid = d.sections.find(s => s.id !== 'u').id;
+    addCard(d, 'Hare Apparent', sid); addCard(d, 'Mountain', sid);
+    out.share = [...SHAREQ].map(k => k.split('|')[1]); SHAREQ.clear(); clearTimeout(shareT);
+    return out;
+  });
+  assert.deepStrictEqual(r.count, [1, 0, 3]);
+  assert.deepStrictEqual(r.isl, [['Island', 1, 'm']], 'only the Maybeboard Island is logged');
+  assert.deepStrictEqual(r.mv, [['Opt', 0, 'maybe']], 'a move to the Maybeboard is one move');
+  assert.deepStrictEqual(r.share, ['Hare Apparent']);
+  assert.deepStrictEqual(errs, []); await close();
+  // computer: Types view splits into two steady columns
+  const dk = await open({ desk: true });
+  const cols = await dk.p.evaluate(() => {
+    UI.group = 'type'; rerender(); const where = () => [...document.querySelectorAll('.secs.two .scol')].map(c => [...c.querySelectorAll('.sec .ttl')].map(b => b.textContent.replace(/[▸▾]/g, '').trim()).join(','));
+    const a = where(); document.querySelector('.secs.two .sec .ttl').click(); const b = where(); return { a, b };
+  });
+  assert.strictEqual(cols.a.length, 2, 'two columns'); assert.deepStrictEqual(cols.a, cols.b, 'closing a type keeps the columns');
+  assert.deepStrictEqual(dk.errs, []); await dk.close();
+});
+
+check('phone deck screen: one control row, Unsorted starts higher, art keeps its shape', async () => {
+  for (const look of ['plain', 'R', 'A', 'work']) for (const w of [390, 375]) {
+    const { p, errs, close } = await open({ look });
+    await p.setViewportSize({ width: w, height: w === 390 ? 844 : 812 }); await p.evaluate(() => rerender());
+    const r = await p.evaluate(() => {
+      const s = [...document.querySelectorAll('.sec')].find(x => /Unsorted/.test(x.textContent)); const a = document.querySelector('.cmd .art');
+      const rows = document.querySelectorAll(".dctl").length, ab = a && a.getBoundingClientRect();
+      return { uns: s.getBoundingClientRect().top + scrollY, ratio: ab && ab.height ? ab.width / ab.height : 1.37, h: ab ? ab.height : 0, rows, wide: document.documentElement.scrollWidth };
+    });
+    assert.ok(r.uns < 540, `Unsorted starts at ${r.uns} in ${look} at ${w}`); assert.strictEqual(r.rows, 1);
+    assert.ok(r.h <= 186 && Math.abs(r.ratio - 1.37) < 0.03, `art ${r.h}px tall, ratio ${r.ratio}`);
+    assert.strictEqual(r.wide, w, `nothing sticks out sideways in ${look} at ${w}`);
+    if (look !== 'work') assert.ok(await p.evaluate(() => document.querySelector('.dctl').getBoundingClientRect().height < 50), `controls fit on one line in ${look} at ${w}`);
+    assert.deepStrictEqual(errs, []); await close();
+  }
+});
+
+check('phase 2 audit fixes: new deck, importer, camera, trades, tester, life counter', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    const out = {}, w = ms => new Promise(res => setTimeout(res, ms));
+    // new deck: tapping a goal keeps the commander search you typed
+    window.sf = async () => ({ data: [] }); A.newDeck(); $('#ndQ').value = 'Kraum'; document.querySelector('[data-act=ndBr][data-v="3"]').click(); out.ndQ = $('#ndQ').value; closeSheet(); UI.nd = null;
+    // CSV import: two printings with a foil, then a second import of another printing keeps the first one as main
+    const pr = (set, cn) => ({ name: 'Sol Ring', set, collector_number: cn, id: set + cn, type_line: 'Artifact', oracle_text: '', color_identity: [], mana_cost: '{1}', cmc: 1, legalities: { commander: 'legal' }, image_uris: { small: '', normal: '', art_crop: '' }, prices: { usd: '1' } });
+    window.sf = async (u, b) => ({ data: b && b.identifiers ? b.identifiers.map(i => i.name ? pr('c21', '125') : pr(i.set, i.collector_number)) : [] });
+    await importList('Name,Set code,Collector number,Foil,Quantity\nSol Ring,c21,125,normal,2\nSol Ring,cmr,472,foil,1', 'coll', '');
+    await importList('Name,Set code,Collector number,Foil,Quantity\nSol Ring,2xm,270,foil,1', 'coll', '');
+    out.imp = [owned('Sol Ring'), prtKey(prtOf('Sol Ring')), pxOf('Sol Ring').map(g => [prtKey(g.p), g.q, g.f]), foilQ('Sol Ring')]; closeSheet();
+    // trade undo puts printings and foils back exactly
+    const t = TR(); t.give = { 'Sol Ring': 4 }; t.get = {}; trApply(); out.gone = [owned('Sol Ring'), pxOf('Sol Ring').length]; trUndoGo();
+    out.back = [owned('Sol Ring'), pxOf('Sol Ring').map(g => [prtKey(g.p), g.q, g.f]), foilQ('Sol Ring')];
+    // camera: closing the scanner before the camera starts turns it off
+    let stopped = 0, go; navigator.mediaDevices.getUserMedia = () => new Promise(res => { go = () => res({ getTracks: () => [{ stop: () => stopped++ }] }) });
+    const sp = scOpen('coll'); await w(50); scClose(); go(); await sp; out.cam = [stopped, SC.stream];
+    // tester: a transforming card can't be played as its back from the hand; a modal one can
+    CARDS['Delver of Secrets // Insectile Aberration'] = { n: 'Delver of Secrets // Insectile Aberration', t: 'Creature — Human Wizard // Creature — Human Insect', mc: '{U}', cmc: 1, o: '', ci: ['U'], img: 'a', img2: 'b', ly: 'transform', lg: 'legal' };
+    CARDS['Shatterskull Smashing // Shatterskull, the Hammer Pass'] = { n: 'Shatterskull Smashing // Shatterskull, the Hammer Pass', t: 'Sorcery // Land', mc: '{X}{R}{R}', cmc: 2, o: '', ci: ['R'], img: 'a', img2: 'b', ly: 'modal_dfc', lg: 'legal' };
+    const d = deck(); d.cards.push({ n: 'Delver of Secrets // Insectile Aberration', q: 1, s: 'u' }, { n: 'Shatterskull Smashing // Shatterskull, the Hammer Pass', q: 1, s: 'u' }); save();
+    A.test(); await w(50); const back = n => { const c = T.lib.concat(T.hand).find(c => c.n === n); T.hand.push(...T.lib.splice(T.lib.indexOf(c), T.lib.includes(c) ? 1 : 0)); tHandSheet(c.id); return /Play the other side/.test($('#sheet').textContent) };
+    out.dfc = [back('Delver of Secrets // Insectile Aberration'), back('Shatterskull Smashing // Shatterskull, the Hammer Pass')]; closeSheet();
+    // life counter: damage already dealt follows "Has partners?" and "Make it one"
+    location.hash = 'play'; route(); A.qStart({ dataset: { n: '2' } }); await w(200); closeSheet();
+    const L = S.live, me = L.players[0], opp = L.players[1];
+    A.cdInc({ dataset: { pid: me.pid, from: opp.pid } }); A.cdInc({ dataset: { pid: me.pid, from: opp.pid } });
+    A.livePartner({ dataset: { pid: me.pid, o: opp.pid } }); out.split = { ...me.cd };
+    A.livePartner({ dataset: { pid: me.pid, o: opp.pid } }); out.one = { ...me.cd }; out.oppId = opp.pid; closeSheet();
+    return out;
+  });
+  assert.strictEqual(r.ndQ, 'Kraum');
+  assert.deepStrictEqual(r.imp, [4, 'c21125', [['cmr472', 1, 1], ['2xm270', 1, 1]], 2]);
+  assert.deepStrictEqual(r.gone, [0, 0]); assert.deepStrictEqual(r.back, [4, [['cmr472', 1, 1], ['2xm270', 1, 1]], 2]);
+  assert.deepStrictEqual(r.cam, [1, null], 'the late camera is turned off');
+  assert.deepStrictEqual(r.dfc, [false, true]);
+  assert.deepStrictEqual(r.split, { [r.oppId + '#0']: 2 }); assert.deepStrictEqual(r.one, { [r.oppId]: 2 });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('partial or broken backups never break the app', async () => {
+  for (const txt of ['{"v":1,"decks":[]}', '{"v":1,"decks":[{"id":"x","name":"Old","cards":[{"n":"Opt"},null]}],"games":[{"id":"g"}],"coll":null}', 'not a backup']) {
+    const { p, errs, close } = await open();
+    const r = await p.evaluate(async txt => {
+      A.importOpen(); $('#imp').value = txt; await A.importGo(); const bad = [];
+      for (const h of ['decks', 'deck', 'collection', 'play', 'trade', 'setup', 'packages']) { try { UI.deck = (S.decks[0] || {}).id; location.hash = h; route() } catch (e) { bad.push(h + ': ' + e.message) } }
+      return { bad, decks: S.decks.map(d => d.name) };
+    }, txt);
+    assert.deepStrictEqual(r.bad, [], txt);
+    if (txt === 'not a backup') assert.deepStrictEqual(r.decks, ['Desert slinger'], 'a broken backup leaves your data alone');
+    assert.deepStrictEqual(errs, [], txt); await close();
+  }
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {
