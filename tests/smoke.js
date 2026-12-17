@@ -216,6 +216,76 @@ check('combos say what they do, once per set of cards', async () => {
   assert.deepStrictEqual(errs.filter(e => !/Failed to load resource/.test(e)), []); await close();
 });
 
+check('audit fixes: offline cache, adding cards, versions and pasted lists', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    const mk = (n, t, o) => CARDS[n] = { n, t: t || 'Creature', o: o || '', ci: [], mc: '{2}', cmc: 2, img: '', p: 1, lg: 'legal' };
+    ['Bcard', 'Bcmd', 'Vcard', 'Tcmd', 'Tcard', 'Wcard'].forEach(n => mk(n));
+    S.decks.push({ id: 'x2', name: 'Other', cmd: ['Bcmd'], arch: '', themes: [], sections: [], cards: [], av: 'v1', vbase: { cards: [{ n: 'Bcard', q: 1, s: 'u' }], cmd: ['Bcmd'] }, vars: [{ id: 'v1', name: 'B3', add: [{ n: 'Vcard', q: 1, s: 'u' }], rem: {}, cmd: null }] });
+    S.trash = [{ at: Date.now(), deck: { name: 'Old', cmd: ['Tcmd'], cards: [{ n: 'Tcard', q: 1, s: 'u' }] } }]; S.tr = { have: {}, want: { Wcard: 1 }, give: {}, get: {}, log: [] };
+    writeNow(); const cache = ['Bcard', 'Bcmd', 'Vcard', 'Tcmd', 'Tcard', 'Wcard'].filter(n => !S.cards[n]);
+    S.decks = S.decks.filter(x => x.id !== 'x2'); S.trash = [];
+    // adding cards
+    const d = deck(); const land = d.cards.find(c => c.n === 'Island').s; mk('Relentless Rats', 'Creature — Rat', 'A deck can have any number of cards named Relentless Rats.');
+    addCard(d, d.cmd[0], land); const cmdTwice = d.cards.filter(c => c.n === d.cmd[0]).length;
+    addCard(d, 'Relentless Rats', 'u'); addCard(d, 'Relentless Rats', 'u'); const rats = d.cards.filter(c => c.n === 'Relentless Rats').map(c => c.q);
+    d.cards.push({ n: 'Island', q: 1, s: 'm' }); addCard(d, 'Island', land); const isl = d.cards.filter(c => c.n === 'Island').map(c => [c.s === 'm', c.q]);
+    d.cards = d.cards.filter(c => !(c.n === 'Island' && c.s === 'm') && c.n !== 'Relentless Rats');
+    // a card moved to the Maybeboard in a version stays there
+    d.vars = [{ id: 'v1', name: 'Bracket 2', rem: {}, add: [], cmd: null }]; vSwitch(d, 'v1'); maybeIn(d.cards.find(c => c.n === 'Rhystic Study')); vSync(d);
+    vSwitch(d, ''); const inBase = d.cards.find(c => c.n === 'Rhystic Study').s !== 'm'; vSwitch(d, 'v1'); const inV1 = d.cards.find(c => c.n === 'Rhystic Study').s;
+    const pull = vPull(d, '', 'v1'); const hasBefore = vHas(d, 'v1', 'Rhystic Study'); vSetCard(d, 'v1', 'Rhystic Study', true, ''); const hasAfter = vHas(d, 'v1', 'Rhystic Study');
+    const copies = vList(d, 'v1').cards.filter(c => c.n === 'Rhystic Study').length; vSwitch(d, ''); d.vars = [];
+    // pasted lists and CSV
+    const L1 = parseList('1 sol ring\n1 Sol Ring').map(x => [x.n, x.q]); const L2 = parseList('Deck\n1 Opt\nMaybeboard\n1 Opt').map(x => [x.n, !!x.mb]);
+    const csv = 'Quantity,Name,Set code,Collector number,Foil\n2,Sol Ring,C21,263,\n1,Sol Ring,CMM,400,Foil';
+    const L3 = parseList(csv).map(x => [x.n, x.q, x.fq, x.prs.map(g => [g.set, g.cn, g.q, g.f])]);
+    mk('Sol Ring', 'Artifact'); const real = window.sf;
+    window.sf = async (path, body) => ({ data: (body.identifiers || []).filter(x => x.set).map(x => ({ id: x.set + x.collector_number, set: x.set, set_name: x.set.toUpperCase(), collector_number: x.collector_number, image_uris: { normal: '' }, prices: { usd: '1.00', usd_foil: '2.00' }, released_at: '2021-01-01' })) });
+    await importList(csv, 'coll', '', 'add'); window.sf = real;
+    const coll = { owned: owned('Sol Ring'), main: (S.prt['Sol Ring'] || {}).s, px: pxOf('Sol Ring').map(g => [g.p.s, g.q, g.f]), foil: foilQ('Sol Ring') };
+    // other checks
+    const ds = d.sections.find(s => /draw|advantage/i.test(s.name)); ds.odds = { mv: [5] }; const mv = oddsCfg(d, ds).mv; delete ds.odds;
+    const keepCmd = d.cmd; d.cmd = []; const isl2 = d.cards.find(c => c.n === 'Island'); isl2.q += 100 - total(d); const hundred = deckCheck(d).find(x => /100 cards/.test(x.t)); d.cmd = keepCmd; isl2.q = 8;
+    drawSheet(''); const back = [...document.querySelectorAll('#sheet button')].some(b => /Back to chance of drawing/.test(b.textContent)); closeSheet();
+    const tried = []; window.sf = async path => { const q = decodeURIComponent(path.split('q=')[1].split('&')[0]); tried.push(q); return { total_cards: /^\(mv=1\) f:commander$/.test(q) ? 300 : 0 }; };
+    const sec1 = await resolveSecQ('1-drops'); window.sf = real;
+    return { cache, cmdTwice, rats, isl, inBase, inV1, pull, hasBefore, hasAfter, copies, L1, L2, L3, coll, mv, hundred, back, sec1 }; });
+  assert.deepStrictEqual(r.cache, [], 'every version, the trash and trade wants stay in the offline cache');
+  assert.strictEqual(r.cmdTwice, 0, 'the commander never goes into the 99');
+  assert.deepStrictEqual(r.rats, [2], 'Relentless Rats stack');
+  assert.deepStrictEqual(r.isl.sort(), [[false, 9], [true, 1]], 'the deck gets the Island, not the Maybeboard');
+  assert.deepStrictEqual([r.inBase, r.inV1], [true, 'm'], 'a Maybeboard move in a version sticks');
+  assert.deepStrictEqual(r.pull, { out: [['Rhystic Study', 1]], inn: [] });
+  assert.deepStrictEqual([r.hasBefore, r.hasAfter, r.copies], [false, true, 1], 'turning it back on moves the Maybeboard copy in');
+  assert.deepStrictEqual(r.L1, [['sol ring', 2]]); assert.deepStrictEqual(r.L2, [['Opt', false], ['Opt', true]]);
+  assert.deepStrictEqual(r.L3, [['Sol Ring', 3, 1, [['c21', '263', 2, 0], ['cmm', '400', 1, 1]]]]);
+  assert.deepStrictEqual(r.coll, { owned: 3, main: 'c21', px: [['cmm', 1, 1]], foil: 1 });
+  assert.deepStrictEqual(r.mv, [], 'a mana value filter with no cards left is dropped');
+  assert.strictEqual(r.hundred.ok, 0); assert.ok(/no commander/.test(r.hundred.t));
+  assert.strictEqual(r.back, false, 'no Back button that goes nowhere');
+  assert.deepStrictEqual(r.sec1, { q: 'mv=1', n: 300 });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('audit fixes: looks, life counter ring and steady desktop columns', async () => {
+  const out = {};
+  for (const look of ['A', 'R', '']) {
+    const { p, errs, close } = await open({ look });
+    out[look || 'plain'] = await p.evaluate(() => { drawSheet(''); const on = document.querySelector('#sheet .seg button.on'), off = document.querySelector('#sheet .seg button:not(.on)');
+      const c = e => getComputedStyle(e); const el = document.createElement('div'); el.className = 'pan first'; document.body.appendChild(el); const ring = c(el).outlineStyle + ' ' + c(el).outlineWidth; el.remove();
+      return { differ: c(on).backgroundImage + c(on).backgroundColor !== c(off).backgroundImage + c(off).backgroundColor, ink: c(on).color, ring }; });
+    assert.deepStrictEqual(errs, []); await close();
+  }
+  for (const k in out) { assert.ok(out[k].differ, k + ': the picked rating stands out'); assert.strictEqual(out[k].ring, 'solid 6px', k + ': gold ring on the panel'); }
+  const { p, errs, close } = await open({ desk: true });
+  const r = await p.evaluate(() => { const d = deck(); rerender(); const cols = () => [...document.querySelectorAll('.secs.two>.scol')].map(c => [...c.querySelectorAll(':scope>.sec')].length);
+    const before = cols(); const tracks = getComputedStyle(document.querySelector('.secs.two')).gridTemplateColumns.split(' ').length;
+    d.sections.forEach(s => { UI.closed[d.id + s.id] = true; }); rerender(); const after = cols(); d.sections.forEach(s => { delete UI.closed[d.id + s.id]; }); rerender(); return { before, after, tracks }; });
+  assert.strictEqual(r.before.length, 2); assert.deepStrictEqual(r.after, r.before, 'closing sections never moves the others'); assert.strictEqual(r.tracks, 2);
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 check('brackets follow the December 14, 2026 rules', async () => {
   const { p, errs, close } = await open();
   const r = await p.evaluate(async () => {
