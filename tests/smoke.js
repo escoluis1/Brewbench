@@ -504,15 +504,30 @@ check('sorting: impulse draw counts as Draw and goad-all as Mass Disruption, old
   const { p, errs, close } = await open();
   const r = await p.evaluate(() => {
     const d = deck(); d.sections.push({ id: 'cadv', name: 'Card Advantage', target: 10, q: 'otag:draw', qAuto: 1 }, { id: 'mold', name: 'Mass Disruption', target: 6, q: OLD_MASSQ2 });
-    d.sections.push({ id: 'dold', name: 'Draw', target: 12, q: OLD_DRAWQ1 }); delete S.qFix104; delete S.qFix1043; norm(); const sec = id => d.sections.find(x => x.id === id).q;
+    d.sections.push({ id: 'dold', name: 'Draw', target: 12, q: DRAWQ_PARA }); delete S.qFix104; delete S.qFix1044; norm(); const sec = id => d.sections.find(x => x.id === id).q;
     const rx = q => [...q.matchAll(/o:\/([^/]+)\//g)].map(m => new RegExp(m[1], 'i'));
     const capstone = 'Exile cards from the top of your library until you exile cards with total mana value 4 or greater. You may cast any number of spells from among them without paying their mana costs.';
     const taunt = 'Goad all creatures your opponents control. Until your next turn, those creatures can\'t block.';
     const dr = rx(DRAWQ);
-    return { cadv: sec('cadv') === DRAWQ && sec('dold') === DRAWQ && /keyword:paradigm/.test(DRAWQ), mold: sec('mold') === MASSQ, std: STD().find(x => x.name === 'Draw').q === DRAWQ,
+    return { cadv: sec('cadv') === DRAWQ && sec('dold') === DRAWQ && !/paradigm/.test(DRAWQ), mold: sec('mold') === MASSQ, std: STD().find(x => x.name === 'Draw').q === DRAWQ,
       capstone: dr.every(x => x.test(capstone)), taunt: rx(MASSQ).some(x => x.test(taunt)), syn: TAGSYN.some(([re, q]) => re.test('mass disruption') && q === MASSQ) };
   });
   assert.deepStrictEqual(r, { cadv: true, mold: true, std: true, capstone: true, taunt: true, syn: true }); assert.deepStrictEqual(errs, []); await close();
+});
+
+check('draw rating: Paradigm spells that draw are engines, others are not draw', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(() => {
+    const P = '\nParadigm (Then exile this spell. After you first resolve a spell with this name, you may cast a copy of it from exile without paying its mana cost at the beginning of each of your first main phases.)';
+    const add = (n, o, cmc) => CARDS[n] = { n, t: 'Sorcery — Lesson', mc: '', cmc, o: o + P, ci: ['R'], lg: 'legal' };
+    add('Decorum Dissertation', 'Target player draws two cards and loses 2 life.', 4);
+    add('Improvisation Capstone', 'Exile cards from the top of your library until you exile cards with total mana value 4 or greater. You may cast any number of spells from among them without paying their mana costs.', 7);
+    add('Germination Practicum', 'Put two +1/+1 counters on each creature you control.', 5);
+    CARDS["Night's Whisper"] = { n: "Night's Whisper", t: 'Sorcery', mc: '{1}{B}', cmc: 2, o: 'You draw two cards and you lose 2 life.', ci: ['B'], lg: 'legal' };
+    const k = n => { const x = drawAuto(n); return x ? x.k + x.r : null };
+    return [k('Decorum Dissertation'), k('Improvisation Capstone'), k('Germination Practicum'), k("Night's Whisper")];
+  });
+  assert.deepStrictEqual(r, ['e2', 'e1.5', null, 'b2']); assert.deepStrictEqual(errs, []); await close();
 });
 
 (async () => {

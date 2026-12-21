@@ -823,9 +823,10 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.104.3';
+const VERSION='5.104.4';
 const NEWS=[
- ['5.104.3','Dec 21',['Sort counts every Paradigm spell (Improvisation Capstone, Decorum Dissertation, Germination Practicum, Restoration Seminar and Echocasting Symposium) as Draw or Card Advantage, since each one gives you a free copy every turn.']],
+ ['5.104.4','Dec 21',['Paradigm spells only count as Draw or Card Advantage when the spell itself gets you cards, like Decorum Dissertation and Improvisation Capstone. Germination Practicum, Restoration Seminar and Echocasting Symposium no longer sort into Draw.','Card draw rating: a Paradigm spell that draws counts as an every-turn engine (Decorum Dissertation is +2 a turn, not +2 once), and Improvisation Capstone now counts as draw.']],
+['5.104.3','Dec 21',['Sort counts every Paradigm spell (Improvisation Capstone, Decorum Dissertation, Germination Practicum, Restoration Seminar and Echocasting Symposium) as Draw or Card Advantage, since each one gives you a free copy every turn.']],
 ['5.104.2','Dec 21',['Sort now puts "exile the top of your library, then you may cast or play" cards (Improvisation Capstone, Jeska\'s Will, Light Up the Stage and more) in Draw or Card Advantage, and cards that goad or tap all your opponents\' creatures (Taunt from the Rampart, Cryptic Command and more) in Mass Disruption. Your existing decks pick this up too: tap Sort to place cards still in Unsorted, or Re-sort all to recheck everything.']],
 ['5.104.1','Dec 21',['Scanner: the list of cards you scanned has room for several rows, no longer jumps back to the top while you scroll, and has a Show all button that opens it full height and pauses scanning while you look. Scanning into a deck shows the deck\'s name at the top again.']],
 ['5.104.0','Dec 17',['Deck screen: "Set commander" only shows on a deck that has no commander yet. To swap a commander, use Menu, or tap the commander and choose Change commander.','On phones, the commander\'s colors sit on a small dark tag over the art.','Fill buttons are softer so Autofill, Test deck and Add cards stand out, and they go quiet once a section is full.','At work shows one thin line between rows instead of a double line, and every look has more consistent rounded corners: rounder in Original and Arcane, sharper in Retro, square in At work.','The app only loads the fonts your look uses, so it opens faster. The Life Counter\'s lettering loads when you open it.','Owned cards show a clear check mark, and cards you don\'t own are fainter. Tags like shared and MDFC are plain tints, so they stand apart from ratings and themes.','Rows and tiles give a little press feedback when you tap them (turned off if your phone is set to reduce motion).','Life Counter: with 5 or 6 players, the life total shrinks and moves up to make room for commander damage, poison and Monarch, so nothing covers it. Damage from guests reads "P2 9" instead of "Player 9".','Deck tester: the options button on a tapped card stays big enough to hit easily.','At work: the Life Counter shows the life totals again (they were white on white).']],
@@ -1048,9 +1049,10 @@ const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const SEC=(name,target,q='')=>({id:uid(),name,target,q});
-/* Draw also counts cards that exile from the top of your library and let you cast or play them (new cards often have no Scryfall tags yet), and Paradigm spells, which recast themselves for free every turn */
-const DRAWQ='(otag:draw or keyword:paradigm or (o:/exile [^.]*top [^.]*of your library/ o:/you may (cast|play)/))';
-const OLD_DRAWQ1='(otag:draw or (o:/exile [^.]*top [^.]*of your library/ o:/you may (cast|play)/))';
+/* Draw also counts cards that exile from the top of your library and let you cast or play them (new cards often have no Scryfall tags yet) */
+const DRAWQ='(otag:draw or (o:/exile [^.]*top [^.]*of your library/ o:/you may (cast|play)/))';
+/* 5.104.3 briefly counted every Paradigm spell as Draw; only the ones that get you cards count */
+const DRAWQ_PARA='(otag:draw or keyword:paradigm or (o:/exile [^.]*top [^.]*of your library/ o:/you may (cast|play)/))';
 const core=()=>[SEC('Ramp',10,'otag:ramp'),SEC('Card Draw',10,DRAWQ),SEC('Removal',8,'otag:removal -otag:board-wipe'),SEC('Board Wipes',3,'otag:board-wipe')];
 const LANDS=()=>SEC('Lands',38,'t:land -t:basic');
 const withLands=secs=>secs.some(s=>/land/i.test(s.name))?secs:[...secs,LANDS()];
@@ -1114,7 +1116,7 @@ function norm(){normShape();S.loc=S.loc||{};S.fq=S.fq||{};
   if(!S.fqMig){S.fqMig=1;Object.keys(S.prt||{}).forEach(n=>{const x=S.prt[n];if(x&&x.foil){S.fq[n]=(S.coll||{})[n]||1}if(x)delete x.foil})}
   /* Draw and Mass Disruption searches learned impulse draw and goad-all: update sections still using the old searches */
   if(!S.qFix104){S.qFix104=1;(S.decks||[]).forEach(d=>(d.sections||[]).forEach(x=>{if(x.q==='otag:draw')x.q=DRAWQ;else if(x.q===OLD_MASSQ2)x.q=MASSQ}))}
-  if(!S.qFix1043){S.qFix1043=1;(S.decks||[]).forEach(d=>(d.sections||[]).forEach(x=>{if(x.q===OLD_DRAWQ1)x.q=DRAWQ}))}
+  if(!S.qFix1044){S.qFix1044=1;(S.decks||[]).forEach(d=>(d.sections||[]).forEach(x=>{if(x.q===DRAWQ_PARA)x.q=DRAWQ}))}
   if(!S.multiFix){S.multiFix=1;(S.decks||[]).forEach(d=>{(d.sections||[]).forEach(x=>{if(x.q===OLD_MASSQ)x.q=MASSQ;if(x.q===OLD_TARGQ)x.q=TARGQ});
     const tg=(d.sections||[]).find(x=>/targeted/i.test(x.name)),ms=(d.sections||[]).find(x=>/mass/i.test(x.name));if(!tg||!ms)return;
     (d.cards||[]).forEach(c=>{const o=((S.cards||CARDS)[c.n]||{}).o||'';if(!MULTI_RX.test(o))return;c.x=c.x||[];
@@ -1976,7 +1978,8 @@ const oddsK=(d,s,mv)=>cnt(inSec(d,s.id).filter(c=>mvIn(c.n,mv)));
 const NUMW={an:1,a:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,x:3};
 /* draw that opponents get too (Howling Mine, Loran of the Third Path, Standstill, Ms. Bumbleflower): you still see the cards, but it's less of an edge */
 const SHARED_RE=/each player draws|each player may draw|you and (?:target|that) (?:player|opponent) each draw|each (?:of that player's )?opponents? draws?|target opponent draws|that player draws an additional|its controller (?:may )?draws?|each other player draws/;
-function drawAuto(n){let r=drawAuto0(n);if(r&&r.k!=='s'&&SHARED_RE.test((card(n).o||'').toLowerCase().replace(/\([^)]*\)/g,'')))r={...r,sh:1};return r?condOf(n,r):r}
+/* Paradigm: after the first cast you get a free copy every turn, so a one-time refill becomes an engine */
+function drawAuto(n){let r=drawAuto0(n);if(r&&r.k==='b'&&/\bparadigm\b/.test((card(n).o||'').toLowerCase()))r={...r,k:'e',para:1};if(r&&r.k!=='s'&&SHARED_RE.test((card(n).o||'').toLowerCase().replace(/\([^)]*\)/g,'')))r={...r,sh:1};return r?condOf(n,r):r}
 /* conditional draw: anything that hangs on a trigger, a condition or a resource cost. Counted at a quiet-table floor (one trigger every other turn) unless the deck says its triggers fire more */
 const TRATE={quiet:.5,typical:1,built:2};const TRLBL={quiet:'Quiet',typical:'Typical',built:'Built for it'};
 const COND_W=/\b(coven|delirium|ferocious|revolt|raid|threshold|metalcraft|morbid|hellbent|formidable|spell mastery|max speed)\b/;
@@ -2019,7 +2022,7 @@ function drawAuto0(n){const c=card(n);if(/\bLand\b/.test(c.t||'')&&!/\/\//.test(
   /* digs that put two or more into your hand are real draw: Stock Up, Dig Through Time, Behold the Multitude, Fact or Fiction */
   {const pm=o.match(/put (?:up to )?(two|three|four|five|\d+) of (?:them|those cards) into your hand/);if(pm&&!/whenever|at the beginning of/.test(o)){const k=NUMW[pm[1]]||+pm[1];if(k>=2)return{k:'b',r:k}}
    if(/(?:reveal|look at) the top (?:five|four|six|seven)[^.]*\.[^.]*separates?[^.]*piles?[^.]*\. put one (?:pile|of them) into your hand/.test(o))return{k:'b',r:2}}
-  if(!/draw|into your hand|to your hand|recruit|connive|surveil|scry|cycling|exile the top|mill|into your graveyard|explore/.test(o))return null;
+  if(!/draw|into your hand|to your hand|recruit|connive|surveil|scry|cycling|exile the top|exile cards from the top|mill|into your graveyard|explore/.test(o))return null;
   /* amplifiers replace each draw with more: Mr. Spock, Thought Reflection, Alhammarret's Archive, Teferi's Ageless Insight */
   {const am=o.match(/if you would draw a card([^.]*?), (?:you )?draw (two|three) cards instead/);if(am){const k=NUMW[am[2]]||2;const exceptFirst=/except the first/.test(am[1]);return{k:'e',r:exceptFirst?0:k-1,amp:k,xf:exceptFirst?1:0}}}
   const N2=w=>NUMW[w]||+w||1;const trig=t=>/whenever|at the beginning of|\}[^:\n]*:/.test(t);const eRate=t=>/\}[^:\n]*:|at the beginning of your/.test(t)?1:.5;let q;
@@ -2037,6 +2040,8 @@ function drawAuto0(n){const c=card(n);if(/\bLand\b/.test(c.t||'')&&!/\/\//.test(
   if(q=o.match(/([^\n]*?)\b(?:you )?(?:recruit|connives?)\b( x| two)?/))if(!/draws? (?:two|three|\d)/.test(o))return{k:'s',see:q[2]?2:1,e:trig(q[1])?1:0};
   /* impulse draw: exile the top card and you may play it */
   if(q=o.match(/([^\n]*?)exile the top (?:(a|one|two|three|four|x|\d+) )?cards? of your library[^\n]*?you may (?:play|cast)/)){const n=N2(q[2]||'a');if(/at the beginning of your upkeep|at the beginning of your/.test(q[1]))return{k:'e',r:n,imp:1};if(trig(q[1]))return{k:'e',r:.5,imp:1};return{k:'b',r:n,imp:1}}
+  /* cascade-like: exile from the top until you hit something, then cast from among them (Improvisation Capstone) */
+  if(/exile cards from the top of your library until[^.]*\.[^.]*you may cast/.test(o))return{k:'b',r:/any number of spells/.test(o)?1.5:1,imp:1};
   const cnt=m=>{const x=(m||'').match(/draws? (a|one|two|three|four|five|six|seven|x|\d+) (?:additional )?cards?/);return x?(NUMW[x[1]]||+x[1]||1):1};
   let m;
   if(m=o.match(/at the beginning of (?:your|each)[^\n]*?draws? (?:an?|one|two|three|x|\d+) (?:additional )?cards?/))return{k:'e',r:/draws? x/.test(m[0])?1:cnt(m[0])};
