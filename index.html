@@ -824,9 +824,10 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.105.0';
+const VERSION='5.105.1';
 const NEWS=[
- ['5.105.0','Dec 21',['You can set the mana value a card counts as in a deck, for cards you usually cast for less, like Blasphemous Act for one red. Open the card in your deck and use the − and + next to Mana value. The deck curve, average mana value, the land count from your curve, ramp odds and the chance of drawing by mana value all use it. Color sources still use the printed cost. Use printed puts it back.']],
+ ['5.105.1','Dec 21',['Deck tester: the keepable hand chance updates when you swap cards. Before, it only updated when the deck\'s card count changed, so swapping a land for a spell could leave an old number until you reloaded the app. Must have rules that use a section update the same way.']],
+['5.105.0','Dec 21',['You can set the mana value a card counts as in a deck, for cards you usually cast for less, like Blasphemous Act for one red. Open the card in your deck and use the − and + next to Mana value. The deck curve, average mana value, the land count from your curve, ramp odds and the chance of drawing by mana value all use it. Color sources still use the printed cost. Use printed puts it back.']],
 ['5.104.5','Dec 21',['Card velocity: changing a card\'s rating no longer makes the list jump. The card stays where it is on screen, and the list re-sorts the next time you open it.']],
 ['5.104.4','Dec 21',['Paradigm spells only count as Draw or Card Advantage when the spell itself gets you cards, like Decorum Dissertation and Improvisation Capstone. Germination Practicum, Restoration Seminar and Echocasting Symposium no longer sort into Draw.','Card draw rating: a Paradigm spell that draws counts as an every-turn engine (Decorum Dissertation is +2 a turn, not +2 once), and Improvisation Capstone now counts as draw.']],
 ['5.104.3','Dec 21',['Sort counts every Paradigm spell (Improvisation Capstone, Decorum Dissertation, Germination Practicum, Restoration Seminar and Echocasting Symposium) as Draw or Card Advantage, since each one gives you a free copy every turn.']],
@@ -4770,7 +4771,7 @@ const KEEP0={minL:2,maxL:5,early:1,mv:3,ramp:true,need:'none',free:true,cmd:fals
 const keepOf=d=>{const r={...KEEP0,...((d&&d.keep)||{})};r.req=(r.req||[]).map(q=>({...q}));return r};
 /* how one hand measures up against the deck's keep rules */
 /* "must have" rules: at least k cards from one of the deck's sections, or whose type line has a word (like Pirate), optionally up to a mana value */
-const reqSecSet=(d,sid)=>{UI.rsc=UI.rsc||{};const k=d.id+sid+cnt(main(d));if(!UI.rsc[k])UI.rsc[k]=new Set(inSec(d,sid).map(c=>c.n));return UI.rsc[k]};
+const reqSecSet=(d,sid)=>{UI.rsc=UI.rsc||{};const k=d.id+sid+deckSig(d);if(!UI.rsc[k]){if(Object.keys(UI.rsc).length>40)UI.rsc={};UI.rsc[k]=new Set(inSec(d,sid).map(c=>c.n))}return UI.rsc[k]};
 function reqCount(d,q,names){const set=q.sid?reqSecSet(d,q.sid):null;const ws=(q.w||'').toLowerCase().split(/,|\bor\b/).map(x=>x.trim()).filter(Boolean);
   const hit=n=>{const t=(card(n).t||'').toLowerCase(),o=(card(n).o||'').toLowerCase();return ws.some(w=>t.includes(w)||(!q.typeOnly&&o.includes(w)))};
   return names.filter(n=>(set?set.has(n):hit(n))&&(!q.mv||mvOf(n)<=q.mv)).length}
@@ -4821,7 +4822,9 @@ const keepPool=d=>{const pool=[];main(d).forEach(c=>{if(c.s==='m')return;for(let
 function keepSim(d,r,n,pool0){const pool=pool0||keepPool(d);if(pool.length<7)return null;let ok=0;const rnd=pcRng(1234);
   for(let g=0;g<n;g++){const a=pool.slice();for(let i=0;i<7;i++){const j=i+Math.floor(rnd()*(a.length-i));[a[i],a[j]]=[a[j],a[i]]}if(handCheck(a.slice(0,7),r,d).ok)ok++}const p=ok/n;
   return{p,p2:1-(1-p)**2,p3:1-(1-p)**3}}
-const KC={};function keepChance(d){const r=keepOf(d);const k=d.id+JSON.stringify(r)+cnt(main(d));if(!KC[k])KC[k]=keepSim(d,r,1500);return KC[k]}
+/* remembered per exact card list, so swapping a card (same count) or changing a mana value or section works it out again */
+const deckSig=d=>JSON.stringify([d.cmd,main(d).map(c=>[c.n,c.q,c.s,c.x||0]),d.mv||0]);
+let KC={};function keepChance(d){const r=keepOf(d);const k=d.id+JSON.stringify(r)+deckSig(d);if(!KC[k]){if(Object.keys(KC).length>40)KC={};KC[k]=keepSim(d,r,1500)}return KC[k]}
 /* try small deck changes and keep the ones that raise the chance of a keepable 7 */
 /* cards suggestions never cut: primer key cards, commanders, Finisher/Win sections */
 function keepNoCut(d){const k=new Set([...(d.primer&&d.primer.key||[]),...d.cmd]);d.sections.filter(s=>/finish|win con|wincon|win/i.test(s.name)).forEach(s=>inSec(d,s.id).forEach(c=>k.add(c.n)));return k}

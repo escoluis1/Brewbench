@@ -570,6 +570,21 @@ check('a card can count as a different mana value in a deck', async () => {
   assert.ok(r.reset, 'Use printed puts it back'); assert.strictEqual(r.clean, '{"Blasphemous Act":1}'); assert.deepStrictEqual(errs, []); await close();
 });
 
+check('keepable hand chance: matches exact math and updates after a swap', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(() => {
+    const d = deck(); while (cnt(main(d)) < 99) d.cards.push({ n: 'Island', q: 1, s: 'u' });
+    const isL = n => /Land/.test(frontOf(card(n).t || '')); const pool = keepPool(d), N = pool.length, L = pool.filter(isL).length;
+    const C = (n, k) => { if (k < 0 || k > n) return 0; let x = 1; for (let i = 1; i <= k; i++) x = x * (n - k + i) / i; return x };
+    const exact = (a, b) => { let x = 0; for (let k = a; k <= b; k++) x += C(L, k) * C(N - L, 7 - k) / C(N, 7); return x };
+    const rule = { ...keepOf(d), early: 0, need: 'none', cmd: false, req: [], cz: false }; const sim = keepSim(d, rule, 1500).p, ex = exact(rule.minL, rule.maxL);
+    const a = keepChance(d).p; const isl = d.cards.find(c => c.n === 'Island'); isl.q -= 7; d.cards.push({ n: 'Opt', q: 7, s: 'u' }); const b = keepChance(d).p;
+    return { gap: Math.abs(sim - ex), a, b };
+  });
+  assert.ok(r.gap < 0.03, `simulation is ${r.gap} away from the exact chance`); assert.notStrictEqual(r.a, r.b, 'swapping lands for spells changes the chance');
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {
