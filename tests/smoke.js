@@ -500,6 +500,21 @@ check('scanner: the scanned list has room, keeps its place and opens full height
   }
 });
 
+check('sorting: impulse draw counts as Draw and goad-all as Mass Disruption, old decks updated', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(() => {
+    const d = deck(); d.sections.push({ id: 'cadv', name: 'Card Advantage', target: 10, q: 'otag:draw', qAuto: 1 }, { id: 'mold', name: 'Mass Disruption', target: 6, q: OLD_MASSQ2 });
+    delete S.qFix104; norm(); const sec = id => d.sections.find(x => x.id === id).q;
+    const rx = q => [...q.matchAll(/o:\/([^/]+)\//g)].map(m => new RegExp(m[1], 'i'));
+    const capstone = 'Exile cards from the top of your library until you exile cards with total mana value 4 or greater. You may cast any number of spells from among them without paying their mana costs.';
+    const taunt = 'Goad all creatures your opponents control. Until your next turn, those creatures can\'t block.';
+    const dr = rx(DRAWQ);
+    return { cadv: sec('cadv') === DRAWQ, mold: sec('mold') === MASSQ, std: STD().find(x => x.name === 'Draw').q === DRAWQ,
+      capstone: dr.every(x => x.test(capstone)), taunt: rx(MASSQ).some(x => x.test(taunt)), syn: TAGSYN.some(([re, q]) => re.test('mass disruption') && q === MASSQ) };
+  });
+  assert.deepStrictEqual(r, { cadv: true, mold: true, std: true, capstone: true, taunt: true, syn: true }); assert.deepStrictEqual(errs, []); await close();
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {
