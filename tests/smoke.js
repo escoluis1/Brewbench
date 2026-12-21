@@ -482,6 +482,24 @@ check('design pass: single rows in At work, roomy life counter, tapped card butt
   }
 });
 
+check('scanner: the scanned list has room, keeps its place and opens full height', async () => {
+  for (const look of ['A', 'plain', 'work']) {
+    const { p, errs, close } = await open({ look }); await p.setViewportSize({ width: 390, height: 844 });
+    const r = await p.evaluate(async () => {
+      navigator.mediaDevices.getUserMedia = () => new Promise(() => {}); scOpen(deck().id); await new Promise(r => setTimeout(r, 100));
+      SC.list = ['Sol Ring', 'Arcane Signet', 'Cultivate', 'Opt', 'Ponder', 'Island', 'Mountain', 'Lotus Cobra', 'Rhystic Study', "Akroma's Will"].map(n => ({ n, q: 1 }));
+      SC.res = 'Bojuka Bog'; SC.resAdded = true; SC.prtState = 'reading'; scDraw();
+      const L = () => document.querySelector('#scan .sc-list'); const h = L().clientHeight; L().scrollTop = 150; const at = L().scrollTop; scDraw(); const kept = L().scrollTop === at && at > 0;
+      const title = document.querySelector('#scan .sc-top b').clientWidth;
+      A.scBig(); const big = [SC.big, $('#scan').classList.contains('big'), L().clientHeight];
+      A.scBig(); const back = SC.big; scClose(); return { h, kept, title, big, back };
+    });
+    assert.ok(r.h >= 160, `list is ${r.h}px tall in ${look}`); assert.ok(r.kept, 'the list keeps its scroll place when the scanner updates');
+    assert.ok(r.title > 120, 'the deck name shows at the top'); assert.ok(r.big[0] && r.big[1] && r.big[2] > 400, `Show all opens the list: ${r.big}`); assert.strictEqual(r.back, false);
+    assert.deepStrictEqual(errs, []); await close();
+  }
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {
