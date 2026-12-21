@@ -142,6 +142,7 @@ button.stat{text-align:left;width:100%;min-height:0;font:inherit;color:inherit;p
 :root.work .dot{opacity:.5}:root.work .dot.own{box-shadow:none;opacity:1}
 /* card row tags: what a card is doing here (shared, swapped in, MDFC) is a soft tint with no border; ratings and Plan themes keep their outline */
 .pill.stag{border-color:transparent!important;background:color-mix(in srgb,currentColor 13%,transparent)}
+.mvctl .mvov{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}.mvctl button.sm{min-width:34px;padding-left:0;padding-right:0}
 .pill.stag.vin{background:color-mix(in srgb,var(--hi,#3fa66a) 18%,transparent);color:var(--hi,#2a7a4b)}
 :root.bolt[data-c="A"] .pill.stag.vin{color:#8fe0a8}
 /* a light press on rows and tiles, since phones have no hover */
@@ -823,9 +824,10 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.104.5';
+const VERSION='5.105.0';
 const NEWS=[
- ['5.104.5','Dec 21',['Card velocity: changing a card\'s rating no longer makes the list jump. The card stays where it is on screen, and the list re-sorts the next time you open it.']],
+ ['5.105.0','Dec 21',['You can set the mana value a card counts as in a deck, for cards you usually cast for less, like Blasphemous Act for one red. Open the card in your deck and use the − and + next to Mana value. The deck curve, average mana value, the land count from your curve, ramp odds and the chance of drawing by mana value all use it. Color sources still use the printed cost. Use printed puts it back.']],
+['5.104.5','Dec 21',['Card velocity: changing a card\'s rating no longer makes the list jump. The card stays where it is on screen, and the list re-sorts the next time you open it.']],
 ['5.104.4','Dec 21',['Paradigm spells only count as Draw or Card Advantage when the spell itself gets you cards, like Decorum Dissertation and Improvisation Capstone. Germination Practicum, Restoration Seminar and Echocasting Symposium no longer sort into Draw.','Card draw rating: a Paradigm spell that draws counts as an every-turn engine (Decorum Dissertation is +2 a turn, not +2 once), and Improvisation Capstone now counts as draw.']],
 ['5.104.3','Dec 21',['Sort counts every Paradigm spell (Improvisation Capstone, Decorum Dissertation, Germination Practicum, Restoration Seminar and Echocasting Symposium) as Draw or Card Advantage, since each one gives you a free copy every turn.']],
 ['5.104.2','Dec 21',['Sort now puts "exile the top of your library, then you may cast or play" cards (Improvisation Capstone, Jeska\'s Will, Light Up the Stage and more) in Draw or Card Advantage, and cards that goad or tap all your opponents\' creatures (Taunt from the Rampart, Cryptic Command and more) in Mass Disruption. Your existing decks pick this up too: tap Sort to place cards still in Unsorted, or Re-sort all to recheck everything.']],
@@ -1110,7 +1112,7 @@ const RAMP_PKGS=()=>[1,2,3,4].map(m=>({id:uid(),name:m+'-mana ramp',group:'Ramp'
 function normShape(){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x),arr=x=>Array.isArray(x)?x:[];
   ['coll','loc','fq','prt'].forEach(k=>{if(!obj(S[k]))S[k]={}});['decks','games','players','packages'].forEach(k=>{S[k]=arr(S[k]).filter(x=>x&&typeof x==='object')});if(!Array.isArray(S.archetypes))S.archetypes=seedArch();if(S.px!=null&&!obj(S.px))S.px={};
   S.decks.forEach(d=>{if(!d.id)d.id=uid();if(typeof d.name!=='string'||!d.name)d.name='Untitled deck';d.cmd=arr(d.cmd).filter(n=>typeof n==='string');d.themes=arr(d.themes).filter(t=>t&&typeof t.name==='string');
-    d.sections=arr(d.sections).filter(x=>x&&typeof x==='object');d.sections.forEach(x=>{if(!x.id)x.id=uid();if(typeof x.name!=='string')x.name='Section'});d.cards=arr(d.cards).filter(c=>c&&typeof c.n==='string');d.cards.forEach(c=>{if(!(c.q>0))c.q=1;if(!c.s)c.s='u'})});
+    d.sections=arr(d.sections).filter(x=>x&&typeof x==='object');d.sections.forEach(x=>{if(!x.id)x.id=uid();if(typeof x.name!=='string')x.name='Section'});d.cards=arr(d.cards).filter(c=>c&&typeof c.n==='string');d.cards.forEach(c=>{if(!(c.q>0))c.q=1;if(!c.s)c.s='u'});if(d.mv!=null){if(!obj(d.mv))delete d.mv;else Object.keys(d.mv).forEach(k=>{if(!(typeof d.mv[k]==='number'&&d.mv[k]>=0))delete d.mv[k]})}});
   S.games.forEach(g=>{if(!g.id)g.id=uid();g.players=arr(g.players).filter(x=>x&&typeof x==='object')});S.players.forEach(x=>{if(!x.id)x.id=uid();if(typeof x.name!=='string')x.name=''})}
 function norm(){normShape();S.loc=S.loc||{};S.fq=S.fq||{};
   if(!S.thMig76){S.thMig76=1;(S.decks||[]).forEach(d=>{(d.themes||[]).forEach(t=>{const lib=themeLib(t.name);if(lib&&OLDTHQ[lib[0]]&&OLDTHQ[lib[0]]===t.q)t.q=lib[2]});(d.sections||[]).forEach(x=>{const lib=themeLib(x.name);if(lib&&OLDTHQ[lib[0]]&&OLDTHQ[lib[0]]===x.q)x.q=lib[2]})})}
@@ -1796,8 +1798,8 @@ function vDeck(){
   const d=deck();edhLoad(d);pmRefresh(d);needThemes(d);mdfcLands(d);queueLg(d);queueCombos(d);landFollow(d);const m=main(d);const own=d.cmd.filter(owned).length+m.filter(c=>owned(c.n)).reduce((a,c)=>a+Math.min(c.q,owned(c.n)),0);
   const val=[...d.cmd.map(n=>dPrice(d,n)),...m.map(c=>dPrice(d,c.n)*c.q)].reduce((a,b)=>a+b,0);
   const gc=m.filter(c=>card(c.n).gc).length+d.cmd.filter(n=>card(n).gc).length;
-  const non=m.filter(c=>!/Land/.test(card(c.n).t));const tot=Math.round(non.reduce((a,c)=>a+card(c.n).cmc*c.q,0)*10)/10;const curve=Array(8).fill(0);non.forEach(c=>curve[Math.min(7,Math.floor(card(c.n).cmc))]+=c.q);
-  const mx=Math.max(1,...curve);const avg=cnt(non)?(non.reduce((a,c)=>a+card(c.n).cmc*c.q,0)/cnt(non)).toFixed(2):'0';
+  const non=m.filter(c=>!/Land/.test(card(c.n).t));const tot=Math.round(non.reduce((a,c)=>a+cmcD(d,c.n)*c.q,0)*10)/10;const curve=Array(8).fill(0);non.forEach(c=>curve[Math.min(7,Math.floor(cmcD(d,c.n)))]+=c.q);
+  const mx=Math.max(1,...curve);const avg=cnt(non)?(non.reduce((a,c)=>a+cmcD(d,c.n)*c.q,0)/cnt(non)).toFixed(2):'0';
   const apips=`<span class="apips pips" aria-hidden="true">${ident(d).map(c=>`<span class="pip ${c}">${c}</span>`).join('')}</span>`;
   const cmdHtml=d.cmd.length?d.cmd.map((n,i)=>`<button class="art" data-act="cardSheet" data-n="${esc(n)}" style="background-image:linear-gradient(#0000 45%,#000c),url('${esc(dImg(d,n,'art_crop'))}')">${i?'':apips}${esc(n)}</button>`).join(''):`<div class="art none">No commander set</div>`;
   const dg=deckGames(d);const dbr=deckBracket(d,dg.gs);
@@ -1971,7 +1973,9 @@ function oddsP(N,K,k,t,onDraw,mull){const seen=t<1?7:7+(t-1)+(onDraw?1:0);const 
 const oddsN=d=>Math.max(cnt(main(d)),100-Math.max(1,d.cmd.length));
 const oddsCfg=(d,s)=>{const o=s.odds||{};let mv=o.mv||[];if(mv.length){const cs=inSec(d,s.id);mv=mv.filter(v=>cs.some(c=>Math.min(6,mvOf(c.n))===v))}
   return{k:o.k||(/land/i.test(s.name)?3:1),t:o.t==null?3:o.t,mv,draw:d.oddsDraw!==false,mull:d.oddsMull!==false}};
-const mvOf=n=>{const c=card(n);return /\bLand\b/.test(c.t||'')&&!/\/\//.test(n)?0:Math.round(c.cmc||0)};
+const mvOf=n=>{const c=card(n);return /\bLand\b/.test(c.t||'')&&!/\/\//.test(n)?0:Math.round(cmcD(deck(),n))};
+/* the mana value a card counts as in a deck: what you set on its card sheet (Blasphemous Act for 1), else the printed one */
+function cmcD(d,n){const o=d&&d.mv?d.mv[n]:null;return typeof o==='number'&&o>=0?o:(card(n).cmc||0)}
 const mvIn=(n,mv)=>!mv.length||mv.includes(Math.min(6,mvOf(n)));
 const mvLbl=mv=>mv.length?'MV '+mv.slice().sort((a,b)=>a-b).map(v=>v>=6?'6+':v).join('/'):'';
 const oddsK=(d,s,mv)=>cnt(inSec(d,s.id).filter(c=>mvIn(c.n,mv)));
@@ -2541,16 +2545,19 @@ function castLine(d,n){if(!d.cmd.length||anyLand(n)&&!/\/\//.test(card(n).t||'')
     cols.forEach(k=>{const a=castP(d,k,Math.min(4,pip[k]),t,20),b=castP(d,k,Math.min(4,pip[k]),t+2,20);if(a<pc){pc=a;worst=k}pl=Math.min(pl,b)});
     const cls=pl<.75?'Short':pc<.85?'Close':'High';
     return`<div class="row" style="gap:8px;align-items:center"><span class="dsi" aria-hidden="true">${ico('drop','solo')}</span><span class="grow small">${faces.length>1?`<b>${esc(names[i]||'')}</b> · `:''}${cols.map(k=>k.repeat(pip[k])).join('')} on turn ${t}: <span class="vt ${cls}">${Math.round(pc*100)}%</span> <span class="muted">· ${Math.round(pl*100)}% by turn ${t+2}</span></span></div>`}).join('');
-  const v=mvNum(n);const tl=v>=2&&!anyLand(n)?(()=>{const tt=[v-2,v-1,v,v+1].filter(t=>t>=1);return`<div class="row" style="gap:8px;align-items:center"><span class="dsi" aria-hidden="true">${ico('sprout','solo')}</span><span class="grow small">${v} mana with ramp: ${tt.map(t=>`T${t} <b class="num">${pctS(totP(d,v,t))}</b>`).join(' <span class="muted">·</span> ')}</span></div>`})():'';
+  const v=mvSet(d,n)?cmcD(d,n):mvNum(n);const tl=v>=2&&!anyLand(n)?(()=>{const tt=[v-2,v-1,v,v+1].filter(t=>t>=1);return`<div class="row" style="gap:8px;align-items:center"><span class="dsi" aria-hidden="true">${ico('sprout','solo')}</span><span class="grow small">${v} mana with ramp: ${tt.map(t=>`T${t} <b class="num">${pctS(totP(d,v,t))}</b>`).join(' <span class="muted">·</span> ')}</span></div>`})():'';
   const dx=drawRate(d,n);const dl=dx?`<div class="row" style="gap:8px;align-items:center"><span class="dsi" aria-hidden="true">${ico('bolt','solo')}</span><span class="grow small">Draw: <span class="vt ${drawCls(dx)}">${drawLbl(dx)}</span> <span class="muted">${esc(drawDesc(dx))}</span></span></div>`:'';
   return any||tl||dl?`<div style="display:grid;gap:4px">${rows}${tl}${dl}<details class="how"><summary>What this means</summary><p class="muted small">From playing this deck out many times. ${ico('drop')}is the chance you have the colored mana by then. ${ico('sprout')}is the chance you have enough total mana by each turn, counting lands plus the rocks, mana creatures and land ramp you'd have cast on earlier turns, so it shows how often you can cast it early.</p></details></div>`:''}
+const mvSet=(d,n)=>!!(d&&d.mv&&typeof d.mv[n]==='number');
+const mvCtl=(d,n)=>`<span class="grow"></span><span class="row mvctl" style="gap:6px;flex:none"><span class="small muted">Mana value</span><button class="sm" data-act="mvStep" data-n="${esc(n)}" data-v="-1" aria-label="Count it as less mana" ${cmcD(d,n)<=0?'disabled':''}>−</button><b class="num${mvSet(d,n)?' mvov':''}" style="min-width:20px;text-align:center" aria-live="polite">${cmcD(d,n)}</b><button class="sm" data-act="mvStep" data-n="${esc(n)}" data-v="1" aria-label="Count it as more mana">+</button></span>`;
 function cardSheet(n){const d=deck();const c=card(n);const e=d.cards.find(k=>k.n===n);const custom=S.packages.filter(p=>p.type==='custom');
   const opts=[{id:'u',name:'Unsorted'},...d.sections,{id:'m',name:'Maybeboard'}];const pr=deckPrt(d,n);const mine=(e&&e.prt)||(d.cmdPrt&&d.cmdPrt[n]);const price=dPrice(d,n);const foil=deckFoil(d,n);const canFoil=pr?!!pr.pf||!pr.p:true;
   sheet.nextBack=UI.back&&UI.back.n===n&&!$('#sheet').hidden?UI.back:null;
   sheet(n,`${c.img?`<div class="cardwrap${foil?' foil':''}"><img class="cardimg" alt="${esc(n)}" src="${esc(dImg(d,n,'normal'))}"></div>`:''}
    ${pr&&pr.img?(pr.i2?`<button data-act="flipImg" data-a="${esc(pr.img)}" data-b="${esc(pr.i2)}">Show other side</button>`:''):flipBtn(c)}
    <div class="row wrapf"><b class="grow">${esc(c.t)}</b>${pips(c.mc)}${price?`<span class="muted num">${money(price)}</span>`:''}</div>
-   <div class="row wrapf">${favBtn(n)}${c.gc?'<span class="pill over">Game Changer</span>':''}</div>
+   <div class="row wrapf">${favBtn(n)}${c.gc?'<span class="pill over">Game Changer</span>':''}${e&&!pureLand(n)?mvCtl(d,n):''}</div>
+   ${e&&mvSet(d,n)?`<p class="muted small" style="margin:0">Counts as ${cmcD(d,n)} in this deck's curve, average mana value, land count and ramp odds (printed ${card(n).cmc||0}). Color sources still use the printed cost. <button class="sm" data-act="mvReset" data-n="${esc(n)}">Use printed</button></p>`:''}
    ${e?`<div class="row mvrow"><span class="grow"><span class="muted small">In</span> <b>${esc((opts.find(o=>o.id===e.s)||opts[0]).name)}</b>${(th=>th&&th.length?` <span class="muted small">· ${esc(th.join(', '))}</span>`:'')(planSec(d)&&e.s===planSec(d).id?cardThemes(d,n):null)}${e.pin&&e.s!=='m'&&e.s!=='u'?' <span class="small" title="You placed this card here">'+ico('pin','solo')+'</span>':''}</span><button class="sm" data-act="mvOpen" data-n="${esc(n)}">${ico('moveto')}Move</button></div>`:''}
    <div class="secbox ownbox"><div class="row"><span class="grow">Copies you own</span><button class="sm" data-act="ownDec" data-n="${esc(n)}" aria-label="Own one fewer">−</button><b class="num" id="ownN" style="min-width:22px;text-align:center">${owned(n)}</b><button class="sm" data-act="ownInc" data-n="${esc(n)}" aria-label="Own one more">+</button></div>
      <div class="row wrapf"><button class="sm ${TR().want[n]?'chip on':''}" data-act="cWant" data-n="${esc(n)}" aria-pressed="${!!TR().want[n]}">${TR().want[n]?'✓ In your wants':'+ Add to wants'}</button>${owned(n)?`<span class="grow"></span><span class="small muted">${ico('swap')}For trade</span>${trStep('trHqD',n,trHave(n))}`:''}</div></div>
@@ -3227,6 +3234,8 @@ const A={
   dsSheet(e){const k=e.dataset.k;const b=UI.dsB&&UI.dsB[k];if(!b)return;sheet(b.label,`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="vt ${b.cls}">${b.tier}</span><span class="muted small">${b.sub||''}</span></div><div class="dsb" style="padding:0">${b.body}</div>`)},
   dsTog(e){UI.ds=UI.ds||{};const k=e.dataset.k;UI.ds[k]=!UI.ds[k];rerender()},
   drawOpen(e){drawSheet(e.dataset.sid)},
+  mvStep(e){const d=deck(),n=e.dataset.n;const v=Math.max(0,Math.min(16,cmcD(d,n)+(+e.dataset.v)));d.mv=d.mv||{};if(v===(card(n).cmc||0))delete d.mv[n];else d.mv[n]=v;if(!Object.keys(d.mv).length)delete d.mv;save();rerender();cardSheet(n)},
+  mvReset(e){const d=deck(),n=e.dataset.n;if(d.mv){delete d.mv[n];if(!Object.keys(d.mv).length)delete d.mv}save();rerender();cardSheet(n)},
   drawSet(e){const top0=e.getBoundingClientRect().top;const d=deck();d.drawOv=d.drawOv||{};const n=e.dataset.n,v=e.dataset.v;if(v==='A')delete d.drawOv[n];else d.drawOv[n]=v;save();rerender();
     UI.drawKeep=1;drawSheet(UI.drawBack);
     const b=$('#sheet .body'),ne=b&&[...b.querySelectorAll('[data-act=drawSet]')].find(x=>x.dataset.n===n&&x.dataset.v===v);if(ne)b.scrollTop+=ne.getBoundingClientRect().top-top0},
@@ -4260,8 +4269,8 @@ async function pcRender(D){const pc=D||pcData();const W=1080,H=1350;const c=docu
 const pcMe=()=>{const m=(S.players.find(p=>p.id==='me')||{}).name;return m&&m!=='Me'?m:'Player'};
 /* ---- Lands from the curve: Frank Karsten's formula for 99-card decks, 31.42 + 3.13 × average mana value of the spells − 0.28 × cheap ramp and card draw.
    Spells with a land on the back count as spells, as in his analysis. Off by default; Match my curve keeps the Lands target following it. ---- */
-function landCurve(d){const sp=main(d).filter(c=>!pureLand(c.n));const n=cnt(sp);if(n<15)return null;const mv=sp.reduce((a,c)=>a+(card(c.n).cmc||0)*c.q,0)/n;
-  const cheap=new Set(d.sections.filter(s=>/ramp|draw|advantage/i.test(s.name)).flatMap(s=>inSec(d,s.id)).filter(c=>!pureLand(c.n)&&(card(c.n).cmc||0)<=2).map(c=>c.n)).size;
+function landCurve(d){const sp=main(d).filter(c=>!pureLand(c.n));const n=cnt(sp);if(n<15)return null;const mv=sp.reduce((a,c)=>a+cmcD(d,c.n)*c.q,0)/n;
+  const cheap=new Set(d.sections.filter(s=>/ramp|draw|advantage/i.test(s.name)).flatMap(s=>inSec(d,s.id)).filter(c=>!pureLand(c.n)&&cmcD(d,c.n)<=2).map(c=>c.n)).size;
   return{n:Math.max(28,Math.min(42,Math.round(31.42+3.13*mv-.28*cheap))),mv,cheap,spells:n}}
 const landLine=(d,s)=>{const lc=landCurve(d);return lc?`<button class="ghost small oddsl vel" data-act="landOpen" aria-label="Lands from your curve"><span class="ic" aria-hidden="true">${ico('trend','solo')}</span><span class="tx">${d.autoLands?'Following your curve:':'Your curve suggests'} <b>${lc.n}</b> lands${!d.autoLands&&lc.n!==s.target?` <span class="small">(target ${s.target})</span>`:''}</span><span class="go" aria-hidden="true">›</span></button>`:''};
 function landFollow(d){if(!d||!d.autoLands)return;const lc=landCurve(d),ls=landSecOf(d);if(lc&&ls&&ls.target!==lc.n){ls.target=lc.n;save(false)}}
@@ -5247,11 +5256,11 @@ function manaStats(d){const id=['W','U','B','R','G'].filter(c=>ident(d).includes
 const manaVerdict=r=>{const S=r.lands+r.other;if(!r.need)return['','No costs'];if(!S)return['▲','No sources'];if(r.hard&&r.hard.length){if(r.avg<.8)return['▲','Short'];if(r.avg<.88||r.hard.some(h=>h.low))return['~','Close'];if(S>=r.req+12&&r.gap<-12)return['','Plenty'];return['✓','On track']}return r.gap>5?['▲','Short']:r.gap<-12?['','Plenty']:['✓','On track']};
 const pipStr=(c,p)=>c.repeat(p);
 /* cards at one mana value, the same ones the curve counts (lands left out), grouped by type */
-function curveSheet(mv){const d=deck();const m=main(d).filter(c=>!/Land/.test(card(c.n).t));const at=c=>Math.min(7,Math.floor(card(c.n).cmc||0));const n=Array(8).fill(0);m.forEach(c=>n[at(c)]+=c.q);
+function curveSheet(mv){const d=deck();const m=main(d).filter(c=>!/Land/.test(card(c.n).t));const at=c=>Math.min(7,Math.floor(cmcD(d,c.n)));const n=Array(8).fill(0);m.forEach(c=>n[at(c)]+=c.q);
   const cs=m.filter(c=>at(c)===mv).sort((a,b)=>a.n.localeCompare(b.n));const sec=c=>c.s==='u'?'Unsorted':(secOf(d,c.s)||{}).name||'';const lbl=i=>i===7?'7+':String(i);
   const groups=[...TYPES,'Other'].map(t=>[t,cs.filter(c=>typeOf(c.n)===t)]).filter(g=>g[1].length);const pl=t=>t==='Sorcery'?'Sorceries':t==='Other'?'Other':t+'s';
   sheet(`${mv===7?'7 or more mana':mv+' mana'} · ${n[mv]} card${n[mv]===1?'':'s'}`,`<div class="chips dtabs" role="tablist" aria-label="Mana value">${n.map((v,i)=>`<button class="chip ${i===mv?'on':''}" role="tab" aria-selected="${i===mv}" data-act="curveMv" data-mv="${i}" ${v?'':'disabled'}>${lbl(i)} · ${v}</button>`).join('')}</div>
-   ${groups.map(([t,L])=>`<h3 class="cvh">${pl(t)} · ${L.reduce((a,c)=>a+c.q,0)}</h3><div class="list">${L.map(c=>`<button class="item" data-act="cardSheet" data-n="${esc(c.n)}"><span class="name" style="white-space:normal">${c.q>1?c.q+'× ':''}${esc(c.n)}<br><span class="muted small">${esc(sec(c))}${(c.x||[]).length?' · also '+esc(c.x.map(i=>(secOf(d,i)||{}).name).filter(Boolean).join(', ')):''}</span></span>${card(c.n).mc?pips(card(c.n).mc):''}</button>`).join('')}</div>`).join('')||'<div class="empty">No spells at this mana value.</div>'}`);sheet.reopen=()=>curveSheet(mv)}
+   ${groups.map(([t,L])=>`<h3 class="cvh">${pl(t)} · ${L.reduce((a,c)=>a+c.q,0)}</h3><div class="list">${L.map(c=>`<button class="item" data-act="cardSheet" data-n="${esc(c.n)}"><span class="name" style="white-space:normal">${c.q>1?c.q+'× ':''}${esc(c.n)}<br><span class="muted small">${esc(sec(c))}${(c.x||[]).length?' · also '+esc(c.x.map(i=>(secOf(d,i)||{}).name).filter(Boolean).join(', ')):''}${mvSet(d,c.n)?' · counts as '+cmcD(d,c.n)+', printed '+(card(c.n).cmc||0):''}</span></span>${card(c.n).mc?pips(card(c.n).mc):''}</button>`).join('')}</div>`).join('')||'<div class="empty">No spells at this mana value.</div>'}`);sheet.reopen=()=>curveSheet(mv)}
 /* ---- Damage clock: play the deck out against three opponents at 40 life who do nothing, counting noncombat damage and life loss.
    dmgCard reads one card's text (front face): pingers (landfall, spell-cast, creatures entering, draws, upkeep and end step),
    tap and loyalty abilities, amplifiers (Torbran, Fiery Emancipation), cost reducers, extra land drops, land ramp, burn spells,

@@ -549,6 +549,27 @@ check('card velocity: changing a rating keeps the card in place', async () => {
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('a card can count as a different mana value in a deck', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(() => {
+    const d = deck(); CARDS['Blasphemous Act'] = { n: 'Blasphemous Act', t: 'Sorcery', mc: '{8}{R}', cmc: 9, o: 'This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature.', ci: ['R'], lg: 'legal' };
+    d.cards.push({ n: 'Blasphemous Act', q: 1, s: 'u' }); save(); rerender();
+    const avg = () => main(d).filter(c => !/Land/.test(card(c.n).t)).reduce((a, c) => a + cmcD(d, c.n) * c.q, 0);
+    const before = { avg: avg(), mv: mvOf('Blasphemous Act'), lands: (landCurve(d) || {}).n };
+    cardSheet('Blasphemous Act'); const minus = () => document.querySelector('[data-act=mvStep][data-v="-1"]');
+    for (let i = 0; i < 8; i++) minus().click();
+    const after = { avg: avg(), mv: mvOf('Blasphemous Act'), lands: (landCurve(d) || {}).n, set: d.mv && d.mv['Blasphemous Act'], shown: /Counts as 1/.test($('#sheet').textContent), ramp: /mana with ramp/.test($('#sheet').textContent) };
+    curveSheet(1); const inCurve = /Blasphemous Act/.test($('#sheet').textContent) && /counts as 1, printed 9/.test($('#sheet').textContent);
+    cardSheet('Blasphemous Act'); document.querySelector('[data-act=mvReset]').click(); const reset = !d.mv && mvOf('Blasphemous Act') === 9;
+    // a broken stored value is cleaned up
+    d.mv = { 'Sol Ring': 'x', 'Blasphemous Act': 1 }; normShape(); const clean = JSON.stringify(d.mv);
+    closeSheet(); return { before, after, inCurve, reset, clean };
+  });
+  assert.strictEqual(r.before.mv, 9); assert.strictEqual(r.after.mv, 1); assert.strictEqual(r.after.set, 1); assert.strictEqual(r.before.avg - r.after.avg, 8);
+  assert.ok(r.after.shown && !r.after.ramp, 'the card sheet says what it counts as'); assert.ok(r.inCurve, 'the curve lists it at 1');
+  assert.ok(r.reset, 'Use printed puts it back'); assert.strictEqual(r.clean, '{"Blasphemous Act":1}'); assert.deepStrictEqual(errs, []); await close();
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {
