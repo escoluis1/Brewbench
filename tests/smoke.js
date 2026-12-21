@@ -530,6 +530,25 @@ check('draw rating: Paradigm spells that draw are engines, others are not draw',
   assert.deepStrictEqual(r, ['e2', 'e1.5', null, 'b2']); assert.deepStrictEqual(errs, []); await close();
 });
 
+check('card velocity: changing a rating keeps the card in place', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(() => {
+    const d = deck(); ['Phyrexian Arena', 'Night\'s Whisper', 'Harmonize', 'Painful Truths', 'Sign in Blood', 'Read the Bones', 'Divination', 'Concentrate'].forEach((n, i) => {
+      CARDS[n] = { n, t: i ? 'Sorcery' : 'Enchantment', mc: '', cmc: 3, o: i ? 'You draw ' + ['two', 'three'][i % 2] + ' cards.' : 'At the beginning of your upkeep, you draw a card and you lose 1 life.', ci: ['B'], lg: 'legal' };
+      d.cards.push({ n, q: 1, s: 'u' }) }); save(); UI.drawAll = true;
+    drawSheet(d.sections.find(x => /draw/i.test(x.name)).id);
+    const B = () => $('#sheet .body'), order = () => [...B().querySelectorAll('[data-act=drawSet][data-v=A]')].map(x => x.dataset.n);
+    const before = order(), n = before[Math.floor(before.length / 2)];
+    const btn = () => [...B().querySelectorAll('[data-act=drawSet][data-v=H]')].find(x => x.dataset.n === n);
+    btn().scrollIntoView({ block: 'center' }); const y0 = btn().getBoundingClientRect().top; btn().click();
+    const y1 = btn().getBoundingClientRect().top, same = JSON.stringify(order()) === JSON.stringify(before), set = deck().drawOv[n];
+    closeSheet(); drawSheet(UI.drawBack); const resorted = order()[0] === n || JSON.stringify(order()) !== JSON.stringify(before); closeSheet();
+    return { moved: Math.abs(y1 - y0), same, set, resorted, many: before.length };
+  });
+  assert.ok(r.many >= 6, `${r.many} cards in the list`); assert.ok(r.moved < 2, `the card moved ${r.moved}px`); assert.ok(r.same, 'order kept'); assert.strictEqual(r.set, 'H'); assert.ok(r.resorted, 'reopening sorts again');
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {

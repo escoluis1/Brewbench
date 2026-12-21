@@ -823,9 +823,10 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.104.4';
+const VERSION='5.104.5';
 const NEWS=[
- ['5.104.4','Dec 21',['Paradigm spells only count as Draw or Card Advantage when the spell itself gets you cards, like Decorum Dissertation and Improvisation Capstone. Germination Practicum, Restoration Seminar and Echocasting Symposium no longer sort into Draw.','Card draw rating: a Paradigm spell that draws counts as an every-turn engine (Decorum Dissertation is +2 a turn, not +2 once), and Improvisation Capstone now counts as draw.']],
+ ['5.104.5','Dec 21',['Card velocity: changing a card\'s rating no longer makes the list jump. The card stays where it is on screen, and the list re-sorts the next time you open it.']],
+['5.104.4','Dec 21',['Paradigm spells only count as Draw or Card Advantage when the spell itself gets you cards, like Decorum Dissertation and Improvisation Capstone. Germination Practicum, Restoration Seminar and Echocasting Symposium no longer sort into Draw.','Card draw rating: a Paradigm spell that draws counts as an every-turn engine (Decorum Dissertation is +2 a turn, not +2 once), and Improvisation Capstone now counts as draw.']],
 ['5.104.3','Dec 21',['Sort counts every Paradigm spell (Improvisation Capstone, Decorum Dissertation, Germination Practicum, Restoration Seminar and Echocasting Symposium) as Draw or Card Advantage, since each one gives you a free copy every turn.']],
 ['5.104.2','Dec 21',['Sort now puts "exile the top of your library, then you may cast or play" cards (Improvisation Capstone, Jeska\'s Will, Light Up the Stage and more) in Draw or Card Advantage, and cards that goad or tap all your opponents\' creatures (Taunt from the Rampart, Cryptic Command and more) in Mass Disruption. Your existing decks pick this up too: tap Sort to place cards still in Unsorted, or Re-sort all to recheck everything.']],
 ['5.104.1','Dec 21',['Scanner: the list of cards you scanned has room for several rows, no longer jumps back to the top while you scroll, and has a Show all button that opens it full height and pauses scanning while you look. Scanning into a deck shows the deck\'s name at the top again.']],
@@ -2134,6 +2135,8 @@ function drawSheet(sid){UI.drawSid=sid;const d=deck();UI.drawBack=sid;const dd=d
   /* what each piece adds by turn 6: the deck's total minus the total without it, worked out once per card */
   const all6=drawExtra(d,6,onD);const E6=new Map();rated.forEach(c=>{if(c.x&&!E6.has(c.n))E6.set(c.n,Math.max(0,all6-drawExtra(d,6,onD,n=>n===c.n)))});const e6Of=c=>c.x?E6.get(c.n)||0:0;
   const shown=rated.filter(c=>c.x||c.ov||(UI.drawAll&&!/\bLand\b/.test(card(c.n).t||''))).sort((a,b)=>e6Of(b)-e6Of(a)||a.n.localeCompare(b.n));
+  /* while you change ratings, the list keeps its order so the card you tapped doesn't jump away; it re-sorts next time the sheet opens */
+  if(UI.drawKeep&&UI.drawOrd){const at=n=>{const i=UI.drawOrd.indexOf(n);return i<0?1e9:i};shown.sort((a,b)=>at(a.n)-at(b.n))}UI.drawKeep=0;UI.drawOrd=shown.map(c=>c.n);
   const ch=(c,v,l)=>`<button class="${(c.ov||'A')===v?'on':''}" data-act="drawSet" data-n="${esc(c.n)}" data-v="${v}" aria-pressed="${(c.ov||'A')===v}">${l}</button>`;
   const nCond=[...d.cmd,...main(d).map(c=>c.n)].filter(n=>{const a=drawAuto(n);return a&&a.cond&&!(d.drawOv||{})[n]}).length;const hiX=nCond?drawExtra(d,6,onD,null,TRATE.built):0;const tr=d.trig||'quiet';
   sheet('Card velocity · '+dd.tier,`<p style="margin:0">Your draw pieces add about <b>+${dd.x6.toFixed(1)} cards by turn 6</b>${onD?' on the draw':' on the play'}${nCond&&hiX>dd.x6+.05?`, or up to <b>+${hiX.toFixed(1)}</b> when your ${nCond} conditional card${nCond===1?'':'s'} fire${nCond===1?'s':''} twice a round`:''}. High is +3.5 or more, Medium +1.75 or more. Each piece only counts as much as your chance of having drawn it by then.</p>
@@ -3224,7 +3227,9 @@ const A={
   dsSheet(e){const k=e.dataset.k;const b=UI.dsB&&UI.dsB[k];if(!b)return;sheet(b.label,`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="vt ${b.cls}">${b.tier}</span><span class="muted small">${b.sub||''}</span></div><div class="dsb" style="padding:0">${b.body}</div>`)},
   dsTog(e){UI.ds=UI.ds||{};const k=e.dataset.k;UI.ds[k]=!UI.ds[k];rerender()},
   drawOpen(e){drawSheet(e.dataset.sid)},
-  drawSet(e){const d=deck();d.drawOv=d.drawOv||{};const n=e.dataset.n,v=e.dataset.v;if(v==='A')delete d.drawOv[n];else d.drawOv[n]=v;save();rerender();drawSheet(UI.drawBack)},
+  drawSet(e){const top0=e.getBoundingClientRect().top;const d=deck();d.drawOv=d.drawOv||{};const n=e.dataset.n,v=e.dataset.v;if(v==='A')delete d.drawOv[n];else d.drawOv[n]=v;save();rerender();
+    UI.drawKeep=1;drawSheet(UI.drawBack);
+    const b=$('#sheet .body'),ne=b&&[...b.querySelectorAll('[data-act=drawSet]')].find(x=>x.dataset.n===n&&x.dataset.v===v);if(ne)b.scrollTop+=ne.getBoundingClientRect().top-top0},
   drawAll(){UI.drawAll=!UI.drawAll;drawSheet(UI.drawBack)},
   oddsDelta(e){const sid=e.dataset.sid;if(UI.oddsFor!==sid){UI.oddsFor=sid;UI.oddsDelta=0}UI.oddsDelta=(UI.oddsDelta||0)+(+e.dataset.v);oddsSheet(sid)},
   oddsGoal(e){const d=deck();const s=secOf(d,e.dataset.sid);if(!s)return;const c=oddsCfg(d,s);s.odds={...(s.odds||{}),k:c.k,t:c.t,mv:c.mv,goal:+e.dataset.v||0};save();oddsSheet(s.id)},
