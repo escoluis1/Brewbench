@@ -585,6 +585,24 @@ check('keepable hand chance: matches exact math and updates after a swap', async
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('opening hand: MDFCs with a land side count as lands when the hand is short', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    CARDS['Shatterskull Smashing // Shatterskull, the Hammer Pass'] = { n: 'Shatterskull Smashing // Shatterskull, the Hammer Pass', t: 'Sorcery // Land', mc: '{X}{R}{R} // ', cmc: 2, o: 'Shatterskull Smashing deals X damage... // As Shatterskull, the Hammer Pass enters, you may pay 3 life. If you don\'t, it enters tapped.\n{T}: Add {R}.', ci: ['R'], ly: 'modal_dfc', lg: 'legal' };
+    CARDS['Bonecrusher Giant // Stomp'] = { n: 'Bonecrusher Giant // Stomp', t: 'Creature — Giant // Instant — Adventure', mc: '{2}{R} // {1}{R}', cmc: 3, o: '', ci: ['R'], ly: 'adventure', lg: 'legal' };
+    const d = deck(), r = { ...keepOf(d), minL: 2, maxL: 5, early: 0, need: 'none', cmd: false, req: [] };
+    const S1 = 'Shatterskull Smashing // Shatterskull, the Hammer Pass';
+    const short = handCheck(['Island', S1, 'Opt', 'Ponder', 'Sol Ring', 'Cultivate', 'Lightning Bolt'], r, d);
+    const full = handCheck(['Island', 'Mountain', S1, 'Opt', 'Ponder', 'Sol Ring', 'Cultivate'], r, d);
+    const adv = handCheck(['Island', 'Bonecrusher Giant // Stomp', 'Opt', 'Ponder', 'Sol Ring', 'Cultivate', 'Lightning Bolt'], r, d);
+    // the curve plays the MDFC as a land when there's no land left in hand
+    A.test(); await new Promise(res => setTimeout(res, 100)); T.hand = [{ id: 'z1', n: S1 }, { id: 'z2', n: 'Opt' }]; T.drops = 0; const cv = tCurve(2);
+    return { short: [short.lands, short.md, short.ok], full: [full.lands, full.md], adv: [adv.lands, adv.ok], note: cv[0].note || '' };
+  });
+  assert.deepStrictEqual(r.short, [2, 1, true]); assert.deepStrictEqual(r.full, [2, 0]); assert.deepStrictEqual(r.adv, [1, false]);
+  assert.match(r.note, /land side/); assert.deepStrictEqual(errs, []); await close();
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {

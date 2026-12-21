@@ -824,9 +824,10 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.105.1';
+const VERSION='5.105.2';
 const NEWS=[
- ['5.105.1','Dec 21',['Deck tester: the keepable hand chance updates when you swap cards. Before, it only updated when the deck\'s card count changed, so swapping a land for a spell could leave an old number until you reloaded the app. Must have rules that use a section update the same way.']],
+ ['5.105.2','Dec 21',['Deck tester: MDFCs with a land side (like Shatterskull Smashing) count as lands when your hand is short on lands, and as spells otherwise. The keep or mulligan call, the Lands tile (it says how many MDFCs it counted), the keepable hand chance and the turn-by-turn curve all use this.']],
+['5.105.1','Dec 21',['Deck tester: the keepable hand chance updates when you swap cards. Before, it only updated when the deck\'s card count changed, so swapping a land for a spell could leave an old number until you reloaded the app. Must have rules that use a section update the same way.']],
 ['5.105.0','Dec 21',['You can set the mana value a card counts as in a deck, for cards you usually cast for less, like Blasphemous Act for one red. Open the card in your deck and use the − and + next to Mana value. The deck curve, average mana value, the land count from your curve, ramp odds and the chance of drawing by mana value all use it. Color sources still use the printed cost. Use printed puts it back.']],
 ['5.104.5','Dec 21',['Card velocity: changing a card\'s rating no longer makes the list jump. The card stays where it is on screen, and the list re-sorts the next time you open it.']],
 ['5.104.4','Dec 21',['Paradigm spells only count as Draw or Card Advantage when the spell itself gets you cards, like Decorum Dissertation and Improvisation Capstone. Germination Practicum, Restoration Seminar and Echocasting Symposium no longer sort into Draw.','Card draw rating: a Paradigm spell that draws counts as an every-turn engine (Decorum Dissertation is +2 a turn, not +2 once), and Improvisation Capstone now counts as draw.']],
@@ -4776,13 +4777,15 @@ function reqCount(d,q,names){const set=q.sid?reqSecSet(d,q.sid):null;const ws=(q
   const hit=n=>{const t=(card(n).t||'').toLowerCase(),o=(card(n).o||'').toLowerCase();return ws.some(w=>t.includes(w)||(!q.typeOnly&&o.includes(w)))};
   return names.filter(n=>(set?set.has(n):hit(n))&&(!q.mv||mvOf(n)<=q.mv)).length}
 function reqLabel(d,q){const nm=q.sid?((secOf(d,q.sid)||{}).name||'section'):q.w;return (q.k>1?q.k+' × ':'')+nm+(q.mv?' (mana value '+q.mv+' or less)':'')}
-function handCheck(names,r,d){const isL=n=>/Land/.test(frontOf(card(n).t||''));const lands=names.filter(isL).length;const sp=names.filter(n=>!isL(n));
+/* an MDFC with a land side (Shatterskull Smashing) is played as a land when the hand is short on lands, otherwise as a spell; the most expensive ones go first */
+function handCheck(names,r,d){const isL=n=>/Land/.test(frontOf(card(n).t||''));const mdA=names.filter(n=>!isL(n)&&isMdfc(n)).sort((a,b)=>mvOf(b)-mvOf(a));let lands=names.filter(isL).length;
+  const md=Math.max(0,Math.min(mdA.length,r.minL-lands));lands+=md;const asL=mdA.slice(0,md);const sp=names.filter(n=>!isL(n)).filter(n=>{const i=asL.indexOf(n);if(i<0)return true;asL.splice(i,1);return false});
   const ramp=sp.filter(isRampC).length,draw=sp.filter(isAdv).length,czE=r.cz&&d&&d.cmd.some(n=>mvNum(n)<=r.mv)?1:0,early=sp.filter(n=>mvOf(n)<=r.mv&&(r.ramp||!isRampC(n))).length+czE;
   const why=[];if(lands<r.minL)why.push('too few lands');if(lands>r.maxL)why.push('too many lands');if(early<r.early)why.push(r.early===1?'no early play':'fewer than '+r.early+' early plays');
   if(r.need==='ramp'&&!ramp)why.push('no ramp');if(r.need==='draw'&&!draw)why.push('no draw');if(r.need==='either'&&!ramp&&!draw)why.push('no ramp or draw');
   if(d&&(r.req||[]).length){for(const q of r.req){const n=reqCount(d,q,names);if(n<(q.k||1))why.push('no '+reqLabel(d,q))}}
   if(r.cmd&&d&&d.cmd.length){const cmv=Math.min(...d.cmd.map(mvNum));const src=lands+ramp;if(src<Math.min(cmv-1,4))why.push('commander out of reach')}
-  return{lands,ramp,draw,early,ok:!why.length,why}}
+  return{lands,md,ramp,draw,early,ok:!why.length,why}}
 /* the opening hand gets its own screen: verdict, quick stats, the hand, curve and keep chance, then Keep starts the game */
 function tKeepWizard(d){const r={...keepOf(d),...(T.kw||{})};const k=keepSim(d,r,1200);
   const q=(title,key,opts,sub)=>`<div class="kq"><b>${title}</b>${sub?`<span class="small tdim">${sub}</span>`:''}<div class="chips">${opts.map(([v,l])=>`<button class="chip ${JSON.stringify(r[key])===JSON.stringify(v)?'on':''}" data-act="kwSet" data-k="${key}" data-v='${JSON.stringify(v)}'>${l}</button>`).join('')}</div></div>`;
@@ -4806,7 +4809,7 @@ function tOpenScreen(){const d=S.decks.find(x=>x.id===T.deck);if(!d.keep&&T.phas
    <div class="obody">
     ${bot?`<p class="overd" style="background:#ffffff10">Tap ${T.bottom} card${T.bottom===1?'':'s'} to put on the bottom of your library <b class="num">${sel.length}/${T.bottom}</b></p>`
       :`<div class="overd ${h.ok?'good':'bad'}"><b>${h.ok?'✓ Keep':'✗ Mulligan'}</b>${h.ok?'':`<span>${esc(h.why.join(' · '))}</span>`}</div>
-    <div class="ostats">${tile(h.lands,'Lands',h.lands<r.minL||h.lands>r.maxL)}${tile(h.early,'Early plays',h.early<r.early)}${tile(h.ramp,'Ramp')}${tile(h.draw,'Draw')}</div>`}
+    <div class="ostats">${tile(h.lands,h.md?'Lands, '+h.md+' MDFC':'Lands',h.lands<r.minL||h.lands>r.maxL)}${tile(h.early,'Early plays',h.early<r.early)}${tile(h.ramp,'Ramp')}${tile(h.draw,'Draw')}</div>`}
     ${(()=>{const n=T.hand.length;const W=Math.min(window.innerWidth||390,560)-28;const cw=Math.min(132,Math.max(96,W*.34));const step=n>1?Math.min(cw*.6,(W-cw*1.45)/(n-1)):0;const spread=n>1?Math.min(5,26/(n-1)):0;
       return`<div class="ofan" style="--cw:${cw}px;height:${cw*680/488+40}px">${T.hand.map((c,i)=>{const kk=tCard(c);const im=kk.img?img(kk,'normal'):'';const on=sel.includes(c.id);const o=i-(n-1)/2;
         return`<button class="ocard ${on?'sel':''}" data-act="${bot?'tBotPick':'peek'}" data-id="${c.id}" data-n="${esc(c.n)}" aria-pressed="${on}" aria-label="${esc(kk.n)}" style="--x:${(o*step).toFixed(1)}px;--a:${(o*spread).toFixed(1)}deg;--y:${(o*o*2.2).toFixed(1)}px;z-index:${i+1}">${im?`<img src="${esc(im)}" alt="" loading="eager" draggable="false">`:`<span>${esc(kk.n)}</span>`}${on?'<i>Bottom</i>':''}</button>`}).join('')}</div><p class="small tdim" style="text-align:center;margin:2px 0 0">${bot?'Tap a card to pick it':'Tap a card to read it'}</p>`})()}
@@ -4863,11 +4866,11 @@ function tCurve(N){const d=S.decks.find(x=>x.id===T.deck);const id=d?ident(d):[]
   const srcOf=n=>{const pm=(card(n).pm||[]).filter(x=>/[WUBRGC]/.test(x));return pm.length?pm:id.length?id:['C']};
   const bfL=T.bf.filter(c=>!c.token&&isL(c.n)).map(c=>c.n),rocks=T.bf.filter(c=>!c.token&&!isL(c.n)&&(card(c.n).pm||[]).length).map(c=>c.n);
   let handL=T.hand.filter(c=>isL(c.n)).map(c=>c.n);let spells=T.hand.filter(c=>!isL(c.n)).map(c=>c.n);const cmd=T.cmd.map(c=>c.n);
-  const lib=T.lib.map(c=>c.n);const libL=lib.filter(isL).length,LN=lib.length;
+  const lib=T.lib.map(c=>c.n);const libL=lib.filter(n=>isL(n)||isMdfc(n)).length,LN=lib.length;
   const pHit=(need,draws)=>{if(need<=0)return 1;if(draws<=0||LN===0)return 0;let miss=1;for(let i=0;i<draws;i++)miss*=(LN-libL-i)/(LN-i);return need===1?1-miss:hypAtLeast(LN,libL,draws,need)};
   const lands=[...bfL];const mana=[...rocks];const out=[];let drewLands=0;const dropNow=T.drops?0:1;
   for(let k=0;k<N;k++){const turn=T.turn+k;const drop=k===0?dropNow:1;let note='';
-    if(drop){if(handL.length){lands.push(handL.shift())}else{const draws=k+(T.phase==='open'&&k===0?0:0);const need=drewLands+1;const p=pHit(need,k);note=k?(p>=.5?`land drop from your draws (${pctS(p)} chance to have one by now)`:`no land drop counted: only ${pctS(p)} to have drawn one by now`):'no land in hand to play';if(k&&p>=.5){lands.push(null);drewLands++}}}
+    if(drop){const mdH=spells.filter(isMdfc).sort((a,b)=>mvOf(b)-mvOf(a));if(handL.length){lands.push(handL.shift())}else if(mdH.length){spells.splice(spells.indexOf(mdH[0]),1);lands.push(mdH[0]);note='plays '+mdH[0].split(' // ')[0]+' as its land side'}else{const draws=k+(T.phase==='open'&&k===0?0:0);const need=drewLands+1;const p=pHit(need,k);note=k?(p>=.5?`land drop from your draws (${pctS(p)} chance to have one by now)`:`no land drop counted: only ${pctS(p)} to have drawn one by now`):'no land in hand to play';if(k&&p>=.5){lands.push(null);drewLands++}}}
     const srcs=[...lands.map(n=>n?srcOf(n):id.length?id:['C']),...mana.map(srcOf)];const total=lands.length+mana.reduce((a,n)=>a+((msimCard(n)||{}).amt||1),0);
     const colorOK=mc=>{const need=pipsNeed(mc);for(const c in need){if(srcs.filter(s=>s.includes(c)).length<need[c])return false}return true};
     const cands=[...spells.map(n=>({n,mv:mvOf(n),mc:card(n).mc})),...cmd.filter(n=>!T.bf.some(c=>c.n===n)).map(n=>({n,mv:mvNum(n)+(T.tax[n]||0),mc:card(n).mc,cz:1}))];
