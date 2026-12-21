@@ -605,17 +605,19 @@ html.desk .tc.dragging{opacity:.35}
 #scan .sc-top input{flex:1;min-width:0;background:#ffffffe6;color:#111;border-radius:var(--r-ctl);padding:8px 10px;border:0}
 #scan button{color:#fff;background:#1d262acc;border:1px solid #ffffff40}
 #scan button.go{background:#7a1f22;border-color:#f2d49b}
-#scan .sc-st{position:absolute;left:0;right:0;top:calc(13% - 30px);text-align:center;font-weight:600;text-shadow:0 1px 3px #000}
+#scan .sc-st{position:absolute;left:0;right:0;bottom:calc(87% + 5px);padding:0 14px;line-height:1.2;text-align:center;font-weight:600;text-shadow:0 1px 3px #000}
 #scan.has-res .sc-tip{display:none}
 body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan .sc-tip,body.kb #scan .sc-list{display:none}
 .pgrid button{aspect-ratio:auto}.pgrid img{height:auto;aspect-ratio:488/680}
-#scan .sc-bot{position:absolute;left:0;right:0;bottom:0;max-height:36%;display:flex;flex-direction:column;gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(#0000,#000e 18%)}
+@media (max-height:720px){#scan .sc-list{min-height:56px!important}}
+@media (max-height:600px){#scan .sc-list{min-height:40px!important}}
+#scan .sc-bot{position:absolute;left:0;right:0;bottom:0;max-height:max(36%,250px);display:flex;flex-direction:column;gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(#0000,#000e 18%)}
 #scan .sc-res{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:#141b1ef0;border-radius:var(--r-box);padding:8px}
 #scan .sc-res>.grow{flex:1 1 60%}#scan .sc-res>button{flex:0 0 auto}
 #scan .sc-res img{width:58px;border-radius:5px}
 #scan .sc-list{overflow:auto;background:#141b1ef0;border-radius:var(--r-box);flex:1 1 auto;min-height:84px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 /* the scanned list keeps room for a few rows, up to just under the card frame; Show all opens it nearly full screen */
-#scan:has(.sc-list) .sc-bot{max-height:max(36%,calc(87% - min(60vw,34vh,360px)*88/63 - 14px))}
+#scan:has(.sc-list) .sc-bot{max-height:max(36%,250px,calc(87% - min(60vw,34vh,360px)*88/63 - 14px))}
 #scan .sc-res img{width:44px}
 #scan .sc-list .sc-lh{position:sticky;top:0;z-index:1;width:100%;min-height:40px;background:#141b1e;border:0;border-radius:0;text-align:left;color:#fff}
 #scan .sc-list .sc-lh .small{color:#f2d49b;white-space:nowrap}
@@ -831,8 +833,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.106.0';
+const VERSION='5.106.1';
 const NEWS=[
+ ['5.106.1','Dec 21',['Decks with two commanders get EDHREC\'s themes, picks and combos again. Some pairs came up empty, depending on which partner you added first. Similar cards works for split cards like Wear // Tear too.','The scanner matches cards by picture right away instead of waiting for the text reader, and still works if the text reader can\'t load. On shorter screens, the box for typing a name stays in view after a scan.','Game recap pictures show every commander\'s art the first time, not only the second.','Archidekt doesn\'t let other apps read decks from a link, so the app now tells you to copy the list with Export and paste it. Your Archidekt categories still become sections.','Longer messages stay on screen long enough to read, and a section that has reached its target says so in words instead of a button that does nothing.']],
  ['5.106.0','Dec 21',['Themes and sections you name yourself now find the right cards. Names like Vampires, Stax, Curses or Vehicles could match every card in Magic. Existing decks are fixed too, and the theme list has better searches for Finishers, Tokens and Tutors.','Edit sections saves again. Changes made from the deck page or from Setup were being lost.','Pasted and imported lists understand Wear / Tear, Lim-Dul without the accent and curly apostrophes, and pasting Claude\'s answer handles numbers, bold and reasons after the card name.','Sorting is more exact: Path to Exile is not Ramp, fetch lands are not Tutors, and Rest in Peace is not Mass Disruption. Use Re-sort in a deck\'s Menu to apply it to cards you already filed.','Change commander shows who is in the spot now. Picking one that can\'t pair replaces the old one, and tapping a name removes it.','Life counter: the buttons, damage and names no longer sit under the turn button with 2 to 6 players, both far players flip in a 3-player table layout, and starting a game over asks first.','Tester: playing the land side of a double-faced card uses your land drop and makes mana, and an empty library says so.','Sync: a change you make while your other device\'s copy downloads is kept, and the app asks which copy to use. Erase everything signs you out first, so the old data doesn\'t come straight back.','Deleting a package or a logged game asks first, and removing a card says so.','Opening hand checks use a card\'s printed cost when you\'ve set it lower, since Blasphemous Act isn\'t cheap on turn 1.','Autofill gives colorless decks lands that make colorless mana, and tells you when it only needs themes to finish the deck.','Buttons that can\'t be used right now are dimmed, and suggestions from your collection fit the screen and explain themselves in plain words.','Smaller fixes: colors always show in white, blue, black, red, green order, prices over $1,000 have a comma, switching to Replace keeps your import file, card names you type into a package are checked, and searches say when Scryfall can\'t be reached or skipped a word.']],
  ['5.105.2','Dec 21',['Deck tester: MDFCs with a land side (like Shatterskull Smashing) count as lands when your hand is short on lands, and as spells otherwise. The keep or mulligan call, the Lands tile (it says how many MDFCs it counted), the keepable hand chance and the turn-by-turn curve all use this.']],
 ['5.105.1','Dec 21',['Deck tester: the keepable hand chance updates when you swap cards. Before, it only updated when the deck\'s card count changed, so swapping a land for a spell could leave an old number until you reloaded the app. Must have rules that use a section update the same way.']],
@@ -1282,7 +1285,7 @@ async function hydrate(){const want=allCardNames();
     const idx=lowerIndex();need.forEach(n=>{if(!CARDS[n]){const c=idxGet(idx,n);if(c)CARDS[n]={...c,n}}});save(false);if($('#sheet').hidden)rerender()}catch(e){}}
 async function storageInfo(){const o={kept:null,used:null};try{if(navigator.storage&&navigator.storage.persisted)o.kept=await navigator.storage.persisted();if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();o.used=e.usage}}catch(e){}return o}
 let UI={deck:null,view:'list',closed:{},collQ:'',collColor:'',collLoc:''};
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);/* longer messages stay up long enough to read */toast.t=setTimeout(()=>t.hidden=true,Math.min(9000,Math.max(2600,String(m).length*55)))}
 
 /* ================= scryfall ================= */
 let lastCall=0;
@@ -1500,7 +1503,9 @@ const OLDTHQ={Spellslinger:'(t:instant or t:sorcery) mv<=2',Tokens:'o:create o:"
 /* EDHREC theme tags for the commander, when the browser can reach them; null while loading or unavailable */
 const EDH={};
 const edhSlug=names=>names.map(n=>n.split(' // ')[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 -]/g,'').trim().replace(/\s+/g,'-')).join('-');
-async function edhFetch(slug,kind='commanders'){if(S.noEdh)return null;const ac=new AbortController();const t=setTimeout(()=>ac.abort(),7000);try{const r=await fetch('https://json.edhrec.com/pages/'+kind+'/'+slug+'.json',{signal:ac.signal});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}}
+async function edhFetch(slug,kind='commanders',hop){if(S.noEdh)return null;const ac=new AbortController();const t=setTimeout(()=>ac.abort(),7000);try{const r=await fetch('https://json.edhrec.com/pages/'+kind+'/'+slug+'.json',{signal:ac.signal});const j=r.ok?await r.json():null;
+  /* split cards and partner pairs can answer with only the address of the real page */
+  const to=j&&!j.container&&!hop&&/^\/?(?:pages\/)?(commanders|cards|combos)\/([^?#]+?)(?:\.json)?\/?$/.exec(j.redirect||'');if(to)return edhFetch(to[2],to[1],1);return j&&j.redirect&&!j.container?null:j}catch(e){return null}finally{clearTimeout(t)}}
 /* loads EDHREC's page data for the commander: theme tags and recommended card lists. {fail:true} when it cannot be reached */
 async function edhLoad(d){const key=d.cmd.join('|');if(!d.cmd.length||EDH[key]!==undefined)return;if(S.noEdh){EDH[key]={tags:[],lists:[],fail:true,off:true};return}EDH[key]=null;
   let j=await edhFetch(edhSlug(d.cmd));if(!j&&d.cmd.length>1)j=await edhFetch(edhSlug([...d.cmd].reverse()));
@@ -2499,7 +2504,7 @@ function drawRes(){const box=$('#res');if(!box||!R)return;
   else if(R.ctx.k==='deck'&&R.fill){const s=secOf(d,R.ctx.sid);const need=s?Math.max(0,s.target-cnt(inSec(d,s.id))):0;
     head+=`<div class="chips"><button class="chip ${R.ownedFirst?'on':''}" data-act="rOwnedFirst">Owned first</button><button class="chip ${R.ownedOnly?'on':''}" data-act="rOwnedOnly">Owned only</button>${picChip}${R.noFit?'':`<button class="chip ${S.fillFit!==false?'on':''}" data-act="fillFitTog" aria-pressed="${S.fillFit!==false}">${ico('trend')}Fit deck stats</button>`}${(R.mkOpts||[]).map(([k,l])=>`<button class="chip ${R.mk===k?'on':''}" data-act="rMk" data-k="${k}">${l}</button>`).join('')}</div>
      ${S.fillFit!==false&&!R.noFit&&cs.length?`<p class="muted small" style="margin:0">Sorted by how well each card fits the deck right now: ${esc(CURVE_LBL[curveOf(d)].split(' (')[0].toLowerCase())} curve${d.curveShape?'':' (auto)'}, draw and ramp against your section targets, and your mana. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="curvePick">Change curve</button></p>`:''}
-     ${cs.length?`<button class="pri" data-act="fillTarget" ${need?'':'disabled'}>${need?`Add top ${Math.min(need,cs.filter(c=>!inDeck(d,c.n)).length)} to reach ${s.target}`:'Section is at its target'}</button>`:''}`}
+     ${cs.length&&need?`<button class="pri" data-act="fillTarget">Add top ${Math.min(need,cs.filter(c=>!inDeck(d,c.n)).length)} to reach ${s.target}</button>`:cs.length&&s&&s.target?`<p class="muted small" style="margin:0">${esc(s.name)} is at its target of ${s.target}. You can still add more.</p>`:''}`}
   box.innerHTML=head+(cs.length&&S.resPics?`<div class="rgrid">${cs.map(c=>{const st=status(c);return`<div class="rtile"><button class="info" data-act="peek" data-n="${esc(c.n)}">${c.img?`<img loading="lazy" alt="${esc(c.n)}" src="${esc(img(c,'normal'))}">`:`<span class="rname">${esc(c.n)}</span>`}${owned(c.n)?'<span class="rown">Owned</span>':''}</button><div class="rmeta"><span class="muted small">${esc(((R.meta&&R.meta[c.n])||'').replace(/^in /,'').replace(/ of decks/,'').replace(/synergy /,''))}${c.p?((R.meta&&R.meta[c.n])?' · ':'')+money(c.p):''}</span><button class="add ${st.on?'in':''}${st.part?' part':''}" data-act="pick" data-n="${esc(c.n)}" aria-label="${st.on?'In deck':st.part?'In your deck in another section. Tap to also count it here:':'Add'} ${esc(c.n)}">${st.l}</button></div></div>`}).join('')}</div>`:cs.length?`<div class="list">${cs.map(c=>{const st=status(c);return`<div class="res"><button class="info" data-act="peek" data-n="${esc(c.n)}"><div><span class="dot ${owned(c.n)?'own':''}" style="display:inline-block;margin-right:6px"></span>${esc(c.n)}</div><div class="muted small">${esc((R.meta&&R.meta[c.n])||c.t)}${c.p?' · '+money(c.p):''}${makesInline(c)}</div>${fitTags(c.n)}</button>${costOrMana(c)}<button class="add ${st.on?'in':''}${st.part?' part':''}" data-act="pick" data-n="${esc(c.n)}" ${st.part?'aria-label="In your deck in another section. Tap to also count it here"':''}>${st.l}</button></div>`}).join('')}</div>`:`<div class="empty">${R.started?(R.fill&&R.ctx.k==='deck'?'No cards found here. Pick another source from Fill, or give this section its own search in Edit sections.':'No cards found.'):'Type a card name. Scryfall search terms like <b>t:dragon</b> or <b>o:haste</b> work too.'}</div>`);
 }
 /* runs q; if it errors or finds nothing, tries each fallback in order and shows that fallback's note */
@@ -3489,11 +3494,13 @@ function scDraw(){const el=$('#scan');if(!SC.on){el.hidden=true;el.innerHTML='';
 `;const nl=$('#scBot .sc-list');if(nl&&lsTop)nl.scrollTop=lsTop;const note=$('#scNote');if(note)note.textContent=(S.todo||[]).length?S.todo.length+' saved to finish later in Collection → To finish':''}
 const scDeck=()=>SC.to==='coll'?null:S.decks.find(d=>d.id===SC.to);
 async function scOpen(to){if(SC.on)return;const gen=SC.gen=(SC.gen||0)+1;SC.to=to||'coll';SC.topKey='';SC.on=true;SC.list=[];SC.res=null;SC.cand='';SC.last='';closeSheet();scDraw();
-  ocrWorker().then(()=>{if(SC.on&&SC.stream)scStatus('Point at a card')}).catch(()=>{scStatus('The text reader could not load. Type names below, or use iPhone Scan Text.')});
+  /* pictures match on their own, so they don't wait for the text reader, and still work when it can't load */
+  const ready=()=>{if(SC.on&&SC.gen===gen&&SC.stream&&!SC.res)scStatus('Point at a card')};fpLoad().then(db=>{if(db)ready()});
+  ocrWorker().then(ready).catch(async()=>{const db=await fpLoad();if(!SC.on||SC.gen!==gen)return;if(db)ready();else scStatus('Card reading couldn\'t load. Type names below, or use iPhone Scan Text.')});
   try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}},audio:false});
     /* closed (or reopened) while the camera was still starting: turn this one off */
     if(!SC.on||SC.gen!==gen){st.getTracks().forEach(t=>t.stop());return}SC.stream=st;
-    const v=$('#scV');v.srcObject=SC.stream;await v.play().catch(()=>{});scStatus(SC.worker?'Point at a card':'Loading the text reader… (first time takes a moment)');
+    const v=$('#scV');v.srcObject=SC.stream;await v.play().catch(()=>{});scStatus(SC.worker||FP.db?'Point at a card':'Getting ready… (the first time takes a moment)');
     SC.timer=setInterval(scTick,650);SC.fpTimer=setInterval(scFpTick,230)}
   catch(e){scStatus('The camera is not available. Allow camera access in Settings, or type names below.')}}
 /* whole-view card search for Auto-fit: separate the card from a plain background and take the biggest card-shaped region */
@@ -4478,8 +4485,9 @@ async function rcBase(W,H,heroCmd,HH){const c=document.createElement('canvas');c
   const legal=()=>{x.fillStyle='#ffffff55';x.font=RCF(400,15);x.fillText('Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.',48,H-46);x.fillText('Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card art via Scryfall.',48,H-26);x.restore()};
   return{c,x,chip,tile,legal}}
 const rcDate=s=>{const d=new Date(s+'T12:00:00');return isNaN(d)?s:d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
-async function recapRender(g){const W=1080,H=1350,HH=560;const cmds=g.players.map(gpCmd);
+async function recapRender(g){const W=1080,H=1350,HH=560;
   const want=g.players.map(p=>(p.deck||'').split(' + ')[0].trim()).filter(l=>l&&!gpCmd({pid:'',deck:l}));if(want.length)try{await byNames(want)}catch(e){}
+  const cmds=g.players.map(gpCmd);/* after the lookup, so a commander seen for the first time has its picture */
   const wi=g.players.findIndex(p=>p.pid===g.winner);const hero=gpCmd(g.players[wi>=0?wi:0]||{});const {c,x,chip,tile,legal}=await rcBase(W,H,hero,HH);
   const dt=rcDate(g.date);x.font=RCF(600,26);const dw=x.measureText(dt).width+48;chip(W-48-dw,48,dw,60);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(dt,W-48-dw/2,79);x.textAlign='left';x.textBaseline='alphabetic';
   const title=g.winner?pname(g.winner)+' won':'No winner';x.fillStyle='#fff';pcFit(x,title,W-96,{w:800,size:104,f:'Inter, system-ui, sans-serif'});x.fillText(title,48,HH-40);
@@ -5197,11 +5205,11 @@ Object.assign(A,{
   sharedCopy(){const d=UI.shared;if(!d)return;const nd=addDeckFromFile({deck:JSON.parse(JSON.stringify(d)),cards:{}});UI.shared=null;closeSheet();UI.deck=nd.id;location.hash='deck';route();toast('Copied '+nd.name+' to your decks');hydrate()},
   peekN(e){peek(e.dataset.n)}});
 window.addEventListener('hashchange',()=>{const m=/#v=([A-Za-z0-9_-]+)/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname+'#decks');rerender();setTimeout(()=>deckPage(m[1]),200)}});
-/* Import from a deck link: Archidekt shares its decks with other apps; Moxfield doesn't, so a Moxfield link explains how to paste the list instead */
+/* Import from a deck link. Neither Archidekt (its API only answers its own test address) nor Moxfield lets a browser app read decks, so a link explains how to paste the list instead */
 async function linkImport(url){const a=url.match(/archidekt\.com\/(?:api\/)?decks\/(\d+)/i),mx=/moxfield\.com/i.test(url);
   if(mx)throw new Error('Moxfield doesn\'t let other apps read its decks. In Moxfield, open the deck, tap More → Export → Copy plain text, and paste it here.');
-  if(!a)throw new Error('That link isn\'t a deck from Archidekt. Paste the card list instead.');
-  let j;try{const r=await fetch('https://archidekt.com/api/decks/'+a[1]+'/');if(!r.ok)throw 0;j=await r.json()}catch(e){throw new Error('Couldn\'t read that Archidekt deck. If it\'s private, make it public, or use Export → Copy on Archidekt and paste the list here.')}
+  if(!a)throw new Error('The app can\'t read a deck from that link. Copy the card list there and paste it here instead.');
+  let j;try{const r=await fetch('https://archidekt.com/api/decks/'+a[1]+'/');if(!r.ok)throw 0;j=await r.json()}catch(e){throw new Error('Archidekt doesn\'t let other apps read its decks from a link. On Archidekt, open the deck, choose Export, copy the text and paste it here. Its categories become your sections.')}
   const cats={};(j.categories||[]).forEach(c=>{cats[c.name]=c});
   const lines=(j.cards||[]).map(c=>{const n=(((c.card||{}).oracleCard)||{}).name||((c.card||{}).name);if(!n)return'';const cs=(c.categories||[]).filter(Boolean);const k=cs[0]||'';const off=k&&cats[k]&&cats[k].includedInDeck===false;
     return`${c.quantity||1}x ${n}${/^commander$/i.test(k)?' [Commander]':off?' [Maybeboard]':k?' ['+k+']':''}`}).filter(Boolean);
@@ -5245,7 +5253,7 @@ Object.assign(A,{
     try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:d.name});closeSheet();return}}catch(e){if(e&&e.name==='AbortError')return}
     download(name,txt);closeSheet();toast('Deck file downloaded')},
   deckImport(){sheet('Import a deck',`<label for="diName">Deck name</label><input id="diName" placeholder="Used when you paste a card list" autocomplete="off">
-     <label for="diText">Paste a card list or a deck link</label><textarea id="diText" placeholder="1 Sol Ring&#10;1 Arcane Signet&#10;or https://archidekt.com/decks/…"></textarea>
+     <label for="diText">Paste a card list or a Bolt the Bird deck link</label><textarea id="diText" placeholder="1 Sol Ring&#10;1 Arcane Signet&#10;1 Command Tower"></textarea>
      <p class="muted small" style="margin:0">One card per line. Cards are filed into sections automatically. If the list marks the commander (a Commander heading, or [Commander] from Archidekt), it's set for you. Otherwise you pick it afterwards.</p>
      <label for="diFile">Or choose a Bolt the Bird deck file</label><input id="diFile" type="file" accept=".json,application/json">
      <p class="muted small" style="margin:0">A deck file from someone else's Bolt the Bird keeps its sections and themes.</p>`,`<button class="pri" data-act="deckImportGo">Import</button>`)},

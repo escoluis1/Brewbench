@@ -40,10 +40,10 @@ A phone-first Magic: The Gathering Commander app: deck builder, collection track
 
 ## Outside data (all fetched from the browser)
 
-- Scryfall through `sf()`. It spaces heavy requests at least 600 ms apart (Scryfall allows 2 a second), and after a 429 it waits 30 seconds and retries once. A search's `q` must stay under 1,000 characters, so use `qChunks()` for lists of names. Look up many names at once with `byNames()`.
-- EDHREC JSON through `edhFetch(slug, kind)`. json.edhrec.com allows browser requests, and a card page's `similar` is a list of 6 names. Not yet confirmed: the `week` commanders list path, a commander page's `similar`, and which fields combo lists carry beyond the header "A + B (N decks)". The code copes when they're missing. `S.noEdh` turns EDHREC off.
-- Commander Spellbook (`csbFetch`) explains combos when EDHREC doesn't. Not confirmed whether it allows browser requests; without it, combos show links instead.
-- Archidekt deck links (`linkImport`): not confirmed whether its API allows browser requests. Moxfield links can't be read, and the app explains that.
+- Scryfall through `sf()`. It spaces heavy requests at least 600 ms apart (Scryfall allows 2 a second), and after a 429 it waits 30 seconds and retries once. A search's `q` must stay under 1,000 characters, so use `qChunks()` for lists of names. Look up many names at once with `byNames()`. Scryfall ignores a `keyword:` it doesn't know and then matches every card, so only keywords in `KWS` are searched for.
+- EDHREC JSON through `edhFetch(slug, kind)`. json.edhrec.com allows browser requests. Some addresses (split cards, partner pairs in the other order) answer with only `{redirect:"/cards/…"}`, which `edhFetch` follows once. Confirmed December 2026: the `week` commanders list, `similar` on card and commander pages (6 names each), and combo lists, whose entries carry `combo.results` but no steps or prerequisites. `S.noEdh` turns EDHREC off.
+- Commander Spellbook (`csbFetch`) only allows browser requests from its own site, so in practice combos show EDHREC's results and links to both sites.
+- Archidekt deck links (`linkImport`): its API doesn't allow browser requests either. Neither Archidekt nor Moxfield links can be read, and the app explains how to paste the list instead.
 
 ## Commander brackets (Wizards' December 14, 2026 update)
 
@@ -73,5 +73,5 @@ Use plain words and sentence case, and name buttons for what they do. Magic comm
 ## Open items
 
 - Deck screen density on phones (smaller commander art, fewer rows above Unsorted): the owner hasn't decided.
-- The December 2026 audit didn't review these areas: the new deck flow, the card sheet and printings, the collection importer and scanner, the trade tab, the deck tester and damage clock, play (life counter and player cards), and setup and backups.
+- Not checked by any audit, because it needs a real phone: the on-screen keyboard, touch dragging, the live camera and Google sign-in.
 - Before any public launch: get EDHREC's written OK or turn the EDHREC features off, keep Scryfall data free, and add the Wizards Fan Content notice. Wizards' Fan Content Policy allows ads, sponsorships and donations, but not putting content behind a paywall.

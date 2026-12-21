@@ -717,6 +717,34 @@ check('QA: sync keeps edits made during a download, and erasing signs out first'
   assert.deepStrictEqual(r.erase, [null, 0, true]); assert.deepStrictEqual(errs, []); await close();
 });
 
+check('QA: EDHREC moved pages, deck links, section targets, recap art and the scanner on short screens', async () => {
+  const { p, errs, close } = await open(); await p.setViewportSize({ width: 390, height: 664 });
+  const r = await p.evaluate(async () => {
+    const out = {}, w = ms => new Promise(res => setTimeout(res, ms)), real = window.fetch, d = deck(), sh = () => $('#sheet'); delete S.noEdh;
+    // EDHREC answers some addresses (split cards, partners in the other order) with only the address of the real page
+    const pages = { 'cards/wear': { redirect: '/cards/wear-tear' }, 'cards/wear-tear': { similar: [{ name: 'Disenchant', sanitized: 'disenchant' }], container: { json_dict: { cardlists: [] } } }, 'commanders/b-a': { redirect: '/commanders/a-b' }, 'commanders/a-b': { panels: { taglinks: [{ value: 'Storm', slug: 'storm' }] }, container: { json_dict: { cardlists: [] } } }, 'commanders/loop': { redirect: '/commanders/loop' } };
+    window.fetch = async (u, o) => { const m = /json\.edhrec\.com\/pages\/(.+)\.json/.exec(String(u)); if (!m) return real(u, o); const j = pages[m[1]]; return { ok: !!j, json: async () => j } };
+    out.wear = (await edhSimOf('Wear // Tear') || []).map(x => x.n); const pd = { cmd: ['B', 'A'] }; await edhLoad(pd); out.pair = EDH['B|A'].tags.map(t => t.v); out.loop = await edhFetch('loop');
+    // Archidekt and other links explain how to paste the list, and the message stays up long enough to read
+    window.fetch = async () => { throw new Error('blocked') }; const say = async u => { try { await linkImport(u) } catch (e) { return e.message } }; out.arch = await say('https://archidekt.com/decks/12/x'); out.other = await say('https://example.com/deck'); window.fetch = real;
+    toast(out.arch); await w(3200); out.long = !$('#toast').hidden;
+    // a section at its target says so in words, and Unsorted (no target) says nothing
+    CARDS['Fill Me'] = { n: 'Fill Me', t: 'Instant', mc: '{R}', cmc: 1, o: '', ci: ['R'], img: '', p: 1, lg: 'legal' }; const s = d.sections[0]; s.target = 0;
+    R = { ctx: { k: 'deck', sid: s.id }, cards: [card('Fill Me')], fill: true, started: true, meta: {} }; sheet('x', '<div id="res"></div>'); drawRes(); const none = sh().innerText; s.target = 1; d.cards.push({ n: 'Opt', q: 1, s: s.id }); drawRes(); const met = sh().innerText; s.target = 30; drawRes();
+    out.target = [/is at its target|to reach/.test(none), met.includes('is at its target of 1'), !!sh().querySelector('[data-act=fillTarget]:not(:disabled)')]; closeSheet(); R = null;
+    // a recap shows the picture of a commander the app is seeing for the first time
+    const asked = []; const rim = window.Image; window.Image = function () { const o = { set src(u) { asked.push(u); setTimeout(() => o.onerror && o.onerror()) } }; return o }; window.sf = async () => ({ data: [{ name: 'New Boss', type_line: 'Legendary Creature', oracle_text: '', color_identity: [], mana_cost: '', cmc: 1, legalities: { commander: 'legal' }, prices: {}, image_uris: { normal: 'https://x/normal/boss.jpg', art_crop: 'https://x/art_crop/boss.jpg' } }] });
+    await recapRender({ id: 'g', date: '2026-12-19', winner: 'me', players: [{ pid: 'me', deck: d.name }, { pid: 'zz', deck: 'New Boss' }] }); window.Image = rim; out.recap = asked.some(u => /boss/.test(u || ''));
+    // scanner: pictures match without the text reader, and the type row stays on screen after a scan
+    navigator.mediaDevices.getUserMedia = async () => document.createElement('canvas').captureStream(1); FP.db = { N: 0, names: [], h: [], ids: [], nm: [] }; const oc = window.ocrWorker; window.ocrWorker = async () => { throw new Error('no') };
+    scOpen('coll'); await w(300); out.scan = $('#scan .sc-st').innerText; ['Island', 'Opt', 'Ponder'].forEach(n => scFound(n)); await w(200); out.row = $('#scT').getBoundingClientRect().bottom <= innerHeight; scClose(); FP.db = null; window.ocrWorker = oc; return out;
+  });
+  assert.deepStrictEqual(r.wear, ['Disenchant']); assert.deepStrictEqual(r.pair, ['Storm']); assert.strictEqual(r.loop, null);
+  assert.match(r.arch, /Export, copy the text and paste it here/); assert.match(r.other, /paste it here/); assert.ok(r.long, 'long messages stay up');
+  assert.deepStrictEqual(r.target, [false, true, true]); assert.ok(r.recap, 'the recap draws a commander looked up just now');
+  assert.strictEqual(r.scan, 'Point at a card'); assert.ok(r.row, 'the type-a-name row is on screen'); assert.deepStrictEqual(errs, []); await close();
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {
