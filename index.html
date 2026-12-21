@@ -171,7 +171,11 @@ body.kb #collList{min-height:100vh}
   padding-bottom:env(safe-area-inset-bottom,0)}
 .sheet>header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .sheet>header h2{flex:1;min-width:0}
-.sheet .body{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+#res{display:flex;flex-direction:column;gap:8px}
+.rn ul{margin:-4px 0 14px;padding-left:18px}.rn li{margin:0 0 6px}
+/* a button that can't be used right now looks it */
+button:disabled{opacity:.45;cursor:default}
+.sheet .body{overflow:auto;overflow-wrap:break-word;padding:14px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
 .sheet .body>*{flex-shrink:0}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border-radius:var(--r-pill);min-height:32px;padding:4px 12px;font-size:13px}
@@ -691,7 +695,10 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 .pan .delta,.pan .cdc,.lfirst b{font-variant-numeric:lining-nums}
 .pan .delta{font-family:"Cinzel",Georgia,serif;z-index:1}
 .lgrid.two .pan.cL .who{text-align:left;right:64px}.lgrid.two .pan.cR .who{text-align:right;left:64px}
-.lgrid.two .pan.rot.cL .who{text-align:right}.lgrid.two .pan.rot.cR .who{text-align:left}
+.lgrid.two .pan.rot.cL .who{text-align:right;left:64px;right:12px}.lgrid.two .pan.rot.cR .who{text-align:left;left:12px;right:64px}
+.lgrid.one .pan.rot .who{left:130px;right:12px}
+/* panels next to the turn button: keep their button, chips and a centered name clear of it */
+.pan.hb .pbtns{bottom:26px}.pan.hb .cdc{bottom:64px}.lgrid.two .pan.hn:not(.cL):not(.cR) .who{top:28px}
 .lhub{background:none;box-shadow:none;padding:0;gap:6px}
 #live .lhub .ht{width:auto;height:40px;padding:0 14px 0 12px;flex-direction:row;gap:8px;background:linear-gradient(#1a2226,#0d1214);border:1.5px solid #c9a75a;box-shadow:0 4px 14px #000c,inset 0 1px 0 #ffffff1a;border-radius:999px}
 .lhub .ht small{font:600 11px "Cinzel",Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:#c9a75a;margin:0}
@@ -824,8 +831,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.105.2';
+const VERSION='5.106.0';
 const NEWS=[
+ ['5.106.0','Dec 21',['Themes and sections you name yourself now find the right cards. Names like Vampires, Stax, Curses or Vehicles could match every card in Magic. Existing decks are fixed too, and the theme list has better searches for Finishers, Tokens and Tutors.','Edit sections saves again. Changes made from the deck page or from Setup were being lost.','Pasted and imported lists understand Wear / Tear, Lim-Dul without the accent and curly apostrophes, and pasting Claude\'s answer handles numbers, bold and reasons after the card name.','Sorting is more exact: Path to Exile is not Ramp, fetch lands are not Tutors, and Rest in Peace is not Mass Disruption. Use Re-sort in a deck\'s Menu to apply it to cards you already filed.','Change commander shows who is in the spot now. Picking one that can\'t pair replaces the old one, and tapping a name removes it.','Life counter: the buttons, damage and names no longer sit under the turn button with 2 to 6 players, both far players flip in a 3-player table layout, and starting a game over asks first.','Tester: playing the land side of a double-faced card uses your land drop and makes mana, and an empty library says so.','Sync: a change you make while your other device\'s copy downloads is kept, and the app asks which copy to use. Erase everything signs you out first, so the old data doesn\'t come straight back.','Deleting a package or a logged game asks first, and removing a card says so.','Opening hand checks use a card\'s printed cost when you\'ve set it lower, since Blasphemous Act isn\'t cheap on turn 1.','Autofill gives colorless decks lands that make colorless mana, and tells you when it only needs themes to finish the deck.','Buttons that can\'t be used right now are dimmed, and suggestions from your collection fit the screen and explain themselves in plain words.','Smaller fixes: colors always show in white, blue, black, red, green order, prices over $1,000 have a comma, switching to Replace keeps your import file, card names you type into a package are checked, and searches say when Scryfall can\'t be reached or skipped a word.']],
  ['5.105.2','Dec 21',['Deck tester: MDFCs with a land side (like Shatterskull Smashing) count as lands when your hand is short on lands, and as spells otherwise. The keep or mulligan call, the Lands tile (it says how many MDFCs it counted), the keepable hand chance and the turn-by-turn curve all use this.']],
 ['5.105.1','Dec 21',['Deck tester: the keepable hand chance updates when you swap cards. Before, it only updated when the deck\'s card count changed, so swapping a land for a spell could leave an old number until you reloaded the app. Must have rules that use a section update the same way.']],
 ['5.105.0','Dec 21',['You can set the mana value a card counts as in a deck, for cards you usually cast for less, like Blasphemous Act for one red. Open the card in your deck and use the − and + next to Mana value. The deck curve, average mana value, the land count from your curve, ramp odds and the chance of drawing by mana value all use it. Color sources still use the printed cost. Use printed puts it back.']],
@@ -1049,16 +1057,21 @@ const NEWS=[
  ['1.2.0','Nov 9',['Play tab: Commander life counter with commander damage and poison.','Game log, win rates for you and each of your decks, and a record against each player.']],
  ['1.1.0','Nov 9',['Storage locations for your collection, with color and location filters.','Pull list for each deck, grouped by where the cards are stored.','CSV import from card scanner apps.']],
  ['1.0.0','Nov 9',['Deck builder with archetype templates, sections and targets.','Fill sections from Scryfall searches or your own packages.','Collection tracking, deck import and export, backups.']]];
-const newsHtml=list=>`<div class="rn">${list.map(([v,d,items])=>`<p><b class="num">${v}</b> <small>${d}</small><br>${items.map(esc).join(' ')}</p>`).join('')}</div>`;
+const newsHtml=list=>`<div class="rn">${list.map(([v,d,items])=>`<p><b class="num">${v}</b> <small>${d}</small>${items.length>1?`</p><ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<br>${items.map(esc).join('')}</p>`}`).join('')}</div>`;
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const SEC=(name,target,q='')=>({id:uid(),name,target,q});
 /* Draw also counts cards that exile from the top of your library and let you cast or play them (new cards often have no Scryfall tags yet) */
+const RAMPQ='otag:ramp -o:"its controller may search"';/* Path to Exile gives the other player the land */
+/* Scryfall has no finisher tag: overruns, big drains, big pumps and cards that win the game */
+const WINQ='(otag:overrun or otag:win-condition or o:/each opponent loses [x3-9]/ or o:/creatures you control (get|have|gain) [^.]*(\\+[x3-9]|double strike)/)';
+/* Scryfall dropped its token-generator tag, so this reads the card text; and tutors leave out cards that only find lands */
+const TOKQ='fo:/\\bcreate [^.]*\\btokens?\\b/',TUTQ='(otag:tutor -otag:tutor-land)';
 const DRAWQ='(otag:draw or (o:/exile [^.]*top [^.]*of your library/ o:/you may (cast|play)/))';
 /* 5.104.3 briefly counted every Paradigm spell as Draw; only the ones that get you cards count */
 const DRAWQ_PARA='(otag:draw or keyword:paradigm or (o:/exile [^.]*top [^.]*of your library/ o:/you may (cast|play)/))';
-const core=()=>[SEC('Ramp',10,'otag:ramp'),SEC('Card Draw',10,DRAWQ),SEC('Removal',8,'otag:removal -otag:board-wipe'),SEC('Board Wipes',3,'otag:board-wipe')];
+const core=()=>[SEC('Ramp',10,RAMPQ),SEC('Card Draw',10,DRAWQ),SEC('Removal',8,'otag:removal -otag:board-wipe'),SEC('Board Wipes',3,'otag:board-wipe')];
 const LANDS=()=>SEC('Lands',38,'t:land -t:basic');
 const withLands=secs=>secs.some(s=>/land/i.test(s.name))?secs:[...secs,LANDS()];
 const ARCH=(name,theme,lands=38)=>({id:uid(),name,sections:[...theme.map(t=>SEC(...t)),...core(),SEC('Lands',lands,'t:land -t:basic')]});
@@ -1083,7 +1096,7 @@ function seedArch(){return [
  ARCH('Blank template',[['Theme',30]])
 ];}
 function seedPkgs(){return [
- {id:uid(),name:'Cheap ramp',type:'scryfall',q:'otag:ramp mv<=2',cards:[]},
+ {id:uid(),name:'Cheap ramp',type:'scryfall',q:RAMPQ+' mv<=2',cards:[]},
  {id:uid(),name:'Mana rocks',type:'scryfall',q:'otag:mana-rock mv<=3',cards:[]},
  {id:uid(),name:'Instant-speed removal',type:'scryfall',q:'otag:removal t:instant mv<=3',cards:[]},
  {id:uid(),name:'Board wipes',type:'scryfall',q:'otag:board-wipe',cards:[]},
@@ -1098,18 +1111,21 @@ function applyRole(x){const r=roleOf(x.name);if(r){x.role=r;x.flex=1}else{delete
 const INTERACT_OLD='(otag:removal or otag:board-wipe or (t:instant o:"counter target"))';
 const INTERACT='(otag:removal or otag:board-wipe or (t:instant (o:"counter target" or o:hexproof or o:indestructible or o:"phase out" or o:"new targets" or o:"change the target")))';
 /* Mass Disruption: board wipes and anything that hits every opponent or player. Targeted: single-target removal, counterspells, protection and redirection. */
-const MASSQ='(otag:board-wipe or o:"destroy all" or o:"destroy each" or o:"exile all" or o:"exile each" or o:"return all" or o:"return each" or o:"each opponent sacrifices" or o:"each player sacrifices" or o:"each other player sacrifices" or o:/target [a-z]+( or [a-z]+)?(,| and) target (artifact|creature|enchantment|land|planeswalker|permanent|nonland permanent|battle)/ or o:/up to (two|three|four|five|six|seven|x) target/ or o:"any number of target" or o:"each of up to" or o:/for each opponent, [^.]*target/ or o:/goad (all|each)/ or o:/(tap|gain control of) all [^.]*(your opponents control|an opponent controls)/ or o:/creatures your opponents control get -/)';
+/* The wording checks skip graveyards and your own things (Rest in Peace, Splendid Reclamation), and cards with several targets count only when they remove, counter or steal */
+const MASSQ='(otag:board-wipe or o:/(destroy|exile|return) (all|each) (?![^.]*(card|graveyard|you control))[^.]*(creature|permanent|artifact|enchantment|planeswalker|token)/ or o:/each (other )?(opponent|player) sacrifices/ or o:/goad (all|each)|(tap|gain control of) all [^.]*(your opponents control|an opponent controls)|\\btap (up to [^o][a-z]*|any number of) target|creatures your opponents control get -/ or ((otag:removal or otag:counterspell or o:"gain control of") o:/(up to (two|three|four|five|six|seven|x)|any number of) target|each of up to|for each opponent, [^.]*target|target [a-z]+( or [a-z]+)?(,| and) target (artifact|creature|enchantment|land|planeswalker|permanent|nonland|battle)/))';
+const OLD_MASSQ3='(otag:board-wipe or o:"destroy all" or o:"destroy each" or o:"exile all" or o:"exile each" or o:"return all" or o:"return each" or o:"each opponent sacrifices" or o:"each player sacrifices" or o:"each other player sacrifices" or o:/target [a-z]+( or [a-z]+)?(,| and) target (artifact|creature|enchantment|land|planeswalker|permanent|nonland permanent|battle)/ or o:/up to (two|three|four|five|six|seven|x) target/ or o:"any number of target" or o:"each of up to" or o:/for each opponent, [^.]*target/ or o:/goad (all|each)/ or o:/(tap|gain control of) all [^.]*(your opponents control|an opponent controls)/ or o:/creatures your opponents control get -/)';
 const OLD_MASSQ2='(otag:board-wipe or o:"destroy all" or o:"destroy each" or o:"exile all" or o:"exile each" or o:"return all" or o:"return each" or o:"each opponent sacrifices" or o:"each player sacrifices" or o:"each other player sacrifices" or o:/target [a-z]+( or [a-z]+)?(,| and) target (artifact|creature|enchantment|land|planeswalker|permanent|nonland permanent|battle)/ or o:/up to (two|three|four|five|six|seven|x) target/ or o:"any number of target" or o:"each of up to" or o:/for each opponent, [^.]*target/)';
 const OLD_MASSQ='(otag:board-wipe or o:"destroy all" or o:"destroy each" or o:"exile all" or o:"exile each" or o:"return all" or o:"return each" or o:"each opponent sacrifices" or o:"each player sacrifices" or o:"each other player sacrifices")',OLD_TARGQ='((otag:removal -otag:board-wipe -o:"destroy all" -o:"destroy each" -o:"exile all" -o:"each opponent sacrifices" -o:"each player sacrifices") or (t:instant (o:"counter target" or o:hexproof or o:indestructible or o:"phase out" or o:"new targets" or o:"change the target")))';
 /* removal that hits several things at once (Decimate, up to two targets, one per opponent) counts as mass disruption */
 const MULTI_RX=/target [a-z]+( or [a-z]+)?(,| and) target (artifact|creature|enchantment|land|planeswalker|permanent|nonland permanent|battle)|up to (two|three|four|five|six|seven|x) target|any number of target|each of up to|for each opponent, [^.]*target/i;
-const TARGQ='((otag:removal -otag:board-wipe -o:"destroy all" -o:"destroy each" -o:"exile all" -o:"each opponent sacrifices" -o:"each player sacrifices" -(o:/target [a-z]+( or [a-z]+)?(,| and) target (artifact|creature|enchantment|land|planeswalker|permanent|nonland permanent|battle)/ or o:/up to (two|three|four|five|six|seven|x) target/ or o:"any number of target" or o:"each of up to" or o:/for each opponent, [^.]*target/)) or (t:instant (o:"counter target" or o:hexproof or o:indestructible or o:"phase out" or o:"new targets" or o:"change the target")))';
-const STD=()=>[SEC('Ramp',10,'otag:ramp'),SEC('Draw',12,DRAWQ),SEC('Targeted Disruption',12,TARGQ),SEC('Mass Disruption',6,MASSQ),LANDS(),{...SEC('Plan',30,''),flex:1,role:'plan'}];
+const TARGQ='((otag:removal -otag:board-wipe -o:/(destroy|exile|return) (all|each) (?![^.]*(card|graveyard|you control))[^.]*(creature|permanent|artifact|enchantment|planeswalker|token)/ -o:/each (other )?(opponent|player) sacrifices/ -o:/(up to (two|three|four|five|six|seven|x)|any number of) target|each of up to|for each opponent, [^.]*target|target [a-z]+( or [a-z]+)?(,| and) target (artifact|creature|enchantment|land|planeswalker|permanent|nonland|battle)/) or (t:instant (o:"counter target" or o:hexproof or o:indestructible or o:"phase out" or o:"new targets" or o:"change the target")))';
+const OLD_TARGQ2='((otag:removal -otag:board-wipe -o:"destroy all" -o:"destroy each" -o:"exile all" -o:"each opponent sacrifices" -o:"each player sacrifices" -(o:/target [a-z]+( or [a-z]+)?(,| and) target (artifact|creature|enchantment|land|planeswalker|permanent|nonland permanent|battle)/ or o:/up to (two|three|four|five|six|seven|x) target/ or o:"any number of target" or o:"each of up to" or o:/for each opponent, [^.]*target/)) or (t:instant (o:"counter target" or o:hexproof or o:indestructible or o:"phase out" or o:"new targets" or o:"change the target")))';
+const STD=()=>[SEC('Ramp',10,RAMPQ),SEC('Draw',12,DRAWQ),SEC('Targeted Disruption',12,TARGQ),SEC('Mass Disruption',6,MASSQ),LANDS(),{...SEC('Plan',30,''),flex:1,role:'plan'}];
 const newStd=d=>d.sections.some(x=>/disruption/i.test(x.name));
 const blank=()=>({v:1,seen:VERSION,cards:{},decks:[],archetypes:seedArch(),packages:seedPkgs(),coll:{},loc:{}});
 let S; let CARDS={};
 /* Ramp packages, one per mana value, grouped under a Ramp section on the Packages tab. Added once; edit or delete them freely. */
-const RAMP_PKGS=()=>[1,2,3,4].map(m=>({id:uid(),name:m+'-mana ramp',group:'Ramp',type:'scryfall',q:'otag:ramp -t:land mv='+m,cards:[]}));
+const RAMP_PKGS=()=>[1,2,3,4].map(m=>({id:uid(),name:m+'-mana ramp',group:'Ramp',type:'scryfall',q:RAMPQ+' -t:land mv='+m,cards:[]}));
 /* a partial or hand-edited backup still loads: anything missing or the wrong shape starts empty, so no screen breaks on it */
 function normShape(){const obj=x=>x&&typeof x==='object'&&!Array.isArray(x),arr=x=>Array.isArray(x)?x:[];
   ['coll','loc','fq','prt'].forEach(k=>{if(!obj(S[k]))S[k]={}});['decks','games','players','packages'].forEach(k=>{S[k]=arr(S[k]).filter(x=>x&&typeof x==='object')});if(!Array.isArray(S.archetypes))S.archetypes=seedArch();if(S.px!=null&&!obj(S.px))S.px={};
@@ -1127,7 +1143,16 @@ function norm(){normShape();S.loc=S.loc||{};S.fq=S.fq||{};
     (d.cards||[]).forEach(c=>{const o=((S.cards||CARDS)[c.n]||{}).o||'';if(!MULTI_RX.test(o))return;c.x=c.x||[];
       if(c.s===tg.id){c.s=ms.id;c.x=c.x.filter(i=>i!==ms.id)}else if(c.x.includes(tg.id)){c.x=c.x.filter(i=>i!==tg.id);if(c.s!==ms.id&&!c.x.includes(ms.id))c.x.push(ms.id)}})})}S.packages=S.packages||[];if(!S.rampPk){S.rampPk=1;if(!S.packages.some(p=>p.group==='Ramp')){S.packages.forEach(p=>{if(!p.group&&/^(Cheap ramp|Mana rocks)$/.test(p.name))p.group='Ramp'});S.packages.push(...RAMP_PKGS())}}if(!S.mdfcPk){S.mdfcPk=1;if(!S.packages.some(p=>/is:mdfc/.test(p.q||'')))S.packages.push({id:uid(),name:'MDFCs (spell or land)',group:'Lands',type:'scryfall',q:'is:mdfc t:land',cards:[]})}if(!S.costPk){S.costPk=1;if(!S.packages.some(p=>/otag:cost-reducer/.test(p.q||'')))S.packages.push({id:uid(),name:'Cost reducers',group:'Ramp',type:'scryfall',q:'otag:cost-reducer',cards:[]})}S.prt=S.prt||{};if(!S.template)S.template=STD();(S.decks||[]).forEach(d=>{d.themes=d.themes||[];d.sections.forEach(applyRole)});S.template.forEach(applyRole);
   if(!S.mStd2){S.mStd2=1;S.template=STD()}
-  if(!S.mInt){S.mInt=1;[S.template,...(S.decks||[]).map(d=>d.sections)].forEach(l=>l.forEach(x=>{if(x.q===INTERACT_OLD)x.q=INTERACT}))}S.games=S.games||[];S.players=S.players||[];if(!S.players.some(p=>p.id==='me'))S.players.unshift({id:'me',name:'Me'});S.players.forEach(p=>{p.decks=p.decks||[];p.notes=p.notes||'';p.tag=p.tag||''});
+  if(!S.mInt){S.mInt=1;[S.template,...(S.decks||[]).map(d=>d.sections)].forEach(l=>l.forEach(x=>{if(x.q===INTERACT_OLD)x.q=INTERACT}))}
+  /* section searches from 5.106.0, in decks, deleted decks and the default sections alike */
+  if(!S.qFix106){S.qFix106=1;const M={'otag:ramp':RAMPQ,'otag:draw':DRAWQ,[DRAWQ_PARA]:DRAWQ,[OLD_MASSQ2]:MASSQ,[OLD_MASSQ3]:MASSQ,[OLD_TARGQ2]:TARGQ,'otag:token-generator':TOKQ,'otag:finisher':WINQ};
+    [...(S.decks||[]).map(d=>d.themes),S.packages].forEach(l=>(l||[]).forEach(x=>{if(x&&x.q==='otag:token-generator')x.q=TOKQ}));
+    (S.packages||[]).forEach(p=>{if(p&&/^otag:ramp( |$)/.test(p.q||'')&&!/its controller/.test(p.q))p.q=RAMPQ+p.q.slice(9)});
+    /* themes and sections tied to a made-up keyword matched every card: look their search up again */
+    const bad=q=>{const m=/keyword:"([^"]+)"/.exec(q||'');return!!m&&!KWS.has(m[1].toLowerCase())};
+    (S.decks||[]).concat((S.trash||[]).map(x=>x&&x.deck).filter(Boolean)).forEach(d=>{(d.themes||[]).forEach(t=>{if(t&&bad(t.q)){t.q='';delete t.ok}});(d.sections||[]).forEach(x=>{if(x&&x.qAuto&&bad(x.q))x.q=(autoQueries(x.name).find(c=>!/^otag:|^o:/.test(c.raw))||{}).raw||''})});
+    [S.template,...(S.decks||[]).map(d=>d.sections),...(S.trash||[]).map(x=>x&&x.deck&&x.deck.sections),...(S.archetypes||[]).map(a=>a&&a.sections)].forEach(l=>(l||[]).forEach(x=>{if(x&&M[x.q])x.q=M[x.q]}))}
+  S.games=S.games||[];S.players=S.players||[];if(!S.players.some(p=>p.id==='me'))S.players.unshift({id:'me',name:'Me'});S.players.forEach(p=>{p.decks=p.decks||[];p.notes=p.notes||'';p.tag=p.tag||''});
   if(!S.mDraw){S.mDraw=1;(S.decks||[]).forEach(d=>(d.sections||[]).forEach(s=>{if(s.name==='Card Advantage')s.name='Draw'}));(S.archetypes||[]).forEach(a=>(a.sections||[]).forEach(s=>{if(s.name==='Card Advantage')s.name='Draw'}))}
   if(!S.mBr26){S.mBr26=1;const up=x=>{if(x&&x.bracket===4)x.bracket=5};(S.decks||[]).forEach(d=>{up(d);up(d.vbase);(d.vars||[]).forEach(up)});(S.games||[]).forEach(up);up(S.live);if(S.lastBracket===4)S.lastBracket=5}
   if(!S.m38){S.m38=1;(S.archetypes||[]).forEach(a=>a.sections.forEach(s=>{if(s.name==='Lands'&&s.target===37)s.target=38}))}}
@@ -1192,7 +1217,7 @@ const devName=()=>{const u=navigator.userAgent;return /iPhone/.test(u)?'iPhone':
 const agoT=t=>{if(!t)return'never';const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':ago(t)};
 function cloudRefresh(){const typing=document.activeElement&&/INPUT/.test(document.activeElement.tagName);if(CL.user&&$('#cEmail')&&typing)document.activeElement.blur();if(location.hash==='#setup'&&$('#sheet').hidden&&(CL.user?!typing||$('#cEmail'):!typing))rerender();const e=$('#cloudSt');if(e)e.textContent=cloudStatus()}
 function cloudStatus(){return CL.state==='syncing'?'Syncing…':CL.state==='error'?CL.err:CL.state==='conflict'?'Waiting for you to pick which copy to keep':CL.state==='loading'?'Connecting…':'Synced '+agoT(S.syncAt)}
-function cloudErr(e){const c=(e&&e.code)||'';const m={'auth/invalid-credential':'That email and password don\'t match. Check them, or tap Forgot password.','auth/wrong-password':'That password is wrong. Tap Forgot password to reset it.','auth/user-not-found':'No account uses that email yet. Tap Create account.','auth/email-already-in-use':'An account already uses that email. Tap Sign in instead.','auth/weak-password':'Use a password of at least 6 characters.','auth/invalid-email':'That email address doesn\'t look right.','auth/missing-password':'Type a password.','auth/network-request-failed':'Couldn\'t reach the internet. Your data is still saved on this device.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/operation-not-allowed':'This sign-in method is turned off in Firebase (Authentication → Sign-in method).','auth/popup-blocked':'The sign-in window was blocked. Use email and password instead.','auth/popup-closed-by-user':'The sign-in window was closed before finishing.','auth/credential-already-in-use':'That Google account already has its own separate account in this app, so it can\'t be linked. Sign in with it, export a backup if it has data you want, and ask me to help merge them.','auth/provider-already-linked':'That sign-in method is already linked.','auth/requires-recent-login':'For safety, sign out and back in, then try again.','auth/account-exists-with-different-credential':'This email already has an account with a password. Sign in with the password, then use Also allow Google sign-in.','auth/unauthorized-domain':'This web address isn\'t on Firebase\'s Authorized domains list yet.','permission-denied':'The database refused the request. Check the Firestore rules were published.','unavailable':'Couldn\'t reach the sync service. Your data is still saved on this device.'};
+function cloudErr(e){const c=(e&&e.code)||'';const m={'auth/invalid-credential':'That email and password don\'t match. Check them, or tap Forgot password.','auth/wrong-password':'That password is wrong. Tap Forgot password to reset it.','auth/user-not-found':'No account uses that email yet. Tap Create account.','auth/email-already-in-use':'An account already uses that email. Tap Sign in instead.','auth/weak-password':'Use a password of at least 6 characters.','auth/invalid-email':'That email address doesn\'t look right.','auth/missing-password':'Type a password.','auth/network-request-failed':'Couldn\'t reach the internet. Your data is still saved on this device.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/operation-not-allowed':'This sign-in method is turned off in Firebase (Authentication → Sign-in method).','auth/popup-blocked':'The sign-in window was blocked. Use email and password instead.','auth/popup-closed-by-user':'The sign-in window was closed before finishing.','auth/credential-already-in-use':'That Google account already has its own separate account in this app, so it can\'t be linked. To use it, sign out here and sign in with Google.','auth/provider-already-linked':'That sign-in method is already linked.','auth/requires-recent-login':'For safety, sign out and back in, then try again.','auth/account-exists-with-different-credential':'This email already has an account with a password. Sign in with the password, then use Also allow Google sign-in.','auth/unauthorized-domain':'This web address isn\'t on Firebase\'s Authorized domains list yet.','permission-denied':'The database refused the request. Check the Firestore rules were published.','unavailable':'Couldn\'t reach the sync service. Your data is still saved on this device.'};
   return m[c]||m[c.replace(/^firestore\//,'')]||('Sync problem: '+((e&&e.message)||e))}
 async function fbLoad(){if(CL.fb)return CL.fb;const u='https://www.gstatic.com/firebasejs/'+FBV+'/';
   const [app,auth,fs]=await Promise.all([import(u+'firebase-app.js'),import(u+'firebase-auth.js'),import(u+'firebase-firestore.js')]);
@@ -1209,13 +1234,14 @@ async function cloudPush(){const{fs}=CL.fb;const str=cloudPayload();const N=6000
   const old=CL.meta?CL.meta.n||0:0;const at=Date.now();const b=fs.writeBatch(CL.fb.D);
   parts.forEach((p,i)=>b.set(partRef(i),{s:p}));for(let i=parts.length;i<old;i++)b.delete(partRef(i));
   const meta={n:parts.length,at,dev:devName(),size:str.length};b.set(metaRef(),meta);await b.commit();CL.meta=meta;S.syncAt=at;save(false);writeNow();if(S.share)friendPublish().catch(()=>{})}
-async function cloudPull(meta){const{fs}=CL.fb;let str='';for(let i=0;i<meta.n;i++){const d=await fs.getDoc(partRef(i));if(!d.exists())throw new Error('Part of the online copy is missing. Try Sync now.');str+=d.data().s}
-  const j=JSON.parse(str);const keep={};LOCAL_ONLY.forEach(k=>{if(S[k]!==undefined)keep[k]=S[k]});if(!j||!Array.isArray(j.decks))throw new Error('The online copy could not be read. Your data on this device is unchanged.');const old=S;S=Object.assign(j,keep);try{norm()}catch(e){S=old;throw e}DSNAP={};S.cards=CARDS;S.syncAt=meta.at;S.changed=meta.at;CL.meta=meta;
-  save(false);writeNow();applyLook&&applyLook();if($('#sheet').hidden)rerender();hydrate()}
+/* ch: when the last edit was before the download began. If something was edited while it ran, returns false and leaves this device's data alone */
+async function cloudPull(meta,ch){const{fs}=CL.fb;let str='';for(let i=0;i<meta.n;i++){const d=await fs.getDoc(partRef(i));if(!d.exists())throw new Error('Part of the online copy is missing. Try Sync now.');str+=d.data().s}
+  const j=JSON.parse(str);if(ch!==undefined&&(S.changed||0)!==ch&&hasData())return false;const keep={};LOCAL_ONLY.forEach(k=>{if(S[k]!==undefined)keep[k]=S[k]});if(!j||!Array.isArray(j.decks))throw new Error('The online copy could not be read. Your data on this device is unchanged.');const old=S;S=Object.assign(j,keep);try{norm()}catch(e){S=old;throw e}DSNAP={};S.cards=CARDS;S.syncAt=meta.at;S.changed=meta.at;CL.meta=meta;
+  save(false);writeNow();applyLook&&applyLook();if($('#sheet').hidden)rerender();hydrate();return true}
 async function cloudCheck(why){if(!CL.user||!CL.fb)return;if(CL.busy){CL.again=true;return}CL.busy=true;CL.state='syncing';cloudRefresh();
   try{const snap=await CL.fb.fs.getDoc(metaRef());const meta=snap.exists()?snap.data():null;CL.meta=meta;const local=(S.changed||0)>(S.syncAt||0);
     if(!meta){if(hasData())await cloudPush()}
-    else if(meta.at>(S.syncAt||0)){if(local&&hasData()){CL.state='conflict';CL.busy=false;cloudRefresh();conflictSheet(meta);return}await cloudPull(meta)}
+    else if(meta.at>(S.syncAt||0)){if(local&&hasData()){CL.state='conflict';CL.busy=false;cloudRefresh();conflictSheet(meta);return}if(!await cloudPull(meta,S.changed||0)){CL.state='conflict';CL.busy=false;cloudRefresh();conflictSheet(meta);return}}
     else if(local)await cloudPush();
     CL.state='ok';CL.err=''}
   catch(e){CL.state='error';const raw=((e&&e.code)||'')+' '+((e&&e.message)||'');CL.err=cloudErr(e)+(/unavailable|offline|not.?found|does not exist/i.test(raw)?' If this keeps happening, check that the Firestore database exists and is named (default).':'')+' [details: '+raw.trim().slice(0,140)+']'}
@@ -1253,7 +1279,7 @@ async function hydrate(){const want=allCardNames();
   const need=[...want].filter(n=>!CARDS[n]);if(!need.length)return;if(need.length>20)toast('Loading details for '+need.length+' cards…');
   try{for(let i=0;i<need.length;i+=75){const j=await sf('/cards/collection',{identifiers:need.slice(i,i+75).map(n=>({name:n.split(' // ')[0]}))});(j.data||[]).forEach(slim)}
     /* names that came back under a fuller name (two-sided cards) keep working under the name already in use */
-    const idx=lowerIndex();need.forEach(n=>{if(!CARDS[n]){const c=idx.get(n.toLowerCase())||idx.get(n.split(' // ')[0].toLowerCase());if(c)CARDS[n]={...c,n}}});save(false);if($('#sheet').hidden)rerender()}catch(e){}}
+    const idx=lowerIndex();need.forEach(n=>{if(!CARDS[n]){const c=idxGet(idx,n);if(c)CARDS[n]={...c,n}}});save(false);if($('#sheet').hidden)rerender()}catch(e){}}
 async function storageInfo(){const o={kept:null,used:null};try{if(navigator.storage&&navigator.storage.persisted)o.kept=await navigator.storage.persisted();if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();o.used=e.usage}}catch(e){}return o}
 let UI={deck:null,view:'list',closed:{},collQ:'',collColor:'',collLoc:''};
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)}
@@ -1292,6 +1318,12 @@ const NOW_LEGAL={'Griselbrand':1,'Sylvan Primordial':1};
 /* Scryfall's q can be at most 1000 characters. Splits card names into groups so "(q) (!"a" or !"b" …)" always fits. */
 function qChunks(q,items,nm){nm=nm||(x=>x);const room=1000-q.length-8;const out=[];if(room<40)return out;let cur=[],len=0;
   items.forEach(it=>{const t=nm(it).split(' // ')[0].replace(/"/g,'').length+7;if(cur.length&&len+t>room){out.push(cur);cur=[];len=0}cur.push(it);len+=t});if(cur.length)out.push(cur);return out}
+/* A search too long to send (two big sections combined into one) goes out in parts, split at its top-level "or"s */
+function orSplit(q){q=q.trim();if(q[0]==='('&&qWrapped(q))q=q.slice(1,-1).trim();const out=[];let dp=0,inq=false,re=false,st=0;
+  for(let i=0;i<q.length;i++){const ch=q[i];if(re){if(ch==='/'&&q[i-1]!=='\\')re=false;continue}if(ch==='"'){inq=!inq;continue}if(inq)continue;if(ch==='/'&&/[:=]/.test(q[i-1]||'')){re=true;continue}
+    if(ch==='(')dp++;else if(ch===')')dp--;else if(!dp&&ch===' '&&/^ or /i.test(q.slice(i,i+4))){out.push(q.slice(st,i).trim());st=i+4;i+=3}}
+  out.push(q.slice(st).trim());return out.filter(Boolean)}
+function qFit(q,max){max=max||700;if((q||'').length<=max)return[q];const out=[];let cur='';orSplit(q).forEach(p=>{if(cur&&cur.length+p.length+4>max){out.push(cur);cur=p}else cur=cur?cur+' or '+p:p});if(cur)out.push(cur);return out}
 const qNames=(ch,nm)=>ch.map(x=>'!"'+(nm?nm(x):x).split(' // ')[0].replace(/"/g,'')+'"').join(' or ');
 function slim(c){
   const f=(c.card_faces&&c.card_faces[0])||{};const iu=c.image_uris||f.image_uris||{};const pr=c.prices||{};
@@ -1300,13 +1332,20 @@ function slim(c){
     ci:c.color_identity||[],a:c.artist||f.artist||'',img:iu.normal||'',p:+(pr.usd||pr.usd_foil||0),pf:+(pr.usd_foil||pr.usd_etched||0),gc:!!gcCat(c.name),gv:GCV,er:c.edhrec_rank||0,lg:NOW_LEGAL[c.name]?'legal':(c.legalities||{}).commander||'',pm:c.produced_mana||[],img2:(c.card_faces&&c.card_faces[1]&&c.card_faces[1].image_uris&&c.card_faces[1].image_uris.normal)||'',
     fx:(c.card_faces&&c.card_faces.length>1?c.card_faces:[c]).map(x=>({n:x.name||c.name,mc:x.mana_cost||'',t:x.type_line||'',o:x.oracle_text||'',pt:x.power!=null?x.power+'/'+x.toughness:x.loyalty!=null?'Loyalty '+x.loyalty:x.defense!=null?'Defense '+x.defense:''}))};
 }
-async function search(q){const j=await sf('/cards/search?order=edhrec&q='+encodeURIComponent(q));return j.data.map(slim)}
-function lowerIndex(){const m=new Map();for(const n in CARDS){m.set(n.toLowerCase(),CARDS[n]);const f=n.split(' // ')[0].toLowerCase();if(!m.has(f))m.set(f,CARDS[n])}return m}
+async function search(q){if(q.length>1000&&q[0]==='('){let dp=0,e=-1,inq=false;for(let i=0;i<q.length&&e<0;i++){const ch=q[i];if(ch==='"')inq=!inq;if(inq)continue;if(ch==='(')dp++;else if(ch===')'&&!--dp)e=i}
+    const ps=e>0?qFit(q.slice(1,e),970-(q.length-e)):[];if(ps.length>1){const seen=new Map();for(const p of ps)(await search('('+p+')'+q.slice(e+1))).forEach(c=>seen.set(c.n,c));return[...seen.values()].sort((a,b)=>(a.er||1e9)-(b.er||1e9))}}
+  const j=await sf('/cards/search?order=edhrec&q='+encodeURIComponent(q));qWarn(j);return j.data.map(slim)}
+/* Scryfall skips words it doesn't understand (and then more cards match): say so once per problem */
+const QW=new Set();function qWarn(j){const w=(j.warnings||[]).find(x=>/ignored/i.test(x));if(!w||QW.has(w))return;QW.add(w);const why=(w.split('was ignored.')[1]||'').trim();toast('Scryfall skipped part of that search'+(why?': '+why:'.'))}
+/* one spelling for matching names: "Wear / Tear", "Lim-Dul" and a curly iPhone apostrophe all find their card */
+const nkey=n=>String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2018\u2019\u02bc`]/g,"'").replace(/[\u2010-\u2014]/g,'-').replace(/\u00e6/g,'ae').replace(/\s*\/+\s*/g,' // ').trim();
+const idxGet=(m,n)=>{const k=nkey(n);return m.get(k)||m.get(k.split(' // ')[0])||null};
+function lowerIndex(){const m=new Map();for(const n in CARDS){const k=nkey(n);m.set(k,CARDS[n]);const f=k.split(' // ')[0];if(!m.has(f))m.set(f,CARDS[n])}return m}
 /* look up many names; returns {cards:[card|null aligned to names], missing:[names]} */
 async function byNames(names){
-  let idx=lowerIndex();const need=[...new Set(names.filter(n=>!idx.has(n.toLowerCase())))];
-  for(let i=0;i<need.length;i+=75){const j=await sf('/cards/collection',{identifiers:need.slice(i,i+75).map(name=>({name:name.split(' // ')[0]}))});(j.data||[]).forEach(slim)}
-  idx=lowerIndex();const cards=names.map(n=>idx.get(n.toLowerCase())||null);
+  let idx=lowerIndex();const need=[...new Set(names.filter(n=>!idxGet(idx,n)))];
+  for(let i=0;i<need.length;i+=75){const j=await sf('/cards/collection',{identifiers:need.slice(i,i+75).map(name=>({name:name.split(/\s*\/+\s*/)[0]||name}))});(j.data||[]).forEach(slim)}
+  idx=lowerIndex();const cards=names.map(n=>idxGet(idx,n));
   return{cards,missing:names.filter((n,i)=>!cards[i])};
 }
 function csvRow(l){const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"')q=true;else if(ch===','){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out.map(s=>s.trim())}
@@ -1334,7 +1373,8 @@ const deck=()=>S.decks.find(d=>d.id===UI.deck);
 const card=n=>{const c=CARDS[n];if(!c)return{n,mc:'',cmc:0,t:'',o:'',ci:[],img:'',p:0};
   /* cards saved before the latest Game Changers list catch up the first time they're read */
   if(c.gv!==GCV){c.gc=!!gcCat(n);if(NOW_LEGAL[String(n).split(' // ')[0]])c.lg='legal';c.gv=GCV}return c};
-const ident=d=>[...new Set(d.cmd.flatMap(n=>card(n).ci))];
+const wubrg=l=>[...l].sort((a,b)=>'WUBRG'.indexOf(a)-'WUBRG'.indexOf(b));
+const ident=d=>wubrg(new Set(d.cmd.flatMap(n=>card(n).ci)));
 const idf=d=>d.cmd.length?` id<=${ident(d).join('')||'c'} f:commander`:' f:commander';
 const owned=n=>S.coll[n]||0;
 /* the printing chosen for an owned card, and the price and picture that go with it */
@@ -1388,7 +1428,9 @@ const deckPrt=(d,n)=>{const e=d&&d.cards.find(k=>k.n===n);return(e&&e.prt)||(d&&
 const deckFoil=(d,n)=>{const e=d&&d.cards.find(k=>k.n===n);const f=e?e.foil:d&&d.cmdFoil&&d.cmdFoil[n];if(f!==undefined)return!!f;const o=prtOf(n);return!!(foilQ(n)>0&&(!e||!e.prt||!o||(e.prt.s===o.s&&e.prt.cn===o.cn)))};
 const dPrice=(d,n)=>{const p=deckPrt(d,n);const f=deckFoil(d,n);if(p&&(p.p||p.pf))return f?(p.pf||p.p):(p.p||p.pf);const c=card(n);return f&&c.pf?c.pf:c.p||0};
 const dImg=(d,n,size)=>{const p=deckPrt(d,n);return p&&p.img?p.img.replace('/normal/','/'+size+'/'):img(card(n),size)};
-const money=v=>'$'+v.toFixed(2);
+const money=v=>'$'+(v>=1000?v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):v.toFixed(2));
+/* totals in tiles: whole dollars from $1,000 up, so they fit */
+const moneyT=v=>v>=999.5?'$'+Math.round(v).toLocaleString('en-US'):money(v);
 
 /* ================= views ================= */
 const isDesk=()=>S&&S.device==='pc'?true:S&&S.device==='phone'?false:!!(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches&&innerWidth>=900);
@@ -1447,9 +1489,11 @@ const THEMES=[
  ['Attack Triggers',10,'o:whenever o:attacks',/attack/i],['Extra Combats',5,'o:"additional combat phase"',/combat|attack/i],['Mill',10,'o:mill',/\bmill/i],['Discard',8,'o:discard',/discard/i],['Wheels',5,'otag:wheel',/discards? (their|your) hand/i],
  ['Draw Payoffs',6,'o:"whenever you draw"',/whenever you draw|draws? [^.]*cards?/i],['Poison',8,'(o:infect or o:toxic or o:poison)',/poison|infect|toxic/i],['Copies & Clones',6,'o:"copy of"',/\bcopy\b/i],
  ['Cascade',6,'(kw:cascade or kw:discover)',/cascade|discover/i],['Superfriends',8,'(t:planeswalker or o:loyalty)',/planeswalker|loyalty/i],['Extra Turns',4,'o:"extra turn"',/extra turn/i],['Theft',6,'(o:"gain control of" or o:"you don\'t own")',/gain control|you don't own/i],
- ['Protection',4,PROT,null],['Tutors',4,'otag:tutor',null],['Recursion',4,'otag:recursion',null],['Counterspells',6,'otag:counterspell',null],['Finishers',4,'',null]];
+ ['Protection',4,PROT,null],['Tutors',4,TUTQ,null],['Recursion',4,'otag:recursion',null],['Counterspells',6,'otag:counterspell',null],['Finishers',4,WINQ,null]];
 /* other names for the same themes, mostly EDHREC's */
 const THEME_AL={reanimator:'Reanimation',clones:'Copies & Clones',clone:'Copies & Clones',sacrifice:'Aristocrats',counters:'+1/+1 Counters','+1/+1 counters':'+1/+1 Counters',enchantress:'Enchantments','enchantments matter':'Enchantments','spells matter':'Spellslinger',spells:'Spellslinger','instants and sorceries':'Spellslinger','lands matter':'Landfall','life gain':'Lifegain',lifelink:'Lifegain',infect:'Poison',toxic:'Poison','go wide':'Tokens','tokens matter':'Tokens','artifacts matter':'Artifacts',flicker:'Blink','extra turn':'Extra Turns','extra combat':'Extra Combats',steal:'Theft','big spells':'Spellslinger',planeswalkers:'Superfriends','self-mill':'Mill',equipment:'Equipment',auras:'Auras'};
+/* names people and EDHREC use for themes that have no Scryfall tag of their own */
+const THEME_Q={"stax": "(otag:hatebear or o:/(don't|doesn't) untap during (their|its controller's)/ or o:/players? can't/ or o:/spells? [^.]*costs? \\{[1-9]\\} more/ or o:\"skip their untap step\")", "big mana": "(o:/tap[^.]* for mana[^.]*add/ or m:{X} or mv>=8)", "spell copy": "o:/copy (target|that|this|the|each|it)[^.]*(spell|instant|sorcery)/", "x spells": "(m:{X} or o:\"{X} in\")", "clues": "(o:clue or o:investigate)", "energy": "o:\"{E}\"", "outlaws": "(o:outlaw or t:assassin or t:mercenary or t:pirate or t:rogue or t:warlock)", "politics": "(o:vote or o:goad or o:\"tempting offer\" or o:\"join forces\" or o:monarch)", "top deck": "(o:\"top card of your library\" or o:scry or o:surveil)", "tempo": "(otag:bounce or kw:flash)", "turbo fog": "otag:fog", "cheerios": "t:artifact mv=0", "control": "(otag:counterspell or otag:sweeper or otag:removal)", "dungeons": "(o:dungeon or o:\"the initiative\")", "free spells": "o:\"without paying\"", "drain": "otag:life-drain", "vehicles": "(t:vehicle or o:vehicle or kw:crew)", "curses": "(t:curse or o:curse)", "legends": "(t:legendary t:creature or o:\"legendary\")"};
 const themeLib=n=>{const low=(n||'').trim().toLowerCase();return THEMES.find(x=>x[0].toLowerCase()===low)||(THEME_AL[low]&&THEMES.find(x=>x[0]===THEME_AL[low]))||null};
 /* searches the themes used before 5.76, so decks that still have them get the new ones */
 const OLDTHQ={Spellslinger:'(t:instant or t:sorcery) mv<=2',Tokens:'o:create o:"creature token"',Lifegain:'o:"whenever you gain life"',Artifacts:'t:artifact',Enchantments:'t:enchantment',Equipment:'t:equipment',Landfall:'o:landfall',Poison:'(o:infect or o:toxic)'};
@@ -1466,10 +1510,10 @@ async function edhLoad(d){const key=d.cmd.join('|');if(!d.cmd.length||EDH[key]!=
     if(Array.isArray(cl))out.lists=cl.map(l=>({header:String(l.header||l.tag||'Cards'),cards:(l.cardviews||[]).filter(c=>c&&c.name).map(c=>({name:String(c.name),syn:typeof c.synergy==='number'?c.synergy:null,pct:c.potential_decks?(c.num_decks||c.inclusion||0)/c.potential_decks:null}))})).filter(l=>l.cards.length)}
   EDH[key]=out;const cur=deck();if(location.hash==='#deck'&&cur&&cur.cmd.join('|')===key){if(UI.themeOpen)themeSheet();else if(UI.tyOpen&&!$('#sheet').hidden&&!R)tyFillSheet(UI.tyOpen);else if($('#sheet').hidden)rerender()}}
 /* common section names and the Scryfall tag that matches them */
-const TAGSYN=[[/\bmana rocks?\b|\brocks?\b/,'otag:mana-rock'],[/\bmana dorks?\b|\bdorks?\b/,'otag:mana-dork'],[/cost reduc/,'otag:cost-reducer'],[/\bland ?ramp\b/,'otag:land-ramp'],[/\bramp\b|\bmana\b/,'otag:ramp'],
+const TAGSYN=[[/\bmana rocks?\b|\brocks?\b/,'otag:mana-rock'],[/\bmana dorks?\b|\bdorks?\b/,'otag:mana-dork'],[/cost reduc/,'otag:cost-reducer'],[/\bland ?ramp\b/,'otag:land-ramp'],[/\bramp\b|\bmana\b/,RAMPQ],
   [/card draw|card advantage|\bdraw\b/,DRAWQ],[/counter ?spells?|\bcounters?\b(?! on)/,'otag:counterspell'],[/mass (removal|disruption)/,MASSQ],[/board ?wipes?|\bwipes?\b|wraths?|sweepers?|mass (removal|disruption)/,'otag:sweeper'],
-  [/\bremoval\b|targeted (removal|disruption)|\bspot removal/,'otag:removal'],[/\btutors?\b/,'otag:tutor'],[/reanimat/,'otag:reanimate'],[/recursion/,'otag:recursion'],[/\bprotection\b/,PROT],
-  [/\bfinishers?\b|win ?con/,'otag:finisher'],[/token (makers?|generators?)|\btokens\b/,'otag:token-generator'],[/\bwheels?\b/,'otag:wheel'],[/\bblink|flicker/,'otag:flicker'],[/sac(rifice)? outlets?/,'otag:sacrifice-outlet'],[/graveyard hate/,'otag:graveyard-hate'],[/\bloot(ing|ers?)?\b/,'otag:loot']];
+  [/\bremoval\b|targeted (removal|disruption)|\bspot removal/,'otag:removal'],[/\btutors?\b/,TUTQ],[/reanimat/,'otag:reanimate'],[/recursion/,'otag:recursion'],[/\bprotection\b/,PROT],
+  [/\bfinishers?\b|win ?con/,WINQ],[/token (makers?|generators?)|\btokens\b/,TOKQ],[/\bwheels?\b/,'otag:wheel'],[/\bblink|flicker/,'otag:flicker'],[/sac(rifice)? outlets?/,'otag:sacrifice-outlet'],[/graveyard hate/,'otag:graveyard-hate'],[/\bloot(ing|ers?)?\b/,'otag:loot']];
 const NUMW2={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7};
 /* reads a mana value out of a section name: "2 mana ramp", "two-drop", "cheap removal" */
 function nameMv(low){const N=w=>NUMW2[w]??+w;const W='(\\d+|zero|one|two|three|four|five|six|seven)';let m;const cut=x=>low.replace(x,' ').replace(/\b(that|which|costs?|costing|with|mana|value|mv|cmc)\b/g,' ').replace(/\s+/g,' ').trim();
@@ -1488,11 +1532,16 @@ function nameTypes(text){let t=' '+text+' ';const hits=[];let neg=[];const sp=/\
   if(!hits.length&&sp&&!neg.length)hits.push('t:instant','t:sorcery');if(neg.length&&!hits.length&&!neg.includes('-t:land'))neg.push('-t:land');
   t=t.replace(/\b(and|or|cards?|only|that|which|costs?|costing|with|the|of|plus|kindred|tribal|typal|matters?|theme|big|small|little|good|best|key|top|extra|other|misc|utility|value|early|late|my|our)\b|[,&/+]/g,' ').replace(/\s+/g,' ').trim();
   return{q:[hits.length>1?'('+hits.join(' or ')+')':hits[0]||'',...neg].filter(Boolean).join(' '),rest:t}}
+/* Scryfall ignores a keyword it doesn't know (keyword:"vampires") and then every card matches, so only real ones are ever searched for. From Scryfall's keyword and ability word lists */
+const KWS=new Set('abandon,absorb,activate,actualize,adamant,adapt,addendum,affinity,affinitycycling,afflict,afterlife,aftermath,airbend,alliance,amass,amplify,annihilator,ascend,assemble,assimilate,assist,attach,augment,aura swap,awaken,backup,banding,bargain,basic landcycling,battalion,battle cry,battlefront,beam me up,behold,bestow,blight,blitz,bloodrush,bloodthirst,boast,bolster,bushido,buyback,cascade,cast,casualty,celebration,champion,changeling,channel,choose a background,chroma,cipher,clash,cleave,cloak,cohort,collect evidence,commander ninjutsu,companion,compleated,conjure,connive,conspire,constellation,converge,convert,convoke,corrupted,counter,coven,covercast,craft,create,crew,cumulative upkeep,cycling,dash,daybound,deathtouch,decayed,defender,delirium,delve,demonstrate,descend,desertwalk,destroy,detain,dethrone,devoid,devour,disappear,discard,discover,disguise,disturb,domain,double,double agenda,double strike,double team,draft from a spellbook,dredge,earthbend,echo,eerie,embalm,emerge,eminence,empower jace,enchant,encore,endure,enlist,enrage,entwine,epic,equip,escalate,escape,eternalize,evoke,evolve,exalted,exchange,exert,exhaust,exile,exploit,explore,extort,fabricate,face a dilemma,fading,fateful hour,fateseal,fathomless descent,fear,federation,ferocious,fight,firebending,first strike,flanking,flash,flashback,flurry,flying,food,forage,forecast,forestcycling,forestwalk,foretell,formidable,fortify,freerunning,frenzy,friends forever,fuse,gift,goad,graft,grandeur,gravestorm,halflingcycling,harmonize,harness,haste,haunt,heal,heist,hellbent,heroic,hexproof,hexproof from,hidden agenda,hideaway,horsemanship,impending,imprint,improvise,incorporate,increment,incubate,indestructible,infect,infusion,ingest,inspired,intensity,intimidate,investigate,islandcycling,islandwalk,job select,join forces,jump-start,kicker,kinfall,kinship,landcycling,landfall,landship,landwalk,learn,legacy,legendary landwalk,level up,lieutenant,lifelink,living metal,living weapon,madness,magecraft,manifest,manifest dread,max speed,mayhem,megamorph,meld,melee,menace,mentor,metalcraft,mill,miracle,mobilize,modular,monstrosity,morbid,more than meets the eye,morph,mountaincycling,mountainwalk,multikicker,mutate,myriad,nightbound,ninjutsu,nonbasic landwalk,offering,offspring,open an attraction,opus,outlast,overload,pack tactics,paradigm,paradox,parley,partner,partner with,persist,phasing,plainscycling,plainswalk,planeswalk,play,plot,poisonous,populate,power-up,prepared,proliferate,protection,prototype,provoke,prowess,prowl,radiance,raid,rally,rampage,ravenous,reach,read ahead,rebound,reconfigure,recover,recruit,regenerate,reinforce,renew,renown,repartee,replicate,retrace,reveal,revolt,riot,ripple,role token,roll to visit your attractions,sacrifice,saddle,scavenge,scry,secret council,seek,seek out,set in motion,shadow,shroud,shuffle,skulk,slivercycling,sneak,solved,soulbond,soulshift,specialize,spectacle,spell mastery,splice,split second,spree,squad,station,storied,storm,strange new worlds,strive,sunburst,support,surge,surveil,survival,suspect,suspend,swampcycling,swampwalk,sweep,tap,teamwork,tempting offer,threshold,tiered,time travel,toxic,training,trample,transfigure,transform,transmute,treasure,tribute,triple,typecycling,umbra armor,undaunted,underdog,undergrowth,undying,unearth,unleash,untap,valiant,vanishing,venture into the dungeon,vigilance,vivid,void,vote,ward,warp,waterbend,web-slinging,will of the council,will of the planeswalkers,wither,wizardcycling'.split(','));
+/* vampires -> vampire, elves -> elf, zombies -> zombie */
+const SING_X={zombies:'zombie',faeries:'faerie',detectives:'detective',heroes:'hero',mice:'mouse',fungi:'fungus',oxen:'ox'};
+const singT=w=>SING_X[w]||(/uses$/.test(w)?w.slice(0,-2):w.replace(/(ves)$/,'f').replace(/(ies)$/,'y').replace(/(ches|shes|xes)$/,m=>m.slice(0,-2)).replace(/([^su])s$/,'$1'));
 /* finds a Scryfall search for a section name by trying likely tags until one returns cards */
 async function resolveSecQ(name){const low=name.trim().toLowerCase();if(!low||/^new section$/.test(low))return null;const{mv,rest}=nameMv(low);const ty=nameTypes(mv?rest:low);const base=ty.rest;
   const wrap=q=>q.includes(' ')&&!/^\(/.test(q)?'('+q+')':q;const join=(...a)=>a.filter(Boolean).join(' ');
-  const words=base.split(' ').filter(w=>w.length>2);const sing=w=>w.replace(/(ves)$/,'f').replace(/(ies)$/,'y').replace(/(ches|shes|xes)$/,m=>m.slice(0,-2)).replace(/([^s])s$/,'$1');
-  const multi=words.length>1&&words.length<=4&&/^[a-z ]+$/.test(base)?[words.map(w=>'t:'+sing(w)).join(' or ')]:[];
+  const words=base.split(' ').filter(w=>w.length>2);
+  const multi=words.length>1&&words.length<=4&&/^[a-z ]+$/.test(base)?[words.map(w=>'t:'+singT(w)).join(' or ')]:[];
   const tags=base?[...TAGSYN.filter(([re])=>re.test(base)).map(x=>x[1]),...multi,...autoQueries(base).map(x=>x.raw)]:[];
   const cands=[...tags.map(q=>join(wrap(q),ty.q)),...(ty.q?[ty.q]:[])].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,7);
   /* a name that's only a mana value ("1-drops") means every card at that mana value */
@@ -1503,10 +1552,12 @@ async function secAutoQ(s,quiet){if(s.q&&!s.qAuto)return;const r=await resolveSe
 /* searches to try for a section the user named, best guess first */
 function autoQueries(name){const low=name.trim().toLowerCase();const slug=low.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(!slug)return[];const out=[];
   const lib=themeLib(low)||THEMES.find(t=>t[2]&&(t[0].toLowerCase()===low||(low.length>3&&(t[0].toLowerCase().includes(low)||low.includes(t[0].toLowerCase())))));
+  if(THEME_Q[low])out.push({raw:THEME_Q[low],why:'the '+name.trim()+' theme search'});
   if(lib)out.push({raw:lib[2],why:'the '+lib[0]+' theme search'});
-  if(/^[a-z][a-z ]*$/.test(low))out.push({raw:'keyword:"'+low+'"',why:'cards with the keyword "'+low+'"'});
-  if(/^[a-z]+$/.test(low)){const one=low.replace(/(ves)$/,'f').replace(/(ies)$/,'y').replace(/(ches|shes|xes)$/,m=>m.slice(0,-2)).replace(/([^s])s$/,'$1');out.push({raw:'t:'+one,why:'cards with the type "'+one+'"'})}
-  out.push({raw:'otag:gives-'+slug,why:'the Scryfall tag "gives-'+slug+'"'},{raw:'otag:'+slug,why:'the Scryfall tag "'+slug+'"'},{raw:'o:"'+low.replace(/"/g,'')+'"',why:'card text containing "'+low+'"'});return out}
+  if(KWS.has(low))out.push({raw:'keyword:"'+low+'"',why:'cards with the keyword "'+low+'"'});
+  const kin=low.replace(/\s+(kindred|tribal|typal|theme|matters?)$/,'');
+  if(/^[a-z]+$/.test(kin)){const one=singT(kin);out.push({raw:'t:'+one,why:'cards with the type "'+one+'"'})}
+  out.push({raw:'otag:gives-'+slug,why:'the Scryfall tag "gives-'+slug+'"'},{raw:'otag:'+slug,why:'the Scryfall tag "'+slug+'"'},...(/[^su]s$/.test(slug)?[{raw:'otag:'+slug.slice(0,-1),why:'the Scryfall tag "'+slug.slice(0,-1)+'"'}]:[]),{raw:'o:"'+low.replace(/"/g,'')+'"',why:'card text containing "'+low+'"'});return out}
 /* searches to try: a saved search is trusted unless it is a bare Scryfall tag, which may not exist */
 const bareTag=q=>/^otag:[a-z0-9-]+$/.test(q||'');
 function candsFor(q,name){const g=autoQueries(name);if(q&&!bareTag(q))return[{raw:q,why:''}];return q?[{raw:q,why:''},...g.filter(x=>x.raw!==q)]:g}
@@ -1515,13 +1566,13 @@ async function resolveTheme(t){if(t.ok&&t.q)return t.q;for(const c of candsFor(t
 const BASICS_RE=/^(ramp|mana ramp|card draw|draw|card advantage|removal|interaction|lands?|mana rocks?|board wipes?|counterspells?|protection|tutors?)$/i;
 /* the deck section that already covers a theme name (Ramp, Draw, Counterspells...), by name or by the same Scryfall tag */
 function secCovering(d,name){const low=name.trim().toLowerCase();const tag=(TAGSYN.find(([re])=>re.test(low))||[])[1];const one=w=>w.replace(/s$/,'');
-  return d.sections.find(x=>{const n=x.name.toLowerCase();return one(n)===one(low)||(tag&&(x.q||'').split(/[ ()]/).includes(tag))||(tag&&(TAGSYN.find(([re])=>re.test(n))||[])[1]===tag)})}
+  return d.sections.find(x=>{const n=x.name.toLowerCase();return one(n)===one(low)||(tag&&(x.q===tag||(x.q||'').split(/[ ()]/).includes(tag)))||(tag&&(TAGSYN.find(([re])=>re.test(n))||[])[1]===tag)})}
 function themeSuggest(d){const seen=new Set();const sugg=[];const push=(name,target,q,src)=>{const k=name.toLowerCase();if(seen.has(k))return;seen.add(k);sugg.push({name,target,q,src})};
-  const cs=d.cmd.map(card);const text=cs.map(c=>c.o+' '+c.t).join(' ');const subs=[...new Set(cs.filter(c=>/Creature/.test(c.t.split(' // ')[0])).flatMap(c=>(c.t.split(' // ')[0].split('—')[1]||'').trim().split(/\s+/).filter(Boolean)))];const used=new Set();
+  const cs=d.cmd.map(card);const text=cs.map(c=>c.o+' '+c.t).join(' ');const subs=[...new Set(cs.filter(c=>/Creature/.test(c.t.split(' // ')[0])).flatMap(c=>(c.t.split(' // ')[0].split('—')[1]||'').replace('Time Lord','Time_Lord').trim().split(/\s+/).filter(Boolean).map(x=>x.replace('_',' '))))];const tq=x=>'t:'+(/ /.test(x)?'"'+x.toLowerCase()+'"':x.toLowerCase());const used=new Set();
   ((EDH[d.cmd.join('|')]||{}).tags||[]).forEach(({v:t,slug})=>{const lib=themeLib(t);const sub=subs.find(s=>t.toLowerCase().startsWith(s.toLowerCase().slice(0,Math.max(2,s.length-1))));if(sub)used.add(sub);
     /* an EDHREC tag becomes a section; its suggestions come from the Scryfall tag of the same name */
-    push(t,lib?lib[1]:sub?15:10,lib?lib[2]:sub?'t:'+sub.toLowerCase():'','EDHREC')});
-  subs.forEach(s=>{if(!used.has(s))push(s+' Kindred',15,'t:'+s.toLowerCase(),'card')});
+    push(t,lib?lib[1]:sub?15:10,lib?lib[2]:sub?tq(sub):'','EDHREC')});
+  subs.forEach(s=>{if(!used.has(s))push(s+' Kindred',15,tq(s),'card')});
   if(cs.length)THEMES.forEach(t=>{if(t[3]&&t[3].test(text))push(t[0],t[1],t[2],'card')});
   const rest=THEMES.filter(t=>!seen.has(t[0].toLowerCase())).map(t=>({name:t[0],target:t[1],q:t[2]}));return{sugg,rest}}
 function catSelect(d){const{sugg,rest}=themeSuggest(d);UI.cats=[...sugg,...rest];const o=(c,i)=>`<option value="${i}">${esc(c.name)}${c.src==='EDHREC'?' (EDHREC)':''}</option>`;
@@ -1556,7 +1607,7 @@ function statSheet(k){const d=deck();UI.stat=k;const rows=deckRows(d);let body='
      <h3>Missing ${miss.reduce((a,r)=>a+r.need,0)}</h3><div class="list">${miss.map(r=>statRow(r.n,r.need,isBasic(r.n)?'Basic land':'',money(card(r.n).p*r.need))).join('')||'<div class="empty">Nothing missing.</div>'}</div>`}
   if(k==='value'){const all=rows.map(r=>({...r,v:dPrice(d,r.n)*r.q})).sort((a,b)=>b.v-a.v);const tot=all.reduce((a,r)=>a+r.v,0);
     const have=all.reduce((a,r)=>a+dPrice(d,r.n)*Math.min(r.q,owned(r.n)),0);const noP=all.filter(r=>!dPrice(d,r.n)).length;
-    body=`<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${money(tot)}</b><span>Whole deck</span></div><div class="stat"><b class="num">${money(have)}</b><span>You own</span></div><div class="stat"><b class="num">${money(tot-have)}</b><span>To buy</span></div></div>
+    body=`<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${moneyT(tot)}</b><span>Whole deck</span></div><div class="stat"><b class="num">${moneyT(have)}</b><span>You own</span></div><div class="stat"><b class="num">${moneyT(tot-have)}</b><span>To buy</span></div></div>
      ${buyBox(d)}<h3>Most expensive first</h3><div class="list">${all.map(r=>{const sub=owned(r.n)>=r.q?'Owned':owned(r.n)?'Own '+owned(r.n)+' of '+r.q:'';const pr=r.v?money(r.v):'no price';if(!owned(r.n))return statRow(r.n,r.q,sub,pr);const on=UI.buyAll||(d.buyAlso||[]).includes(r.n);
       return`<div class="item"><button class="name ghost" style="text-align:left;color:inherit;padding:0;flex:1;min-width:0" data-act="peek" data-n="${esc(r.n)}">${r.q>1?r.q+'× ':''}${esc(r.n)}<br><span class="muted small">${sub}${on?' · in the order':''}</span></button><span class="num small">${pr}</span>${UI.buyAll?'':`<button class="sm${on?' pri':''}" data-act="buyOne" data-n="${esc(r.n)}" aria-pressed="${on}">${on?'✓ Buy':'+ Buy'}</button>`}</div>`}).join('')}</div>
      <p class="muted small" style="margin:0">Prices are Scryfall's lowest US price for each card${noP?`; ${noP} card${noP>1?'s have':' has'} no listed price`:''}. Store prices will differ.</p>`}
@@ -1650,7 +1701,7 @@ const brWhy=e=>{const pl=(n,w)=>n+' '+w+(n===1?'':'s');return[e.gc.length?pl(e.g
 const LGRUN={};
 function queueLg(d){if(LGRUN[d.id])return;const need=[...new Set([...d.cmd,...d.cards.map(c=>c.n)])].filter(n=>CARDS[n]&&CARDS[n].lg===undefined);if(!need.length)return;LGRUN[d.id]=1;
   setTimeout(async()=>{let ok=true;for(let i=0;i<need.length;i+=75){try{const j=await sf('/cards/collection',{identifiers:need.slice(i,i+75).map(n=>({name:n.split(' // ')[0]}))});(j.data||[]).forEach(slim)}catch(e){ok=false;break}}
-    if(ok){const idx=lowerIndex();need.forEach(n=>{const c=CARDS[n];if(!c||c.lg!==undefined)return;const x=idx.get(n.toLowerCase())||idx.get(n.split(' // ')[0].toLowerCase());c.lg=x&&x.lg!==undefined?x.lg:''});save(false)}
+    if(ok){const idx=lowerIndex();need.forEach(n=>{const c=CARDS[n];if(!c||c.lg!==undefined)return;const x=idxGet(idx,n);c.lg=x&&x.lg!==undefined?x.lg:''});save(false)}
     LGRUN[d.id]=ok?0:2;if(location.hash==='#deck'&&deck()===d&&$('#sheet').hidden)rerender()},1500)}
 function deckCheck(d){const id=ident(d),rows=deckRows(d),t=total(d),out=[];
   out.push(!d.cmd.length?{ok:0,t:'No commander yet',act:'setCmd',btn:'Set commander'}:d.cmd.length>1&&!pairOk(d.cmd[0],d.cmd[1])?{ok:0,t:`${shortCmd(d.cmd[0])} and ${shortCmd(d.cmd[1])} can't be commanders together`,sub:'Two commanders both need Partner or Friends forever, or one needs Choose a Background or Doctor\'s companion and the other has to be what it names.'}:{ok:1,t:'Commander: '+d.cmd.map(shortCmd).join(' + ')});
@@ -1731,7 +1782,7 @@ async function autofill(d,only,opt){
   pool.filter(x=>!anyLand(x.n)&&want(x)).sort((a,b)=>pick(b)-pick(a)).slice(0,170).forEach(x=>addC(x.n,pick(x)+.3));
   let landPool=pool.filter(x=>pureLand(x.n)&&!isBasic(x.n)&&want(x)).sort((a,b)=>(b.score+ownB(b.n))-(a.score+ownB(a.n)));
   if(!landPool.length&&landSec&&(!only||only===landSec.id)){prog('Searching Scryfall for lands…');let cs=[];const lq='('+(landSec.q||'t:land -t:basic')+')'+idf(d);
-    try{cs=await search(lq+(ident(d).length>1?prodFilter(d,true):''))}catch(e){}if(!cs.length)try{cs=await search(lq)}catch(e){}
+    try{cs=await search(lq+(ident(d).length>1?prodFilter(d,true):ident(d).length?'':' produces:c'))}catch(e){}if(!cs.length)try{cs=await search(lq)}catch(e){}
     landPool=cs.filter(c=>pureLand(c.n)&&!isBasic(c.n)&&!inDeck(d,c.n)&&want(c)).slice(0,40).map((c,j)=>({n:c.n,score:1-j/40,why:'search'})).sort((a,b)=>(b.score+ownB(b.n))-(a.score+ownB(a.n)))}
   const searchSec=fixed.filter(s=>need(s)>0);
   for(let i=0;i<searchSec.length;i++){const s=searchSec[i];prog('Searching for '+s.name+' cards ('+(i+1)+' of '+searchSec.length+')');
@@ -1741,7 +1792,7 @@ async function autofill(d,only,opt){
     cs.filter(c=>!anyLand(c.n)&&want(c)).slice(0,45).forEach((c,j)=>addC(c.n,.25*(1-j/45),s.id))}
   // 2. check every candidate against every section, so cards that fit several sections are known
   const list=[...C.values()];
-  if(list.length&&targets.length){try{const res=await matchSections(d,list.map(c=>({n:c.n})),(s,i,n)=>prog('Checking which cards fit '+s.name+' ('+(i+1)+' of '+n+')'));
+  if(list.length&&targets.length){try{const res=await matchSections(d,list.map(c=>({n:c.n})),(s,i,n)=>prog('Checking which cards fit '+s.name+' ('+(i+1)+' of '+n+')'),(s,n)=>{const c=C.get(n);return!!c&&c.fits.has(s.id)});
     res.forEach(r=>r.names.forEach(n=>{const c=C.get(n);if(c)c.fits.add(r.s.id)}))}catch(e){}}
   const FX=opt.fit!==false?fitCtx(d):null;const fitV=n=>FX?fitAdj(FX,n).v:0;
   const put=(c,s,why)=>{if(inDeck(d,c.n))return false;if(!brRoom(c.n))return false;if(FX)fitAdd(FX,c.n);const also=[...c.fits].filter(i=>i!==s.id&&i!==landSec?.id);d.cards.push({n:c.n,s:s.id,q:1,...(also.length?{x:also}:{})});C.delete(c.n);log.push({n:c.n,s:s.name,why,multi:also.length});return true};
@@ -1771,7 +1822,8 @@ async function autofill(d,only,opt){
       ks.map((k,i)=>[w[k]*b/sum-split[i],i]).sort((a,c)=>c[0]-a[0]).forEach(([,i])=>{if(left>0){split[i]++;left--}});
       ks.forEach((k,i)=>{if(!split[i])return;const n=names[i];const e=d.cards.find(c=>c.n===n);if(e)e.q+=split[i];else d.cards.push({n,s:landSec.id,q:split[i]});log.push({n,s:landSec.name,why:'basic',q:split[i]})})}}
   save();rerender();
-  log.short=fixed.filter(s=>need(s)>0).map(s=>({name:s.name,n:need(s),why:done.has(s.id)?'none':'room'}));return log}
+  log.short=fixed.filter(s=>need(s)>0).map(s=>({name:s.name,n:need(s),why:done.has(s.id)?'none':'room'}));
+  if(total(d)<100)flex.filter(s=>need(s)>0).slice(0,1).forEach(s=>log.short.push({name:s.name,n:Math.min(need(s),100-total(d)),why:d.themes.length?'none':'themes'}));return log}
 function afAsk(sid){const d=deck();if(!d.cmd.length){toast('Pick a commander first');return}const s=sid&&secOf(d,sid);
   if(UI.afDeck!==d.id){const g=d.goal||{};UI.af={own:true,ownOnly:!!g.own,cap:g.cap||0};UI.afDeck=d.id}const o=UI.af;if(!o.mode)o.mode='syn';if(o.fit===undefined)o.fit=true;
   sheet(s?'Autofill '+s.name:'Autofill deck',`<p style="margin:0">${s?`Fills <b>${esc(s.name)}</b> up to ${s.flex?'about ':''}${s.target} cards`:`Fills every section up to its target and stops at 100 cards`}, ${S.noEdh?`using ${s?'the section\'s':'each section\'s'} own Scryfall search, most played cards first.${s&&/land/i.test(s.name)||!s?' Lands come from the Lands section\'s search plus basics split by your mana symbols.':''}`:`using what EDHREC players run with ${esc(d.cmd.join(' + '))} first, then ${s?'the section\'s':'each section\'s'} own Scryfall search.${s&&/land/i.test(s.name)||!s?' Lands use EDHREC\'s land picks plus basics split by your mana symbols.':''}`}</p>
@@ -1793,7 +1845,7 @@ async function afRun(sid){const d=deck();sheet('Autofilling…','<div id="afP" c
      if(sid&&!(ls&&ls.id===sid)&&100-d.cmd.length-Math.max(lg,L)-Sp<=0)return`There's no room for more spells: ${Sp} spells, ${Math.max(lg,L)} slots kept for lands (your Lands target) and your commander already make 100. Cut a few cards, or lower the Lands target.`;
      return'Every section is already at its target, or no fitting cards were found.'})()}</p>`}
    ${Object.keys(by).map(k=>`<h3>${esc(k)} <span class="muted small num">+${by[k].reduce((a,l)=>a+(l.q||1),0)}</span></h3><div class="list">${by[k].map(l=>statRow(l.n,l.q||1,l.why==='multi'?'Counts in more than one section':l.why==='edhrec'?'EDHREC pick':l.why==='theme'?'EDHREC pick, fits your themes':l.why==='search'?'From the section\'s search':'',owned(l.n)?'Owned':card(l.n).p?money(card(l.n).p):'')).join('')}</div>`).join('')}
-   ${log.short&&log.short.length?`<div class="secbox" style="padding:10px 12px"><b>Still short</b>${log.short.map(x=>`<p class="small" style="margin:4px 0 0">${esc(x.name)} needs ${x.n} more. ${x.why==='room'?'The deck hit 100 cards first. Remove a few Plan cards and run Autofill again.':'No more cards matched its search. Try Fill on that section, or change its search in Edit sections.'}</p>`).join('')}</div>`:''}
+   ${log.short&&log.short.length?`<div class="secbox" style="padding:10px 12px"><b>Still short</b>${log.short.map(x=>`<p class="small" style="margin:4px 0 0">${esc(x.name)} needs ${x.n} more. ${x.why==='themes'?'Pick themes under Plan at the top of the deck, then run Autofill again.':x.why==='room'?'The deck hit 100 cards first. Remove a few Plan cards and run Autofill again.':'No more cards matched its search. Try Fill on that section, or change its search in Edit sections.'}</p>`).join('')}</div>`:''}
    <p class="muted small" style="margin:0">Cards marked "counts in more than one section" fill several sections with one slot. Tap a card to see it.</p>`,
    added?`<div class="row"><button data-act="afUndo">Undo</button><button class="pri grow" data-act="close">Keep</button></div>`:'')}
 function vDeck(){
@@ -1819,7 +1871,7 @@ function vDeck(){
    ${dtab==='stats'?`<div class="stats">
      <button class="stat" data-act="stCards"><b class="num">${total(d)}/100</b><span>Cards</span></button>
      <button class="stat" data-act="stOwned"><b class="num">${own}</b><span>Owned</span></button>
-     <button class="stat" data-act="stValue"><b class="num">${money(val)}</b><span>Value</span></button>
+     <button class="stat" data-act="stValue"><b class="num">${moneyT(val)}</b><span>Value</span></button>
      <button class="stat" data-act="stGC"><b class="num">${gc}</b><span>Changers</span></button>
    </div>
    <div class="secbox dckbox"><span class="grp" style="margin:0">Deck check</span>${dckHtml(d)}</div>
@@ -2256,7 +2308,7 @@ async function ownedMatch(q,names,prog){const ent=OWNQ[q]=OWNQ[q]||{c:{},h:{}};c
     chunk.forEach(n=>ent.c[n]=1);ownqSave()}
   return new Set(names.filter(n=>ent.h[n]))}
 /* roles to filter your collection by; Draw is worked out on this device from each card's text */
-const CROLES=[['draw','Draw',''],['ramp','Ramp','otag:ramp'],['rock','Mana rocks','otag:mana-rock'],['removal','Removal','otag:removal'],['wipe','Board wipes','otag:sweeper'],['counter','Counterspells','otag:counterspell'],['tutor','Tutors','otag:tutor'],['prot','Protection',PROT],['recur','Recursion','otag:recursion'],['tokens','Token makers','otag:token-generator']];
+const CROLES=[['draw','Draw',''],['ramp','Ramp',RAMPQ],['rock','Mana rocks','otag:mana-rock'],['removal','Removal','otag:removal'],['wipe','Board wipes','otag:sweeper'],['counter','Counterspells','otag:counterspell'],['tutor','Tutors',TUTQ],['prot','Protection',PROT],['recur','Recursion','otag:recursion'],['tokens','Token makers',TOKQ]];
 const CSORTS=[['name','Name A–Z'],['new','Newest added'],['old','Oldest added'],['phi','Price high–low'],['plo','Price low–high'],['val','Total value']];
 const eachP=n=>{const q=owned(n);return q?ownVal(n)/q:(card(n).p||0)};
 function collSortList(L){const k=S.collSort||'name';if(k==='name')return L.sort((a,b)=>a.localeCompare(b));
@@ -2270,7 +2322,7 @@ function vColl(){
   page('<h1>Collection</h1>','<button class="sm wideonly" data-act="collImport">'+ico('import')+'Import</button><button class="sm wideonly" data-act="collExport">'+ico('export')+'Export</button><button class="sm phoneonly" data-act="collMore" aria-label="More: import, export">⋯</button><button class="sm" data-act="collAdd">'+ico('plus')+'Add</button><button class="sm pri" data-act="scan">'+ico('scan')+'Scan</button>',`
    ${(S.todo||[]).length?`<button class="secbox todo" data-act="todoOpen" style="text-align:left;padding:12px;display:flex;gap:10px;align-items:center;width:100%"><span class="grow"><b>To finish · ${S.todo.length}</b><br><span class="muted small">${[todoN('name')&&todoN('name')+' card'+(todoN('name')>1?'s':'')+' to identify',todoN('print')&&todoN('print')+' printing'+(todoN('print')>1?'s':'')+' to pick'].filter(Boolean).join(' · ')}</span></span><span class="muted">›</span></button>`:''}
    ${(()=>{const h=trN(trHaves().map(n=>[n,trHave(n)])),w=trN(trWants().map(n=>[n,TR().want[n]]));return`<button class="secbox trentry" data-act="tradeOpen"><span class="ei" style="font-size:24px;display:flex" aria-hidden="true">${ico('swap','solo')}</span><span class="grow"><b>Trade</b><br><span class="muted small">${h||w?`${h} for trade · ${w} wanted`:"Mark cards for trade, keep a wants list and work out trades"}</span></span><span class="muted">›</span></button>`})()}
-   <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${names.length}</b><span>Unique</span></div><div class="stat"><b class="num">${tot}</b><span>Cards</span></div><div class="stat"><b class="num">${money(val)}</b><span>Value</span></div></div>
+   <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="num">${names.length}</b><span>Unique</span></div><div class="stat"><b class="num">${tot}</b><span>Cards</span></div><div class="stat"><b class="num">${moneyT(val)}</b><span>Value</span></div></div>
    ${names.length?`<input id="collQ" type="search" placeholder="Find a card you own" value="${esc(UI.collQ)}" aria-label="Find a card you own">
    <div class="chips dtabs"><button class="chip ${UI.collColor?'':'on'}" data-act="collColor" data-c="">All</button>${COLORS.map(c=>`<button class="chip ${UI.collColor===c?'on':''}" data-act="collColor" data-c="${c}">${c}</button>`).join('')}</div>
    <div class="row"><select id="collSortSel" class="grow half" aria-label="Sort cards">${CSORTS.map(([k,l])=>`<option value="${k}" ${(S.collSort||'name')===k?'selected':''}>↕ ${l}</option>`).join('')}</select>
@@ -2281,11 +2333,12 @@ function vColl(){
    <div class="${!UI.cSel&&S.collPics?'rgrid':'list'}" id="collList">${collRows(collShown())}</div>`:`<div class="empty">Your collection is empty. Tap <b>Scan</b> to add cards with the camera, <b>Add</b> to search by name, or <b>Import</b> for an Excel file, a scanner app's CSV or a pasted list. Cards you own get a green dot in every deck, and each deck has a pull list that tells you where to find them.</div>`}`);
 }
 const collTiles=show=>show.slice(0,300).map(n=>{const u=ownImg(n);const f=foilQ(n);return`<div class="rtile"><button class="info" data-act="collCard" data-n="${esc(n)}" aria-label="${esc(n)}">${u?`<img loading="lazy" alt="${esc(n)}" src="${esc(u)}">`:`<span class="rname">${esc(n)}</span>`}${S.coll[n]>1?`<span class="rq">×${S.coll[n]}${pxOf(n).length?` · ${pxOf(n).length+1} prints`:''}</span>`:''}${f?`<span class="rfoil">✦ ${f===owned(n)?'foil':f+' foil'}</span>`:''}</button>
-  <div class="rqty"><button class="sm" data-act="collDec" data-n="${esc(n)}" aria-label="Remove one ${esc(n)}">−</button><b class="num">${S.coll[n]}</b><button class="sm" data-act="collInc" data-n="${esc(n)}" aria-label="Add one ${esc(n)}">+</button></div></div>`}).join('')+(show.length>300?`<div class="muted small" style="grid-column:1/-1">Showing 300 of ${show.length}. Filter to narrow down.</div>`:'')||'<div class="muted" style="grid-column:1/-1">No matches.</div>';
+  <div class="rqty"><button class="sm" data-act="collDec" data-n="${esc(n)}" aria-label="Remove one ${esc(n)}">−</button><b class="num">${S.coll[n]}</b><button class="sm" data-act="collInc" data-n="${esc(n)}" aria-label="Add one ${esc(n)}">+</button></div></div>`}).join('')+(show.length>300?`<div class="muted small" style="grid-column:1/-1">Showing 300 of ${show.length}. Filter to narrow down.</div>`:'')||`<div class="muted" style="grid-column:1/-1">${collNone()}</div>`;
 const sortHint=n=>{const k=S.collSort||'name';if(k==='phi'||k==='plo')return eachP(n)?' · '+money(eachP(n))+(owned(n)>1?' each':''):' · no price';if(k==='val')return ownVal(n)?' · '+money(ownVal(n))+' total':' · no price';
   if(k==='new'||k==='old'){const t=(S.addedAt||{})[n];return t&&t>(S.addedSince||Infinity)+60000?' · added '+new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}return''};
-const collRows=show=>!UI.cSel&&S.collPics&&S.look!=='work'?collTiles(show):UI.cSel?show.slice(0,600).map(n=>`<button class="item csel ${UI.cSel.has(n)?'on':''}" data-act="cSelTog" data-n="${esc(n)}" aria-pressed="${UI.cSel.has(n)}"><span class="box" aria-hidden="true">${UI.cSel.has(n)?'✓':''}</span><span class="name">${esc(n)}<br><span class="muted small">${esc(S.loc[n]||'No location')} · ${colorOf(n)}</span></span><b class="num">${S.coll[n]}</b></button>`).join('')+(show.length>600?`<div class="item muted small">Showing 600 of ${show.length}. Filter to narrow down.</div>`:'')||'<div class="item muted">No matches.</div>'
- :show.slice(0,300).map(n=>`<div class="item"><button class="name ghost" style="text-align:left;color:inherit;padding:0" data-act="collCard" data-n="${esc(n)}">${esc(n)}${UI.collRole==='draw'?(x=>x?`<br><span class="pill ${x.k==='s'||x.k==='b'||x.k==='m'?'plain':drawTier(x)==='High'?'ok':''} dpill${x.k==='s'||x.k==='m'?' sel':''}">${drawLbl(x,1)}</span>`:'')(drawAuto(n)):''}<br><span class="muted small">${esc(S.loc[n]||'No location')} · ${colorOf(n)}${sortHint(n)}${pxOf(n).length?` · ${pxOf(n).length+1} printings`:prtOf(n)?' · '+esc(prtLabel(prtOf(n))):''}${foilQ(n)?` · <span style="white-space:nowrap">✦ ${foilQ(n)===owned(n)?(owned(n)>1?'all foil':'foil'):foilQ(n)+' foil'}</span>`:''}</span></button><button class="sm" data-act="collDec" data-n="${esc(n)}" aria-label="Remove one ${esc(n)}">−</button><b class="num" style="min-width:22px;text-align:center">${S.coll[n]}</b><button class="sm" data-act="collInc" data-n="${esc(n)}" aria-label="Add one ${esc(n)}">+</button></div>`).join('')+(show.length>300?`<div class="item muted small">Showing 300 of ${show.length}. Filter to narrow down.</div>`:'')||'<div class="item muted">No matches.</div>';
+const collNone=()=>UI.collRole&&UI.roleBusy?'Still checking your cards…':'No matches.';
+const collRows=show=>!UI.cSel&&S.collPics&&S.look!=='work'?collTiles(show):UI.cSel?show.slice(0,600).map(n=>`<button class="item csel ${UI.cSel.has(n)?'on':''}" data-act="cSelTog" data-n="${esc(n)}" aria-pressed="${UI.cSel.has(n)}"><span class="box" aria-hidden="true">${UI.cSel.has(n)?'✓':''}</span><span class="name">${esc(n)}<br><span class="muted small">${esc(S.loc[n]||'No location')} · ${colorOf(n)}</span></span><b class="num">${S.coll[n]}</b></button>`).join('')+(show.length>600?`<div class="item muted small">Showing 600 of ${show.length}. Filter to narrow down.</div>`:'')||`<div class="item muted">${collNone()}</div>`
+ :show.slice(0,300).map(n=>`<div class="item"><button class="name ghost" style="text-align:left;color:inherit;padding:0" data-act="collCard" data-n="${esc(n)}">${esc(n)}${UI.collRole==='draw'?(x=>x?`<br><span class="pill ${x.k==='s'||x.k==='b'||x.k==='m'?'plain':drawTier(x)==='High'?'ok':''} dpill${x.k==='s'||x.k==='m'?' sel':''}">${drawLbl(x,1)}</span>`:'')(drawAuto(n)):''}<br><span class="muted small">${esc(S.loc[n]||'No location')} · ${colorOf(n)}${sortHint(n)}${pxOf(n).length?` · ${pxOf(n).length+1} printings`:prtOf(n)?' · '+esc(prtLabel(prtOf(n))):''}${foilQ(n)?` · <span style="white-space:nowrap">✦ ${foilQ(n)===owned(n)?(owned(n)>1?'all foil':'foil'):foilQ(n)+' foil'}</span>`:''}</span></button><button class="sm" data-act="collDec" data-n="${esc(n)}" aria-label="Remove one ${esc(n)}">−</button><b class="num" style="min-width:22px;text-align:center">${S.coll[n]}</b><button class="sm" data-act="collInc" data-n="${esc(n)}" aria-label="Add one ${esc(n)}">+</button></div>`).join('')+(show.length>300?`<div class="item muted small">Showing 300 of ${show.length}. Filter to narrow down.</div>`:'')||`<div class="item muted">${collNone()}</div>`;
 
 function vSetup(){storageInfo().then(o=>{const e=$('#stInfo');if(!e)return;const mb=o.used!=null?' Using '+(o.used/1048576).toFixed(1)+' MB.':'';e.textContent=`Saved in the browser's ${STORE==='large'?'large':'small'} storage.${mb}${o.kept===true?' Protected from automatic clearing.':o.kept===false?' The browser may clear it if the device runs low on space, so keep backups.':''}`});
   
@@ -2322,13 +2375,14 @@ const anyLand=n=>/Land/.test(card(n).t);              /* a land on either face, 
 const pureLand=n=>/Land/.test(frontOf(card(n).t));    /* a land on the front: nothing else to check */
 /* Scryfall does not list a card's tags, so for each section this asks Scryfall which of the given cards match that
    section's search. Returns [{s, names:Set}] in deck order. */
-async function matchSections(d,cards,step){const landSec=d.sections.find(s=>/land/i.test(s.name));
+/* known(s,name): already known to fit that section, so it isn't asked again */
+async function matchSections(d,cards,step,known){const landSec=d.sections.find(s=>/land/i.test(s.name));
   const pool=cards.filter(c=>!pureLand(c.n)&&c.n.indexOf('"')<0);const nm=c=>c.n;
   for(const t of d.themes)await resolveTheme(t);
   const tq=t=>t.q||(autoQueries(t.name)[0]||{}).raw||'';
   const qs=d.sections.filter(s=>s!==landSec).map(s=>({s,list:(s.role==='plan'?[s.q,...d.themes.map(tq)]:[s.q||(s.flex?'':tq(s))]).filter(Boolean)})).filter(x=>x.list.length);const out=[];
-  for(let i=0;i<qs.length&&pool.length;i++){const{s,list}=qs[i];if(step)step(s,i,qs.length);const names=new Set();
-    for(const q of list)for(const ch of qChunks(q,pool,nm)){let hits;try{hits=(await sf('/cards/search?q='+encodeURIComponent('('+q+') ('+qNames(ch,nm)+')'))).data.map(x=>x.name)}catch(e){break}
+  for(let i=0;i<qs.length&&pool.length;i++){const{s,list}=qs[i];if(step)step(s,i,qs.length);const names=new Set();const ask=known?pool.filter(c=>!known(s,c.n)||(names.add(c.n),false)):pool;
+    for(const q of list.flatMap(x=>qFit(x)))for(const ch of qChunks(q,ask,nm)){let hits;try{hits=(await sf('/cards/search?q='+encodeURIComponent('('+q+') ('+qNames(ch,nm)+')'))).data.map(x=>x.name)}catch(e){break}
       const set=new Set(hits.flatMap(n=>[n,frontOf(n)]));ch.forEach(c=>{if(set.has(c.n)||set.has(frontOf(c.n)))names.add(c.n)})}
     out.push({s,names})}
   return out}
@@ -2350,7 +2404,7 @@ async function runThemes(d){const ps=planSec(d);if(!ps||!d.themes.length)return 
   const todo=d.cards.filter(c=>inPlan(d,c,ps)&&!(c.n in m.c));if(!todo.length)return true;
   const pool=todo.filter(c=>c.n.indexOf('"')<0);const nm=c=>c.n;
   const got={};
-  for(const t of d.themes){const q=thQ(t);if(!q)continue;
+  for(const t of d.themes)for(const q of qFit(thQ(t))){if(!q)continue;
     for(const ch of qChunks(q,pool,nm)){let hits;try{hits=(await sf('/cards/search?q='+encodeURIComponent('('+q+') ('+qNames(ch,nm)+')'))).data.map(x=>x.name)}catch(e){if(/reach Scryfall/.test(e.message))return false;break}
       const set=new Set(hits.flatMap(n=>[n,frontOf(n)]));ch.forEach(c=>{if(set.has(c.n)||set.has(frontOf(c.n)))(got[c.n]=got[c.n]||[]).includes(t.name)||got[c.n].push(t.name)})}}
   if(d.thm!==m||thKey(d)!==k)return true;
@@ -2438,14 +2492,15 @@ function drawRes(){const box=$('#res');if(!box||!R)return;
   if(R.err){box.innerHTML=`<div class="empty">${esc(R.err)}</div>`;return}
   const cs=shown();const d=deck();const picChip=`<button class="chip" data-act="rPics" aria-label="${S.resPics?'Show as a list':'Show as pictures'}">${S.resPics?ico('list')+'List':ico('grid')+'Pictures'}</button>`;
   const chipRow=!(R.ctx.k==='deck'&&R.fill);let head=(chipRow&&cs.length?`<div class="chips">${picChip}</div>`:'')+(R.note?`<p class="muted small" style="margin:0">${esc(R.note)}</p>`:'');
-  {const fm=UI.fillMv;if(fm&&R.ctx&&R.ctx.sid===fm.sid&&(fm.mv.length||fm.n))head+=`<p class="small" style="margin:0 0 6px">${fm.n?`<b>Looking for ${fm.n} more</b> to hit your target. `:''}${fm.mv.length?`Showing only ${mvLbl(fm.mv)} cards. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="fillMvOff">Show every mana value</button>`:''}</p>`}
-  if(R.added&&R.added.length)head+=`<p class="small" style="margin:0 0 8px"><b>Added ${R.added.length}:</b> <span class="muted">${esc(R.added.join(', '))}</span></p>`;
+  {const fm=UI.fillMv;if(fm&&R.ctx&&R.ctx.sid===fm.sid&&(fm.mv.length||fm.n))head+=`<p class="small" style="margin:0">${fm.n?`<b>Looking for ${fm.n} more</b> to hit your target. `:''}${fm.mv.length?`Showing only ${mvLbl(fm.mv)} cards. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="fillMvOff">Show every mana value</button>`:''}</p>`}
+  if(R.ctx.k==='cmd'&&d.cmd.length)head=`<div class="chips">${d.cmd.map(n=>`<button class="chip on" data-act="pick" data-n="${esc(n)}" aria-label="Remove ${esc(n)} as commander">${esc(shortCmd(n))} ✕</button>`).join('')}</div>`+head;
+  if(R.added&&R.added.length)head+=`<p class="small" style="margin:0"><b>Added ${R.added.length}:</b> <span class="muted">${esc(R.added.join(', '))}</span></p>`;
   if(R.ctx.k==='deck'&&R.fill&&R.ctx.ty){head+=`<div class="chips"><button class="chip ${R.ownedFirst?'on':''}" data-act="rOwnedFirst">Owned first</button><button class="chip ${R.ownedOnly?'on':''}" data-act="rOwnedOnly">Owned only</button>${picChip}</div><p class="muted small" style="margin:0">Cards you add are filed into your sections automatically.</p>`}
   else if(R.ctx.k==='deck'&&R.fill){const s=secOf(d,R.ctx.sid);const need=s?Math.max(0,s.target-cnt(inSec(d,s.id))):0;
     head+=`<div class="chips"><button class="chip ${R.ownedFirst?'on':''}" data-act="rOwnedFirst">Owned first</button><button class="chip ${R.ownedOnly?'on':''}" data-act="rOwnedOnly">Owned only</button>${picChip}${R.noFit?'':`<button class="chip ${S.fillFit!==false?'on':''}" data-act="fillFitTog" aria-pressed="${S.fillFit!==false}">${ico('trend')}Fit deck stats</button>`}${(R.mkOpts||[]).map(([k,l])=>`<button class="chip ${R.mk===k?'on':''}" data-act="rMk" data-k="${k}">${l}</button>`).join('')}</div>
-     ${S.fillFit!==false&&!R.noFit?`<p class="muted small" style="margin:0">Sorted by how well each card fits the deck right now: ${esc(CURVE_LBL[curveOf(d)].split(' (')[0].toLowerCase())} curve${d.curveShape?'':' (auto)'}, draw and ramp against your section targets, and your mana. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="curvePick">Change curve</button></p>`:''}
-     <button class="pri" data-act="fillTarget" ${need?'':'disabled'}>${need?`Add top ${Math.min(need,cs.filter(c=>!inDeck(d,c.n)).length)} to reach ${s.target}`:'Section is at its target'}</button>`}
-  box.innerHTML=head+(cs.length&&S.resPics?`<div class="rgrid">${cs.map(c=>{const st=status(c);return`<div class="rtile"><button class="info" data-act="peek" data-n="${esc(c.n)}">${c.img?`<img loading="lazy" alt="${esc(c.n)}" src="${esc(img(c,'normal'))}">`:`<span class="rname">${esc(c.n)}</span>`}${owned(c.n)?'<span class="rown">Owned</span>':''}</button><div class="rmeta"><span class="muted small">${esc(((R.meta&&R.meta[c.n])||'').replace(/^in /,'').replace(/ of decks/,'').replace(/synergy /,''))}${c.p?((R.meta&&R.meta[c.n])?' · ':'')+money(c.p):''}</span><button class="add ${st.on?'in':''}${st.part?' part':''}" data-act="pick" data-n="${esc(c.n)}" aria-label="${st.on?'In deck':st.part?'In your deck in another section. Tap to also count it here:':'Add'} ${esc(c.n)}">${st.l}</button></div></div>`}).join('')}</div>`:cs.length?`<div class="list">${cs.map(c=>{const st=status(c);return`<div class="res"><button class="info" data-act="peek" data-n="${esc(c.n)}"><div><span class="dot ${owned(c.n)?'own':''}" style="display:inline-block;margin-right:6px"></span>${esc(c.n)}</div><div class="muted small">${esc((R.meta&&R.meta[c.n])||c.t)}${c.p?' · '+money(c.p):''}${makesInline(c)}</div>${fitTags(c.n)}</button>${costOrMana(c)}<button class="add ${st.on?'in':''}${st.part?' part':''}" data-act="pick" data-n="${esc(c.n)}" ${st.part?'aria-label="In your deck in another section. Tap to also count it here"':''}>${st.l}</button></div>`}).join('')}</div>`:`<div class="empty">${R.started?'No cards found.':'Type a card name. Scryfall search terms like <b>t:dragon</b> or <b>o:haste</b> work too.'}</div>`);
+     ${S.fillFit!==false&&!R.noFit&&cs.length?`<p class="muted small" style="margin:0">Sorted by how well each card fits the deck right now: ${esc(CURVE_LBL[curveOf(d)].split(' (')[0].toLowerCase())} curve${d.curveShape?'':' (auto)'}, draw and ramp against your section targets, and your mana. <button class="ghost small" style="padding:0;min-height:0;text-decoration:underline" data-act="curvePick">Change curve</button></p>`:''}
+     ${cs.length?`<button class="pri" data-act="fillTarget" ${need?'':'disabled'}>${need?`Add top ${Math.min(need,cs.filter(c=>!inDeck(d,c.n)).length)} to reach ${s.target}`:'Section is at its target'}</button>`:''}`}
+  box.innerHTML=head+(cs.length&&S.resPics?`<div class="rgrid">${cs.map(c=>{const st=status(c);return`<div class="rtile"><button class="info" data-act="peek" data-n="${esc(c.n)}">${c.img?`<img loading="lazy" alt="${esc(c.n)}" src="${esc(img(c,'normal'))}">`:`<span class="rname">${esc(c.n)}</span>`}${owned(c.n)?'<span class="rown">Owned</span>':''}</button><div class="rmeta"><span class="muted small">${esc(((R.meta&&R.meta[c.n])||'').replace(/^in /,'').replace(/ of decks/,'').replace(/synergy /,''))}${c.p?((R.meta&&R.meta[c.n])?' · ':'')+money(c.p):''}</span><button class="add ${st.on?'in':''}${st.part?' part':''}" data-act="pick" data-n="${esc(c.n)}" aria-label="${st.on?'In deck':st.part?'In your deck in another section. Tap to also count it here:':'Add'} ${esc(c.n)}">${st.l}</button></div></div>`}).join('')}</div>`:cs.length?`<div class="list">${cs.map(c=>{const st=status(c);return`<div class="res"><button class="info" data-act="peek" data-n="${esc(c.n)}"><div><span class="dot ${owned(c.n)?'own':''}" style="display:inline-block;margin-right:6px"></span>${esc(c.n)}</div><div class="muted small">${esc((R.meta&&R.meta[c.n])||c.t)}${c.p?' · '+money(c.p):''}${makesInline(c)}</div>${fitTags(c.n)}</button>${costOrMana(c)}<button class="add ${st.on?'in':''}${st.part?' part':''}" data-act="pick" data-n="${esc(c.n)}" ${st.part?'aria-label="In your deck in another section. Tap to also count it here"':''}>${st.l}</button></div>`}).join('')}</div>`:`<div class="empty">${R.started?(R.fill&&R.ctx.k==='deck'?'No cards found here. Pick another source from Fill, or give this section its own search in Edit sections.':'No cards found.'):'Type a card name. Scryfall search terms like <b>t:dragon</b> or <b>o:haste</b> work too.'}</div>`);
 }
 /* runs q; if it errors or finds nothing, tries each fallback in order and shows that fallback's note */
 /* every Game Changer on the built-in list that fits the deck's colors, most played first */
@@ -2524,7 +2579,7 @@ async function fillMine(sid){const d=deck();const s=secOf(d,sid)||{name:'Unsorte
   if(!q){R.loading=false;R.err='This section has no Scryfall search yet. Add one in Edit sections, or name it so the app can find one.';drawRes();return}
   const inDeck=new Set([...d.cards.map(c=>c.n),...d.cmd]);const names=Object.keys(S.coll).filter(n=>!inDeck.has(n));
   try{const set=await ownedMatch('('+q+')'+idf(d),names,(i,n)=>{if(R!==mine)return;R.note='Checking your collection… '+Math.round(i/n*100)+'%';drawRes()});if(R!==mine)return;
-    R.cards=[...set].map(n=>card(n)).filter(c=>c&&c.n);R.note=R.cards.length?`${R.cards.length} card${R.cards.length===1?'':'s'} you own ${R.cards.length===1?'matches':'match'} this section's search (${q}) and aren't in the deck yet.`:`None of your cards match this section's search (${q}) that aren't already in the deck.`}catch(e){if(R!==mine)return;R.err=e.message}
+    R.cards=[...set].map(n=>card(n)).filter(c=>c&&c.n);R.note=R.cards.length?`${R.cards.length} card${R.cards.length===1?'':'s'} you own ${R.cards.length===1?'fits':'fit'} ${s.name} and ${R.cards.length===1?"isn't":"aren't"} in the deck yet.`:'You don\'t own any other cards that fit '+s.name+'.'}catch(e){if(R!==mine)return;R.err=e.message}
   R.loading=false;drawRes()}
 function pick(n){const x=R.ctx;const d=deck();if(x.k==='find'){peek(n);return}
   if(x.k==='opp'){const p=S.players.find(p=>p.id===x.pid);if(!p.decks.includes(n))p.decks.push(n);save();openPlayer(p.id);return}
@@ -2533,7 +2588,7 @@ function pick(n){const x=R.ctx;const d=deck();if(x.k==='find'){peek(n);return}
       if(R.search){if(!R.added.includes(n))R.added.push(n);const inp=$('#q');if(inp&&!/[:<>=]/.test(inp.value)){inp.value='';R.cards=[];R.started=false;inp.focus()}}}
     else if(sp)removeCard(d,n);
     else{e.x=e.x||[];if(e.s===x.sid){if(e.x.length)e.s=e.x.shift();else removeCard(d,n)}else if(e.x.includes(x.sid))e.x=e.x.filter(i=>i!==x.sid);else if(e.s==='u'||e.s==='m')e.s=x.sid;else{e.x.push(x.sid);const sn=(secOf(d,x.sid)||{}).name;if(sn)toast(n+' now also counts toward '+sn)}save()}}
-  else if(x.k==='cmd'){if(d.cmd.includes(n))d.cmd=d.cmd.filter(k=>k!==n);else{if(d.cmd.length>=2)d.cmd.shift();d.cmd.push(n);removeCard(d,n)}save()}
+  else if(x.k==='cmd'){if(d.cmd.includes(n))d.cmd=d.cmd.filter(k=>k!==n);else{/* one that can't share the spot is replaced */const old=d.cmd.slice(),keep=old.filter(k=>pairOk(k,n)).slice(-1);d.cmd=[...keep,n];removeCard(d,n);const out=old.filter(k=>!keep.includes(k));if(out.length)toast(shortCmd(n)+' replaced '+out.map(shortCmd).join(' and '))}save();rerenderBehind()}
   else if(x.k==='want'||x.k==='tget'){const o=TR()[x.k==='want'?'want':'get'];o[n]=(o[n]||0)+1;save();if(x.k==='want')trPub()}
   else if(x.k==='coll'){S.coll[n]=owned(n)+1;const l=$('#addLoc')&&$('#addLoc').value.trim();if(l)S.loc[n]=l;save()}
   else if(x.k==='pkg'){const p=S.packages.find(p=>p.id===x.pid);p.cards=p.cards.includes(n)?p.cards.filter(k=>k!==n):[...p.cards,n];save()}
@@ -2576,7 +2631,7 @@ function cardSheet(n){const d=deck();const c=card(n);const e=d.cards.find(k=>k.n
 }
 
 /* plain-English reading of a Scryfall search, shown under search boxes */
-const QKNOWN=()=>({[TARGQ]:'Single-target removal, counterspells and protection',[MASSQ]:'Board wipes, and removal that hits several things or every opponent',[INTERACT]:'Removal, board wipes, counterspells and protection',[PROT]:'Instants and Equipment that give hexproof, indestructible or phasing',[SPELLQ]:'Cards that reward casting instants and sorceries: magecraft, prowess, cast triggers, cost reducers and spell copiers'});
+const QKNOWN=()=>({[RAMPQ]:'Ramp',[TUTQ]:'Tutors that find more than lands',[TOKQ]:'Cards that make tokens',[WINQ]:'Finishers: overruns, big drains and pumps, and cards that win the game',[DRAWQ]:'Card draw, and cards that exile from your library for you to play',[TARGQ]:'Single-target removal, counterspells and protection',[MASSQ]:'Board wipes, and removal that hits several things or every opponent',[INTERACT]:'Removal, board wipes, counterspells and protection',[PROT]:'Instants and Equipment that give hexproof, indestructible or phasing',[SPELLQ]:'Cards that reward casting instants and sorceries: magecraft, prowess, cast triggers, cost reducers and spell copiers'});
 const TYW={instant:'instants',sorcery:'sorceries',creature:'creatures',artifact:'artifacts',enchantment:'enchantments',planeswalker:'planeswalkers',land:'lands',battle:'battles',aura:'Auras',equipment:'Equipment',vehicle:'Vehicles',legendary:'legendary cards',legend:'legendary cards',basic:'basic lands',saga:'Sagas',kindred:'kindred cards'};
 const TAGW={ramp:'ramp','mana-rock':'mana rocks','mana-dork':'mana creatures',draw:'card draw',removal:'removal','board-wipe':'board wipes',sweeper:'board wipes',counterspell:'counterspells',tutor:'tutors',reanimate:'reanimation',recursion:'recursion',flicker:'blink','sacrifice-outlet':'sacrifice outlets','token-generator':'token makers',wheel:'wheels',loot:'looting',finisher:'finishers','cost-reducer':'cost reducers','land-ramp':'land ramp','graveyard-hate':'graveyard hate'};
 /* a saved search in plain words, or the search itself when it can't be put into words */
@@ -2622,10 +2677,12 @@ function edChoices(){const d=ED.did&&S.decks.find(x=>x.id===ED.did);const have=n
   else THEMES.forEach(t=>add('All themes',t[0],t[1],t[2]));return out}
 async function edNameQ(b,i){const r=ED&&ED.rows[i];const qi=$('.q',b);if(!r||!qi)return;const nm=$('.n',b).value.trim();if(qi.value.trim()&&!qi.dataset.auto)return;
   qi.placeholder='Finding a Scryfall tag for “'+nm+'”…';const res=await resolveSecQ(nm);if(!ED||!qi.isConnected)return;if(res){qi.value=res.q;qi.dataset.auto='1';r.q=res.q;r.qAuto=1}else qi.placeholder='No Scryfall tag found; type a search (optional)'}
-function readEd(){if(!ED)return;if(ED.hasName)ED.name=$('#edName').value;document.querySelectorAll('.secbox').forEach((b,i)=>{const r=ED.rows[i];r.name=$('.n',b).value;r.target=Math.max(0,parseInt($('.t',b).value)||0);const nq=$('.q',b).value.trim();if(nq!==r.q)r.qAuto=$('.q',b).dataset.auto?1:0;r.q=nq})}
+/* only the editor's own boxes: the page behind it has .secbox boxes too */
+const edBoxes=()=>[...document.querySelectorAll('#sheet .secbox')].filter(b=>b.querySelector('input.n'));
+function readEd(){if(!ED)return;if(ED.hasName)ED.name=$('#edName').value;edBoxes().forEach((b,i)=>{const r=ED.rows[i];if(!r)return;r.name=$('.n',b).value;r.target=Math.max(0,parseInt($('.t',b).value)||0);const nq=$('.q',b).value.trim();if(nq!==r.q)r.qAuto=$('.q',b).dataset.auto?1:0;r.q=nq})}
 function drawEd(){const sum=ED.rows.reduce((a,r)=>a+(+r.target||0),0);
   sheet(ED.title,`${ED.hasName?`<label for="edName">Name</label><input id="edName" value="${esc(ED.name)}">`:''}
-   <p class="muted small" style="margin:0">Each section has a name, a target count, and an optional Scryfall search used for suggestions. Targets add up to <b class="num">${sum}</b>; a deck has 99 cards plus one commander, or 98 plus two.</p>
+   <p class="muted small" style="margin:0">Each section has a name, a target count, and an optional Scryfall search used for suggestions. Targets add up to <b class="num">${sum}</b>; a deck has 99 cards plus one commander, or 98 plus two.${sum>99?' Cards can count in more than one section, so going over is fine.':''}</p>
    ${ED.rows.map((r,i)=>`<div class="secbox"><div class="secrow"><input class="n" value="${esc(r.name)}" aria-label="Section name"><input class="t" type="number" inputmode="numeric" min="0" value="${r.target}" aria-label="Target count"><button class="sm danger" data-act="edDel" data-i="${i}" aria-label="Delete section">✕</button><input class="q" value="${esc(r.q)}" ${r.qAuto?'data-auto="1"':''} placeholder="Scryfall search (found from the name)" aria-label="Scryfall search"></div><p class="qsay">${(x=>x.toLowerCase()===(r.name||'').trim().toLowerCase()?'':esc(x))(qSay(r.q))}</p>${ED.cmbI===i?`<div class="row" style="margin-top:6px"><input id="cmbW" class="grow" placeholder="e.g. Shapeshifter, or Pirate, Ninja" autocomplete="off"><button class="sm pri" data-act="edCmbW" data-i="${i}">Add</button><button class="sm" data-act="edCmbX">Cancel</button></div>`:`<select class="cmb" data-i="${i}" aria-label="Combine with" style="margin-top:6px"><option value="">Combine with…</option>${ED.rows.length>1?`<optgroup label="Merge in another section">${ED.rows.map((o,j)=>j===i?'':`<option value="s${j}">${esc(o.name)}${o.q?'':' (no search)'}</option>`).join('')}</optgroup>`:''}<optgroup label="Add a card type">${CMB.map((c,k)=>`<option value="c${k}">${esc(c[0])}</option>`).join('')}</optgroup><option value="w">Creature type or word…</option></select>`}</div>`).join('')}
    ${(ch=>{UI.edCh=ch;const gs=[...new Set(ch.map(c=>c.g))];return`<select id="edPick" aria-label="Add a section"><option value="">Add a section…</option>${gs.map(g=>`<optgroup label="${esc(g)}">${ch.map((c,i)=>c.g===g?`<option value="${i}">${esc(c.name)}</option>`:'').join('')}</optgroup>`).join('')}<option value="blank">Blank section (name it yourself)</option></select>`})(edChoices())}
    <div class="row wrapf">${[['Plan',30],['Pay Off',8],['Finisher',3]].filter(([n])=>!ED.rows.some(r=>roleOf(r.name)===roleOf(n))).map(([n,t])=>`<button data-act="edAddRole" data-n="${n}" data-t="${t}">+ ${n}</button>`).join('')}</div>
@@ -2638,7 +2695,7 @@ function pkgSheet(p){sheet(p.id?'Edit package':'New package',`
    <label for="pType">Kind</label><select id="pType"><option value="scryfall" ${p.type==='scryfall'?'selected':''}>Scryfall search (live results)</option><option value="custom" ${p.type==='custom'?'selected':''}>Custom (my own picks)</option></select>
    <div id="pS" ${p.type==='scryfall'?'':'hidden'}><label for="pQ">Scryfall search</label><input id="pQ" value="${esc(p.q)}" placeholder="e.g. otag:ramp mv<=2"><p class="muted small">Your commander's colors are added automatically when you use it in a deck.</p>${p.fs&&p.id?`<button data-act="finderPkg" data-id="${p.id}">Open in the card finder</button>`:''}</div>
    <div id="pC" ${p.type==='custom'?'':'hidden'}><label for="pCards">Cards, one per line</label><textarea id="pCards">${esc(p.cards.join('\n'))}</textarea>${p.id?`<button data-act="pkgSearch" data-id="${p.id}">Search and add cards</button>`:'<p class="muted small">Save first, then you can also add cards by search.</p>'}</div>`,
-   `<div class="row"><button class="pri grow" data-act="pkgSave" data-id="${p.id||''}">Save</button>${p.id?`<button class="danger" data-act="pkgDel" data-id="${p.id}">Delete</button>`:''}</div>`);}
+   `<div class="row"><button class="pri grow" data-act="pkgSave" data-id="${p.id||''}">Save</button>${p.id?`<button class="danger" data-act="pkgDelAsk" data-id="${p.id}">Delete</button>`:''}</div>`);}
 
 /* a button that swaps a card image between its two faces */
 const flipBtn=c=>c.img2?`<button data-act="flipImg" data-a="${esc(c.img)}" data-b="${esc(c.img2)}">Show other side</button>`:'';
@@ -2781,13 +2838,13 @@ function ndDraw(clearQ){const nd=UI.nd;const pq=nd.cmd.length===1?pairQ(nd.cmd[0
   const sh=$('#sheet .sheet');if(sh)sh.classList.add('nd');
   if(clearQ===true)nd.q='';const q=$('#ndQ');if(q){q.addEventListener('input',()=>{ndSuggest(q.value)});if(!nd.cmd.length&&clearQ!=='goal')q.focus();/* a search typed before tapping a goal stays */if(q.value.trim().length>=2||pq)ndSuggest(q.value)}}
 function ndSuggest(v){const box=$('#ndBox');if(!box)return;clearTimeout(UI.ndT);const q=v.trim();const nd=UI.nd||{cmd:[]};const pq=nd.cmd.length===1?pairQ(nd.cmd[0])||'':'';if(q.length<2&&!pq){box.innerHTML='';return}box.innerHTML='<p class="muted small" style="margin:4px 0">Searching…</p>';
-  UI.ndT=setTimeout(async()=>{const tag=UI.ndQ=q+'|'+pq;let L=[];try{const j=await sf('/cards/search?q='+encodeURIComponent((q.length>=2?q.replace(/"/g,'')+' ':'')+(pq?'('+pq+')':'is:commander'))+'&order=edhrec&unique=cards');L=(j.data||[]).filter(c=>!nd.cmd.includes(c.name)).slice(0,6).map(c=>{slim(c);return c.name})}catch(e){}
+  UI.ndT=setTimeout(async()=>{const tag=UI.ndQ=q+'|'+pq;let L=[],bad=0;try{const j=await sf('/cards/search?q='+encodeURIComponent((q.length>=2?q.replace(/"/g,'')+' ':'')+(pq?'('+pq+')':'is:commander'))+'&order=edhrec&unique=cards');L=(j.data||[]).filter(c=>!nd.cmd.includes(c.name)).slice(0,6).map(c=>{slim(c);return c.name})}catch(e){bad=1}
     if(UI.ndQ!==tag||!box.isConnected)return;
-    box.innerHTML=(q.length<2&&L.length?'<p class="muted small" style="margin:4px 0">Popular picks</p>':'')+L.map(n=>{const im=img(card(n),'art_crop');return`<button class="item" data-act="ndCmd" data-k="${esc(n)}" style="display:flex;align-items:center;gap:10px;min-height:52px">${im?`<img src="${esc(im)}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none">`:''}<span class="name">${esc(n.split(' // ')[0])}<br><span class="muted small">${esc((card(n).ci||[]).join('')||'Colorless')}</span></span></button>`}).join('')||'<p class="muted small" style="margin:4px 0">'+(pq?'Nothing on Scryfall fits with '+esc(shortCmd(nd.cmd[0]))+' by that name':'No commander by that name on Scryfall')+'</p>';const qi=$('#ndQ');if(qi&&q)qi.scrollIntoView({block:'start'})},q?300:0)}
+    box.innerHTML=(q.length<2&&L.length?'<p class="muted small" style="margin:4px 0">Popular picks</p>':'')+L.map(n=>{const im=img(card(n),'art_crop');return`<button class="item" data-act="ndCmd" data-k="${esc(n)}" style="display:flex;align-items:center;gap:10px;min-height:52px">${im?`<img src="${esc(im)}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none">`:''}<span class="name">${esc(n.split(' // ')[0])}<br><span class="muted small">${esc(wubrg(card(n).ci||[]).join('')||'Colorless')}</span></span></button>`}).join('')||'<p class="muted small" style="margin:4px 0">'+(bad?'Couldn\'t reach Scryfall. Check your connection and type again.':pq?'Nothing on Scryfall fits with '+esc(shortCmd(nd.cmd[0]))+' by that name':'No commander by that name on Scryfall')+'</p>';const qi=$('#ndQ');if(qi&&q)qi.scrollIntoView({block:'start'})},q?300:0)}
 function gsCmdSuggest(v,box,act){act=act||'gsCmd';clearTimeout(UI.gcsT);const q=v.trim();if(q.length<2){box.innerHTML='';return}
-  UI.gcsT=setTimeout(async()=>{const tag=UI.gcsQ=q;let L=[];try{const j=await sf('/cards/search?q='+encodeURIComponent(q.replace(/"/g,'')+' is:commander')+'&order=edhrec&unique=cards');L=(j.data||[]).slice(0,6).map(c=>{slim(c);return c.name})}catch(e){}
+  UI.gcsT=setTimeout(async()=>{const tag=UI.gcsQ=q;let L=[],bad=0;try{const j=await sf('/cards/search?q='+encodeURIComponent(q.replace(/"/g,'')+' is:commander')+'&order=edhrec&unique=cards');L=(j.data||[]).slice(0,6).map(c=>{slim(c);return c.name})}catch(e){bad=1}
     if(UI.gcsQ!==tag||!box.isConnected)return;const i=box.dataset.i;
-    box.innerHTML=L.map(n=>{const im=img(card(n),'art_crop');return`<button class="chip" data-act="${act}" data-i="${i}" data-k="${esc(n)}" style="display:inline-flex;align-items:center;gap:6px">${im?`<img src="${esc(im)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">`:''}${esc(n.split(' // ')[0])}</button>`}).join('')||'<span class="muted small">No commander by that name on Scryfall</span>'},350)}
+    box.innerHTML=L.map(n=>{const im=img(card(n),'art_crop');return`<button class="chip" data-act="${act}" data-i="${i}" data-k="${esc(n)}" style="display:inline-flex;align-items:center;gap:6px">${im?`<img src="${esc(im)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">`:''}${esc(n.split(' // ')[0])}</button>`}).join('')||`<span class="muted small">${bad?'Couldn\'t reach Scryfall. Check your connection and type again.':'No commander by that name on Scryfall'}</span>`},350)}
 function drawGS(){const live=GS.mode==='live',nm=GS.mode==='name';const sb=$('#sheet .body');const top=sb?sb.scrollTop:0;const opps=S.players.filter(p=>p.id!=='me');const inGame=p=>GS.rows.some((r,i)=>i>0&&r.name.toLowerCase()===p.name.toLowerCase());const dn=[...new Set([...S.decks.map(d=>d.name),...S.games.flatMap(g=>g.players.map(p=>p.deck)).filter(Boolean)])];
   sheet(live?'New game':nm?'Who played?':'Log a past game',`${opps.length?`<label style="margin-top:0">Tap who is playing</label><div class="chips">${opps.slice().sort(oppSort).map(p=>`<button class="chip ${inGame(p)?'on':''}" data-act="gsPick" data-id="${p.id}">${p.fav?'★ ':''}${esc(p.name)}</button>`).join('')}</div>`:''}
    <p class="muted small" style="margin:0">${nm?'Seats go in the order of the life counter, starting with you. Tap or type a name so the game counts toward their record. Leave a seat blank to save it as a guest.':'The first player is you. Type a name to add someone new, then tap one of their decks or type one.'}</p>
@@ -2815,7 +2872,9 @@ function drawLive(){const el=$('#live');const L=S.live;if(L&&UI.liveOpen)needFon
   el.innerHTML=`${alive.length===1?`<button class="lend" data-act="liveEnd">${esc(pname(alive[0].pid))} is the last one standing. End game</button>`:''}
    <div class="lgrid ${n>2?'two':'one'}" style="grid-template-columns:${n>2?'1fr 1fr':'1fr'}"><div class="lhub" style="top:${(r=>Math.floor(r/2)/r*100)(n>2?Math.ceil(n/2):n)}%"><button class="ht" data-act="liveTurn" aria-label="Turn ${L.turn}. Tap for the next turn"><small>Turn</small><b>${L.turn}</b><i>›</i></button><button class="hm" data-act="liveMenu" aria-label="Game menu">⋯</button></div>${ps.map((p,i)=>{const d=DELTA[p.pid];const art=artOf(p.pid,p.deck);const cd=Math.max(0,...Object.values(p.cd));
      const side=n>2&&!(n%2&&i===n-1)?(i%2?'cR':'cL'):'';
-     return`<div class="pan ${side} ${art?'hasart':''} ${L.table&&i<Math.floor(n/2)?'rot':''} ${dead(p)?'out':''} ${lvClass(p)} ${FX[p.pid]&&FX[p.pid].until>Date.now()?FX[p.pid].c:''}" data-pan="${p.pid}" style="--pc:${PCOL[L.players.indexOf(p)%6]};background:${PCOL[L.players.indexOf(p)%6]};${n>2&&n%2&&i===n-1?'grid-column:1/-1':''}">${art?`<div class="pbg" style="background-image:url('${esc(art)}')"></div><div class="ptint"></div><div class="part" style="background-image:url('${esc(art)}')"></div>`:''}
+     /* the turn button sits on the line between rows hr-1 and hr */
+     const rot=L.table&&i<(n===3?2:Math.floor(n/2)),hr=Math.floor((n>2?Math.ceil(n/2):n)/2),row=n>2?Math.floor(i/2):i;const by=row===hr-1?(rot?'hn':'hb'):row===hr?(rot?'hb':'hn'):'';
+     return`<div class="pan ${side} ${by} ${art?'hasart':''} ${rot?'rot':''} ${dead(p)?'out':''} ${lvClass(p)} ${FX[p.pid]&&FX[p.pid].until>Date.now()?FX[p.pid].c:''}" data-pan="${p.pid}" style="--pc:${PCOL[L.players.indexOf(p)%6]};background:${PCOL[L.players.indexOf(p)%6]};${n>2&&n%2&&i===n-1?'grid-column:1/-1':''}">${art?`<div class="pbg" style="background-image:url('${esc(art)}')"></div><div class="ptint"></div><div class="part" style="background-image:url('${esc(art)}')"></div>`:''}
       <button class="zone minus" data-life="-1" data-pid="${p.pid}" aria-label="Lower ${esc(pname(p.pid))}'s life">−</button><button class="zone plus" data-life="1" data-pid="${p.pid}" aria-label="Raise ${esc(pname(p.pid))}'s life">+</button>
       <div class="who">${esc(pname(p.pid))}${p.deck?' · '+esc(p.deck):''}</div><div class="life" id="life-${p.pid}">${p.life}</div><div class="delta" id="delta-${p.pid}">${d&&d.d?(d.d>0?'+':'')+d.d:''}</div>
       ${L.first===p.pid&&L.turn===1?'<span class="crown">'+ico('crown')+'Goes first</span>':''}${cdChips(p)}
@@ -2965,8 +3024,10 @@ const A={
   async pasteClip(){try{const t=await navigator.clipboard.readText();if(t){$('#pasteT').value=t;return}}catch(e){}toast('Tap inside the box and choose Paste')},
   async pasteGo(e){const d=deck();const sid=e.dataset.sid;const nm=sid==='u'?'Unsorted':sid==='m'?'Maybeboard':secOf(d,sid).name;
     let raw=$('#pasteT').value;const ai=raw.search(/cards to add/i);if(ai>=0){raw=raw.slice(ai).replace(/^[^\n]*\n?/,'');const ci=raw.search(/cards to cut/i);if(ci>=0)raw=raw.slice(0,ci)}
-    const names=[...new Set(parseList(raw).map(i=>i.n.replace(/^[-*•\s]+/,'').replace(/[*_`]/g,'').trim()).filter(n=>n.length<=60&&/[a-z]/i.test(n)&&!/[%$]/.test(n)))].slice(0,300);
-    if(!names.length){toast('Nothing to add');return}toast('Looking up '+names.length+' lines…');let r;try{r=await byNames(names)}catch(err){toast(err.message);return}
+    /* bullets, numbering and bold go; when a line carries a reason ("Name: why", "Name - why"), the part before it is tried too */
+    raw=raw.split('\n').map(l=>l.replace(/[*_`]{2,}|`/g,'').replace(/^[\s>]*(?:(?:[-*•–]|\d+[.)])\s+)+/,'')).join('\n');const okN=n=>n&&n.length<=60&&/[a-z]/i.test(n)&&!/[%$]/.test(n);const alt=new Map();
+    const names=[...new Set(parseList(raw).map(i=>{const n=i.n.replace(/^[-*•\s]+/,'').replace(/[*_`]/g,'').trim();const m=n.match(/^(.{2,}?)(?:\s+[-–—]\s|:\s|\s+\()/);if(m&&okN(m[1]))alt.set(n,m[1].trim());return n}).filter(n=>okN(n)||alt.has(n)))].slice(0,300);
+    if(!names.length){toast('Nothing to add');return}toast('Looking up '+names.length+' lines…');let r;try{r=await byNames([...names.filter(okN),...names.map(n=>alt.get(n)).filter(Boolean)]);const ix=lowerIndex();const cs=names.map(n=>okN(n)&&idxGet(ix,n)||alt.has(n)&&idxGet(ix,alt.get(n))||null);r={cards:cs,missing:names.filter((n,i)=>!cs[i])}}catch(err){toast(err.message);return}
     const id=ident(d);const added=[],had=[],off=[];[...new Set(r.cards.filter(Boolean).map(c=>c.n))].forEach(n=>{const c=card(n);
       if(d.cmd.length&&!c.ci.every(k=>id.includes(k)))off.push(n);else if(inDeck(d,n)&&!isBasic(n))had.push(n);else{addCard(d,n,sid);added.push(n)}});
     save();rerender();if(e.dataset.sort&&added.length){autoSort(d);return}const line=(t,a)=>a.length?`<div><h3>${t} · ${a.length}</h3><p class="muted small" style="margin:4px 0 0">${esc(a.join(', '))}</p></div>`:'';
@@ -3034,7 +3095,7 @@ const A={
   shareTog(){S.autoShare=S.autoShare===false;save();rerender()},
   xTog(e){const d=deck();const c=d.cards.find(c=>c.n===e.dataset.n);c.x=c.x||[];const i=e.dataset.sid;const on=!c.x.includes(i);c.x=on?[...c.x,i]:c.x.filter(k=>k!==i);const ls=landSecOf(d);if(ls&&ls.id===i){if(on)delete c.nl;else c.nl=1}c.pin=1;save();cardSheet(c.n)},
   rmCard(e){const n=e.dataset.n;const b=UI.back&&UI.back.n===n?UI.back:null;removeCard(deck(),n);rerender();
-    if(b){UI.back=null;b.fn();const bd=$('#sheet .body');if(bd)bd.scrollTop=b.st||0;toast('Removed '+n)}else closeSheet()},
+    if(b){UI.back=null;b.fn();const bd=$('#sheet .body');if(bd)bd.scrollTop=b.st||0}else closeSheet();toast('Removed '+n.split(' // ')[0])},
   rmCmd(e){const d=deck();d.cmd=d.cmd.filter(n=>n!==e.dataset.n);save();closeSheet();rerender()},
   toMaybe(e){const d=deck();const n=e.dataset.n;const c=d.cards.find(c=>c.n===n);if(!c)return;const b=UI.back&&UI.back.n===n?UI.back:null;maybeIn(c);save();rerender();
     if(b){UI.back=null;b.fn();const bd=$('#sheet .body');if(bd)bd.scrollTop=b.st||0}else closeSheet();toast(n.split(' // ')[0]+' moved to the maybeboard')},
@@ -3053,6 +3114,7 @@ const A={
     <button class="item" data-act="rename">${ico('edit')}Rename deck</button>
     <button class="item" data-act="editSecs">${ico('sliders')}Edit sections and targets</button>
     <button class="item" data-act="themes">${ico('tag')}Edit Plan themes</button>
+    <button class="item" data-act="deckActs" data-id="${d.id}">${ico('share')}Bracket, price limit and sharing</button>
     ${newStd(d)?'':'<button class="item" data-act="convertAsk">'+ico('refresh')+'Switch to the new sections</button>'}
     <button class="item" data-act="scan" data-deck="${d.id}">${ico('scan')}Scan cards into this deck</button>
     <button class="item" data-act="afAsk">${ico('wand')}Autofill deck to 100</button>
@@ -3135,8 +3197,12 @@ const A={
   editPkg(e){pkgSheet(S.packages.find(p=>p.id===e.dataset.id))},
   pkgSave(e){let p=S.packages.find(p=>p.id===e.dataset.id);if(!p){p={id:uid(),cards:[]};S.packages.push(p)}
     p.name=$('#pName').value.trim()||'Untitled package';p.group=$('#pGroup').value.trim();p.type=$('#pType').value;p.q=$('#pQ').value.trim();
-    if(p.type==='custom')p.cards=[...new Set(parseList($('#pCards').value).map(i=>i.n))];save();closeSheet();rerender()},
-  pkgDel(e){S.packages=S.packages.filter(p=>p.id!==e.dataset.id);save();closeSheet();rerender()},
+    if(p.type==='custom'){p.cards=[...new Set(parseList($('#pCards').value).map(i=>i.n))];
+      /* typed names become the real card names, and ones Scryfall doesn't know are pointed out */
+      if(p.cards.length){const L=p.cards;byNames(L).then(r=>{if(p.cards!==L)return;p.cards=[...new Set(L.map((n,i)=>r.cards[i]?r.cards[i].n:n))];save();rerenderBehind();if(r.missing.length)toast('Scryfall doesn\'t know '+r.missing.slice(0,3).join(', ')+(r.missing.length>3?' and '+(r.missing.length-3)+' more':'')+'. Check the spelling.')}).catch(()=>{})}}
+    save();closeSheet();rerender()},
+  pkgDelAsk(e){const p=S.packages.find(p=>p.id===e.dataset.id);if(!p)return;confirmSheet('Delete this package','“'+esc(p.name)+'” goes away for good. Cards you already added to decks from it stay there.','pkgDel" data-id="'+esc(p.id),'Delete package')},
+  pkgDel(e){S.packages=S.packages.filter(p=>p.id!==e.dataset.id);save();closeSheet();rerender();toast('Package deleted')},
   pkgSearch(e){const p=S.packages.find(p=>p.id===e.dataset.id);p.cards=[...new Set(parseList($('#pCards').value).map(i=>i.n))];save();openSearch({k:'pkg',pid:p.id},'Add to '+p.name)},
   /* collection */
   collAdd(){openSearch({k:'coll'},'Add to collection','',locField('addLoc',UI.lastLoc))},
@@ -3149,7 +3215,7 @@ const A={
    <div><b>What to do with it</b><div class="chips" style="margin-top:6px"><button class="chip ${m==='add'?'on':''}" data-act="ciMode" data-v="add">Add to my collection</button><button class="chip ${m==='replace'?'on':''}" data-act="ciMode" data-v="replace">Replace my collection</button></div>
    <p class="muted small" style="margin:6px 0 0">${m==='add'?'Quantities are added to what you already have.':'<b>Everything in your collection is replaced</b> by the file, including locations and printings. Use this after editing an exported sheet. Export first if you\'re not sure.'}</p></div>`,
    `<button class="pri" data-act="collImportGo">${m==='add'?'Import':'Replace collection'}</button>`)},
-  ciMode(e){const keep={t:($('#imp')||{}).value||'',l:($('#impLoc')||{}).value||''};UI.ciMode=e.dataset.v;A.collImport();$('#imp').value=keep.t;$('#impLoc').value=keep.l},
+  ciMode(e){const keep={t:($('#imp')||{}).value||'',l:($('#impLoc')||{}).value||''};const f0=$('#ciF');UI.ciMode=e.dataset.v;A.collImport();if(f0&&f0.files&&f0.files.length)$('#ciF').replaceWith(f0);$('#imp').value=keep.t;$('#impLoc').value=keep.l},
   async collImportGo(){const f=($('#ciF')||{}).files&&$('#ciF').files[0];let txt=($('#imp')||{}).value||'';const l=($('#impLoc')||{}).value.trim();UI.lastLoc=l;
     if(f){try{txt=await fileText(f)}catch(e){toast(e.message||'Couldn\'t read that file');return}}
     if(!txt.trim()){toast('Choose a file or paste a list');return}
@@ -3293,7 +3359,7 @@ const A={
     const d=deck();if(d)d.sections.filter(x=>!x.q&&x.role!=='plan'&&!/^(lands?|plan|pay ?off|finishers?)$/i.test(x.name)).forEach(x=>secAutoQ(x))},
   edRemove(){if(S.archetypes.length<2){toast('Keep at least one archetype');return}ED.onDelete();ED=null;save();closeSheet();rerender()},
   /* backup */
-  async export(){writeNow();const txt=JSON.stringify(S);const name='brew-bench-backup-'+today()+'.json';let how='';
+  async export(){writeNow();const txt=JSON.stringify(S);const name='bolt-the-bird-backup-'+today()+'.json';let how='';
     try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Bolt the Bird backup'});how='shared'}}catch(e){if(e&&e.name==='AbortError'){toast('Backup cancelled');return}}
     if(!how){download(name,txt);how='file'}
     S.lastBackup=Date.now();save(false);rerender();
@@ -3304,8 +3370,10 @@ const A={
   async importGo(){let txt=$('#imp').value.trim();const f=$('#impF').files[0];if(f)txt=await f.text();const old=S;
     /* if anything in the backup can't be read, your current data stays as it was */
     try{const j=JSON.parse(txt);if(!j||!j.v||!Array.isArray(j.decks))throw 0;S=j;try{norm()}catch(e){S=old;throw e}CARDS=S.cards||{};S.lastBackup=Date.now();save(false);closeSheet();rerender();toast('Backup imported');hydrate()}catch(e){toast('That is not a Bolt the Bird backup')}},
-  resetAsk(){confirmSheet('Erase everything','This deletes all decks, packages, archetypes and your collection from this device. Export a backup first if you might want them back.','reset','Erase everything')},
-  reset(){S=blank();norm();CARDS={};save();closeSheet();rerender()},
+  resetAsk(){confirmSheet('Erase everything','This deletes all your decks, packages, collection, trade lists, games and settings from this device. '+(CL.user?'You\'ll be signed out, and the copy saved online in your account stays: sign in again to get it back.':'Export a backup first if you might want them back.'),'reset','Erase everything')},
+  /* signed in, the online copy would come straight back a few seconds after erasing, so sign out first */
+  async reset(){if(CL.user&&CL.fb){if((S.changed||0)>(S.syncAt||0))await cloudCheck('leave');try{await CL.fb.auth.signOut(CL.fb.A)}catch(e){toast('Couldn\'t sign out, so nothing was erased. Try again in a moment.');return}}
+    S=blank();norm();CARDS={};UI.deck=null;save();closeSheet();applyLook();rerender();toast('Everything on this device was erased')},
   close(){const pickThemes=R&&R.ctx&&R.ctx.k==='cmd'&&deck()&&deck().cmd.length&&!deck().themes.length;closeSheet();rerender();if(pickThemes)themeSheet()},
   scrim(e,ev){if(ev.target===e)A.close()}
 };
@@ -3370,11 +3438,12 @@ Object.assign(A,{
     <button class="item" data-act="liveEnd">End game and save the result</button>
     <button class="item" data-act="liveFirst">Pick who goes first at random</button>
     <button class="item" data-act="liveTable">${S.live.table?'Turn off table layout':'Table layout: flip the far side to face across'}</button>
-    <button class="item" data-act="liveReset">Reset life totals</button>
+    <button class="item" data-act="liveResetAsk">Start over: life, damage, counters and turn</button>
     <button class="item danger" data-act="liveDiscardAsk">Discard this game without saving</button></div>`)},
   liveFirst(){closeSheet();firstPick()},
   firstOk(){UI.firstMsg='';drawLive()},
   liveTable(){S.live.table=!S.live.table;save();closeSheet();drawLive()},
+  liveResetAsk(){confirmSheet('Start this game over','Everyone goes back to '+(S.live.start||40)+' life with no damage or counters, and the turn goes back to 1. This can\'t be undone.','liveReset','Start over')},
   liveReset(){S.live.players.forEach(p=>{p.life=S.live.start||40;p.poison=0;p.cd={};p.k={};p.f={};p.out=false});S.live.turn=1;DELTA={};save();closeSheet();drawLive()},
   liveEnd(){const L=S.live;if(L.players.some(p=>isGuest(p.pid))){nameStep();return}const alive=L.players.filter(p=>!dead(p));resultSheet(L.players,{winner:alive.length===1?alive[0].pid:'',turns:L.turn,bracket:L.bracket||0},()=>{S.live=null;UI.liveOpen=false;drawLive()})},
   liveDiscardAsk(){confirmSheet('Discard game','This throws away the current game. Nothing is added to your game log.','liveDiscard','Discard game')},
@@ -3393,7 +3462,8 @@ Object.assign(A,{
   gameSheet(e){const g=S.games.find(g=>g.id===e.dataset.id);sheet(g.winner?pname(g.winner)+' won':'No winner',`<p class="muted small" style="margin:0">${esc(g.date)}${g.turns?' · '+g.turns+' turns':''}</p>
      <div class="list">${g.players.map(p=>`<div class="item"><span class="name">${esc(pname(p.pid))}${g.winner===p.pid?' <span class="pill ok">Winner</span>':''}</span><span class="muted small">${esc(p.deck||'Deck not recorded')}</span></div>`).join('')}</div>
      ${(g.how||[]).length?`<div class="chips">${g.how.map(k=>`<span class="chip on">${howHtml(k)}</span>`).join('')}</div>`:''}
-     ${g.bracket?`<p class="small" style="margin:0">Bracket ${g.bracket} · ${BRACKETS[g.bracket]}</p>`:''}${g.notes?`<div class="otext">${esc(g.notes)}</div>`:''}`,`<div class="row"><button class="danger grow" data-act="gameDel" data-id="${g.id}">Delete this game</button><button class="pri grow" data-act="rcGame" data-id="${g.id}">${ico('share')}Share recap</button></div>`)},
+     ${g.bracket?`<p class="small" style="margin:0">Bracket ${g.bracket} · ${BRACKETS[g.bracket]}</p>`:''}${g.notes?`<div class="otext">${esc(g.notes)}</div>`:''}`,`<div class="row"><button class="danger grow" data-act="gameDelAsk" data-id="${g.id}">Delete this game</button><button class="pri grow" data-act="rcGame" data-id="${g.id}">${ico('share')}Share recap</button></div>`)},
+  gameDelAsk(e){confirmSheet('Delete this game','It comes out of your game log and every win rate it counts toward. This can\'t be undone.','gameDel" data-id="'+esc(e.dataset.id),'Delete game')},
   gameDel(e){S.games=S.games.filter(g=>g.id!==e.dataset.id);save();closeSheet();rerender();toast('Game deleted')}
 });
 /* ================= card scanner: the camera reads the card name (Tesseract.js, open source), Scryfall's fuzzy name search turns it into a card ================= */
@@ -3803,12 +3873,12 @@ async function myCodeSheet(){if(!CL.user){sheet('Your friend code',needSignIn())
     <button class="pri" data-act="shareOn">Share my decks</button>`);return}
   const c=myCode();sheet('Your friend code',`<div style="text-align:center"><div style="font:700 34px var(--display);letter-spacing:.18em;font-variant-numeric:lining-nums">${c}</div>
     <img id="myPc" alt="Your player card with your friend code QR" style="width:min(100%,320px);margin:10px auto 4px;display:block;border-radius:14px;aspect-ratio:1080/1350;background:#2a0b0d"><button class="ghost sm" data-act="pcOpen">Edit player card</button></div>
-   <p class="muted small" style="margin:0">Have your friend open Bolt the Bird → Play → Add friend, then scan this or type the code. Your ${S.decks.filter(d=>d.cmd.length).length} decks with a commander are shared and update when you change them.</p>
+   <p class="muted small" style="margin:0">Have your friend open Bolt the Bird → Play → Friends → Add friend, then scan this or type the code. Your ${S.decks.filter(d=>d.cmd.length).length} decks with a commander are shared and update when you change them.</p>
    <div class="row wrapf"><button data-act="codeCopy">Copy code</button><button data-act="codeShare">Send link</button><button class="danger" data-act="shareOff">Stop sharing</button></div>`);
   try{await friendPublish()}catch(e){toast(cloudErr(e))}
   pcShow({...pcData(),qr:true},'myPc')}
 function addFriendSheet(code){if(!CL.user){sheet('Add a friend',needSignIn());return}
-  sheet('Add a friend',`<p class="muted small" style="margin:0">Ask your friend for their code: Play → Your code in their app.</p>
+  sheet('Add a friend',`<p class="muted small" style="margin:0">Ask your friend for their code: Play → Friends → Your code in their app.</p>
    <div class="row"><input id="frC" class="grow" value="${esc(code||'')}" placeholder="Friend code" autocapitalize="characters" autocomplete="off" maxlength="12" style="text-transform:uppercase;letter-spacing:.12em" aria-label="Friend code"><button class="pri" data-act="frFind">Find</button></div>
    <button data-act="frScan">Scan their QR code</button><div id="frOut"></div>`);if(code)A.frFind()}
 async function frShow(code){const out=$('#frOut');out.innerHTML='<div class="empty">Looking up…</div>';let card=null;try{card=await friendFetch(code)}catch(e){out.innerHTML=`<div class="empty">${esc(cloudErr(e))}</div>`;return}
@@ -3902,7 +3972,7 @@ const favBtn=n=>`<button class="sm chip ${isFav(n)?'on':''}" data-act="favTog" d
    so only tags it could have are asked about. Flavor tags (burn, lifegain, mill) are only used when nothing else fits */
 const SIM_TAGS=[['extra-turn','extra turns',/extra turn/],['wheel','wheels',/(discards?|shuffles?) (their|your) hand|each player draws/],['counterspell','counterspells',/counter target/],
   ['board-wipe','board wipes',/\b(all|each)\b/],['tutor','tutors',/search(es)? (your|their|its owner.s) library/],['mana-rock','mana rocks',/artifact[\s\S]*\badd\b/],['mana-dork','mana creatures',/creature[\s\S]*\badd\b/],
-  ['ritual','rituals',/(instant|sorcery)[\s\S]*\badd\b/],['land-ramp','land ramp',/land card|additional land/],['cost-reducer','cost reducers',/\bcosts?\b[\s\S]{0,40}\bless\b/],['sacrifice-outlet','sacrifice outlets',/\bsacrifice (a|an|another|two|x|any)\b/],
+  ['ritual','rituals',/(instant|sorcery)[\s\S]*\badd\b/],['land-ramp','land ramp',/land card|additional land/],['tutor-land','land search',/search(es)? your library for [^.]*(land|plains|island|swamp|mountain|forest)/],['cost-reducer','cost reducers',/\bcosts?\b[\s\S]{0,40}\bless\b/],['sacrifice-outlet','sacrifice outlets',/\bsacrifice (a|an|another|two|x|any)\b/],
   ['reanimate','reanimation',/^(?=[\s\S]*graveyard)(?=[\s\S]*battlefield)/],['flicker','flicker',/^(?=[\s\S]*exile)(?=[\s\S]*return)/],['clone','clones',/\bcop(y|ies)\b/],['theft','stealing',/gain control/],['edict','edicts',/\bsacrifices\b/],
   ['fog','fogs',/prevent/],['tapper','tappers',/\btap\b|untap/],['token-generator','token makers',/\btokens?\b/],['lord','lords',/other [\s\S]*\+\d/],['anthem','anthems',/\bgets? \+\d+\/\+\d+/],
   ['loot','looting',/draw[\s\S]*discard|discard[\s\S]*draw/],['cantrip','cantrips',/draw a card/],['bounce','bounce',/owner.s hand/],['graveyard-hate','graveyard hate',/graveyard/],
@@ -3910,12 +3980,13 @@ const SIM_TAGS=[['extra-turn','extra turns',/extra turn/],['wheel','wheels',/(di
   ['draw','card draw',/draw/],['burn','burn',/damage/],['lifegain','lifegain',/\bgains? [\s\S]{0,20}\blife\b|lifelink/],['mill','mill',/\bmills?\b/]];
 const SIM_FLAVOR=new Set(['burn','lifegain','mill']);
 /* a broad tag is skipped once a narrower one of the same kind is found */
-const SIM_PARENT={ramp:['mana-rock','mana-dork','ritual','land-ramp','cost-reducer'],removal:['board-wipe','edict','bounce','counterspell','theft'],draw:['cantrip','loot','wheel']};
+const SIM_Q={'token-generator':TOKQ,tutor:TUTQ},simQ=t=>SIM_Q[t]||'otag:'+t;
+const SIM_PARENT={'tutor-land':['land-ramp'],ramp:['mana-rock','mana-dork','ritual','land-ramp','cost-reducer'],removal:['board-wipe','edict','bounce','counterspell','theft'],draw:['cantrip','loot','wheel']};
 const SIM={};
 async function simTags(n){if(SIM[n])return SIM[n];const nm=n.split(' // ')[0].replace(/"/g,'');const c=card(n);const tx=((c.t||'')+'\n'+(c.o||'')).toLowerCase();
   let rest=SIM_TAGS.filter(x=>!tx.trim()||x[2].test(tx));const out=[];let asked=0,net=0;
   /* true, false, or null when the search failed */
-  const has=async ts=>{asked++;try{const j=await sf('/cards/search?q='+encodeURIComponent('!"'+nm+'" ('+ts.map(t=>'otag:'+t).join(' or ')+')'));return !!(j.data&&j.data.length)}catch(e){if(/reach Scryfall/.test(e.message))net++;return null}};
+  const has=async ts=>{asked++;try{const j=await sf('/cards/search?q='+encodeURIComponent('!"'+nm+'" ('+ts.map(simQ).join(' or ')+')'));return !!(j.data&&j.data.length)}catch(e){if(/reach Scryfall/.test(e.message))net++;return null}};
   /* one search tells whether any of the remaining tags fits; then the first that fits is found one at a time. Up to two tags */
   while(out.length<2&&asked<12){const el=rest.filter(([t])=>!(SIM_PARENT[t]||[]).some(k=>out.some(o=>o[0]===k))&&(!out.length||!SIM_FLAVOR.has(t)));if(!el.length)break;
     if(el.length>1&&await has(el.map(x=>x[0]))===false)break;let hit=-1;
@@ -3939,11 +4010,11 @@ async function similarSheet(n,mode){mode=mode||UI.simMode||'edh';if(S.noEdh&&mod
 /* Same job */
 async function simTag(n,d,mine,sec,lead){const tags=await simTags(n);if(R!==mine)return;const c=card(n);const nm=n.split(' // ')[0].replace(/"/g,'');R.noFit=false;R.loadMsg='';const pre=lead?esc(lead)+' ':'';
   if(!tags.length){R.loading=false;R.err=tags.net?'Could not reach Scryfall. Check your connection and try again.':'Scryfall has no function tag for this card that the app knows, so there is nothing to compare it with.'+(S.noEdh?'':' Try Most similar, or Open on EDHREC below.');const w=$('#simWhy');if(w)w.innerHTML=pre;drawRes();return}
-  const mainT=['Creature','Instant','Sorcery','Artifact','Enchantment','Planeswalker','Land','Battle'].find(t=>(c.t||'').split(' // ')[0].includes(t));const mv=typeof c.cmc==='number'&&c.t?c.cmc:null;
-  const col=d?idf(d):' f:commander';const base=tags.map(t=>'otag:'+t[0]).join(' ')+' -!"'+nm+'"'+col;const list=[];
+  const mainT=['Creature','Instant','Sorcery','Artifact','Enchantment','Planeswalker','Land','Battle'].find(t=>(c.t||'').split(' // ')[0].includes(t));const mv=typeof c.cmc==='number'&&c.t&&mainT!=='Land'?c.cmc:null;
+  const col=d?idf(d):' f:commander';const base=tags.map(t=>simQ(t[0])).join(' ')+' -!"'+nm+'"'+col;const list=[];
   if(mainT&&mv!=null)list.push({q:base+' t:'+mainT.toLowerCase()+' mv>='+Math.max(0,mv-1)+' mv<='+(mv+1),note:''});
   if(mainT)list.push({q:base+' t:'+mainT.toLowerCase(),note:''});list.push({q:base,note:''});
-  if(tags.length>1){const one='otag:'+tags[0][0]+' -!"'+nm+'"'+col;if(mainT)list.push({q:one+' t:'+mainT.toLowerCase(),note:''});list.push({q:one,note:''})}
+  if(tags.length>1){const one=simQ(tags[0][0])+' -!"'+nm+'"'+col;if(mainT)list.push({q:one+' t:'+mainT.toLowerCase(),note:''});list.push({q:one,note:''})}
   const w=$('#simWhy');if(w)w.innerHTML=pre+`Cards that are also <b>${tags.map(t=>esc(t[1])).join(' + ')}</b>${mainT?' ('+esc(mainT.toLowerCase())+(mv!=null?', close to '+mv+' mana':'')+')':''}${d?' in your commander\'s colors':''}, most played first.${d?' + adds to '+esc(sec)+'.':''}`;
   await runQuery(list[0].q,list.slice(1),list[0])}
 /* Most similar: EDHREC's similar cards for the card, then the cards EDHREC lists as similar to those, scored by where and how often they come up */
@@ -4088,10 +4159,10 @@ function fMeta(){const el=$('#fMeta');const F=UI.fnd;if(!el||!F)return;const d=R
   el.innerHTML=q?`<p class="small" style="margin:4px 0 6px"><b>${F.mode==='word'?(on===1?'Cards whose text says the lit part.':`Cards whose text says all ${on} lit parts, in that order.`):esc(fSay(F))}</b></p><div class="row wrapf"><a class="btn sm" href="${esc(fLink(F,d))}" target="_blank" rel="noopener">Open on Scryfall ↗</a><button class="sm" data-act="fSave">${F.pid&&S.packages.some(p=>p.id===F.pid)?'Update the package':'Save as a package'}</button></div>`:''}
 async function fRun(wait){clearTimeout(UI.fTm);const id=UI.fN=(UI.fN||0)+1;const F=UI.fnd;if(!R||R.src!=='find'||!F)return;const d=R.ctx.k==='deck'?deck():null;
   if(!fQuery(F)){R.cards=[];R.loading=false;R.started=false;R.note='';R.err=F.mode==='word'?'Tap at least one part of the wording.':UI.fndFrom?'Pick a When, an It does, or both.':'Type a card name above, or pick a When, an It does, or both.';drawRes();return}
-  R.loading=true;R.err='';drawRes();if(wait)await new Promise(r=>UI.fTm=setTimeout(r,wait));if(id!==UI.fN||R.src!=='find')return;
+  R.loading=true;R.err='';drawRes();if(wait)await new Promise(r=>UI.fTm=setTimeout(r,wait));if(id!==UI.fN||!R||R.src!=='find')return;
   try{const cs=await search(fFull(F,d));if(id!==UI.fN||!R||R.src!=='find')return;R.cards=cs;
     R.note=cs.length?`${cs.length}${cs.length>=175?'+':''} card${cs.length===1?'':'s'}, most played first.${F.mode==='word'&&cs.length<4?' Leave a part out, or try Same kind, to find more.':''}`:'';R.err=cs.length?'':'No card on Scryfall has that wording'+(d&&F.col?' in these colors':'')+'.'}
-  catch(e){if(id!==UI.fN)return;R.cards=[];R.err=e.message}R.loading=false;drawRes()}
+  catch(e){if(id!==UI.fN||!R||R.src!=='find')return;R.cards=[];R.err=e.message}R.loading=false;drawRes()}
 /* a finder search in plain words, for a package made from it */
 const pkgSay=p=>p.fs&&p.fq===p.q?esc(fSay(p.fs)):qPlain(p.q);
 Object.assign(A,{
@@ -4495,7 +4566,7 @@ async function pcSheet(){const pc=PC();if(pc.showBadges===undefined)pc.showBadge
 async function pcDraw(){const el=$('#pcImg');if(!el)return;const t=UI.pcT=Date.now();try{const c=await pcRender();if(UI.pcT!==t)return;UI.pcCanvas=c;UI.pcLast=c.toDataURL('image/jpeg',.85);const e2=$('#pcImg');if(e2)e2.src=UI.pcLast;const e3=$('#pcTab');if(e3)e3.src=UI.pcLast}catch(e){toast('Could not draw the card: '+e.message)}}
 const pcBlob=()=>new Promise(r=>UI.pcCanvas?UI.pcCanvas.toBlob(r,'image/png'):r(null));
 Object.assign(A,{
-  collMore(){sheet('Collection',`<div class="list"><button class="item" data-act="tradeOpen"><span class="name"><b>Trade</b><br><span class="muted small">Your trade list, wants and trades with friends</span></span><span class="muted">›</span></button><button class="item" data-act="collImport"><span class="name"><b>Import</b><br><span class="muted small">An Excel file, a scanner app's CSV or a pasted list</span></span><span class="muted">›</span></button><button class="item" data-act="collExport"><span class="name"><b>Export</b><br><span class="muted small">Your collection as a CSV file</span></span><span class="muted">›</span></button></div>`)},
+  collMore(){sheet('Collection',`<div class="list"><button class="item" data-act="tradeOpen"><span class="name"><b>Trade</b><br><span class="muted small">Your trade list, wants and trades with friends</span></span><span class="muted">›</span></button><button class="item" data-act="collImport"><span class="name"><b>Import</b><br><span class="muted small">An Excel file, a scanner app's CSV or a pasted list</span></span><span class="muted">›</span></button><button class="item" data-act="collExport"><span class="name"><b>Export</b><br><span class="muted small">Your collection as an Excel file, CSV or simple list</span></span><span class="muted">›</span></button></div>`)},
 });
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.matches)return;if(t.matches('.secbox input.q')){const p=t.closest('.secbox').querySelector('.qsay');if(p)p.textContent=qSay(t.value)}else if(t.id==='thQ'){const p=$('#thSay');if(p)p.textContent=qSay(t.value)}});
 /* phone: drag a sheet's top bar down to close it */
@@ -4711,8 +4782,8 @@ function testStart(d){let k=0;const mkc=n=>({id:'c'+(k++),n,tapped:false,ctr:0})
   T={deck:d.id,k:0,lib:shuffle(lib),hand:[],bf:[],gy:[],ex:[],cmd:d.cmd.map(mkc),cmdNames:[...d.cmd],tax:{},turn:1,life:40,mull:0,phase:'open',bottom:0,mana:{},minus:false,look:0,drops:0,dmg:0,dlog:{},auto:S.tAuto!==false};TU=[];
   tDraw(7);drawTest();loadTokens(d);pmRefresh(d).then(()=>{if(T&&T.deck===d.id)drawTest()})}
 /* tapping a land or mana rock adds what it makes to the pool; when it can make several colors you pick */
-function tAutoMana(c){if(!T.auto||c.token)return;const k=card(c.n);const pm=(k.pm||[]).filter(x=>/^[WUBRGC]$/.test(x));if(!pm.length)return;const t=frontOf(k.t||'');if(!/Land|Artifact/.test(t)&&!/Creature/.test(t))return;
-  const amt=(msimCard(c.n)||{}).amt||1;const d=S.decks.find(x=>x.id===T.deck);const id=d?ident(d):[];const opts=pm.filter(x=>x==='C'||id.includes(x)||!id.length);const list=opts.length?opts:pm;
+function tAutoMana(c){if(!T.auto||c.token)return;const k=card(c.n);const pm=(k.pm||[]).filter(x=>/^[WUBRGC]$/.test(x));if(!pm.length)return;const t=frontOf(tCard(c).t||'');if(!/Land|Artifact/.test(t)&&!/Creature/.test(t))return;
+  const amt=c.flip?1:(msimCard(c.n)||{}).amt||1;const d=S.decks.find(x=>x.id===T.deck);const id=d?ident(d):[];const opts=pm.filter(x=>x==='C'||id.includes(x)||!id.length);const list=opts.length?opts:pm;
   if(list.length===1){T.mana[list[0]]=(T.mana[list[0]]||0)+amt;return}
   setTimeout(()=>sheet('Add mana from '+c.n,`<p class="muted small" style="margin:0">Pick the color it makes.</p><div class="chips">${list.map(x=>`<button class="chip" data-act="tTapMana" data-c="${x}" data-n="${amt}"><span class="pip ${x==='C'?'':x}">${x}</span></button>`).join('')}</div>`),0)}
 function tDraw(n){for(let i=0;i<n&&T.lib.length;i++)T.hand.push(T.lib.shift())}
@@ -4778,9 +4849,11 @@ function reqCount(d,q,names){const set=q.sid?reqSecSet(d,q.sid):null;const ws=(q
   return names.filter(n=>(set?set.has(n):hit(n))&&(!q.mv||mvOf(n)<=q.mv)).length}
 function reqLabel(d,q){const nm=q.sid?((secOf(d,q.sid)||{}).name||'section'):q.w;return (q.k>1?q.k+' × ':'')+nm+(q.mv?' (mana value '+q.mv+' or less)':'')}
 /* an MDFC with a land side (Shatterskull Smashing) is played as a land when the hand is short on lands, otherwise as a spell; the most expensive ones go first */
+/* opening hands: a mana value you lowered (Blasphemous Act for 1) isn't true on turn 1, so the higher of the two counts */
+const mvEarly=n=>Math.max(mvOf(n),/\bLand\b/.test(card(n).t||'')&&!/\/\//.test(n)?0:Math.round(card(n).cmc||0));
 function handCheck(names,r,d){const isL=n=>/Land/.test(frontOf(card(n).t||''));const mdA=names.filter(n=>!isL(n)&&isMdfc(n)).sort((a,b)=>mvOf(b)-mvOf(a));let lands=names.filter(isL).length;
   const md=Math.max(0,Math.min(mdA.length,r.minL-lands));lands+=md;const asL=mdA.slice(0,md);const sp=names.filter(n=>!isL(n)).filter(n=>{const i=asL.indexOf(n);if(i<0)return true;asL.splice(i,1);return false});
-  const ramp=sp.filter(isRampC).length,draw=sp.filter(isAdv).length,czE=r.cz&&d&&d.cmd.some(n=>mvNum(n)<=r.mv)?1:0,early=sp.filter(n=>mvOf(n)<=r.mv&&(r.ramp||!isRampC(n))).length+czE;
+  const ramp=sp.filter(isRampC).length,draw=sp.filter(isAdv).length,czE=r.cz&&d&&d.cmd.some(n=>mvNum(n)<=r.mv)?1:0,early=sp.filter(n=>mvEarly(n)<=r.mv&&(r.ramp||!isRampC(n))).length+czE;
   const why=[];if(lands<r.minL)why.push('too few lands');if(lands>r.maxL)why.push('too many lands');if(early<r.early)why.push(r.early===1?'no early play':'fewer than '+r.early+' early plays');
   if(r.need==='ramp'&&!ramp)why.push('no ramp');if(r.need==='draw'&&!draw)why.push('no draw');if(r.need==='either'&&!ramp&&!draw)why.push('no ramp or draw');
   if(d&&(r.req||[]).length){for(const q of r.req){const n=reqCount(d,q,names);if(n<(q.k||1))why.push('no '+reqLabel(d,q))}}
@@ -4873,7 +4946,7 @@ function tCurve(N){const d=S.decks.find(x=>x.id===T.deck);const id=d?ident(d):[]
     if(drop){const mdH=spells.filter(isMdfc).sort((a,b)=>mvOf(b)-mvOf(a));if(handL.length){lands.push(handL.shift())}else if(mdH.length){spells.splice(spells.indexOf(mdH[0]),1);lands.push(mdH[0]);note='plays '+mdH[0].split(' // ')[0]+' as its land side'}else{const draws=k+(T.phase==='open'&&k===0?0:0);const need=drewLands+1;const p=pHit(need,k);note=k?(p>=.5?`land drop from your draws (${pctS(p)} chance to have one by now)`:`no land drop counted: only ${pctS(p)} to have drawn one by now`):'no land in hand to play';if(k&&p>=.5){lands.push(null);drewLands++}}}
     const srcs=[...lands.map(n=>n?srcOf(n):id.length?id:['C']),...mana.map(srcOf)];const total=lands.length+mana.reduce((a,n)=>a+((msimCard(n)||{}).amt||1),0);
     const colorOK=mc=>{const need=pipsNeed(mc);for(const c in need){if(srcs.filter(s=>s.includes(c)).length<need[c])return false}return true};
-    const cands=[...spells.map(n=>({n,mv:mvOf(n),mc:card(n).mc})),...cmd.filter(n=>!T.bf.some(c=>c.n===n)).map(n=>({n,mv:mvNum(n)+(T.tax[n]||0),mc:card(n).mc,cz:1}))];
+    const cands=[...spells.map(n=>({n,mv:mvEarly(n),mc:card(n).mc})),...cmd.filter(n=>!T.bf.some(c=>c.n===n)).map(n=>({n,mv:mvNum(n)+(T.tax[n]||0),mc:card(n).mc,cz:1}))];
     let left=total;const cast=[];const why=[];for(const c of cands.sort((a,b)=>b.mv-a.mv)){if(c.mv<=left&&c.mv>0){if(colorOK(c.mc)){cast.push(c);left-=c.mv}else if(c.mv<=total)why.push(c.n.split(',')[0]+' needs '+Object.entries(pipsNeed(c.mc)).map(([x,q])=>x.repeat(q)).join(''))}}
     for(const c of cast){if(c.cz)cmd.splice(cmd.indexOf(c.n),1);else{spells.splice(spells.indexOf(c.n),1);if(isRampC(c.n)&&!/Sorcery|Instant/.test(card(c.n).t||''))mana.push(c.n)}}
     const used=total-left;out.push({turn,total,colors:[...new Set(srcs.flat())].filter(x=>x!=='C'),cast,st:!cast.length?'miss':left===0||used>=turn?'curve':'part',note,why:why.slice(0,2)})}
@@ -4953,21 +5026,21 @@ Object.assign(A,{
   tQuit(){closeSheet();T=null;drawTest()},
   tLife(e){T.life+=+e.dataset.d;drawTest()},
   tMull(){T.mull++;T.lib.push(...T.hand.splice(0));shuffle(T.lib);tDraw(7);drawTest()},
-  tKeep(){T.bottom=Math.max(0,T.mull-(keepOf(S.decks.find(x=>x.id===T.deck)).free?1:0));T.phase=T.bottom?'bottom':'play';T.botSel=[];drawTest()},
+  tKeep(){T.bottom=Math.min(T.hand.length,Math.max(0,T.mull-(keepOf(S.decks.find(x=>x.id===T.deck)).free?1:0)));T.phase=T.bottom?'bottom':'play';T.botSel=[];drawTest()},
   kwSet(e){T.kw=T.kw||{};T.kw[e.dataset.k]=JSON.parse(e.dataset.v);const d=S.decks.find(x=>x.id===T.deck);const r={...keepOf(d),...T.kw};if(r.maxL<r.minL)T.kw.maxL=r.minL;drawTest()},
   kwSave(){const d=S.decks.find(x=>x.id===T.deck);d.keep={...keepOf(d),...(T.kw||{})};T.kwDone=true;save();drawTest()},
   kwSkip(){const d=S.decks.find(x=>x.id===T.deck);d.keep={...KEEP0};T.kwDone=true;save();drawTest()},
   tBotPick(e){const id=e.dataset.id;const a=T.botSel||(T.botSel=[]);const i=a.indexOf(id);if(i>=0)a.splice(i,1);else if(a.length<T.bottom)a.push(id);else{a.shift();a.push(id)}drawTest()},
   tBotGo(){if((T.botSel||[]).length!==T.bottom)return;for(const id of T.botSel)tMove(id,'lib',true);T.bottom=0;T.botSel=[];T.phase='play';drawTest()},
-  tDraw1(e){tDraw(1);drawTest();if(e.dataset.back)tLibSheet()},
-  tNext(){T.turn++;T.bf.forEach(c=>c.tapped=false);T.mana={};T.drops=0;T.phase='play';tDraw(1);drawTest()},
+  tDraw1(e){if(!T.lib.length)toast('Your library is empty');tDraw(1);drawTest();if(e.dataset.back)tLibSheet()},
+  tNext(){T.turn++;T.bf.forEach(c=>c.tapped=false);T.mana={};T.drops=0;T.phase='play';if(!T.lib.length)toast('Your library is empty');tDraw(1);drawTest()},
   tUntap(){T.bf.forEach(c=>c.tapped=false);drawTest()},
   tMana(e){const c=e.dataset.c;T.mana[c]=Math.max(0,(T.mana[c]||0)+(T.minus?-1:1));drawTest()},
   tManaMode(){T.minus=!T.minus;drawTest()},
   tCast(e){const f=tFind(e.dataset.id);if(!f)return;tMove(f.c.id,'bf');T.tax[f.c.n]=(T.tax[f.c.n]||0)+2;drawTest()},
   tHand(e){const id=e.dataset.id;if(deskT()){clearTimeout(window.__th);window.__th=setTimeout(()=>tHandSheet(id),260);return}tHandSheet(id)},
   tGo(e){const f=tFind(e.dataset.id);if(!f)return;const d=e.dataset;if(f.z==='hand'&&d.to==='lib'&&d.b&&T.bottom>0)T.bottom--;if(d.lk&&T.look>0)T.look--;
-    tMove(d.id,d.to,!!d.b);if(d.flip)f.c.flip=true;if(d.shuf){shuffle(T.lib);toast('Library shuffled')}drawTest();if(d.back==='lib')tLibSheet();else if(d.back)tPileSheet(d.back);else closeSheet()},
+    if(d.flip)f.c.flip=true;tMove(d.id,d.to,!!d.b);if(d.shuf){shuffle(T.lib);toast('Library shuffled')}drawTest();if(d.back==='lib')tLibSheet();else if(d.back)tPileSheet(d.back);else closeSheet()},
   tCtr(e){const f=tFind(e.dataset.id);if(!f)return;const c=f.c;const t=e.dataset.t||'+1/+1';c.cs=c.cs||{};if(c.ctr){c.cs['+1/+1']=(c.cs['+1/+1']||0)+c.ctr;c.ctr=0}c.cs[t]=Math.max(0,(c.cs[t]||0)+(+e.dataset.d));if(!c.cs[t])delete c.cs[t];drawTest();tBfSheet(c.id)},
   tCtrNew(e){sheet('Another counter',`<input id="tCn" placeholder="e.g. Quest, Ki, Fade" autocomplete="off">`,`<button class="pri" data-act="tCtrNewGo" data-id="${e.dataset.id}">Add</button>`);setTimeout(()=>$('#tCn').focus(),50)},
   tCtrNewGo(e){const t=$('#tCn').value.trim();if(!t)return;A.tCtr({dataset:{id:e.dataset.id,t,d:1}})},
@@ -4984,7 +5057,7 @@ Object.assign(A,{
   keepReset(){const d=S.decks.find(x=>x.id===T.deck);delete d.keep;save();drawTest();keepSheet()},
   tUndo(){const s0=TU.pop();if(!s0)return;T=JSON.parse(s0);closeSheet();drawTest();toast('Undone')},
   tTapMana(e){const x=e.dataset.c;T.mana[x]=(T.mana[x]||0)+(+e.dataset.n||1);drawTest();closeSheet()},
-  tDrawN(){const n=Math.max(1,parseInt($('#tN').value)||1);tDraw(n);drawTest();tLibSheet();toast('Drew '+n)},
+  tDrawN(){const n=Math.min(T.lib.length,Math.max(1,parseInt($('#tN').value)||1));tDraw(n);drawTest();tLibSheet();toast('Drew '+n)},
   tClone(e){const f=tFind(e.dataset.id);if(!f)return;const k=card(f.c.n);tMakeToken({n:f.c.n,t:'Token '+(k.t||''),pt:k.pt||'',img:k.img||''});closeSheet()},
   tDmgOpen(){tDmgSheet()},
   tCurveOpen(){tCurveSheet()},
@@ -5014,7 +5087,7 @@ Object.assign(A,{
   tLib(){tLibSheet()},
   tShuffle(){shuffle(T.lib);T.look=0;toast('Library shuffled');tLibSheet()},
   tLook(){T.look=Math.max(1,Math.min(T.lib.length,parseInt($('#tN').value)||1));tLibSheet()},
-  tMill(){const n=Math.max(1,parseInt($('#tN').value)||1);for(let i=0;i<n&&T.lib.length;i++)T.gy.push(T.lib.shift());T.look=0;drawTest();tLibSheet();toast('Milled '+n)},
+  tMill(){const n=Math.min(T.lib.length,Math.max(1,parseInt($('#tN').value)||1));for(let i=0;i<n&&T.lib.length;i++)T.gy.push(T.lib.shift());T.look=0;drawTest();tLibSheet();toast('Milled '+n)},
   tToken(){const list=TOK[T.deck];const quick=[['Treasure','Token Artifact — Treasure'],['Food','Token Artifact — Food'],['Clue','Token Artifact — Clue']];
     sheet('Create a token',`<p class="muted small" style="margin:0">Tap a token to put one onto the battlefield. Tap again for more.</p>
      <label>Tokens this deck makes</label>${list==='loading'||!list?'<p class="muted small" style="margin:0">Loading this deck\'s tokens…</p>':list.length?`<div class="list">${list.map((t,i)=>`<button class="item" data-act="tTokDeck" data-i="${i}"><span class="name"><b>${esc(t.n)}${t.pt?' '+esc(t.pt):''}</b><br><span class="muted small">${esc(t.t)}</span></span><span class="muted">+</span></button>`).join('')}</div>`:'<p class="muted small" style="margin:0">None found for the cards in this deck.</p>'}
@@ -5680,9 +5753,9 @@ document.addEventListener('change',ev=>{const t=ev.target;
   if(t.id==='toPkg'&&t.value){const p=S.packages.find(p=>p.id===t.value);if(!p.cards.includes(t.dataset.n))p.cards.push(t.dataset.n);save();toast('Added to '+p.name)}
   if(t.id==='addCat'&&t.value){const d=deck();if(t.value==='custom'){d.sections.unshift(SEC('New section',5));save();A.editSecs()}else{const c=UI.cats[+t.value];const ns=SEC(c.name,c.target,c.q);d.sections.unshift(ns);if(!c.q)secAutoQ(ns);save();rerender();toast('Added '+c.name+'. Change its target in Edit sections.')}}
   if(t.dataset&&t.dataset.popt){UI.pOpt[t.dataset.popt]=t.checked;printOpts()}
-  if(t.classList&&t.classList.contains('n')&&t.closest('.secbox')&&ED){const b=t.closest('.secbox');const i=[...document.querySelectorAll('.secbox')].indexOf(b);edNameQ(b,i)}
+  if(t.classList&&t.classList.contains('n')&&t.closest('.secbox')&&ED){const b=t.closest('.secbox');const i=edBoxes().indexOf(b);if(i>=0)edNameQ(b,i)}
   if(t.classList&&t.classList.contains('cmb')&&t.value&&ED){A.edCmb(+t.dataset.i,t.value);return}
-  if(t.id==='edPick'&&t.value){readEd();const c=t.value==='blank'?{name:'New section',target:5,q:''}:UI.edCh[+t.value];ED.rows.push(applyRole(SEC(c.name,c.target,c.q||'')));drawEd();const b=$('#sheet .body');if(b)b.scrollTop=b.scrollHeight;if(t.value==='blank'){const ns=document.querySelectorAll('.secbox input.n');const l=ns[ns.length-1];if(l){l.focus();l.select()}}}
+  if(t.id==='edPick'&&t.value){readEd();const c=t.value==='blank'?{name:'New section',target:5,q:''}:UI.edCh[+t.value];ED.rows.push(applyRole(SEC(c.name,c.target,c.q||'')));drawEd();const b=$('#sheet .body');if(b)b.scrollTop=b.scrollHeight;if(t.value==='blank'){const ns=document.querySelectorAll('#sheet .secbox input.n');const l=ns[ns.length-1];if(l){l.focus();l.select()}}}
   if(t.id==='collLocSel'){UI.collLoc=t.value;rerender()}
   if(t.id==='kCut'){A.keepCutSet(t.value);return}
   if(t.id==='collSortSel'){S.collSort=t.value;save(false);rerender();return}

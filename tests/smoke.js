@@ -603,6 +603,120 @@ check('opening hand: MDFCs with a land side count as lands when the hand is shor
   assert.match(r.note, /land side/); assert.deepStrictEqual(errs, []); await close();
 });
 
+check('QA: sections save, names match and themes search for the right thing', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    const out = {}, w = ms => new Promise(res => setTimeout(res, ms)), d = deck();
+    // the section editor saves from the deck page and from Setup, even with other boxes on the page behind it
+    A.editSecs(); const box = document.querySelector('#sheet .secbox'); $('.n', box).value = 'My ramp'; $('.t', box).value = '13'; A.edSave(); await w(50); out.sec = [d.sections[0].name, d.sections[0].target]; closeSheet();
+    location.hash = 'setup'; route(); await w(50); A.editTemplate(); const b2 = document.querySelector('#sheet .secbox'); $('.t', b2).value = '14'; A.edSave(); out.tmpl = S.template[0].target; closeSheet();
+    // names: slashes, accents and curly apostrophes
+    const mk = (n, x) => CARDS[n] = { n, t: 'Instant', mc: '{1}', cmc: 1, o: '', ci: [], img: '', p: 1, lg: 'legal', ...x };
+    ['Wear // Tear', 'Lim-Dûl the Necromancer', "Assassin's Trophy", 'Fire // Ice'].forEach(n => mk(n)); const ix = lowerIndex();
+    out.names = ['Wear / Tear', 'Lim-Dul the Necromancer', 'Assassin’s Trophy', 'Fire/Ice', 'wear'].map(n => (idxGet(ix, n) || {}).n);
+    // themes: never a keyword Scryfall doesn't know, which would match every card
+    const raws = n => autoQueries(n).map(q => q.raw); out.vamp = raws('Vampires').includes('t:vampire') && raws('Vampire Kindred').includes('t:vampire') && raws('Zombies').includes('t:zombie');
+    out.kw = ['Vampires', 'Stax', 'Curses', 'Vehicles', 'Big mana', 'Clues', 'Pirates', 'Dinosaurs'].flatMap(raws).filter(q => { const m = /keyword:"([^"]+)"/.exec(q); return m && !KWS.has(m[1]) }); out.flying = raws('Flying').includes('keyword:"flying"');
+    // the one-time fix clears bad searches everywhere
+    delete S.qFix106; d.themes = [{ name: 'Vampires', q: 'keyword:"vampires"', ok: 1 }, { name: 'Flyers', q: 'keyword:"flying"', ok: 1 }]; d.sections[1].q = 'otag:ramp'; S.template[1].q = 'otag:finisher'; S.packages.push({ id: 'pk1', name: 'r', type: 'scryfall', q: 'otag:ramp mv=2', cards: [] }, { id: 'pk2', name: 't', type: 'scryfall', q: 'otag:token-generator', cards: [] });
+    norm(); const pk = id => S.packages.find(x => x.id === id).q; out.fix = [d.themes[0].q, d.themes[1].q, d.sections[1].q === RAMPQ, S.template[1].q === WINQ, pk('pk1') === RAMPQ + ' mv=2', pk('pk2') === TOKQ];
+    // long combined searches go out in parts of at most 1,000 characters
+    const asked = []; window.sf = async u => { asked.push(decodeURIComponent(u.split('q=')[1])); return { data: [] } }; await search('(' + TARGQ + ' or ' + MASSQ + ') id<=urg f:commander'); out.parts = [asked.length > 1, Math.max(...asked.map(q => q.length)) <= 1000];
+    out.big = [moneyT(1986.2), moneyT(12.5), money(1986.2)]; out.wubrg = wubrg(['G', 'W', 'R']).join('');
+    // Scryfall says it skipped a word: the player hears about it once
+    qWarn({ warnings: ['Invalid expression “keyword:zzz” was ignored. Unknown keyword “zzz”.'] }); out.warn = document.body.innerText.includes('Scryfall skipped part of that search');
+    return out;
+  });
+  assert.deepStrictEqual(r.sec, ['My ramp', 13]); assert.strictEqual(r.tmpl, 14);
+  assert.deepStrictEqual(r.names, ['Wear // Tear', 'Lim-Dûl the Necromancer', "Assassin's Trophy", 'Fire // Ice', 'Wear // Tear']);
+  assert.ok(r.vamp, 'creature type themes search for the type'); assert.deepStrictEqual(r.kw, []); assert.ok(r.flying);
+  assert.deepStrictEqual(r.fix, ['', 'keyword:"flying"', true, true, true, true]); assert.deepStrictEqual(r.parts, [true, true]);
+  assert.deepStrictEqual(r.big, ['$1,986', '$12.50', '$1,986.20']); assert.strictEqual(r.wubrg, 'WRG'); assert.ok(r.warn);
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(!/['(]otag:(finisher|token-generator)[^':]/.test(src.replace(/const M=\{[^}]*\}/, '')), 'no search uses a tag Scryfall dropped');
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('QA: commanders, pasted answers, fill, imports and delete questions', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    const out = {}, w = ms => new Promise(res => setTimeout(res, ms)), d = deck(), sh = () => $('#sheet');
+    const mk = (n, x) => CARDS[n] = { n, t: 'Legendary Creature — Human', mc: '{1}', cmc: 1, o: '', ci: [], img: '', p: 1, lg: 'legal', ...x };
+    // changing commander: one that can't pair takes the spot, partners sit together
+    mk('Solo Queen'); mk('Pal One', { o: 'Partner' }); mk('Pal Two', { o: 'Partner' }); const old = d.cmd[0];
+    A.setCmd(); pick('Solo Queen'); out.solo = d.cmd.slice(); pick('Pal One'); pick('Pal Two'); out.pals = d.cmd.slice(); out.chips = sh().querySelectorAll('.chip.on[data-act=pick]').length; d.cmd = [old]; closeSheet();
+    // Claude's answer: bullets, numbers, bold and reasons after the name
+    ['Swords to Plowshares', 'Sol Ring', 'Krenko, Mob Boss', 'Path to Exile'].forEach(n => mk(n, { t: 'Instant' })); window.sf = async () => ({ data: [] });
+    A.pasteOpen({ dataset: { sid: 'u' } }); $('#pasteT').value = 'Here you go!\n\n**CARDS TO ADD**\n1. **Swords to Plowshares**: cheap removal\n- Sol Ring - fast mana\n* Krenko, Mob Boss (makes goblins)\n• Path to Exile\n\n**CARDS TO CUT**\n- Opt'; await A.pasteGo({ dataset: { sid: 'u' } }); await w(100);
+    out.paste = ['Swords to Plowshares', 'Sol Ring', 'Krenko, Mob Boss', 'Path to Exile'].filter(n => d.cards.some(c => c.n === n)).length; out.opt = d.cards.some(c => c.n === 'Opt'); closeSheet();
+    // filling from the collection never shows search code or runs off the side
+    location.hash = 'deck'; route(); S.coll = { 'Path to Exile': 1 }; const s = d.sections.find(s => /Target|Removal/.test(s.name)); await fillMine(s.id); await w(50); const b = sh().querySelector('.body'); out.mine = [/otag|o:\//.test(b.innerText), b.scrollWidth <= b.clientWidth + 1, /Add top 0/.test(b.innerText)]; closeSheet();
+    // importing: switching to Replace keeps the chosen file
+    A.collImport(); const dt = new DataTransfer(); dt.items.add(new File(['1 Sol Ring'], 'c.txt')); $('#ciF').files = dt.files; A.ciMode({ dataset: { v: 'replace' } }); out.file = $('#ciF').files.length; UI.ciMode = 'add'; closeSheet();
+    // deleting a package or a game asks first
+    S.packages.push({ id: 'pkx', name: 'Mine', type: 'custom', cards: ['Sol Ring'] }); S.games.push({ id: 'gx', date: '2026-12-01', players: [{ pid: 'me', deck: '' }], winner: 'me' });
+    A.pkgDelAsk({ dataset: { id: 'pkx' } }); out.pk = [S.packages.some(x => x.id === 'pkx')]; sh().querySelector('[data-act=pkgDel]').click(); out.pk.push(S.packages.some(x => x.id === 'pkx'));
+    A.gameDelAsk({ dataset: { id: 'gx' } }); out.gm = [S.games.some(x => x.id === 'gx')]; sh().querySelector('[data-act=gameDel]').click(); out.gm.push(S.games.some(x => x.id === 'gx')); closeSheet();
+    // What's new gives each change its own line
+    A.news(); out.news = document.querySelectorAll('#sheet .rn ul')[0].children.length === NEWS[0][2].length; closeSheet();
+    // a button that can't be used looks it
+    const x = document.createElement('button'); x.disabled = true; document.body.append(x); out.dim = +getComputedStyle(x).opacity < .6; x.remove();
+    // opening hand: a card you count as cheaper isn't cheap on turn 1
+    mk('Big Act', { t: 'Sorcery', cmc: 9 }); d.cards.push({ n: 'Big Act', q: 1, s: 'u' }); d.mv = { 'Big Act': 1 }; location.hash = 'deck'; route(); out.early = [mvOf('Big Act'), mvEarly('Big Act')];
+    return out;
+  });
+  assert.deepStrictEqual(r.solo, ['Solo Queen']); assert.deepStrictEqual(r.pals, ['Pal One', 'Pal Two']); assert.strictEqual(r.chips, 2);
+  assert.strictEqual(r.paste, 4, 'every card in the answer is added'); assert.ok(r.opt, 'cards to cut are left alone');
+  assert.deepStrictEqual(r.mine, [false, true, false]); assert.strictEqual(r.file, 1); assert.deepStrictEqual(r.pk, [true, false]); assert.deepStrictEqual(r.gm, [true, false]);
+  assert.ok(r.news); assert.ok(r.dim); assert.deepStrictEqual(r.early, [1, 9]); assert.deepStrictEqual(errs, []); await close();
+});
+
+check('QA: life counter panels stay clear of the turn button, tester land sides', async () => {
+  for (const look of ['R', 'plain']) {
+    const { p, errs, close } = await open({ look });
+    const bad = await p.evaluate(async () => {
+      const w = ms => new Promise(res => setTimeout(res, ms)), out = []; location.hash = 'play'; route();
+      const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      for (const n of [2, 3, 4, 5, 6]) for (const table of [false, true]) {
+        S.live = null; A.qStart({ dataset: { n: String(n) } }); S.live.table = table; S.live.players.forEach((q, i) => { q.cd = { [S.live.players[(i + 1) % n].pid]: 7 + i }; q.poison = i }); drawLive(); await w(60);
+        const hub = [...document.querySelectorAll('.lhub button')].map(e => e.getBoundingClientRect());
+        document.querySelectorAll('#live .pan').forEach((pan, i) => ['.pbtns button', '.who', '.cdc span'].forEach(k => pan.querySelectorAll(k).forEach(e => { let q = e.getBoundingClientRect(); if (k === '.who') { const g = document.createRange(); g.selectNodeContents(e); q = g.getBoundingClientRect() } if (hub.some(h => hit(h, q))) out.push(n + (table ? 't' : '') + ' player ' + (i + 1) + ' ' + k) })));
+      } return out;
+    });
+    assert.deepStrictEqual(bad, []); assert.deepStrictEqual(errs, []); await close();
+  }
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    const w = ms => new Promise(res => setTimeout(res, ms)), out = {};
+    // starting a game over asks first
+    location.hash = 'play'; route(); A.qStart({ dataset: { n: '4' } }); S.live.players[0].life = 12; S.live.turn = 5; A.liveResetAsk(); out.ask = S.live.players[0].life; document.querySelector('#sheet [data-act=liveReset]').click(); out.reset = [S.live.players[0].life, S.live.turn]; S.live = null; UI.liveOpen = false; closeSheet();
+    // the land side of an MDFC uses the land drop and makes mana
+    const N = 'Malakir Rebirth // Malakir Mire'; CARDS[N] = { n: N, t: 'Instant // Land', mc: '{B}', cmc: 1, o: '', ci: ['B'], img: 'a', img2: 'b', ly: 'modal_dfc', lg: 'legal', pm: ['B'], fx: [{ n: 'Malakir Rebirth', mc: '{B}', t: 'Instant', o: '' }, { n: 'Malakir Mire', mc: '', t: 'Land', o: '{T}: Add {B}.' }] };
+    location.hash = 'deck'; route(); A.test(); await w(60); T.phase = 'play'; T.drops = 0; T.auto = true; T.hand.push({ id: 'zz1', n: N, flip: true }); tMove('zz1', 'bf'); out.drop = T.drops; const c = T.bf.find(c => c.id === 'zz1'); T.mana = {}; tAutoMana(c); out.mana = Object.values(T.mana).reduce((a, b) => a + b, 0) || /mana/i.test($('#sheet').innerText || '');
+    // milling more cards than are left says how many really went
+    T.lib = T.lib.slice(0, 3); tLibSheet(); $('#tN').value = '10'; A.tMill(); out.mill = document.body.innerText.includes('Milled 3'); return out;
+  });
+  assert.strictEqual(r.ask, 12); assert.deepStrictEqual(r.reset, [40, 1]); assert.strictEqual(r.drop, 1); assert.ok(r.mana); assert.ok(r.mill); assert.deepStrictEqual(errs, []); await close();
+});
+
+check('QA: sync keeps edits made during a download, and erasing signs out first', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    // a pretend online database
+    const DB = {}, out = {}; let slow = 0; const w = ms => new Promise(res => setTimeout(res, ms)), copy = v => JSON.parse(JSON.stringify(v));
+    CL.fb = { A: {}, D: {}, auth: { signOut: async () => { CL.user = null; CL.state = 'off'; CL.meta = null } }, fs: { doc: (D, ...a) => a.join('/'), getDoc: async k => { await w(slow); const v = DB[k]; return { exists: () => !!v, data: () => copy(v) } }, setDoc: async (k, v) => { DB[k] = copy(v) }, deleteDoc: async k => { delete DB[k] }, writeBatch: () => { const ops = []; return { set: (k, v) => ops.push(() => DB[k] = copy(v)), delete: k => ops.push(() => delete DB[k]), commit: async () => { await w(slow); ops.forEach(f => f()) } } }, onSnapshot: () => () => {}, collection: (D, ...a) => a.join('/'), getDocs: async () => ({ docs: [], forEach() {} }) } };
+    CL.user = { uid: 'u1', email: 'x@example.com', providerData: [] }; S.syncAt = 0;
+    await cloudCheck('start'); clearTimeout(CL.t); await w(20); const online = () => Object.keys(DB).filter(k => /\/c\d+$/.test(k)).sort((a, b) => a.match(/\d+$/) - b.match(/\d+$/)).map(k => DB[k].s).join('');
+    // another device changes the deck; this one is edited while that copy downloads
+    const o = JSON.parse(online()); o.decks[0].name = 'From the computer'; const str = JSON.stringify(o); Object.keys(DB).forEach(k => delete DB[k]); DB['users/u1/sync/c0'] = { s: str }; DB['users/u1/sync/meta'] = { n: 1, at: Date.now() + 5, dev: 'Mac', size: str.length };
+    slow = 120; const run = cloudCheck('wake'); await w(150); S.coll.Forest = 9; save(); clearTimeout(CL.t); await run; out.keep = [S.coll.Forest, CL.state, !$('#sheet').hidden]; slow = 0; closeSheet();
+    // erase: signs out, empties this device, leaves the online copy
+    await A.cloudUseLocal(); clearTimeout(CL.t); await w(30); await A.reset(); out.erase = [CL.user, S.decks.length, online().includes('Desert slinger')]; return out;
+  });
+  assert.deepStrictEqual(r.keep, [9, 'conflict', true], 'the edit stays and the app asks which copy to keep');
+  assert.deepStrictEqual(r.erase, [null, 0, true]); assert.deepStrictEqual(errs, []); await close();
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {
