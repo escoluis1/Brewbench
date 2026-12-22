@@ -241,7 +241,7 @@ check('audit fixes: offline cache, adding cards, versions and pasted lists', asy
     const csv = 'Quantity,Name,Set code,Collector number,Foil\n2,Sol Ring,C21,263,\n1,Sol Ring,CMM,400,Foil';
     const L3 = parseList(csv).map(x => [x.n, x.q, x.fq, x.prs.map(g => [g.set, g.cn, g.q, g.f])]);
     mk('Sol Ring', 'Artifact'); const real = window.sf;
-    window.sf = async (path, body) => ({ data: (body.identifiers || []).filter(x => x.set).map(x => ({ id: x.set + x.collector_number, set: x.set, set_name: x.set.toUpperCase(), collector_number: x.collector_number, image_uris: { normal: '' }, prices: { usd: '1.00', usd_foil: '2.00' }, released_at: '2021-01-01' })) });
+    window.sf = async (path, body) => ({ data: (body.identifiers || []).filter(x => x.set).map(x => ({ id: x.set + x.collector_number, name: 'Sol Ring', set: x.set, set_name: x.set.toUpperCase(), collector_number: x.collector_number, image_uris: { normal: '' }, prices: { usd: '1.00', usd_foil: '2.00' }, released_at: '2021-01-01' })) });
     await importList(csv, 'coll', '', 'add'); window.sf = real;
     const coll = { owned: owned('Sol Ring'), main: (S.prt['Sol Ring'] || {}).s, px: pxOf('Sol Ring').map(g => [g.p.s, g.q, g.f]), foil: foilQ('Sol Ring') };
     // other checks
@@ -743,6 +743,46 @@ check('QA: EDHREC moved pages, deck links, section targets, recap art and the sc
   assert.match(r.arch, /Export, copy the text and paste it here/); assert.match(r.other, /paste it here/); assert.ok(r.long, 'long messages stay up');
   assert.deepStrictEqual(r.target, [false, true, true]); assert.ok(r.recap, 'the recap draws a commander looked up just now');
   assert.strictEqual(r.scan, 'Point at a card'); assert.ok(r.row, 'the type-a-name row is on screen'); assert.deepStrictEqual(errs, []); await close();
+});
+
+check('undo a removed card, exact printings from pasted lists, trade values by printing and foil, six players', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    const out = {}, w = ms => new Promise(res => setTimeout(res, ms)), d = deck(), undo = () => document.querySelector('#toast button').click(), key = L => JSON.stringify(L.map(c => [c.n, c.q, c.s, c.x || []])), same = x => key(d.cards) === key(JSON.parse(x));
+    // Undo puts a card back in the same place, for one card, several, a commander and a tap in a search list
+    location.hash = 'deck'; route(); d.cards[0].x = [d.sections[2].id]; const all = JSON.stringify(d.cards), n0 = d.cards[0].n, cmd = d.cmd.slice();
+    cardSheet(n0); A.rmCard({ dataset: { n: n0 } }); const gone = !inDeck(d, n0); undo(); out.one = [gone, same(all)];
+    UI.sel = new Set(d.cards.slice(0, 3).map(c => c.n)); UI.selDeck = d.id; A.selDel(); const left = JSON.parse(all).length - d.cards.length; undo(); out.many = [left, same(all)]; selEnd();
+    A.rmCmd({ dataset: { n: cmd[0] } }); const c0 = d.cmd.length; undo(); out.cmd = [cmd.length - c0, d.cmd.join() === cmd.join()];
+    const u = d.cards.find(c => !isBasic(c.n) && !(c.x || []).length); openSearch({ k: 'deck', sid: u.s }, 'Add'); R.cards = [card(u.n)]; R.started = true; drawRes(); pick(u.n); const pg = !inDeck(d, u.n); undo(); out.pick = [pg, same(all)]; closeSheet();
+    cardSheet(n0); A.rmCard({ dataset: { n: n0 } }); toast('Something else'); out.plain = !document.querySelector('#toast button'); d.cards = JSON.parse(all);
+    // set and number are read in every common format
+    out.parse = ['1 Sol Ring (C21) 263', '2x Sol Ring (c21) 0263 *F* [Ramp]', '1 Sol Ring [C21] 263', '1 Sol Ring <263> [C21] (F)', '1 Sol Ring (PLST) C21-263', '1 Sol Ring [C21]', '1 Sol Ring [Ramp]', '1 Sol Ring'].map(l => { const i = parseList(l)[0], g = (i.prs || [])[0]; return i.n + '|' + (g ? g.set + '#' + g.cn : '') + (i.fq ? '|F' : '') });
+    const P = { 'c21#263': ['Sol Ring', 2, 0], 'lea#269': ['Sol Ring', 1500, 0], 'cmr#472': ['Sol Ring', 1.5, 9], 'rtr#35': ['Cyclonic Rift', 30, 45] };
+    window.sf = async (path, body) => { if (/^\/cards\/collection/.test(path)) return { data: body.identifiers.map(i => { const k = i.set + '#' + i.collector_number, v = P[k] || (!i.set && [i.name, 5, 7]); return v && { id: k, name: v[0], set: i.set || 'xxx', set_name: 'Set', collector_number: i.collector_number || '1', type_line: 'Artifact', oracle_text: '', color_identity: [], mana_cost: '', cmc: 1, legalities: { commander: 'legal' }, prices: { usd: v[1], usd_foil: v[2] || null } } }).filter(Boolean) }; return { data: [] } };
+    const show = n => copyGroups(n).map(g => g.q + (g.foil ? 'F' : '') + ' ' + (prtLabel(g.p) || 'any') + ' ' + g.v).join(', ');
+    S.coll = {}; S.prt = {}; S.px = {}; S.fq = {}; S.loc = {}; S.tr = {}; delete CARDS['Sol Ring']; delete CARDS['Cyclonic Rift'];
+    await importList('2 Sol Ring\n1 Sol Ring (CMR) 472 *F*\n1 Cyclonic Rift (RTR) 35 *F*', 'coll', ''); out.imp = show('Sol Ring');
+    await importList('1 Sol Ring (LEA) 269\n1 Cyclonic Rift (C21) 263', 'coll', ''); out.keep = show('Sol Ring'); out.wrong = [show('Cyclonic Rift'), /wasn't found/.test($('#toast').textContent)];
+    S.impPrt = false; await importList('1 Sol Ring (C21) 263', 'coll', ''); out.off = show('Sol Ring'); delete S.impPrt;
+    const nd = { id: 'nd', name: 'X', cmd: [], themes: [], sections: [], cards: [] }; S.decks.unshift(nd); const od = UI.deck; UI.deck = 'nd'; await importList('1 Sol Ring (C21) 263 *F*', 'deck'); out.deck = [prtLabel(nd.cards[0].prt), nd.cards[0].foil]; S.decks.shift(); UI.deck = od;
+    // trades: regular copies count first, a picked foil counts as foil, and the exact copies change hands and come back on Undo
+    const t = TR(), ring = copyGroups('Sol Ring'), foil = ring.find(g => g.foil).id; t.have = { 'Sol Ring': 1 }; out.v0 = trVal([['Sol Ring', 1]], 'have'); location.hash = 'trade'; route(); A.trCop({ dataset: { side: 'have', n: 'Sol Ring' } });
+    const tap = (id, dd) => [...document.querySelectorAll('[data-act=trCopQ]')].find(b => b.dataset.id === id && b.dataset.d === dd).click(); tap(foil, '1'); tap('any', '-1'); out.v1 = [trVal([['Sol Ring', 1]], 'have'), t.have['Sol Ring']]; closeSheet();
+    A.trTo({ dataset: { n: 'Sol Ring', side: 'give' } }); t.get = { 'Cyclonic Rift': 1 }; t.gs = { 'Cyclonic Rift': { p: prtFrom({ id: 'rtr#35', set: 'rtr', set_name: 'RTR', collector_number: '35', prices: { usd: '30', usd_foil: '45' } }), f: 1 } }; rerender(); out.bal = document.querySelector('.trbal b').textContent; out.sum = trSummary();
+    t.share = true; CL.user = { uid: 'me' }; out.share = friendCard().trade.have[0]; CL.user = null; t.share = false; const b4 = [show('Sol Ring'), show('Cyclonic Rift')]; trApply(); out.after = [show('Sol Ring'), show('Cyclonic Rift'), t.log[0].give[0][2]]; trUndoGo(); out.undone = [show('Sol Ring'), show('Cyclonic Rift')].join() === b4.join() && t.gs['Cyclonic Rift'].f === 1;
+    // taking the last main copy moves the next printing up
+    S.coll = { A1: 2 }; S.prt = { A1: { id: 'x', s: 'aa', cn: '1', p: 1 } }; S.px = { A1: [{ p: { id: 'y', s: 'bb', cn: '2', p: 3 }, q: 1, f: 1 }] }; S.fq = {}; takeCopies('A1', [{ ...copyGroups('A1')[0], q: 1 }]); out.up = [show('A1'), owned('A1')];
+    // six players around a table: the two at the bottom read it upright, everyone else sees it from their side
+    S.live = null; location.hash = 'play'; route(); out.rot = [4, 5, 6].map(n => { S.live = null; A.qStart({ dataset: { n: String(n) } }); S.live.table = true; drawLive(); return [...document.querySelectorAll('#live .pan')].map(e => +e.classList.contains('rot')).join('') }); return out;
+  });
+  assert.deepStrictEqual(r.one, [true, true]); assert.deepStrictEqual(r.many, [3, true]); assert.deepStrictEqual(r.cmd, [1, true]); assert.deepStrictEqual(r.pick, [true, true]); assert.ok(r.plain, 'an ordinary message has no Undo');
+  assert.deepStrictEqual(r.parse, ['Sol Ring|c21#263', 'Sol Ring|c21#263|F', 'Sol Ring|c21#263', 'Sol Ring|c21#263|F', 'Sol Ring|plst#c21-263', 'Sol Ring|c21#', 'Sol Ring|', 'Sol Ring|']);
+  assert.strictEqual(r.imp, '2 any 5, 1F CMR #472 9'); assert.strictEqual(r.keep, '2 any 5, 1 LEA #269 1500, 1F CMR #472 9', 'copies you already had keep their printing');
+  assert.deepStrictEqual(r.wrong, ['1 RTR #35 30, 1F RTR #35 45', true], 'a number that belongs to another card is not used'); assert.strictEqual(r.off, '3 any 5, 1 LEA #269 1500, 1F CMR #472 9'); assert.deepStrictEqual(r.deck, ['C21 #263', true]);
+  assert.strictEqual(r.v0, 5); assert.deepStrictEqual(r.v1, [9, 1]); assert.match(r.bal, /You get \$36\.00 more/); assert.match(r.sum, /Sol Ring \[foil CMR #472\] \(\$9\.00\)/);
+  assert.deepStrictEqual([r.share.q, r.share.c.f, r.share.c.pf], [1, 1, 9]); assert.deepStrictEqual(r.after, ['3 any 5, 1 LEA #269 1500', '1 RTR #35 30, 2F RTR #35 45', 9]); assert.ok(r.undone); assert.deepStrictEqual(r.up, ['1F BB #2 3', 1]);
+  assert.deepStrictEqual(r.rot, ['1100', '11000', '111100']); assert.deepStrictEqual(errs, []); await close();
 });
 
 (async () => {

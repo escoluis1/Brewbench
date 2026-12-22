@@ -258,6 +258,7 @@ html.desk nav.tabs a{display:flex;align-items:center;gap:10px}html.desk nav.tabs
 .pctog .sw::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:left .15s}.pctog .sw.on{background:var(--accent)}.pctog .sw.on::after{left:21px}
 .trentry{text-align:left;padding:12px;display:flex;gap:10px;align-items:center;width:100%}
 .trrow .name{white-space:normal;flex:1;min-width:0;text-align:left;color:inherit;padding:0;min-height:0}
+.trnm{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.trnm .name{width:100%;flex:none}body .trnm .trcp{min-height:36px;padding:0!important;text-decoration:underline;font-size:13px}.trth{width:40px;border-radius:4px;flex:none}
 .trstep{display:flex;align-items:center;gap:6px;flex:none}.trq{min-width:20px;text-align:center}
 .trside{padding:12px;display:flex;flex-direction:column;gap:8px}.trside .list{margin:0}
 .trbal{padding:12px}.trbal.up b{color:var(--accent)}.trbal.down b{color:var(--warn)}
@@ -516,7 +517,9 @@ body.sel{padding-bottom:calc(150px + env(safe-area-inset-bottom,0))}
 :root.bolt :is(#test,#live) button{box-shadow:none;border-radius:8px}
 :root.bolt .pan .life{font-family:"Space Grotesk","Avenir Next",sans-serif}
 #toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);
-  padding:9px 14px;border-radius:var(--r-ctl);font-size:14px;max-width:90%}
+  padding:9px 14px;border-radius:var(--r-ctl);font-size:14px;width:max-content;max-width:90%}
+#toast.und{display:flex;align-items:center;gap:12px;padding:4px 4px 4px 14px}
+:root #toast.und button{flex:none;min-height:40px;padding:0 14px;border:1px solid currentColor!important;border-radius:var(--r-ctl);background:none!important;color:inherit!important;box-shadow:none!important;text-shadow:none;font:inherit;font-weight:700}
 
 /* ================= computer layout (html.desk). The phone layout above stays the default; this only adds to it. ================= */
 .secs{display:flex;flex-direction:column;gap:14px}
@@ -833,8 +836,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.106.1';
+const VERSION='5.107.0';
 const NEWS=[
+ ['5.107.0','Dec 22',['Undo: removing a card, several cards or a commander from a deck now shows an Undo button for a few seconds. It puts everything back in the same section and place.','Trade values count the copies you really have. Foils and special printings use their own prices, and when you own different copies of a card, Which copies lets you pick the ones to trade.','For cards you get in a trade, tap Printing or foil to choose the exact version. It goes into your collection that way, and if friends share their trade list, it can carry the version they have.','Pasted lists keep the exact printing and foils, like 1 Sol Ring (C21) 263 *F*. This works for decks and your collection, in the formats Moxfield, Archidekt, ManaBox, TCGplayer and MTGGoldfish use. Turn off Keep exact printings on the import screen if you don\'t want it.','Copies you already own keep their printing when you import another version of the same card.','With 6 players in the table layout, both middle players now see their side the right way up.']],
  ['5.106.1','Dec 21',['Decks with two commanders get EDHREC\'s themes, picks and combos again. Some pairs came up empty, depending on which partner you added first. Similar cards works for split cards like Wear // Tear too.','The scanner matches cards by picture right away instead of waiting for the text reader, and still works if the text reader can\'t load. On shorter screens, the box for typing a name stays in view after a scan.','Game recap pictures show every commander\'s art the first time, not only the second.','Archidekt doesn\'t let other apps read decks from a link, so the app now tells you to copy the list with Export and paste it. Your Archidekt categories still become sections.','Longer messages stay on screen long enough to read, and a section that has reached its target says so in words instead of a button that does nothing.']],
  ['5.106.0','Dec 21',['Themes and sections you name yourself now find the right cards. Names like Vampires, Stax, Curses or Vehicles could match every card in Magic. Existing decks are fixed too, and the theme list has better searches for Finishers, Tokens and Tutors.','Edit sections saves again. Changes made from the deck page or from Setup were being lost.','Pasted and imported lists understand Wear / Tear, Lim-Dul without the accent and curly apostrophes, and pasting Claude\'s answer handles numbers, bold and reasons after the card name.','Sorting is more exact: Path to Exile is not Ramp, fetch lands are not Tutors, and Rest in Peace is not Mass Disruption. Use Re-sort in a deck\'s Menu to apply it to cards you already filed.','Change commander shows who is in the spot now. Picking one that can\'t pair replaces the old one, and tapping a name removes it.','Life counter: the buttons, damage and names no longer sit under the turn button with 2 to 6 players, both far players flip in a 3-player table layout, and starting a game over asks first.','Tester: playing the land side of a double-faced card uses your land drop and makes mana, and an empty library says so.','Sync: a change you make while your other device\'s copy downloads is kept, and the app asks which copy to use. Erase everything signs you out first, so the old data doesn\'t come straight back.','Deleting a package or a logged game asks first, and removing a card says so.','Opening hand checks use a card\'s printed cost when you\'ve set it lower, since Blasphemous Act isn\'t cheap on turn 1.','Autofill gives colorless decks lands that make colorless mana, and tells you when it only needs themes to finish the deck.','Buttons that can\'t be used right now are dimmed, and suggestions from your collection fit the screen and explain themselves in plain words.','Smaller fixes: colors always show in white, blue, black, red, green order, prices over $1,000 have a comma, switching to Replace keeps your import file, card names you type into a package are checked, and searches say when Scryfall can\'t be reached or skipped a word.']],
  ['5.105.2','Dec 21',['Deck tester: MDFCs with a land side (like Shatterskull Smashing) count as lands when your hand is short on lands, and as spells otherwise. The keep or mulligan call, the Lands tile (it says how many MDFCs it counted), the keepable hand chance and the turn-by-turn curve all use this.']],
@@ -1285,7 +1289,9 @@ async function hydrate(){const want=allCardNames();
     const idx=lowerIndex();need.forEach(n=>{if(!CARDS[n]){const c=idxGet(idx,n);if(c)CARDS[n]={...c,n}}});save(false);if($('#sheet').hidden)rerender()}catch(e){}}
 async function storageInfo(){const o={kept:null,used:null};try{if(navigator.storage&&navigator.storage.persisted)o.kept=await navigator.storage.persisted();if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();o.used=e.usage}}catch(e){}return o}
 let UI={deck:null,view:'list',closed:{},collQ:'',collColor:'',collLoc:''};
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);/* longer messages stay up long enough to read */toast.t=setTimeout(()=>t.hidden=true,Math.min(9000,Math.max(2600,String(m).length*55)))}
+/* a message with an Undo button, for removals that are easy to do by mistake */
+function toastUndo(m,fn){toast(m);const t=$('#toast');t.textContent='';const s=document.createElement('span'),b=document.createElement('button');s.textContent=m;b.type='button';b.dataset.act='toastUndo';b.textContent='Undo';t.append(s,b);t.classList.add('und');toast.undo=fn;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true;toast.undo=null},7000)}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('und');toast.undo=null;t.hidden=false;clearTimeout(toast.t);/* longer messages stay up long enough to read */toast.t=setTimeout(()=>t.hidden=true,Math.min(9000,Math.max(2600,String(m).length*55)))}
 
 /* ================= scryfall ================= */
 let lastCall=0;
@@ -1352,24 +1358,37 @@ async function byNames(names){
   return{cards,missing:names.filter((n,i)=>!cards[i])};
 }
 function csvRow(l){const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"')q=true;else if(ch===','){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out.map(s=>s.trim())}
+/* collector numbers the way Scryfall writes them: "0263" is 263 */
+const cnOf=x=>String(x).trim().replace(/^0+(?=\d)/,'').toLowerCase();
 /* accepts plain lists ("2 Sol Ring") and CSV exports from scanner apps (needs a Name column; Quantity is optional) */
 function parseList(text){const lines=text.split(/\r?\n/);const head=csvRow(lines[0]||'').map(h=>h.toLowerCase());const ni=head.findIndex(h=>h==='name'||h==='card name'||h==='card');
-  if(head.length>1&&ni>=0){const col=re=>head.findIndex(h=>re.test(h));const qi=col(/^(quantity|qty|count|amount)$/),si=col(/^(set code|set|edition code|edition)$/),ci=col(/^(collector number|collector's number|card number|number)$/),fi=col(/^(foil|finish|printing)$/),li=col(/^(location|storage|stored|binder|box|where)$/);const m=new Map();
+  if(head.length>1&&ni>=0){const col=re=>head.findIndex(h=>re.test(h));const code=col(/^(set code|edition code)$/);const qi=col(/^(quantity|qty|count|amount)$/),si=code>=0?code:col(/^(set|edition)$/),ci=col(/^(collector number|collector's number|card number|number)$/),fi=col(/^(foil|finish|printing)$/),li=col(/^(location|storage|stored|binder|box|where)$/);const m=new Map();
     /* one item per card; each printing (set + number) is kept as its own group, so exporting and importing a collection keeps every printing */
     lines.slice(1).forEach(l=>{if(!l.trim())return;const r=csvRow(l);const n=(r[ni]||'').trim();if(!n)return;const key=n.toLowerCase();const e=m.get(key)||{n,q:0,fq:0,prs:[]};const rq=qi>=0?parseInt(r[qi])||1:1;
       const isF=fi>=0&&/foil|etched|^(true|yes|1)$/i.test(r[fi])&&!/^(non-?foil|normal)$/i.test(r[fi]);e.q+=rq;if(isF)e.fq+=rq;
-      const set=si>=0&&r[si]?r[si].trim().toLowerCase():'',cn=ci>=0&&r[ci]?String(r[ci]).trim():'';
-      if(set&&cn){let g=e.prs.find(x=>x.set===set&&x.cn===cn);if(!g){g={set,cn,q:0,f:0};e.prs.push(g)}g.q+=rq;if(isF)g.f+=rq;if(!e.set){e.set=set;e.cn=cn;e.foil=isF}}
+      const set=si>=0&&r[si]?r[si].trim().toLowerCase():'',cn=ci>=0&&r[ci]?cnOf(r[ci]):'';
+      if(set&&(cn||/^[a-z0-9]{2,6}$/.test(set))){let g=e.prs.find(x=>x.set===set&&x.cn===cn);if(!g){g={set,cn,q:0,f:0};e.prs.push(g)}g.q+=rq;if(isF)g.f+=rq;if(!e.set){e.set=set;e.cn=cn;e.foil=isF}}
       if(!e.loc&&li>=0&&r[li])e.loc=r[li];m.set(key,e)});return[...m.values()]}
   /* plain lists: "1 Sol Ring", "1x Sol Ring (C21) 263 [Ramp]" from Archidekt, "1 Sol Ring [C21]" from TCGplayer.
      Headings say where the next cards go: Commander, Deck, Sideboard or Maybeboard, or a section like "// Ramp (10)" from a Bolt the Bird export. */
   const out=[];let mode='',sec='';lines.forEach(l=>{l=l.trim();if(!l)return;
     const hd=l.match(/^(?:\/\/|#)\s*(.*?)\s*(?:\(\d+\))?\s*:?$/)||l.match(/^(deck|commanders?|sideboard|maybeboard|mainboard|main deck|considering|companion)\s*(?:\(\d+\))?\s*:?$/i);
     if(hd){const h=(hd[1]||'').trim();mode=/^commanders?$/i.test(h)?'cmd':/^(sideboard|maybeboard|maybe|considering)$/i.test(h)?'mb':'';sec=mode||/^(deck|main ?deck|mainboard|companion)$/i.test(h)?'':h;return}
-    const m=l.match(/^(\d+)\s*x?\s+(.+)$/i);let q=1,n=l;if(m){q=+m[1];n=m[2]}const foil=/\*(F|E|foil|etched)\*/i.test(n);let cat='';
+    const m=l.match(/^(\d+)\s*x?\s+(.+)$/i);let q=1,n=l;if(m){q=+m[1];n=m[2]}const foil=/\*(F|E|foil|etched)\*|\s\((F|foil|etched)\)/i.test(n);let cat='';
+    /* the printing: "(C21) 263" from Moxfield, Archidekt and ManaBox, "[C21] 263" from TCGplayer, "<263> [C21]" from MTGGoldfish */
+    let set='',cn='';{const a=n.match(/\s\(([A-Za-z0-9]{2,6})\)(?:\s+(?!\*)(\S*\d\S*))?/)||n.match(/\s\[([A-Z0-9]{2,6})\](?:\s+(\S*\d\S*))?/);if(a&&!/^(foil|etched)$/i.test(a[1])){set=a[1].toLowerCase();const b=n.match(/<([^>]*\d[^>]*)>/);cn=a[2]?cnOf(a[2]):b?cnOf(b[1]):''}}
+    n=n.replace(/\s*<[^>]*>/g,'').replace(/\s\((F|foil|etched)\)/gi,'').replace(/(\s\[[A-Z0-9]{2,6}\])\s+\S*\d\S*/,'$1');
     n=n.replace(/\s*\[([^\]]*)\]/g,(x,c)=>{if(!cat)cat=c;return''}).replace(/\s*\^[^^]*\^/g,'').replace(/\s+\([A-Za-z0-9]{2,6}\).*$/,'').replace(/\s+\*.*$/,'').trim();if(!n)return;
     let md=mode,sc=sec;if(cat){const c0=cat.split(',')[0].replace(/\{[^}]*\}/g,'').trim();if(/^commanders?$/i.test(c0))md='cmd';else if(/^(sideboard|maybeboard|considering)$/i.test(c0))md='mb';else if(c0&&!/^[A-Z0-9]{2,6}$/.test(c0))sc=c0}
-    const low=n.toLowerCase();const o=out.find(x=>x.n.toLowerCase()===low&&(x.cmd?'cmd':x.mb?'mb':'')===md);if(o){o.q+=q;o.fq+=foil?q:0}else out.push({n,q,fq:foil?q:0,...(md==='cmd'?{cmd:1}:md==='mb'?{mb:1}:{}),...(sc?{sec:sc}:{})})});return out}
+    const low=n.toLowerCase();const o=out.find(x=>x.n.toLowerCase()===low&&(x.cmd?'cmd':x.mb?'mb':'')===md);const it=o||{n,q:0,fq:0,...(md==='cmd'?{cmd:1}:md==='mb'?{mb:1}:{}),...(sc?{sec:sc}:{})};it.q+=q;it.fq+=foil?q:0;if(!o)out.push(it);
+    if(set){it.prs=it.prs||[];let g=it.prs.find(x=>x.set===set&&x.cn===cn);if(!g)it.prs.push(g={set,cn,q:0,f:0});g.q+=q;g.f+=foil?q:0}});return out}
+/* the exact printings a list asks for, by set and number (or the card's regular printing in that set when there's no number).
+   Gives back a function from a card's name and its set/number to the printing, or null when Scryfall doesn't have that one. */
+async function listPrints(items,names){const P={},ids=[],seen=new Set(),fr=n=>nkey(String(n).split(' // ')[0]);
+  items.forEach((it,i)=>names[i]&&(it.prs||[]).forEach(g=>{const k=g.set+'#'+(g.cn||'@'+fr(names[i]));if(seen.has(k))return;seen.add(k);ids.push(g.cn?{set:g.set,collector_number:g.cn}:{name:names[i].split(' // ')[0],set:g.set})}));let down=false;
+  try{for(let i=0;i<ids.length;i+=75){const j=await sf('/cards/collection',{identifiers:ids.slice(i,i+75)});
+    (j.data||[]).forEach(c=>{const v={n:fr(c.name),p:prtFrom(c)};P[c.set+'#'+cnOf(c.collector_number)]=v;const k=c.set+'#@'+v.n;if(!P[k])P[k]=v})}}catch(e){down=true}
+  const f=(n,g)=>{const v=P[g.set+'#'+(g.cn||'@'+fr(n))];return v&&v.n===fr(n)?v.p:null};f.down=down;return f}
 
 /* ================= deck helpers ================= */
 const deck=()=>S.decks.find(d=>d.id===UI.deck);
@@ -1395,6 +1414,20 @@ function pxFix(n){if(!S.px||!S.px[n])return;let L=S.px[n].filter(g=>g&&g.p&&g.q>
 function pxFixAll(){if(!S||!S.px)return;Object.keys(S.px).forEach(n=>{if(!owned(n))delete S.px[n];else pxFix(n)})}
 /* take one copy back out of an extra printing group (the caller changes the total) */
 function pxTakeCopy(n,key,foil){if(key&&key!=='main'){const g=pxOf(n).find(x=>prtKey(x.p)===key);if(g){g.q--;if(foil&&g.f)g.f--;pxFix(n)}}else if(foil&&S.fq&&S.fq[n]){S.fq[n]--;if(!S.fq[n])delete S.fq[n]}}
+/* what you own of a card, split by printing and foil. Regular copies come first, so a foil only counts when it's picked or the regular ones run out. */
+const cKey=p=>prtKey(p)||'any';
+function copyGroups(n){const L=[{p:prtOf(n),q:mainQ(n),f:mainF(n)},...pxOf(n).map(g=>({p:g.p,q:g.q,f:Math.min(g.f||0,g.q)}))];
+  return[...L.map(g=>[g.p,0,g.q-g.f]),...L.map(g=>[g.p,1,g.f])].filter(x=>x[2]>0).map(([p,foil,q])=>({id:cKey(p)+(foil?'|f':''),k:cKey(p),p,foil,q,v:unitP(n,!!foil,p)}))}
+/* add copies of one printing (p=null: printing not known). Copies you already had keep theirs. */
+function addCopies(n,q,p,f){if(q<=0)return;f=Math.max(0,Math.min(q,f||0));S.fq=S.fq||{};S.px=S.px||{};S.prt=S.prt||{};const had=owned(n),mf=had?mainF(n):0;S.coll[n]=had+q;
+  if(!had){delete S.px[n];if(p)S.prt[n]={...p};else delete S.prt[n]}
+  if(!had||!p||cKey(p)===cKey(prtOf(n))){if(mf+f)S.fq[n]=mf+f;else delete S.fq[n];return}
+  const L=S.px[n]=S.px[n]||[];const g=L.find(x=>cKey(x.p)===cKey(p));if(g){g.q+=q;g.f=(g.f||0)+f}else L.push({p:{...p},q,f});if(mf)S.fq[n]=mf;else delete S.fq[n]}
+/* take exact copies out (groups from copyGroups, with how many of each); when the main printing runs out, the next one takes its place */
+function takeCopies(n,G){let q=mainQ(n),f=mainF(n);const k0=cKey(prtOf(n));const X=pxOf(n).map(g=>({p:g.p,q:g.q,f:Math.min(g.f||0,g.q)}));
+  G.forEach(g=>{if(g.k===k0){q-=g.q;if(g.foil)f-=g.q}else{const x=X.find(z=>cKey(z.p)===g.k);if(x){x.q-=g.q;if(g.foil)x.f-=g.q}}});
+  const L=X.filter(x=>x.q>0);if(q<=0){const g=L.shift();if(!g){collDrop([n]);return}S.prt[n]=g.p;q=g.q;f=g.f}
+  S.fq=S.fq||{};S.px=S.px||{};S.coll[n]=q+L.reduce((a,x)=>a+x.q,0);if(f>0)S.fq[n]=f;else delete S.fq[n];if(L.length)S.px[n]=L;else delete S.px[n]}
 const unitP=(n,foil,px)=>{const x=px||prtOf(n);if(x)return(foil?(x.pf||x.p):(x.p||x.pf))||0;const c=card(n);return(foil&&c.pf?c.pf:c.p)||0};
 const ownVal=n=>{const q=mainQ(n),f=mainF(n);return unitP(n,false)*(q-f)+unitP(n,true)*f+pxOf(n).reduce((a,g)=>a+unitP(n,false,g.p)*(g.q-g.f)+unitP(n,true,g.p)*g.f,0)};
 const ownPrice=n=>owned(n)?ownVal(n)/owned(n):unitP(n,false);
@@ -1416,6 +1449,12 @@ function addCard(d,n,sid){if(d.cmd.includes(n)){toast(frontOf(n)+' is your comma
   const e=multi?d.cards.find(c=>c.n===n&&(sid==='m'?c.s==='m':c.s!=='m')):d.cards.find(c=>c.n===n);
   if(e){if(sid==='m'&&e.s!=='m')maybeIn(e);else if(multi)e.q++;else{e.s=sid;e.x=(e.x||[]).filter(i=>i!==sid)}}else d.cards.push({n,s:sid,q:1});save()}
 function removeCard(d,n){d.cards=d.cards.filter(c=>c.n!==n);save()}
+/* call before removing: gives back a function that puts those cards where they were (same section, copies and place in the list) */
+function undoOf(d,names,after){const id=d.id,av=d.av||'',rows=d.cards.map((c,i)=>[i,JSON.parse(JSON.stringify(c))]).filter(x=>names.has(x[1].n)),cmd=d.cmd.filter(n=>names.has(n));
+  return()=>{const x=S.decks.find(y=>y.id===id);if(!x||(x.av||'')!==av){toast('That deck has changed since. Add the card again instead');return}
+    cmd.forEach(n=>{if(x.cmd.length<2&&!x.cmd.includes(n))x.cmd.push(n)});
+    rows.forEach(([i,c])=>{if(x.cmd.includes(c.n)||x.cards.some(k=>k.n===c.n&&(!multiOk(c.n)||(k.s==='m')===(c.s==='m'))))return;if(c.s!=='u'&&c.s!=='m'&&!secOf(x,c.s))c.s='u';x.cards.splice(Math.min(i,x.cards.length),0,c)});
+    save();rerender();if(after)after();if(R&&$('#res')&&!$('#sheet').hidden)drawRes();toast(names.size===1?[...names][0].split(' // ')[0]+' is back':'The cards are back')}}
 const pips=mc=>'<span class="pips">'+(mc.match(/\{[^}]+\}/g)||[]).map(s=>{s=s.slice(1,-1);return`<span class="pip ${/^[WUBRG]$/.test(s)?s:''}">${esc(s.replace('/',''))}</span>`}).join('')+'</span>';
 /* mana a card makes, as pips; colors the current deck cannot use are dimmed */
 function prodPips(c){const pm=c.pm||[];if(!pm.length)return'<span class="pips"></span>';const d=location.hash==='#deck'?deck():null;const id=d&&d.cmd.length?ident(d):null;
@@ -2591,8 +2630,8 @@ function pick(n){const x=R.ctx;const d=deck();if(x.k==='find'){peek(n);return}
   if(x.k==='deck'){const e=d.cards.find(c=>c.n===n);if(d.cmd.includes(n))return;const sp=x.sid==='u'||x.sid==='m';
     if(!e||isBasic(n)){addCard(d,n,x.sid);if((x.ty||x.place)&&!e)queuePlace(d,n);
       if(R.search){if(!R.added.includes(n))R.added.push(n);const inp=$('#q');if(inp&&!/[:<>=]/.test(inp.value)){inp.value='';R.cards=[];R.started=false;inp.focus()}}}
-    else if(sp)removeCard(d,n);
-    else{e.x=e.x||[];if(e.s===x.sid){if(e.x.length)e.s=e.x.shift();else removeCard(d,n)}else if(e.x.includes(x.sid))e.x=e.x.filter(i=>i!==x.sid);else if(e.s==='u'||e.s==='m')e.s=x.sid;else{e.x.push(x.sid);const sn=(secOf(d,x.sid)||{}).name;if(sn)toast(n+' now also counts toward '+sn)}save()}}
+    else if(sp){const un=undoOf(d,new Set([n]));removeCard(d,n);toastUndo('Removed '+frontOf(n),un)}
+    else{e.x=e.x||[];if(e.s===x.sid){if(e.x.length)e.s=e.x.shift();else{const un=undoOf(d,new Set([n]));removeCard(d,n);toastUndo('Removed '+frontOf(n),un)}}else if(e.x.includes(x.sid))e.x=e.x.filter(i=>i!==x.sid);else if(e.s==='u'||e.s==='m')e.s=x.sid;else{e.x.push(x.sid);const sn=(secOf(d,x.sid)||{}).name;if(sn)toast(n+' now also counts toward '+sn)}save()}}
   else if(x.k==='cmd'){if(d.cmd.includes(n))d.cmd=d.cmd.filter(k=>k!==n);else{/* one that can't share the spot is replaced */const old=d.cmd.slice(),keep=old.filter(k=>pairOk(k,n)).slice(-1);d.cmd=[...keep,n];removeCard(d,n);const out=old.filter(k=>!keep.includes(k));if(out.length)toast(shortCmd(n)+' replaced '+out.map(shortCmd).join(' and '))}save();rerenderBehind()}
   else if(x.k==='want'||x.k==='tget'){const o=TR()[x.k==='want'?'want':'get'];o[n]=(o[n]||0)+1;save();if(x.k==='want')trPub()}
   else if(x.k==='coll'){S.coll[n]=owned(n)+1;const l=$('#addLoc')&&$('#addLoc').value.trim();if(l)S.loc[n]=l;save()}
@@ -2707,28 +2746,25 @@ const flipBtn=c=>c.img2?`<button data-act="flipImg" data-a="${esc(c.img)}" data-
 function confirmSheet(title,msg,act,label){sheet(title,`<p style="margin:0">${msg}</p>`,`<div class="row"><button class="grow" data-act="close">Cancel</button><button class="danger grow" data-act="${act}">${label}</button></div>`)}
 function download(name,text){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}}
 async function copy(text){try{await navigator.clipboard.writeText(text);toast('Copied')}catch(e){toast('Select the text and copy it')}}
+/* the switch on the import screens: keep the set and number from the list, or use the usual printings */
+const impSw=()=>`<div class="list"><button class="item pctog" type="button" data-act="impPrtTog" aria-pressed="${S.impPrt!==false}"><span class="name"><b>Keep exact printings</b><br><span class="muted small">When the list has a set and number, like 1 Sol Ring (C21) 263.</span></span><span class="sw ${S.impPrt!==false?'on':''}" aria-hidden="true"></span></button></div>`;
 async function importList(text,to,loc,mode){const items=parseList(text);if(!items.length){toast('Nothing to import');return}
   toast('Looking up '+items.length+' cards…');let r;try{r=await byNames(items.map(i=>i.n))}catch(e){toast(e.message);return}
+  /* the printings are looked up before anything changes, so a slow connection can't leave the import half done */
+  const nms=r.cards.map(c=>c&&c.n);const keepP=S.impPrt!==false;const prt=keepP&&items.some(i=>i.prs)?await listPrints(items,nms):()=>null;let noP=0;
   if(to==='coll'&&mode==='replace'&&r.cards.some(Boolean)){S.coll={};S.loc={};S.prt={};S.fq={};S.px={}}
   /* a deck list that marks its commander sets it, when the deck has none yet; Maybeboard and section names are kept */
   const d0=to==='deck'?deck():null;if(d0&&!d0.cmd.length){const cs=items.map((it,i)=>it.cmd&&r.cards[i]?r.cards[i].n:null).filter(Boolean).slice(0,2);if(cs.length){d0.cmd=cs;if(d0.name==='Imported deck')d0.name=cs.map(shortCmd).join(' + ')}}
   const nk=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');const secBy=x=>x&&d0?d0.sections.find(s=>nk(s.name)===nk(x)):null;
   let ok=0;items.forEach((it,i)=>{const c=r.cards[i];if(!c)return;ok++;
-    if(to==='coll'){it.f0=foilQ(c.n);it.o0=owned(c.n);S.coll[c.n]=owned(c.n)+it.q;if(it.fq)setFoilQ(c.n,foilQ(c.n)+it.fq);if(it.loc)S.loc[c.n]=it.loc;else if(loc)S.loc[c.n]=loc;if(it.set)it.name=c.n}
-    else{const d=d0;if(d.cmd.includes(c.n))return;const multi=multiOk(c.n),sid=it.mb?'m':(secBy(it.sec)||{}).id||'u';
-      const e=d.cards.find(k=>k.n===c.n&&(!multi||(k.s==='m')===(sid==='m')));if(e){if(multi)e.q+=it.q}else{d.cards.push({n:c.n,s:sid,q:multi?it.q:1});if(sid!=='u'&&sid!=='m'&&!multi)queueShare(d,c.n)}}});
-  /* printings from CSV: the first one listed is the main printing, any others are kept as extra printings with their own counts */
-  const pr=to==='coll'?items.filter(i=>i.name&&i.set&&i.cn):[];const ids=[];pr.forEach(it=>(it.prs&&it.prs.length?it.prs:[{set:it.set,cn:it.cn}]).forEach(g=>{if(!ids.some(x=>x.set===g.set&&x.cn===g.cn))ids.push({set:g.set,cn:g.cn})}));const P={};
-  try{for(let i=0;i<ids.length;i+=75){const part=ids.slice(i,i+75);const j=await sf('/cards/collection',{identifiers:part.map(x=>({set:x.set,collector_number:String(x.cn)}))});
-    (j.data||[]).forEach(c=>{P[c.set+'#'+c.collector_number]=prtFrom(c)})}}catch(e){}
-  pr.forEach(it=>{const n=it.name;const gs=it.prs&&it.prs.length?it.prs:[{set:it.set,cn:it.cn,q:it.q,f:it.fq}];const p0=P[gs[0].set+'#'+gs[0].cn];
-    /* copies you already had keep their printing: imported copies of another printing go in as extra printings */
-    const keep=it.o0>0&&S.prt[n]&&p0&&prtKey(S.prt[n])!==prtKey(p0);if(p0&&!keep)S.prt[n]={...p0};
-    if(gs.length>1||keep){S.px=S.px||{};const L=S.px[n]=S.px[n]||[];gs.slice(keep?0:1).forEach(g=>{const p=P[g.set+'#'+g.cn];if(!p||prtKey(p)===prtKey(S.prt[n]))return;const x=L.find(z=>prtKey(z.p)===prtKey(p));if(x){x.q+=g.q;x.f=(x.f||0)+(g.f||0)}else L.push({p:{...p},q:g.q,f:g.f||0})});
-      pxFix(n);setFoilQ(n,(it.f0||0)+(it.fq||0))}});
+    const G=(it.prs||[]).map(g=>{const p=prt(c.n,g);if(!p&&keepP&&g.cn)noP++;return{...g,p}});const p1=(G.find(g=>g.p)||{}).p;
+    if(to==='coll'){const K=G.filter(g=>g.p),q0=it.q-K.reduce((a,g)=>a+g.q,0),f0=it.fq-K.reduce((a,g)=>a+g.f,0);
+      if(q0>0)addCopies(c.n,q0,null,f0);K.forEach(g=>addCopies(c.n,g.q,g.p,g.f));if(it.loc)S.loc[c.n]=it.loc;else if(loc)S.loc[c.n]=loc}
+    else{const d=d0;if(d.cmd.includes(c.n)){if(p1&&it.cmd)(d.cmdPrt=d.cmdPrt||{})[c.n]=p1;if(it.fq&&it.cmd)(d.cmdFoil=d.cmdFoil||{})[c.n]=true;return}const multi=multiOk(c.n),sid=it.mb?'m':(secBy(it.sec)||{}).id||'u';
+      const e=d.cards.find(k=>k.n===c.n&&(!multi||(k.s==='m')===(sid==='m')));if(e){if(multi)e.q+=it.q}else{d.cards.push({n:c.n,s:sid,q:multi?it.q:1,...(p1?{prt:p1}:{}),...(it.fq&&keepP?{foil:true}:{})});if(sid!=='u'&&sid!=='m'&&!multi)queueShare(d,c.n)}}});
   save();closeSheet();rerender();
   if(r.missing.length)sheet('Some cards were not found',`<p style="margin:0">Added ${ok}. Scryfall did not recognise these names:</p><div class="otext">${esc(r.missing.join('\n'))}</div>`,to==='deck'&&ok?'<button class="pri" data-act="autoSort">Sort the rest into sections</button>':'');
-  else if(to==='deck'&&ok&&deck().cards.some(c=>c.s==='u'))autoSort(deck());else toast('Added '+ok+' card'+(ok===1?'':'s'));}
+  else if(to==='deck'&&ok&&deck().cards.some(c=>c.s==='u'))autoSort(deck());else toast('Added '+ok+' card'+(ok===1?'':'s')+(prt.down?'. Couldn\'t reach Scryfall for the printings, so they use the usual one':noP?'. '+(noP===1?'1 printing wasn\'t':noP+' printings weren\'t')+' found, so '+(noP===1?'that card uses':'those use')+' the usual one':''));}
 
 /* ================= play: life counter, game log, stats ================= */
 const PCOL=['#2f6f8f','#8f4a3a','#4d7a4a','#6a5192','#8a6d1f','#3d4a5c'];
@@ -2878,7 +2914,7 @@ function drawLive(){const el=$('#live');const L=S.live;if(L&&UI.liveOpen)needFon
    <div class="lgrid ${n>2?'two':'one'}" style="grid-template-columns:${n>2?'1fr 1fr':'1fr'}"><div class="lhub" style="top:${(r=>Math.floor(r/2)/r*100)(n>2?Math.ceil(n/2):n)}%"><button class="ht" data-act="liveTurn" aria-label="Turn ${L.turn}. Tap for the next turn"><small>Turn</small><b>${L.turn}</b><i>›</i></button><button class="hm" data-act="liveMenu" aria-label="Game menu">⋯</button></div>${ps.map((p,i)=>{const d=DELTA[p.pid];const art=artOf(p.pid,p.deck);const cd=Math.max(0,...Object.values(p.cd));
      const side=n>2&&!(n%2&&i===n-1)?(i%2?'cR':'cL'):'';
      /* the turn button sits on the line between rows hr-1 and hr */
-     const rot=L.table&&i<(n===3?2:Math.floor(n/2)),hr=Math.floor((n>2?Math.ceil(n/2):n)/2),row=n>2?Math.floor(i/2):i;const by=row===hr-1?(rot?'hn':'hb'):row===hr?(rot?'hb':'hn'):'';
+     const rot=L.table&&i<(n===3?2:n===6?4:Math.floor(n/2)),hr=Math.floor((n>2?Math.ceil(n/2):n)/2),row=n>2?Math.floor(i/2):i;const by=row===hr-1?(rot?'hn':'hb'):row===hr?(rot?'hb':'hn'):'';
      return`<div class="pan ${side} ${by} ${art?'hasart':''} ${rot?'rot':''} ${dead(p)?'out':''} ${lvClass(p)} ${FX[p.pid]&&FX[p.pid].until>Date.now()?FX[p.pid].c:''}" data-pan="${p.pid}" style="--pc:${PCOL[L.players.indexOf(p)%6]};background:${PCOL[L.players.indexOf(p)%6]};${n>2&&n%2&&i===n-1?'grid-column:1/-1':''}">${art?`<div class="pbg" style="background-image:url('${esc(art)}')"></div><div class="ptint"></div><div class="part" style="background-image:url('${esc(art)}')"></div>`:''}
       <button class="zone minus" data-life="-1" data-pid="${p.pid}" aria-label="Lower ${esc(pname(p.pid))}'s life">−</button><button class="zone plus" data-life="1" data-pid="${p.pid}" aria-label="Raise ${esc(pname(p.pid))}'s life">+</button>
       <div class="who">${esc(pname(p.pid))}${p.deck?' · '+esc(p.deck):''}</div><div class="life" id="life-${p.pid}">${p.life}</div><div class="delta" id="delta-${p.pid}">${d&&d.d?(d.d>0?'+':'')+d.d:''}</div>
@@ -3099,15 +3135,16 @@ const A={
   driftTog(){S.drift=S.drift===false;applyLook();save(false);writeNow();rerender()},
   shareTog(){S.autoShare=S.autoShare===false;save();rerender()},
   xTog(e){const d=deck();const c=d.cards.find(c=>c.n===e.dataset.n);c.x=c.x||[];const i=e.dataset.sid;const on=!c.x.includes(i);c.x=on?[...c.x,i]:c.x.filter(k=>k!==i);const ls=landSecOf(d);if(ls&&ls.id===i){if(on)delete c.nl;else c.nl=1}c.pin=1;save();cardSheet(c.n)},
-  rmCard(e){const n=e.dataset.n;const b=UI.back&&UI.back.n===n?UI.back:null;removeCard(deck(),n);rerender();
-    if(b){UI.back=null;b.fn();const bd=$('#sheet .body');if(bd)bd.scrollTop=b.st||0}else closeSheet();toast('Removed '+n.split(' // ')[0])},
-  rmCmd(e){const d=deck();d.cmd=d.cmd.filter(n=>n!==e.dataset.n);save();closeSheet();rerender()},
+  rmCard(e){const n=e.dataset.n;const b=UI.back&&UI.back.n===n?UI.back:null;const un=undoOf(deck(),new Set([n]),b&&(()=>{if($('#sheet').hidden||sheet.last!==at)return;const y=($('#sheet .body')||{}).scrollTop||0;b.fn();const bd=$('#sheet .body');if(bd)bd.scrollTop=y}));removeCard(deck(),n);rerender();
+    if(b){UI.back=null;b.fn();const bd=$('#sheet .body');if(bd)bd.scrollTop=b.st||0}else closeSheet();const at=sheet.last;toastUndo('Removed '+frontOf(n),un)},
+  toastUndo(){const f=toast.undo;$('#toast').hidden=true;toast.undo=null;if(f)f()},
+  rmCmd(e){const d=deck(),n=e.dataset.n;const un=undoOf(d,new Set([n]));d.cmd=d.cmd.filter(k=>k!==n);save();closeSheet();rerender();toastUndo('Removed '+frontOf(n),un)},
   toMaybe(e){const d=deck();const n=e.dataset.n;const c=d.cards.find(c=>c.n===n);if(!c)return;const b=UI.back&&UI.back.n===n?UI.back:null;maybeIn(c);save();rerender();
     if(b){UI.back=null;b.fn();const bd=$('#sheet .body');if(bd)bd.scrollTop=b.st||0}else closeSheet();toast(n.split(' // ')[0]+' moved to the maybeboard')},
   fromMaybe(e){const d=deck();const n=e.dataset.n;const c=d.cards.find(c=>c.n===n);if(!c)return;const b=UI.back&&UI.back.n===n?UI.back:null;const to=maybeOut(d,c);save();rerender();if(to==='u')queuePlace(d,n);
     if(b){UI.back=null;b.fn();const bd=$('#sheet .body');if(bd)bd.scrollTop=b.st||0}else closeSheet();toast(n.split(' // ')[0]+(to==='u'?' is back in the deck':' is back in '+(secOf(d,to)||{}).name))},
   ownInc(e){S.coll[e.dataset.n]=owned(e.dataset.n)+1;save();$('#ownN').textContent=owned(e.dataset.n)},
-  ownDec(e){const n=e.dataset.n;if(owned(n)>1)S.coll[n]--;else{delete S.coll[n];delete S.loc[n];delete S.prt[n];if(S.px)delete S.px[n]}save();$('#ownN').textContent=owned(n)},
+  ownDec(e){const n=e.dataset.n;if(owned(n)>1){S.coll[n]--;pxFix(n);setFoilQ(n,foilQ(n))}else collDrop([n]);save();$('#ownN').textContent=owned(n)},
   qInc(e){deck().cards.find(c=>c.n===e.dataset.n).q++;save();cardSheet(e.dataset.n)},
   qDec(e){const c=deck().cards.find(c=>c.n===e.dataset.n);if(c.q>1){c.q--;save();cardSheet(e.dataset.n)}},
   deckMenu(){const d=deck();sheet(d.name,`<div class="list">
@@ -3157,8 +3194,9 @@ const A={
     sheet('Basic lands',`<p class="muted small" style="margin:0">Goes into ${land?esc(land.name):'Unsorted'}.</p>${names.map(n=>{const e=d.cards.find(c=>c.n===n);return`<div class="row"><span class="grow">${n}</span><button class="sm" data-act="bDec" data-n="${n}" aria-label="Remove one ${n}">−</button><b class="num" style="min-width:22px;text-align:center">${e?e.q:0}</b><button class="sm" data-act="bInc" data-n="${n}" data-sid="${sid}" aria-label="Add one ${n}">+</button></div>`}).join('')}`)},
   bInc(e){const d=deck();const c=d.cards.find(c=>c.n===e.dataset.n);if(c)c.q++;else d.cards.push({n:e.dataset.n,s:e.dataset.sid,q:1});save();rerender();A.basics()},
   bDec(e){const d=deck();const c=d.cards.find(c=>c.n===e.dataset.n);if(!c)return;if(c.q>1)c.q--;else removeCard(d,c.n);save();rerender();A.basics()},
-  importDeck(){sheet('Import a card list',`<p class="muted small" style="margin:0">Paste a list, one card per line, like <b>1 Sol Ring</b>. Cards land in Unsorted so you can file them.</p><textarea id="imp" placeholder="1 Sol Ring&#10;1 Arcane Signet"></textarea>`,`<button class="pri" data-act="importDeckGo">Import</button>`)},
+  importDeck(){sheet('Import a card list',`<p class="muted small" style="margin:0">Paste a list, one card per line, like <b>1 Sol Ring</b>. Cards land in Unsorted so you can file them.</p><textarea id="imp" placeholder="1 Sol Ring&#10;1 Arcane Signet"></textarea>${impSw()}`,`<button class="pri" data-act="importDeckGo">Import</button>`)},
   importDeckGo(){importList($('#imp').value,'deck')},
+  impPrtTog(e){S.impPrt=S.impPrt===false;save();const on=S.impPrt!==false;e.setAttribute('aria-pressed',on);e.querySelector('.sw').classList.toggle('on',on)},
   exportDeck(){const d=deck();const f=UI.expF||'plain';sheet('Export card list',`<div class="chips">${[['plain','Plain list'],['secs','With sections'],['arch','Archidekt']].map(([k,l])=>`<button class="chip ${f===k?'on':''}" data-act="expF" data-k="${k}">${l}</button>`).join('')}</div>
      <p class="muted small" style="margin:0">${{plain:'One card per line, commander first. Most deck sites and apps can read it.',secs:'Grouped under your section names, with the Maybeboard at the end. Easy to read in a chat, and Bolt the Bird reads it back into the same sections.',arch:'For Archidekt\'s import: your sections become its categories, and the commander and Maybeboard are marked.'}[f]}</p>
      <textarea readonly id="exp">${esc(deckExport(d,f))}</textarea>`,`<button class="pri" data-act="copyExp">Copy</button>`)},
@@ -3216,6 +3254,7 @@ const A={
   collImport(){const m=UI.ciMode||'add';sheet('Import to collection',`<label for="ciF">Choose a file</label><input id="ciF" type="file" accept=".xlsx,.xlsm,.csv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
    <p class="muted small" style="margin:0">Excel (.xlsx), a CSV from a card scanner app, or a text list. A spreadsheet needs a <b>Name</b> column. <b>Quantity</b>, <b>Set code</b>, <b>Collector number</b>, <b>Foil</b> and <b>Location</b> columns are used when they're there, so a file exported from here imports back exactly.</p>
    <label for="imp">Or paste a list</label><textarea id="imp" style="min-height:110px" placeholder="2 Lightning Greaves&#10;1 Sol Ring"></textarea>
+   ${impSw()}
    ${locField('impLoc',UI.lastLoc)}<p class="muted small" style="margin:-4px 0 0">Used for cards whose row has no Location.</p>
    <div><b>What to do with it</b><div class="chips" style="margin-top:6px"><button class="chip ${m==='add'?'on':''}" data-act="ciMode" data-v="add">Add to my collection</button><button class="chip ${m==='replace'?'on':''}" data-act="ciMode" data-v="replace">Replace my collection</button></div>
    <p class="muted small" style="margin:6px 0 0">${m==='add'?'Quantities are added to what you already have.':'<b>Everything in your collection is replaced</b> by the file, including locations and printings. Use this after editing an exported sheet. Export first if you\'re not sure.'}</p></div>`,
@@ -4615,7 +4654,20 @@ const trHaves=()=>Object.keys(TR().have).filter(n=>trHave(n)>0).sort((a,b)=>a.lo
 const trWants=()=>Object.keys(TR().want).filter(n=>TR().want[n]>0).sort((a,b)=>a.localeCompare(b));
 const trP=n=>card(n).p||0;
 const trL=o=>Object.entries(o||{}).filter(x=>x[1]>0);
-const trVal=L=>L.reduce((a,[n,q])=>a+trP(n)*q,0);
+/* which copies count: on your side the exact ones you own (t.cp[side][card]={copies id: how many}, regular copies first when nothing is picked);
+   on their side the printing and foil you set for the card (t.gs[card]={p:printing or null,f:foil}) */
+function trCopies(side,n,q){const G=copyGroups(n),cp=TR().cp||{},left={},out={};G.forEach(g=>left[g.id]=g.q);let need=q;
+  const take=(id,m)=>{const x=Math.min(m,left[id]||0,need);if(x>0){left[id]-=x;out[id]=(out[id]||0)+x;need-=x}};
+  Object.entries((cp[side]||{})[n]||(side==='give'&&(cp.have||{})[n])||{}).forEach(([id,m])=>take(id,m));G.forEach(g=>take(g.id,g.q));
+  const L=G.filter(g=>out[g.id]).map(g=>({...g,q:out[g.id]}));if(need>0)L.push({id:'',k:'',p:null,foil:0,q:need,v:trP(n)});return L}
+const trGot=(n,q)=>{const g=(TR().gs||{})[n]||{};const p=g.p||null;return[{id:'',k:cKey(p),p,foil:g.f?1:0,q,v:(p?unitP(n,!!g.f,p):g.f&&card(n).pf?card(n).pf:trP(n))||0}]};
+const trL1=(side,n,q)=>side==='have'||side==='give'?trCopies(side,n,q):side==='get'?trGot(n,q):[{p:null,foil:0,q,v:trP(n)}];
+const trSum=L=>L.reduce((a,g)=>a+g.v*g.q,0);
+const trVal=(L,side)=>L.reduce((a,[n,q])=>a+trSum(trL1(side,n,q)),0);
+/* "✦ foil C21 #263", or "1 regular, 1 ✦ foil" when the copies differ; nothing to say about one plain copy */
+const trWhat=L=>L.length===1&&!L[0].foil&&!L[0].p?'':L.map(g=>(L.length>1?g.q+' ':'')+([g.foil?'✦ foil':'',g.p?prtLabel(g.p):''].filter(Boolean).join(' ')||'regular')).join(', ');
+const trSay=(side,n,q)=>{const L=trL1(side,n,q),w=trWhat(L),s=trSum(L);const same=L.every(g=>g.v===L[0].v);return(w?esc(w)+' · ':'')+(!s?'no price':same?money(L[0].v)+' each':money(s)+' for '+q)};
+const trForget=(side,n)=>{const t=TR();if(side==='get'){if(t.gs)delete t.gs[n]}else if(t.cp&&t.cp[side])delete t.cp[side][n]};
 const trN=L=>L.reduce((a,x)=>a+x[1],0);
 const trWho=()=>{const id=TR().who;return id?S.players.find(p=>p.id===id)||null:null};
 const trFriends=()=>S.players.filter(p=>p.id!=='me'&&p.friend);
@@ -4642,28 +4694,29 @@ function trPrices(names){const miss=[...new Set(names)].filter(n=>!CARDS[n]&&!tr
 trPrices.tried=new Set();
 /* friends get the new lists a moment after you stop changing them */
 function trPub(){if(!(TR().share&&S.share&&CL.user&&CL.fb))return;clearTimeout(trPub.t);trPub.t=setTimeout(()=>friendPublish().catch(()=>{}),2500)}
-const trRow=(n,sub,acts)=>`<div class="item trrow"><button class="name ghost" data-act="peek" data-n="${esc(n)}">${esc(n)}<br><span class="muted small">${sub}</span></button>${acts}</div>`;
+const trRow=(n,sub,acts,more)=>`<div class="item trrow"><span class="trnm"><button class="name ghost" data-act="peek" data-n="${esc(n)}">${esc(n)}<br><span class="muted small">${sub}</span></button>${more||''}</span>${acts}</div>`;
+/* a button under the card: which of your copies, or which printing you get */
+const trMore=(side,n)=>side==='get'?`<button class="ghost small trcp" data-act="trPrt" data-n="${esc(n)}">Printing or foil</button>`:copyGroups(n).length>1?`<button class="ghost small trcp" data-act="trCop" data-side="${side}" data-n="${esc(n)}">Which copies</button>`:'';
 const trStep=(act,n,q,side)=>`<span class="trstep"><button class="sm" data-act="${act}" data-n="${esc(n)}" data-d="-1"${side?` data-side="${side}"`:''} aria-label="One fewer ${esc(n)}">−</button><b class="num trq">${q}</b><button class="sm" data-act="${act}" data-n="${esc(n)}" data-d="1"${side?` data-side="${side}"`:''} aria-label="One more ${esc(n)}">+</button></span>`;
-const trTot=L=>`<p class="small" style="margin:0"><b class="num">${trN(L)}</b> card${trN(L)===1?'':'s'} · about <b class="num">${money(trVal(L))}</b></p>`;
-const trEach=n=>trP(n)?money(trP(n))+' each':'no price';
+const trTot=(L,side)=>`<p class="small" style="margin:0"><b class="num">${trN(L)}</b> card${trN(L)===1?'':'s'} · about <b class="num">${money(trVal(L,side))}</b></p>`;
 function vTrade(){const t=TR();setTimeout(()=>trRefresh(),400);const tab=UI.trTab||'have';const H=trHaves().map(n=>[n,trHave(n)]),Wt=trWants().map(n=>[n,t.want[n]]);const G=trL(t.give),Gt=trL(t.get);const fr=trFriends();
   const tabs=[['have','For trade',trN(H)],['want','Wants',trN(Wt)],['deal','Make a trade',trN(G)+trN(Gt)],['friends','Friends',fr.filter(p=>p.friend.trade).length]];let body='';
   if(tab==='have'){const sp=trSpares();
     body=`<p class="muted small" style="margin:0">Cards from your collection you'd trade away.${t.share?' Friends who have your code can see this list.':''}</p>
      <div class="row wrapf"><button data-act="trAddHave">+ From your collection</button>${sp.length?`<button data-act="trSpares">+ Copies no deck uses (${trN(sp)})</button>`:''}</div>
-     ${H.length?trTot(H)+`<div class="list">${H.map(([n,q])=>trRow(n,`You own ${owned(n)} · ${trEach(n)}`,trStep('trHq',n,q)+`<button class="sm" data-act="trTo" data-n="${esc(n)}" data-side="give">Give</button>`)).join('')}</div>`:'<div class="empty">Nothing marked for trade yet. Add cards from your collection, or let the app find copies none of your decks use.</div>'}`}
+     ${H.length?trTot(H,'have')+`<div class="list">${H.map(([n,q])=>trRow(n,`You own ${owned(n)} · ${trSay('have',n,q)}`,trStep('trHq',n,q)+`<button class="sm" data-act="trTo" data-n="${esc(n)}" data-side="give">Give</button>`,trMore('have',n))).join('')}</div>`:'<div class="empty">Nothing marked for trade yet. Add cards from your collection, or let the app find copies none of your decks use.</div>'}`}
   else if(tab==='want'){const ds=S.decks.filter(d=>missingRows(d,true).length);
     body=`<p class="muted small" style="margin:0">Cards you're looking for.${t.share?' Friends who have your code can see this list.':''}</p>
      <div class="row wrapf"><button data-act="trAddWant">+ Find a card</button>${ds.length?`<select id="trWantDeck" class="grow half" aria-label="Add the cards a deck is missing"><option value="">+ Missing from a deck…</option>${ds.map(d=>`<option value="${d.id}">${esc(d.name)} (${missingRows(d,true).length})</option>`).join('')}</select>`:''}</div>
-     ${Wt.length?trTot(Wt)+`<div class="list">${Wt.map(([n,q])=>trRow(n,`${owned(n)?'You own '+owned(n)+' · ':''}${trEach(n)}`,trStep('trWq',n,q)+`<button class="sm" data-act="trTo" data-n="${esc(n)}" data-side="get">Get</button>`)).join('')}</div>`:'<div class="empty">No wants yet. Find cards by name, or add the cards a deck is missing.</div>'}`}
-  else if(tab==='deal'){const who=trWho();const df=trVal(Gt)-trVal(G);const theirs=who&&who.friend&&who.friend.trade&&(who.friend.trade.have||[]).length;
-    const side=(k,L,title,btns)=>`<div class="secbox trside"><div class="row"><h2 class="grow" style="margin:0">${title}</h2><b class="num">${money(trVal(L))}</b></div>${L.length?`<div class="list">${L.map(([n,q])=>trRow(n,trEach(n),trStep('trSq',n,q,k))).join('')}</div>`:'<p class="muted small" style="margin:0">Nothing yet.</p>'}<div class="row wrapf">${btns}</div></div>`;
+     ${Wt.length?trTot(Wt,'want')+`<div class="list">${Wt.map(([n,q])=>trRow(n,`${owned(n)?'You own '+owned(n)+' · ':''}${trSay('want',n,q)}`,trStep('trWq',n,q)+`<button class="sm" data-act="trTo" data-n="${esc(n)}" data-side="get">Get</button>`)).join('')}</div>`:'<div class="empty">No wants yet. Find cards by name, or add the cards a deck is missing.</div>'}`}
+  else if(tab==='deal'){const who=trWho();const df=trVal(Gt,'get')-trVal(G,'give');const theirs=who&&who.friend&&who.friend.trade&&(who.friend.trade.have||[]).length;
+    const side=(k,L,title,btns)=>`<div class="secbox trside"><div class="row"><h2 class="grow" style="margin:0">${title}</h2><b class="num">${money(trVal(L,k))}</b></div>${L.length?`<div class="list">${L.map(([n,q])=>trRow(n,trSay(k,n,q),trStep('trSq',n,q,k),trMore(k,n))).join('')}</div>`:'<p class="muted small" style="margin:0">Nothing yet.</p>'}<div class="row wrapf">${btns}</div></div>`;
     body=`<label for="trWhoSel" style="margin-top:0">Trading with</label><select id="trWhoSel"><option value="">Someone at the table or store</option>${S.players.filter(p=>p.id!=='me').map(p=>`<option value="${p.id}" ${t.who===p.id?'selected':''}>${esc(p.name)}${p.friend&&p.friend.trade?' · shares a list':''}</option>`).join('')}</select>
      ${side('give',G,'You give',`<button class="sm" data-act="trPick" data-k="have">+ From your trade list</button><button class="sm" data-act="trPick" data-k="own">+ Any card you own</button>`)}
      ${side('get',Gt,'You get',`<button class="sm" data-act="trFindGet">+ Find a card</button>${theirs?`<button class="sm" data-act="trPick" data-k="theirs">+ From ${esc(who.name)}'s list</button>`:''}${Wt.length?'<button class="sm" data-act="trPick" data-k="want">+ From your wants</button>':''}`)}
-     ${G.length||Gt.length?`<div class="secbox trbal ${Math.abs(df)<.5?'even':df>0?'up':'down'}"><b>${Math.abs(df)<.5?'About even':df>0?'You get '+money(df)+' more':'You give '+money(-df)+' more'}</b><br><span class="muted small">By Scryfall's market prices (USD). Condition and printing change what a card is really worth.</span></div>
+     ${G.length||Gt.length?`<div class="secbox trbal ${Math.abs(df)<.5?'even':df>0?'up':'down'}"><b>${Math.abs(df)<.5?'About even':df>0?'You get '+money(df)+' more':'You give '+money(-df)+' more'}</b><br><span class="muted small">By Scryfall's market prices (USD) for the printing and foil shown. Condition changes what a card is really worth.</span></div>
      <div class="row wrapf"><button data-act="trClear">Clear</button><button data-act="trCopy">Copy summary</button><button class="pri grow" data-act="trDone">Complete trade</button></div>`:''}
-     ${t.log.length?`<h2>Past trades</h2><div class="list">${t.log.slice(0,20).map((e,i)=>`<div class="item"><span class="name" style="white-space:normal"><b>${esc(e.who||'Someone')}</b> <span class="muted small">· ${new Date(e.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><br><span class="small">Gave ${trN(e.give)} (${money(e.give.reduce((a,x)=>a+x[2]*x[1],0))}) · got ${trN(e.get)} (${money(e.get.reduce((a,x)=>a+x[2]*x[1],0))})</span><br><span class="muted small">${esc([...e.give.map(x=>'− '+x[0]),...e.get.map(x=>'+ '+x[0])].slice(0,6).join(', '))}${e.give.length+e.get.length>6?'…':''}</span></span>${i===0&&e.snap&&Date.now()-e.at<864e5?'<button class="sm" data-act="trUndo">Undo</button>':''}</div>`).join('')}</div>`:''}`}
+     ${t.log.length?`<h2>Past trades</h2><div class="list">${t.log.slice(0,20).map((e,i)=>`<div class="item"><span class="name" style="white-space:normal"><b>${esc(e.who||'Someone')}</b> <span class="muted small">· ${new Date(e.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><br><span class="small">Gave ${trN(e.give)} (${money(e.give.reduce((a,x)=>a+x[2]*x[1],0))}) · got ${trN(e.get)} (${money(e.get.reduce((a,x)=>a+x[2]*x[1],0))})</span><br><span class="muted small">${esc([...e.give.map(x=>'− '+x[0]+(/foil/.test(x[3]||'')?' ✦':'')),...e.get.map(x=>'+ '+x[0]+(/foil/.test(x[3]||'')?' ✦':''))].slice(0,6).join(', '))}${e.give.length+e.get.length>6?'…':''}</span></span>${i===0&&e.snap&&Date.now()-e.at<864e5?'<button class="sm" data-act="trUndo">Undo</button>':''}</div>`).join('')}</div>`:''}`}
   else body=trFriendsHtml();
   page('<button class="ghost" data-act="trBack" aria-label="Back to collection">‹ Collection</button><h1>Trade</h1>','',`<div class="chips eqtabs" role="tablist">${tabs.map(([k,l,c])=>`<button class="chip ${tab===k?'on':''}" role="tab" aria-selected="${tab===k}" data-act="trTab" data-k="${k}">${l}${c?' '+c:''}</button>`).join('')}</div>${body}`);
   trPrices([...H,...Wt,...G,...Gt].map(x=>x[0]))}
@@ -4684,25 +4737,40 @@ function trPicker(k){UI.trPk=k;const t=TR();const who=trWho();UI.trPkSide=k==='h
   UI.trPkL=k==='have'?trHaves().map(n=>[n,trHave(n)]):k==='own'?Object.keys(S.coll).sort((a,b)=>a.localeCompare(b)).map(n=>[n,owned(n)]):k==='want'?trWants().map(n=>[n,t.want[n]]):trTup(who&&who.friend&&who.friend.trade&&who.friend.trade.have).sort((a,b)=>a[0].localeCompare(b[0]));
   sheet({have:'Give from your trade list',own:'Give any card you own',want:'Get from your wants',theirs:'Get from '+(who?who.name:'their')+'\'s list'}[k],`<input id="trPq" type="search" placeholder="Filter by name" autocomplete="off" aria-label="Filter by name"><div id="trPl" class="list"></div>`,`<button class="pri" data-act="close">Done</button>`);trPickDraw();trPrices(UI.trPkL.map(x=>x[0]))}
 function trPickDraw(){const box=$('#trPl');if(!box)return;const q=(($('#trPq')||{}).value||'').trim().toLowerCase();const side=TR()[UI.trPkSide];const L=(UI.trPkL||[]).filter(([n])=>!q||n.toLowerCase().includes(q));
-  box.innerHTML=L.slice(0,200).map(([n,mx])=>{const cur=side[n]||0;const full=cur>=mx;return`<div class="item"><span class="name" style="white-space:normal">${esc(n)}<br><span class="muted small">${mx>1?'Up to '+mx+' · ':''}${trP(n)?money(trP(n)):'no price'}${cur?' · <b>'+cur+' in the trade</b>':''}</span></span><button class="sm ${full?'':'pri'}" data-act="trPkAdd" data-n="${esc(n)}" data-mx="${mx}" ${full?'disabled':''}>${full?'All in':'+ Add'}</button></div>`}).join('')+(L.length>200?`<div class="item muted small">Showing 200 of ${L.length}. Type to narrow down.</div>`:'')||'<div class="empty">Nothing here.</div>'}
+  box.innerHTML=L.slice(0,200).map(([n,mx])=>{const cur=side[n]||0;const full=cur>=mx;const fc=UI.trPk==='theirs'&&trTheirs(n);return`<div class="item"><span class="name" style="white-space:normal">${esc(n)}<br><span class="muted small">${mx>1?'Up to '+mx+' · ':''}${fc?esc(trWhat([{q:1,p:fc.p,foil:fc.f}]))+' · '+(money(unitP(n,!!fc.f,fc.p)||0)):trSay(UI.trPkSide,n,cur||1)}${cur?' · <b>'+cur+' in the trade</b>':''}</span></span><button class="sm ${full?'':'pri'}" data-act="trPkAdd" data-n="${esc(n)}" data-mx="${mx}" ${full?'disabled':''}>${full?'All in':'+ Add'}</button></div>`}).join('')+(L.length>200?`<div class="item muted small">Showing 200 of ${L.length}. Type to narrow down.</div>`:'')||'<div class="empty">Nothing here.</div>'}
+/* a friend's list can say which printing they have and that it's foil: start from that when you add it to what you get */
+const trPrtOf=c=>c&&(c.id||c.f)?{p:c.id?{id:c.id,s:c.s||'',sn:c.sn||'',cn:c.cn||'',img:/^[0-9a-f-]{36}$/.test(c.id)?`https://cards.scryfall.io/normal/front/${c.id[0]}/${c.id[1]}/${c.id}.jpg`:'',p:+c.p||0,pf:+c.pf||0}:null,f:c.f?1:0}:null;
+function trTheirs(n){const w=trWho();const x=((w&&w.friend&&w.friend.trade&&w.friend.trade.have)||[]).find(x=>x&&x.n===n);return trPrtOf(x&&x.c)}
+function trTake(n){const g=trTheirs(n);if(g){const t=TR();t.gs=t.gs||{};if(!t.gs[n]&&!t.get[n])t.gs[n]=g}}
+/* pick exactly which of your copies you're trading */
+function trCopSheet(side,n){const t=TR(),G=copyGroups(n),q=side==='have'?trHave(n):t.give[n]||0;const on={};trCopies(side,n,q).forEach(g=>on[g.id]=g.q);
+  sheet('Which copies?',`<p style="margin:0"><b>${esc(n)}</b><br><span class="muted small">${side==='have'?'For trade':'You give'}: <b class="num">${q}</b> of ${owned(n)} · <b class="num">${money(trSum(trCopies(side,n,q)))}</b></span></p>
+   <div class="list">${G.map(g=>`<div class="item">${g.p&&g.p.img?`<img class="trth" loading="lazy" src="${esc(g.p.img.replace('/normal/','/small/'))}" alt="">`:''}<span class="name" style="white-space:normal"><b>${g.p?esc(g.p.sn||g.p.s.toUpperCase()):'Printing not chosen'}</b>${g.foil?' <span class="pill sel">✦ foil</span>':''}<br><span class="muted small">${g.p?esc(prtLabel(g.p))+' · ':''}${g.v?money(g.v):'no price'} · you own ${g.q}</span></span><span class="trstep"><button class="sm" data-act="trCopQ" data-side="${side}" data-n="${esc(n)}" data-id="${esc(g.id)}" data-d="-1" aria-label="One fewer" ${on[g.id]?'':'disabled'}>−</button><b class="num trq">${on[g.id]||0}</b><button class="sm" data-act="trCopQ" data-side="${side}" data-n="${esc(n)}" data-id="${esc(g.id)}" data-d="1" aria-label="One more" ${(on[g.id]||0)<g.q?'':'disabled'}>+</button></span></div>`).join('')}</div>`,`<button class="pri" data-act="close">Done</button>`)}
+/* the printing and foil of a card you're getting */
+async function trPrtSheet(n){const draw=L=>{const g=(TR().gs||{})[n]||{},cur=cKey(g.p);UI.trPL=L;UI.trPn=n;sheet('Which one do you get?',`<p style="margin:0"><b>${esc(n)}</b></p><div class="chips"><button class="chip ${g.f?'':'on'}" data-act="trPrtFoil" data-v="0" aria-pressed="${!g.f}">Regular</button><button class="chip ${g.f?'on':''}" data-act="trPrtFoil" data-v="1" aria-pressed="${!!g.f}">✦ Foil</button></div>
+   ${L?L.length?`<p class="muted small" style="margin:0">Prices are regular, then foil.</p><div class="list"><button class="item" data-act="trPrtPick" data-i="-1"><span class="name">Any printing${g.p?'':' <span class="pill ok">Picked</span>'}</span><span class="muted small">typical price</span></button>
+    ${L.map((x,i)=>`<button class="item prt" data-act="trPrtPick" data-i="${i}">${x.img?`<img loading="lazy" src="${esc(x.img.replace('/normal/','/small/'))}" alt="">`:'<span class="noimg"></span>'}<span class="name" style="white-space:normal"><b>${esc(x.sn)}</b>${g.p&&cur===cKey(x)?' <span class="pill ok">Picked</span>':''}<br><span class="muted small">${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></span><span class="muted small num" style="text-align:right">${x.p?money(x.p):'–'}<br>${x.pf?'✦ '+money(x.pf):'no foil'}</span></button>`).join('')}</div>`:'<div class="empty">The printings didn\'t load. Check your connection, close this and try again.</div>':'<div class="empty">Loading printings from Scryfall…</div>'}`,`<button class="pri" data-act="close">Done</button>`)};
+  draw(SCP.get(n)||null);if(SCP.has(n))return;const L=await scPrints(n);if(!L.length)SCP.delete(n);if($('#sheet').hidden||sheet.last!=='Which one do you get?'||UI.trPn!==n)return;draw(L)}
 function trHavePicker(){sheet('Mark cards for trade',`<input id="trHf" type="search" placeholder="Find a card you own" autocomplete="off" aria-label="Find a card you own"><div id="trHl" class="list"></div>`,`<button class="pri" data-act="close">Done</button>`);trHaveDraw()}
 function trHaveDraw(){const box=$('#trHl');if(!box)return;const q=(($('#trHf')||{}).value||'').trim().toLowerCase();const L=Object.keys(S.coll).filter(n=>!q||n.toLowerCase().includes(q)).sort((a,b)=>a.localeCompare(b));
   box.innerHTML=L.slice(0,200).map(n=>{const h=trHave(n),all=h>=owned(n);return`<div class="item"><span class="name" style="white-space:normal">${esc(n)}<br><span class="muted small">You own ${owned(n)}${h?' · <b>'+h+' for trade</b>':''}</span></span><button class="sm ${all?'':'pri'}" data-act="trHavePlus" data-n="${esc(n)}" ${all?'disabled':''}>${all?'All':'+ For trade'}</button></div>`}).join('')+(L.length>200?`<div class="item muted small">Showing 200 of ${L.length}. Type to narrow down.</div>`:'')||'<div class="empty">No cards match.</div>'}
-function trSummary(){const t=TR();const G=trL(t.give),Gt=trL(t.get);const who=trWho();const ln=L=>L.map(([n,q])=>(q>1?q+' ':'')+n+(trP(n)?' ('+money(trP(n)*q)+')':'')).join('\n')||'Nothing';
-  return`Trade${who?' with '+who.name:''} · ${new Date().toLocaleDateString()}\n\nI give (${trN(G)} · ${money(trVal(G))}):\n${ln(G)}\n\nI get (${trN(Gt)} · ${money(trVal(Gt))}):\n${ln(Gt)}`}
+function trSummary(){const t=TR();const G=trL(t.give),Gt=trL(t.get);const who=trWho();const ln=(L,k)=>L.map(([n,q])=>{const C=trL1(k,n,q),v=trSum(C),w=trWhat(C).replace(/✦ /g,'');return(q>1?q+' ':'')+n+(w?' ['+w+']':'')+(v?' ('+money(v)+')':'')}).join('\n')||'Nothing';
+  return`Trade${who?' with '+who.name:''} · ${new Date().toLocaleDateString()}\n\nI give (${trN(G)} · ${money(trVal(G,'give'))}):\n${ln(G,'give')}\n\nI get (${trN(Gt)} · ${money(trVal(Gt,'get'))}):\n${ln(Gt,'get')}`}
 /* completes the trade: given cards leave the collection and the trade list, cards you get join the collection and leave your wants */
-function trApply(){const t=TR();const G=trL(t.give),Gt=trL(t.get);const who=trWho();const snap={coll:{},have:{},want:{},fq:{},prt:{},loc:{},px:{}};
+function trApply(){const t=TR();const G=trL(t.give),Gt=trL(t.get);const who=trWho();const cpy=x=>x?JSON.parse(JSON.stringify(x)):null;const snap={coll:{},have:{},want:{},fq:{},prt:{},loc:{},px:{},cp:cpy(t.cp),gs:cpy(t.gs)};
+  const line=(k,[n,q])=>{const C=trL1(k,n,q);return[n,q,trSum(C)/q,trWhat(C)]};const LG=G.map(x=>line('give',x)),LGt=Gt.map(x=>line('get',x));
   const keep=n=>{if(n in snap.coll)return;snap.coll[n]=S.coll[n]||0;snap.have[n]=t.have[n]||0;snap.want[n]=t.want[n]||0;snap.fq[n]=(S.fq||{})[n]||0;/* copies, not references: giving cards away changes the printing groups in place */const cp=x=>x?JSON.parse(JSON.stringify(x)):null;snap.prt[n]=cp((S.prt||{})[n]);snap.loc[n]=S.loc[n]||null;snap.px[n]=cp((S.px||{})[n])};
-  G.forEach(([n,q])=>{keep(n);const left=owned(n)-q;if(left<=0)collDrop([n]);else{S.coll[n]=left;setFoilQ(n,foilQ(n))}const h=(t.have[n]||0)-q;if(h>0)t.have[n]=h;else delete t.have[n]});
-  Gt.forEach(([n,q])=>{keep(n);S.coll[n]=owned(n)+q;(S.addedAt=S.addedAt||{})[n]=Date.now();const w=(t.want[n]||0)-q;if(w>0)t.want[n]=w;else delete t.want[n]});
-  t.log.forEach(e=>delete e.snap);t.log.unshift({id:uid(),at:Date.now(),who:who?who.name:'',give:G.map(([n,q])=>[n,q,trP(n)]),get:Gt.map(([n,q])=>[n,q,trP(n)]),snap});if(t.log.length>60)t.log.length=60;
-  t.give={};t.get={};save();trPub()}
+  G.forEach(([n,q])=>{keep(n);const C=trCopies('give',n,q);if(owned(n)-q<=0)collDrop([n]);else takeCopies(n,C);C.forEach(g=>{const o=t.cp&&t.cp.have&&t.cp.have[n];if(o&&o[g.id]&&!(o[g.id]=Math.max(0,o[g.id]-g.q)))delete o[g.id]});const h=(t.have[n]||0)-q;if(h>0)t.have[n]=h;else{delete t.have[n];trForget('have',n)}});
+  Gt.forEach(([n,q])=>{keep(n);const g=trGot(n,q)[0];addCopies(n,q,g.p,g.foil?q:0);(S.addedAt=S.addedAt||{})[n]=Date.now();const w=(t.want[n]||0)-q;if(w>0)t.want[n]=w;else delete t.want[n]});
+  t.log.forEach(e=>delete e.snap);t.log.unshift({id:uid(),at:Date.now(),who:who?who.name:'',give:LG,get:LGt,snap});if(t.log.length>60)t.log.length=60;
+  t.give={};t.get={};t.gs={};if(t.cp)delete t.cp.give;save();trPub()}
 function trUndoGo(){const t=TR();const e=t.log[0];if(!e||!e.snap)return;const s=e.snap;
-  Object.keys(s.coll).forEach(n=>{if(s.coll[n])S.coll[n]=s.coll[n];else delete S.coll[n];S.fq=S.fq||{};if(s.fq[n])S.fq[n]=s.fq[n];else delete S.fq[n];if(s.prt[n])S.prt[n]=s.prt[n];if(s.loc[n])S.loc[n]=s.loc[n];if(s.px[n])(S.px=S.px||{})[n]=JSON.parse(JSON.stringify(s.px[n]));else if(S.px)delete S.px[n];
+  Object.keys(s.coll).forEach(n=>{if(s.coll[n])S.coll[n]=s.coll[n];else delete S.coll[n];S.fq=S.fq||{};if(s.fq[n])S.fq[n]=s.fq[n];else delete S.fq[n];if(s.prt[n])S.prt[n]=s.prt[n];else delete S.prt[n];if(s.loc[n])S.loc[n]=s.loc[n];else delete S.loc[n];if(s.px[n])(S.px=S.px||{})[n]=JSON.parse(JSON.stringify(s.px[n]));else if(S.px)delete S.px[n];
     if(s.have[n])t.have[n]=s.have[n];else delete t.have[n];if(s.want[n])t.want[n]=s.want[n];else delete t.want[n]});
+  if('gs' in s){t.gs=s.gs||{};const h=(s.cp||{}).have||{};t.cp=t.cp||{};t.cp.have=t.cp.have||{};Object.keys(s.coll).forEach(n=>{if(h[n])t.cp.have[n]=h[n];else delete t.cp.have[n]});t.cp.give=(s.cp||{}).give||{}}
   t.give=Object.fromEntries(e.give.map(x=>[x[0],x[1]]));t.get=Object.fromEntries(e.get.map(x=>[x[0],x[1]]));t.log.shift();save();trPub()}
 /* the friend profile also carries the trade lists, and the player card's counts */
-{const fc0=friendCard;friendCard=function(){const c=fc0();c.pc.trN=pcData().trN;const t=TR();c.trade=t.share?{have:trHaves().slice(0,400).map(n=>({n,q:trHave(n)})),want:trWants().slice(0,300).map(n=>({n,q:t.want[n]}))}:null;return c}}
+{const fc0=friendCard;friendCard=function(){const c=fc0();c.pc.trN=pcData().trN;const t=TR();c.trade=t.share?{have:trHaves().slice(0,400).map(n=>{const q=trHave(n),C=trCopies('have',n,q),g=C[0];return{n,q,...(C.length===1&&(g.p||g.foil)?{c:{...(g.p&&g.p.id?{id:g.p.id,s:g.p.s||'',sn:g.p.sn||'',cn:String(g.p.cn||''),p:g.p.p||0,pf:g.p.pf||0}:{}),f:g.foil}}:{})}}),want:trWants().slice(0,300).map(n=>({n,q:t.want[n]}))}:null;return c}}
 Object.assign(A,{
   tradeOpen(){closeSheet();location.hash='#trade'},
   trBack(){location.hash='#collection'},
@@ -4710,23 +4778,29 @@ Object.assign(A,{
   trAddHave(){trHavePicker()},
   trHavePlus(e){const n=e.dataset.n;const t=TR();t.have[n]=Math.min(owned(n),trHave(n)+1);save();trHaveDraw();trPub()},
   trSpares(){const sp=trSpares();const t=TR();sp.forEach(([n,q])=>t.have[n]=trHave(n)+q);save();toast(trN(sp)+' card'+(trN(sp)===1?'':'s')+' added to your trade list');rerender();trPub()},
-  trHq(e){const n=e.dataset.n,t=TR();const v=Math.max(0,Math.min(owned(n),trHave(n)+(+e.dataset.d)));if(v)t.have[n]=v;else delete t.have[n];save();rerender();trPub()},
-  trHqC(e){const n=e.dataset.n,t=TR();const v=Math.max(0,Math.min(owned(n),trHave(n)+(+e.dataset.d)));if(v)t.have[n]=v;else delete t.have[n];save();A.collCard({dataset:{n}});trPub()},
+  trHq(e){const n=e.dataset.n,t=TR();const v=Math.max(0,Math.min(owned(n),trHave(n)+(+e.dataset.d)));if(v)t.have[n]=v;else{delete t.have[n];trForget('have',n)}save();rerender();trPub()},
+  trHqC(e){const n=e.dataset.n,t=TR();const v=Math.max(0,Math.min(owned(n),trHave(n)+(+e.dataset.d)));if(v)t.have[n]=v;else{delete t.have[n];trForget('have',n)}save();A.collCard({dataset:{n}});trPub()},
   trWq(e){const n=e.dataset.n,t=TR();const v=Math.max(0,(t.want[n]||0)+(+e.dataset.d));if(v)t.want[n]=v;else delete t.want[n];save();rerender();trPub()},
   trAddWant(){openSearch({k:'want'},'Add to your wants')},
   trFindGet(){openSearch({k:'tget'},'Add to what you get')},
   trTo(e){const n=e.dataset.n,side=e.dataset.side,t=TR();const mx=side==='give'?owned(n):Math.max(1,t.want[n]||1);t[side][n]=Math.min(mx,(t[side][n]||0)+1);save();toast(n+(side==='give'?' added to what you give':' added to what you get'));UI.trTab='deal';rerender();scrollTo(0,0)},
-  trSq(e){const n=e.dataset.n,side=e.dataset.side,t=TR();const mx=side==='give'?owned(n):99;const v=Math.max(0,Math.min(mx,(t[side][n]||0)+(+e.dataset.d)));if(v)t[side][n]=v;else delete t[side][n];save();rerender()},
+  trSq(e){const n=e.dataset.n,side=e.dataset.side,t=TR();const mx=side==='give'?owned(n):99;const v=Math.max(0,Math.min(mx,(t[side][n]||0)+(+e.dataset.d)));if(v)t[side][n]=v;else{delete t[side][n];trForget(side,n)}save();rerender()},
+  trCop(e){trCopSheet(e.dataset.side,e.dataset.n)},
+  trCopQ(e){const{side,n,id}=e.dataset,t=TR();const q=side==='have'?trHave(n):t.give[n]||0;const on={};trCopies(side,n,q).forEach(g=>{if(g.id)on[g.id]=g.q});const g=copyGroups(n).find(x=>x.id===id);if(!g)return;
+    on[id]=Math.max(0,Math.min(g.q,(on[id]||0)+(+e.dataset.d)));if(!on[id])delete on[id];const s=Object.values(on).reduce((a,x)=>a+x,0);const o=t[side];if(s)o[n]=s;else delete o[n];t.cp=t.cp||{};(t.cp[side]=t.cp[side]||{})[n]=on;if(!s)trForget(side,n);save();rerender();trCopSheet(side,n);if(side==='have')trPub()},
+  trPrt(e){trPrtSheet(e.dataset.n)},
+  trPrtFoil(e){const n=UI.trPn,t=TR();t.gs=t.gs||{};const g=t.gs[n]=t.gs[n]||{p:null,f:0};g.f=+e.dataset.v;if(!g.p&&!g.f)delete t.gs[n];save();rerender();trPrtSheet(n)},
+  trPrtPick(e){const n=UI.trPn,t=TR(),p=+e.dataset.i<0?null:(UI.trPL||[])[+e.dataset.i];t.gs=t.gs||{};const g=t.gs[n]||{f:0};g.p=p?{...p}:null;if(p&&!p.pf&&p.p)g.f=0;if(p&&!p.p&&p.pf)g.f=1;if(g.p||g.f)t.gs[n]=g;else delete t.gs[n];save();closeSheet();rerender()},
   trPick(e){trPicker(e.dataset.k)},
-  trPkAdd(e){const n=e.dataset.n,mx=+e.dataset.mx,side=TR()[UI.trPkSide];side[n]=Math.min(mx,(side[n]||0)+1);save();trPickDraw()},
-  trClear(){const t=TR();t.give={};t.get={};save();rerender()},
+  trPkAdd(e){const n=e.dataset.n,mx=+e.dataset.mx,side=TR()[UI.trPkSide];if(UI.trPk==='theirs')trTake(n);side[n]=Math.min(mx,(side[n]||0)+1);save();trPickDraw()},
+  trClear(){const t=TR();t.give={};t.get={};t.gs={};if(t.cp)delete t.cp.give;save();rerender()},
   trCopy(){copyNow(trSummary());toast('Copied. Paste it into a message')},
   trDone(){const t=TR();const G=trL(t.give),Gt=trL(t.get);if(!G.length&&!Gt.length)return;const short=G.filter(([n,q])=>q>owned(n)).map(x=>x[0]);
-    sheet('Complete this trade?',`<p style="margin:0">You give <b>${trN(G)}</b> card${trN(G)===1?'':'s'} (${money(trVal(G))}) and get <b>${trN(Gt)}</b> (${money(trVal(Gt))}).</p><p class="muted small" style="margin:0">Cards you give come out of your collection and your trade list. Cards you get go into your collection and come off your wants. You can undo it for a day from Past trades.</p>${short.length?`<p class="small" style="margin:0;color:var(--warn)">You own fewer than you're giving of: ${esc(short.join(', '))}</p>`:''}`,`<div class="row"><button class="grow" data-act="close">Cancel</button><button class="pri grow" data-act="trDoneGo">Complete trade</button></div>`)},
+    sheet('Complete this trade?',`<p style="margin:0">You give <b>${trN(G)}</b> card${trN(G)===1?'':'s'} (${money(trVal(G,'give'))}) and get <b>${trN(Gt)}</b> (${money(trVal(Gt,'get'))}).</p><p class="muted small" style="margin:0">Cards you give come out of your collection and your trade list. Cards you get go into your collection and come off your wants. You can undo it for a day from Past trades.</p>${short.length?`<p class="small" style="margin:0;color:var(--warn)">You own fewer than you're giving of: ${esc(short.join(', '))}</p>`:''}`,`<div class="row"><button class="grow" data-act="close">Cancel</button><button class="pri grow" data-act="trDoneGo">Complete trade</button></div>`)},
   trDoneGo(){trApply();closeSheet();rerender();toast('Trade saved. Your collection is updated')},
   trUndo(){confirmSheet('Undo this trade?','Your collection, trade list and wants go back to how they were, and the cards return to Make a trade.','trUndoGo','Undo trade')},
   trUndoGo(){trUndoGo();closeSheet();rerender();toast('Trade undone')},
-  trWith(e){const p=S.players.find(x=>x.id===e.dataset.id);if(!p)return;const t=TR();t.who=p.id;const m=trMatch(p);m.give.forEach(([n,q])=>t.give[n]=Math.max(t.give[n]||0,q));m.get.forEach(([n,q])=>t.get[n]=Math.max(t.get[n]||0,q));save();closeSheet();UI.trTab='deal';
+  trWith(e){const p=S.players.find(x=>x.id===e.dataset.id);if(!p)return;const t=TR();t.who=p.id;const m=trMatch(p);m.give.forEach(([n,q])=>t.give[n]=Math.max(t.give[n]||0,q));m.get.forEach(([n,q])=>{trTake(n);t.get[n]=Math.max(t.get[n]||0,q)});save();closeSheet();UI.trTab='deal';
     if(location.hash!=='#trade')location.hash='#trade';else rerender();toast(m.give.length+m.get.length?'Added what matches with '+p.name:'Nothing matches yet. Pick from '+p.name+'\'s list')},
   trShareTog(){const t=TR();t.share=!t.share;save();rerender();if(S.share&&CL.user&&CL.fb)friendPublish(true).then(()=>toast(t.share?'Friends can see your trade list':'Your trade list is private again')).catch(err=>toast(cloudErr(err)))},
   buyWant(){const rows=buyRows(deck());const t=TR();rows.forEach(r=>t.want[r.n]=Math.max(t.want[r.n]||0,r.need));save();toast(rows.length+' card'+(rows.length===1?'':'s')+' added to your wants');trPub()},
@@ -5255,6 +5329,7 @@ Object.assign(A,{
   deckImport(){sheet('Import a deck',`<label for="diName">Deck name</label><input id="diName" placeholder="Used when you paste a card list" autocomplete="off">
      <label for="diText">Paste a card list or a Bolt the Bird deck link</label><textarea id="diText" placeholder="1 Sol Ring&#10;1 Arcane Signet&#10;1 Command Tower"></textarea>
      <p class="muted small" style="margin:0">One card per line. Cards are filed into sections automatically. If the list marks the commander (a Commander heading, or [Commander] from Archidekt), it's set for you. Otherwise you pick it afterwards.</p>
+     ${impSw()}
      <label for="diFile">Or choose a Bolt the Bird deck file</label><input id="diFile" type="file" accept=".json,application/json">
      <p class="muted small" style="margin:0">A deck file from someone else's Bolt the Bird keeps its sections and themes.</p>`,`<button class="pri" data-act="deckImportGo">Import</button>`)},
   async deckImportGo(){const f=$('#diFile').files[0];let txt=$('#diText').value.trim();
@@ -5753,7 +5828,7 @@ Object.assign(A,{
   selShareGo(e){const sid=e.dataset.sid;let k=0;selCards().forEach(c=>{if(c.s==='u'||c.s==='m'){c.s=sid;k++}else k+=shareInto(c,sid);c.pin=1});save();closeSheet();toast(k+' card'+(k===1?' now counts':'s now count')+' toward '+secOf(deck(),sid).name);UI.sel=new Set();rerender();selBar()},
   selMaybe(){const cs=selCards();cs.forEach(c=>{c.s='m';c.x=[]});save();toast('Moved '+cs.length+' to the Maybeboard');UI.sel=new Set();rerender();selBar()},
   selDelAsk(){confirmSheet('Remove cards','Remove '+UI.sel.size+' card'+(UI.sel.size===1?'':'s')+' from this deck? Your collection is not affected.','selDel','Remove')},
-  selDel(){const d=deck();const n=UI.sel.size;d.cards=d.cards.filter(c=>!UI.sel.has(c.n));save();closeSheet();toast('Removed '+n);UI.sel=new Set();rerender();selBar()},
+  selDel(){const d=deck();const n=UI.sel.size;const un=undoOf(d,new Set(UI.sel));d.cards=d.cards.filter(c=>!UI.sel.has(c.n));save();closeSheet();UI.sel=new Set();rerender();selBar();toastUndo('Removed '+n+' card'+(n===1?'':'s'),un)},
   recheck(){recheck(deck())}
 });
 document.addEventListener('click',ev=>{const e=ev.target.closest('[data-act]');if(!e)return;const f=A[e.dataset.act];if(f){if(T&&T_UNDO.has(e.dataset.act))tSnap();f(e,ev)}});
