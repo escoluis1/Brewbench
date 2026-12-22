@@ -820,6 +820,111 @@ details.ndgoal{display:grid;gap:8px}details.ndgoal>summary{cursor:pointer;font-w
 .gpc{display:flex;flex-direction:column;gap:6px;min-width:0}.gpc>b{font-size:14px;line-height:1.2}.gpc>.small{line-height:1.3}
 button.gpimg{padding:0;border:0;background:none;border-radius:4.75%/3.5%;overflow:hidden;aspect-ratio:488/680;min-height:0;display:block;width:100%}
 button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gpimg>span{display:grid;place-items:center;height:100%;padding:6px;font-size:13px;background:color-mix(in srgb,var(--muted) 14%,transparent)}
+/* ================= phone turned sideways (html.side, set by isSide). Tabs move to a slim bar on the left and each screen uses the width. ================= */
+:root.side{--rail:calc(66px + env(safe-area-inset-left,0px));--sh:var(--vh,100vh)}
+:root.side body{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+:root.side #app{padding-left:var(--rail)}
+:root.side .wrap{max-width:none;padding-inline:16px max(16px,env(safe-area-inset-right,0px))}
+:root.side .top .wrap{min-height:46px}
+:root.side main{padding-block:10px}
+:root.side nav.tabs{top:0;right:auto;width:var(--rail);flex-direction:column;justify-content:center;gap:0;padding:0 0 env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);border-top:0;border-right:1px solid var(--line);box-shadow:none}
+:root.side nav.tabs a{flex:0 1 68px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;min-height:0}
+:root.side nav.tabs a b{font-size:12px}
+:root.bolt.side nav.tabs{border-top:0;border-right:2px solid var(--edge)}:root.bolt.side nav.tabs a b{font-size:14px}
+:root.bolt.side[data-c="A"] nav.tabs{border-top:0;border-right:1px solid #f0c25e30}
+:root.work.side nav.tabs{border-top:0;border-right:1px solid #c8c8c8;justify-content:flex-start}
+:root.work.side nav.tabs a{border-right:0;border-bottom:1px solid #d4d4d4;font-size:12px}
+:root.work.side nav.tabs a.on{border-bottom:1px solid #d4d4d4;border-left:3px solid #217346}
+:root.side .selbar{top:50px}
+:root.side #selbar{left:var(--rail);bottom:0;padding-bottom:env(safe-area-inset-bottom,0px)}
+:root.side body.sel{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+:root.side #toast{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+/* decks and packages in two columns */
+:root.side .list.dkl{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px;border:0!important;background:none!important;box-shadow:none!important;overflow:visible;border-radius:0!important}
+:root.side .list.dkl>.item{border:1px solid var(--line);border-radius:var(--r-box);background:var(--surface);min-height:72px}
+:root.bolt.side .list.dkl>.item{border:2px solid var(--rim);border-radius:3px;box-shadow:0 0 0 1px var(--edge),inset 1px 1px 3px #0000004d}
+:root.bolt.side[data-c="A"] .list.dkl>.item{background:color-mix(in srgb,#1b2655 86%,transparent);border:1px solid #3b4c96;box-shadow:0 0 0 1px #0006,0 6px 22px #0007,inset 0 1px 0 #ffffff12}
+:root.side .pkgcols{display:block;columns:2 260px;column-gap:12px}
+:root.side .pkgg{display:flex;flex-direction:column;gap:8px;break-inside:avoid;margin:0 0 12px}
+/* deck page: commander on the left, buttons and tabs beside it, sections in two columns */
+:root.side .dhead{display:grid;grid-template-columns:178px minmax(0,1fr);gap:14px;align-items:center}
+:root.side .dhead.two{grid-template-columns:minmax(0,290px) minmax(0,1fr)}
+:root.side .dhr{display:flex;flex-direction:column;gap:10px;min-width:0}
+:root.work.side .dhead{grid-template-columns:minmax(0,1fr)}:root.work.side .dhead .cmd{display:none}
+:root.side .secs.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+:root.side .secs.two>.scol{display:flex;flex-direction:column;gap:12px;min-width:0}
+/* a section's buttons go on their own line, so its name fits */
+:root.side .secs.two .sec>header{flex-wrap:wrap;gap:6px;padding:8px 10px}:root.side .secs.two .sec>header .ttl{flex:1 1 120px}
+:root.side .secs.two .sec>header:has(>button.sm)::after{content:"";flex:0 0 100%;order:1;margin-bottom:-6px}:root.side .secs.two .sec>header>button.sm{order:2}
+:root.side .ftbtns{flex-direction:row}:root.side .ftbtns button{flex:1}
+/* pop-ups: nearly full height, slim header, bottom buttons side by side, card picture on the left */
+:root.side .sheet{max-width:min(760px,calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-height:calc(100% - 8px)}
+:root.side .sheet.tall{height:calc(100% - 8px)}
+:root.side .sheet>header{padding:9px 14px 5px}:root.side .sheet>header::before{top:4px;height:3px}:root.side .sheet>header button{min-height:34px;padding:4px 12px}
+:root.side .sheet .body{padding:10px 14px}
+:root.side .sheet>.body~.body{flex-direction:row;flex-wrap:wrap;gap:8px;padding:7px 14px}
+:root.side .sheet>.body~.body>*{flex:1 1 100%}:root.side .sheet>.body~.body>:is(button,a){flex:1 1 40%}
+:root.side .sheet .body:has(>.cardwrap,>.cardimg){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;row-gap:0;align-items:start;align-content:start}
+:root.side .sheet .body:has(>.cardwrap,>.cardimg)>*{grid-column:2;margin-bottom:10px;min-width:0}
+:root.side .sheet .body>:is(.cardwrap,.cardimg){grid-column:1;grid-row:1/span 60;position:sticky;top:0;margin:0;align-self:start;max-height:none;width:calc((var(--sh) - 158px - env(safe-area-inset-bottom,0px))*.717)}
+:root.side .sheet .body:last-child>:is(.cardwrap,.cardimg){width:calc((var(--sh) - 90px - env(safe-area-inset-bottom,0px))*.717)}
+:root.work.side .sheet .body:has(>.cardwrap,>.cardimg){display:flex;align-items:stretch}:root.work.side .sheet .body>.cardwrap{display:none}
+/* typing with the phone sideways leaves little room, so search pop-ups show only the box and what it finds */
+:root.side body.kb .sheet.tall>header,:root.side body.kb .sheet.tall .body>input[type=search]~:is(.row,.chips,p,label),:root.side body.kb #res>:is(.row,.chips):first-child{display:none}:root.side body.kb .sheet.tall .body{padding-block:6px;gap:6px}
+:root.side body.kb .sheet{max-height:100%;height:100%}:root.side body.kb .sheet>header{padding-block:3px}:root.side body.kb .sheet>header::before,:root.side body.kb .sheet>.body~.body{display:none}
+:root.side .peek{display:grid;grid-template-columns:auto minmax(0,400px);justify-content:center;align-content:center;align-items:center;column-gap:24px;row-gap:8px;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+:root.side .peek>*{grid-column:2;justify-self:start;text-align:left!important}
+:root.side .peek>img{grid-column:1;grid-row:1/span 5;max-height:calc(var(--sh) - 40px - env(safe-area-inset-bottom,0px))}:root.side .peek p{max-height:42vh}
+/* deck tester: battlefield and hand on the left, piles, commander and mana on the right */
+:root.side #test{display:grid;grid-template-columns:minmax(0,1fr) 172px;grid-template-rows:auto minmax(0,1fr) auto;padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);container-type:size}
+:root.side #test .tb1{grid-area:1/1/2/-1;padding:4px 8px}
+:root.side #test .tb2{grid-area:2/2;align-content:flex-start;overflow-y:auto;padding:0 8px 4px 2px!important;gap:5px}
+:root.side #test .tb2 button{flex:1 1 auto;padding:4px 7px;white-space:nowrap}
+:root.side #test .tb2 .go{flex:1 1 100%;order:6;min-width:0;overflow:hidden;text-overflow:ellipsis}
+:root.side #test .tb2 [data-act=tCurveOpen]{order:-1}:root.side #test .tb2 [data-act=tLib]{order:-2}:root.side #test .tb2 [data-z=ex]{order:5}
+:root.side #test .tzone{grid-area:2/1;container-type:size;overflow:hidden;display:grid;grid-template:minmax(0,1fr) minmax(0,1fr)/minmax(0,3fr) minmax(0,2fr);gap:4px;padding:0 4px 4px 8px}
+:root.side #test .tzone>p{display:none}
+:root.side #test .trow{padding:3px 6px;min-width:0;overflow:hidden}:root.side #test .trow h3{margin:0 0 2px}
+:root.side #test .tr-creature{grid-area:1/1}:root.side #test .tr-other{grid-area:1/2}:root.side #test .tr-land{grid-area:2/1/3/-1}
+:root.side #test .tcards{min-height:0!important}
+:root.side #test .tzone .tc{height:calc(50cqh - 30px);width:auto;aspect-ratio:488/680}
+:root.side #test .tpool{grid-area:3/2;align-content:center;justify-content:center;gap:5px;padding:4px 8px 4px 2px!important}
+:root.side #test .tpool button{flex:1 1 44px;padding:4px 5px}
+:root.side #test .thand{grid-area:3/1;display:flex;flex-direction:row-reverse;gap:8px;padding:4px 4px 4px 8px;min-width:0}
+:root.side #test .thand .tbar{flex:none;width:146px;padding:0!important;gap:5px;align-content:center}
+:root.side #test .thand .tbar b{flex:1 1 100%;font-size:13px;line-height:1.1}:root.side #test .thand .tbar button{flex:1 1 auto;padding:4px 7px}
+:root.side #test .thand .tcards{flex:1;min-width:0}:root.side #test .tcards.fits .tc{touch-action:none}:root.side #test .tcards.lap{gap:0}:root.side #test .tcards.lap .tc{flex:none}:root.side #test .tcards.lap .tc+.tc{margin-left:var(--lap)}
+:root.side #test .thand .tc{height:clamp(78px,28cqh,118px);width:auto;aspect-ratio:488/680}
+/* opening hand: verdict and numbers on the left, the hand on the right */
+:root.side .topen{padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+:root.side .ohead{padding:5px 12px;font-size:17px}:root.side .ofoot{padding:6px 12px}:root.side .ofoot button{min-height:42px;font-size:16px}
+:root.side .obody{padding:2px 12px 6px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;align-content:start}
+:root.side .obody>:is(p,.overd){grid-column:1/-1}
+:root.side .obody:has(>.ofan){grid-template-columns:232px minmax(0,1fr);grid-template-rows:repeat(5,auto) 1fr;align-content:stretch}
+:root.side .obody:has(>.ofan)>*{grid-column:1}
+:root.side .obody>.ofan{grid-column:2;grid-row:1/-1;align-self:center;margin:0}:root.side .obody>.ofan+p{display:none}
+:root.side .overd{margin:0 0 6px;padding:5px 10px;font-size:13px}:root.side .overd b{font-size:18px}
+:root.side .ostats{grid-template-columns:1fr 1fr;margin-bottom:0}:root.side .ostat{padding:4px}:root.side .ostat b{font-size:18px}
+:root.side .ocurve{margin-top:7px;gap:4px;flex-wrap:nowrap}:root.side .ochip{padding:2px 5px;font-size:12px;white-space:nowrap}:root.side .obody:has(>.ofan)>.ocurve~p{margin-top:5px!important;font-size:12px;line-height:1.3}:root.side .ocurve .tdim{display:none}
+/* life counter: two players side by side, five and six in two rows of three */
+#live{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.lgrid.sxs .lhub{top:auto!important;bottom:8px;left:50%;right:auto;transform:translateX(-50%)}
+.lgrid.one.sxs .pan .who{text-align:center;right:12px}
+:root.side .lgrid.two .pan .zone{padding-bottom:24cqh}
+/* scanner: camera and frame on the left, buttons and the scanned list on the right */
+:root.side #scan:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+:root.side #scan .sc-bar{left:calc(25% + env(safe-area-inset-left,0px)/2);top:14%;width:min(34vw,54vh)}
+:root.side #scan .sc-st{left:env(safe-area-inset-left,0px);right:50%;bottom:calc(86% + 6px)}
+:root.side #scan .sc-top{position:relative;grid-area:1/2;z-index:1;background:none;padding:6px 10px 2px}
+:root.side #scan:not(.has-res) .sc-top input{flex-basis:100%;order:5}
+@media (max-width:739px){:root.side #scan .sc-top input{flex-basis:100%;order:5}:root.side #scan .sc-res>img{display:none}}
+:root.side #scan .sc-tip{left:50%;right:env(safe-area-inset-right,0px);top:44%;transform:translateY(-50%)}
+:root.side #scan .sc-bot{position:relative;grid-area:2/2;max-height:none!important;min-height:0;justify-content:flex-end;padding:6px 10px calc(env(safe-area-inset-bottom,0px) + 8px);background:none}
+:root.side #scan::after{content:"";position:absolute;inset:0 0 0 50%;background:#0c1113d9;pointer-events:none}
+:root.side #scan :is(.sc-top,.sc-bot,.sc-tip,.sc-adj){z-index:2}
+:root.side #scan .sc-adj{left:50%;right:env(safe-area-inset-right,0px);bottom:auto;top:96px;padding:0 10px}:root.side #scan.adj .sc-bot{visibility:hidden}
+:root.side #scan .sc-list{min-height:0!important}
+:root.side #scan.big :is(.sc-top,.sc-bot){grid-column:1/-1}:root.side #scan.big::after{left:0;background:#0c1113}:root.side #scan.big .sc-st{display:none}
 </style>
 </head>
 <body>
@@ -840,8 +945,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.108.0';
+const VERSION='5.109.0';
 const NEWS=[
+ ['5.109.0','Dec 22',['Turn your phone sideways and the app rearranges to fit. The tabs move to the left, decks and sections sit in two columns, and a card\'s picture shows next to its details. If the screen doesn\'t turn, switch off your phone\'s rotation lock.','Deck tester sideways: creatures, other permanents, lands and your hand are all on screen at once, with your library, graveyard, commander and mana on the right. A big hand overlaps so you see all of it, and you can drag cards straight across to the graveyard or library. The opening hand shows beside its numbers.','Life counter sideways: two players sit side by side, and five or six players get two rows of three, so nothing covers the life totals.','Scanner sideways: the card frame gets the left half, and your scanned cards the right.','Turning the phone keeps your place, your typing and your game. To keep the old layout, turn off Sideways layout in Setup, under Screen.']],
  ['5.108.0','Dec 22',['Deck tester: casting now pays for the card. It uses your mana pool, taps the lands and rocks it needs, and tells you before you cast what it will tap or why you can\'t afford it. You can still cast without paying.','Tapping makes the right mana. Ancient Tomb makes two, Boros Garrison and Signets make both colors, and cards with a choice ask which color. Tap a card again to take unused mana back.','Cards come in the way they\'re printed: tapped lands, loyalty, starting counters, sagas that move each turn, and cards that stay tapped like Mana Vault.','You draw a card on turn 1, as everyone does in Commander. That, paying, mana and how cards come in each have a switch in the tester\'s Menu.','Your game survives closing the app for up to two hours, and Exit and Start over can be undone.','Your commander can go to the command zone from anywhere. Adventures and the other side of double-faced cards can be cast from your hand, and token copies keep their power and toughness.','The curve plan picks your best land each turn and counts tapped lands, Ancient Tomb, free spells and mana you already used.','Fixed: Undo needing two presses, cards you looked at still showing after a draw or shuffle, wrong damage totals and winning turn after a correction, and keyboard shortcuts working on the opening hand. All three rows of the battlefield now fit on small phones.']],
  ['5.107.0','Dec 22',['Undo: removing a card, several cards or a commander from a deck now shows an Undo button for a few seconds. It puts everything back in the same section and place.','Trade values count the copies you really have. Foils and special printings use their own prices, and when you own different copies of a card, Which copies lets you pick the ones to trade.','For cards you get in a trade, tap Printing or foil to choose the exact version. It goes into your collection that way, and if friends share their trade list, it can carry the version they have.','Pasted lists keep the exact printing and foils, like 1 Sol Ring (C21) 263 *F*. This works for decks and your collection, in the formats Moxfield, Archidekt, ManaBox, TCGplayer and MTGGoldfish use. Turn off Keep exact printings on the import screen if you don\'t want it.','Copies you already own keep their printing when you import another version of the same card.','With 6 players in the table layout, both middle players now see their side the right way up.']],
  ['5.106.1','Dec 21',['Decks with two commanders get EDHREC\'s themes, picks and combos again. Some pairs came up empty, depending on which partner you added first. Similar cards works for split cards like Wear // Tear too.','The scanner matches cards by picture right away instead of waiting for the text reader, and still works if the text reader can\'t load. On shorter screens, the box for typing a name stays in view after a scan.','Game recap pictures show every commander\'s art the first time, not only the second.','Archidekt doesn\'t let other apps read decks from a link, so the app now tells you to copy the list with Export and paste it. Your Archidekt categories still become sections.','Longer messages stay on screen long enough to read, and a section that has reached its target says so in words instead of a button that does nothing.']],
@@ -1222,7 +1328,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
    The card cache is not uploaded (it is fetched again from Scryfall), and a few settings stay on each device. ---- */
 var CL={fb:null,user:null,busy:false,t:null,err:'',state:'off',meta:null,unsub:null};
 const FB_CFG={apiKey:"AIzaSyBuCgDgrk1LpSyp9_HUTKZsiF-DgYgJuUs",authDomain:"bolt-the-bird-a256f.firebaseapp.com",projectId:"bolt-the-bird-a256f",storageBucket:"bolt-the-bird-a256f.firebasestorage.app",messagingSenderId:"1050696850486",appId:"1:1050696850486:web:b86951ba0dad651e160c97"};
-const FBV='10.12.2';const LOCAL_ONLY=['cards','syncAt','lastBackup','snooze','cloudUser','look','drift','device','scanGuide','pendFriend'];
+const FBV='10.12.2';const LOCAL_ONLY=['cards','syncAt','lastBackup','snooze','cloudUser','look','drift','device','side','scanGuide','scanGuideL','pendFriend'];
 const homeApp=()=>navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 const noGoogle=()=>homeApp()&&/iPhone|iPad|iPod/.test(navigator.userAgent);
 const devName=()=>{const u=navigator.userAgent;return /iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android phone':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows PC':'another device'};
@@ -1481,8 +1587,18 @@ const moneyT=v=>v>=999.5?'$'+Math.round(v).toLocaleString('en-US'):money(v);
 
 /* ================= views ================= */
 const isDesk=()=>S&&S.device==='pc'?true:S&&S.device==='phone'?false:!!(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches&&innerWidth>=900);
-function applyDevice(){const r=document.documentElement,was=r.classList.contains('desk'),now=isDesk();r.classList.toggle('desk',now);if(was!==now&&S){if(T)drawTest();if(location.hash)rerender()}}
-window.addEventListener('resize',()=>{clearTimeout(window.__dv);window.__dv=setTimeout(applyDevice,200)});
+/* a phone turned sideways: tabs on the left and layouts that use the width. The height keeps tablets and computers out, and the width keeps out an upright phone whose keyboard makes the page short */
+const isSide=()=>!!S&&S.side!==false&&!isDesk()&&innerWidth>innerHeight&&innerHeight<=520&&innerWidth>=560;
+/* the deck page is redrawn when its columns change; this remembers the card or section at the top of the screen and returns to it */
+function deckSpot(){if(location.hash!=='#deck'||scrollY<40)return null;const q='#app .crow[data-n],#app .grid [data-n],#app .sec',near=[...document.querySelectorAll(q)].find(e=>e.getBoundingClientRect().top>=50);if(!near)return null;const n=near.dataset.n,i=[...document.querySelectorAll('#app .sec')].indexOf(near);
+  return()=>{const t=n?[...document.querySelectorAll(q)].find(e=>e.dataset.n===n):document.querySelectorAll('#app .sec')[i];if(t)scrollBy(0,t.getBoundingClientRect().top-60)}}
+function applyDevice(){const r=document.documentElement,was=r.classList.contains('desk'),now=isDesk(),ws=r.classList.contains('side'),sd=isSide(),spot=S&&ws!==sd?deckSpot():null;r.classList.toggle('desk',now);r.classList.toggle('side',sd);if(!S||(was===now&&ws===sd)){const t=document.getElementById('test');if(S&&sd&&t)tRowFits(t);return}
+  if(T)drawTest();if(ws!==sd){if(UI.liveOpen)drawLive();scApplyGuide()}
+  if(!location.hash)return;if(was!==now)rerender();else if(location.hash==='#deck'&&!(isField(document.activeElement)&&document.activeElement.closest('#app'))){rerender();if(spot)spot()}}
+/* turning the phone switches right away; the later check catches phones that report the new size late */
+const sideCheck=()=>{if(S&&isSide()!==document.documentElement.classList.contains('side'))applyDevice()};
+window.addEventListener('resize',()=>{sideCheck();clearTimeout(window.__dv);window.__dv=setTimeout(applyDevice,200)});
+try{matchMedia('(orientation:landscape)').addEventListener('change',()=>{sideCheck();setTimeout(sideCheck,350)})}catch(e){}
 function applyLook(){applyDevice();const w=S.look==='work';const b=S.look!=='plain'&&!w;{const fk=w?'none':b?'old':'plain';needFonts(fk);try{localStorage.setItem('bb.fonts',fk)}catch(e){}}const r=document.documentElement;r.classList.toggle('work',w);if(w){if(!UI.realTitle)UI.realTitle=document.title;document.title='Inventory.xlsx'}else if(UI.realTitle){document.title=UI.realTitle;UI.realTitle=''}{const fi=document.querySelector('link[rel=icon]');if(fi)fi.href=w?"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23217346'/%3E%3Cpath d='M3 4h10M3 8h10M3 12h10M8 4v8' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E":'icon-256.png'}r.classList.toggle('bolt',b);r.classList.toggle('drift',b&&S.drift!==false);r.classList.toggle('oldtext',b&&!!S.oldText);r.dataset.c=LOOKS[S.look]?S.look:S.look==='A'?'A':'R';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=w?'#217346':b?getComputedStyle(r).getPropertyValue('--theme').trim()||'#5e1a1e':'#12181a'}
 const LOOKS={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'};
 const lookKind=()=>S.look==='plain'?'plain':S.look==='work'?'work':S.look==='A'?'A':'frame';
@@ -1939,7 +2055,7 @@ function vDeck(){
 /* on a computer the sections sit in two columns, split once by size (counted as if every section were open), so opening or closing one never moves the others */
 function secCols(d,secs){return twoCols(secs.map(s=>({h:secHtml(d,s),w:3+cnt(inSec(d,s.id))})))}
 /* items: [{h: html, w: size}]. The split point depends only on the sizes, so collapsing a box never moves the others (Sections and Types views) */
-function twoCols(items){if(!document.documentElement.classList.contains('desk')||items.length<2)return`<div class="secs">${items.map(x=>x.h).join('')}</div>`;
+function twoCols(items){if(!(document.documentElement.classList.contains('desk')||(document.documentElement.classList.contains('side')&&innerWidth>=740))||items.length<2)return`<div class="secs">${items.map(x=>x.h).join('')}</div>`;
   const w=items.map(x=>x.w);const tot=w.reduce((a,b)=>a+b,0);let best=1,bd=1e9,acc=0;for(let i=1;i<items.length;i++){acc+=w[i-1];const dd=Math.abs(tot-2*acc);if(dd<bd){bd=dd;best=i}}
   return`<div class="secs two"><div class="scol">${items.slice(0,best).map(x=>x.h).join('')}</div><div class="scol">${items.slice(best).map(x=>x.h).join('')}</div></div>`}
 /* ================= deck versions (variants) =================
@@ -2405,6 +2521,7 @@ function vSetup(){storageInfo().then(o=>{const e=$('#stInfo');if(!e)return;const
    <p class="muted small" style="margin:4px 0 0">${lookKind()==='frame'?'Old card frames, in the color you pick.':lookKind()==='A'?'A night sky of stars and cobalt, with gold and crystal light.':lookKind()==='plain'?'The original plain look. Light or dark follows your phone\'s setting.':'Looks like a plain spreadsheet: white grid, green header, sheet-style tabs, no card pictures or art, and the browser tab reads Inventory.xlsx.'}</p>
    <div><b>Screen</b><div class="chips" style="margin-top:6px">${[['auto','Automatic'],['phone','Phone'],['pc','Computer']].map(([k,l])=>`<button class="chip ${(S.device||'auto')===k?'on':''}" data-act="devMode" data-v="${k}">${l}</button>`).join('')}</div>
    <p class="muted small" style="margin:6px 0 0">${(S.device||'auto')==='auto'?`Automatic picks the computer layout when there's a mouse and a wide screen. Right now: <b>${isDesk()?'computer':'phone'}</b>.`:S.device==='pc'?'Computer layout: sidebar, wider pages, hover previews, and drag and drop in the tester.':'Phone layout, even on a computer.'} This setting is only for this device.</p></div>
+   ${isDesk()?'':`<div class="row"><span class="grow">Sideways layout<br><span class="muted small">When you turn your phone sideways, the tabs move to the left and each screen uses the extra width. If the screen doesn't turn, switch off your phone's rotation lock.</span></span><button data-act="sideTog" aria-pressed="${S.side!==false}">${S.side!==false?'On':'Off'}</button></div>`}
    ${S.look!=='plain'?`<div class="row"><span class="grow">Old-style text<br><span class="muted small">Sorts Mill Goudy for all text, like a real card. Off uses an easier-to-read serif with clear numbers.</span></span><button data-act="oldTog" aria-pressed="${!!S.oldText}">${S.oldText?'On':'Off'}</button></div>`:''}
    ${S.look!=='plain'?`<div class="row"><span class="grow">Moving marble<br><span class="muted small">The marble background drifts slowly. Turn off to save battery.</span></span><button data-act="driftTog" aria-pressed="${S.drift!==false}">${S.drift!==false?'On':'Off'}</button></div>`:''}
    <h2>Deck building</h2>
@@ -2915,12 +3032,14 @@ function resultSheet(players,def,done){RES={players,done,bracket:def.bracket||0,
 function wake(){try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
 function drawLive(){const el=$('#live');const L=S.live;if(L&&UI.liveOpen)needFonts('life');if(!L||!UI.liveOpen){el.hidden=true;el.innerHTML='';return}el.hidden=false;
   const ps=L.table?[...L.players.filter(p=>p.pid!=='me'),...L.players.filter(p=>p.pid==='me')]:L.players;const n=ps.length;const alive=L.players.filter(p=>!dead(p));
+  /* sideways: two players sit side by side (unless the far side is flipped), five and six take two rows of three */
+  const sd=isSide(),s3=sd&&n>4,sxs=sd&&n===2&&!L.table;
   el.innerHTML=`${alive.length===1?`<button class="lend" data-act="liveEnd">${esc(pname(alive[0].pid))} is the last one standing. End game</button>`:''}
-   <div class="lgrid ${n>2?'two':'one'}" style="grid-template-columns:${n>2?'1fr 1fr':'1fr'}"><div class="lhub" style="top:${(r=>Math.floor(r/2)/r*100)(n>2?Math.ceil(n/2):n)}%"><button class="ht" data-act="liveTurn" aria-label="Turn ${L.turn}. Tap for the next turn"><small>Turn</small><b>${L.turn}</b><i>›</i></button><button class="hm" data-act="liveMenu" aria-label="Game menu">⋯</button></div>${ps.map((p,i)=>{const d=DELTA[p.pid];const art=artOf(p.pid,p.deck);const cd=Math.max(0,...Object.values(p.cd));
-     const side=n>2&&!(n%2&&i===n-1)?(i%2?'cR':'cL'):'';
+   <div class="lgrid ${n>2?'two':'one'}${sxs?' sxs':''}" style="grid-template-columns:${s3?'repeat(6,1fr)':n>2||sxs?'1fr 1fr':'1fr'}"><div class="lhub" style="top:${s3?50:(r=>Math.floor(r/2)/r*100)(n>2?Math.ceil(n/2):n)}%"><button class="ht" data-act="liveTurn" aria-label="Turn ${L.turn}. Tap for the next turn"><small>Turn</small><b>${L.turn}</b><i>›</i></button><button class="hm" data-act="liveMenu" aria-label="Game menu">⋯</button></div>${ps.map((p,i)=>{const d=DELTA[p.pid];const art=artOf(p.pid,p.deck);const cd=Math.max(0,...Object.values(p.cd));
+     const side=s3?(i<3?['cL','','cR'][i]:n===5?['cL','cR'][i-3]:['cL','','cR'][i-3]):n>2&&!(n%2&&i===n-1)?(i%2?'cR':'cL'):'';
      /* the turn button sits on the line between rows hr-1 and hr */
-     const rot=L.table&&i<(n===3?2:n===6?4:Math.floor(n/2)),hr=Math.floor((n>2?Math.ceil(n/2):n)/2),row=n>2?Math.floor(i/2):i;const by=row===hr-1?(rot?'hn':'hb'):row===hr?(rot?'hb':'hn'):'';
-     return`<div class="pan ${side} ${by} ${art?'hasart':''} ${rot?'rot':''} ${dead(p)?'out':''} ${lvClass(p)} ${FX[p.pid]&&FX[p.pid].until>Date.now()?FX[p.pid].c:''}" data-pan="${p.pid}" style="--pc:${PCOL[L.players.indexOf(p)%6]};background:${PCOL[L.players.indexOf(p)%6]};${n>2&&n%2&&i===n-1?'grid-column:1/-1':''}">${art?`<div class="pbg" style="background-image:url('${esc(art)}')"></div><div class="ptint"></div><div class="part" style="background-image:url('${esc(art)}')"></div>`:''}
+     const rot=L.table&&i<(s3?3:n===3?2:n===6?4:Math.floor(n/2)),hr=s3?1:sxs?9:Math.floor((n>2?Math.ceil(n/2):n)/2),row=s3?(i<3?0:1):n>2?Math.floor(i/2):i;const by=row===hr-1?(rot?'hn':'hb'):row===hr?(rot?'hb':'hn'):'';
+     return`<div class="pan ${side} ${by} ${art?'hasart':''} ${rot?'rot':''} ${dead(p)?'out':''} ${lvClass(p)} ${FX[p.pid]&&FX[p.pid].until>Date.now()?FX[p.pid].c:''}" data-pan="${p.pid}" style="--pc:${PCOL[L.players.indexOf(p)%6]};background:${PCOL[L.players.indexOf(p)%6]};${s3?`grid-column:span ${n===5&&i>2?3:2}`:n>2&&n%2&&i===n-1?'grid-column:1/-1':''}">${art?`<div class="pbg" style="background-image:url('${esc(art)}')"></div><div class="ptint"></div><div class="part" style="background-image:url('${esc(art)}')"></div>`:''}
       <button class="zone minus" data-life="-1" data-pid="${p.pid}" aria-label="Lower ${esc(pname(p.pid))}'s life">−</button><button class="zone plus" data-life="1" data-pid="${p.pid}" aria-label="Raise ${esc(pname(p.pid))}'s life">+</button>
       <div class="who">${esc(pname(p.pid))}${p.deck?' · '+esc(p.deck):''}</div><div class="life" id="life-${p.pid}">${p.life}</div><div class="delta" id="delta-${p.pid}">${d&&d.d?(d.d>0?'+':'')+d.d:''}</div>
       ${L.first===p.pid&&L.turn===1?'<span class="crown">'+ico('crown')+'Goes first</span>':''}${cdChips(p)}
@@ -3136,6 +3255,7 @@ const A={
   look(e){S.look=e.dataset.v;if(LOOKS[S.look])S.lastFrame=S.look;save(false);writeNow();rerender()},
   lookKind(e){const v=e.dataset.v;if(LOOKS[S.look])S.lastFrame=S.look;S.look=v==='frame'?(LOOKS[S.look]?S.look:(S.lastFrame||'R')):v;save(false);writeNow();rerender()},
   devMode(e){S.device=e.dataset.v==='auto'?undefined:e.dataset.v;applyDevice();save(false);writeNow();rerender()},
+  sideTog(){if(S.side===false)delete S.side;else S.side=false;save(false);writeNow();applyDevice();rerender()},
   oldTog(){S.oldText=!S.oldText;applyLook();save(false);writeNow();rerender()},
   driftTog(){S.drift=S.drift===false;applyLook();save(false);writeNow();rerender()},
   shareTog(){S.autoShare=S.autoShare===false;save();rerender()},
@@ -3560,13 +3680,15 @@ function scFindBlob(){const v=$('#scV');if(!v||!v.videoWidth)return null;const v
     const bw=r-l+1,bh=b-t+1,asp=bw/bh;if(asp>.6&&asp<.85&&n>bw*bh*.6&&bw>W*.12&&(!best||n>best.n))best={l,t,bw,bh,n}}
   if(!best)return null;const k=aw/W;return{x:ax+best.l*k,y:ay+best.t*k,w:best.bw*k,h:best.bh*k}}
 /* ---- Frame position: move and resize the frame to where cards land (drop scanners, stands); kept on this device ---- */
-function scApplyGuide(){const b=$('#scan .sc-bar'),t=$('#scan .sc-tip');if(!b)return;const g=S.scanGuide;
+/* the frame's saved place is separate for upright and sideways */
+const scGK=()=>isSide()?'scanGuideL':'scanGuide';
+function scApplyGuide(){const b=$('#scan .sc-bar'),t=$('#scan .sc-tip');if(!b)return;const g=S[scGK()];
   if(g){Object.assign(b.style,{left:g.x*100+'%',top:g.y*100+'%',width:g.w*100+'%',transform:'none'});if(t)t.style.display='none'}else{Object.assign(b.style,{left:'',top:'',width:'',transform:''});if(t)t.style.display=''}}
 function scGuideNow(){const b=$('#scan .sc-bar').getBoundingClientRect(),sc=$('#scan').getBoundingClientRect();return{x:(b.left-sc.left)/sc.width,y:(b.top-sc.top)/sc.height,w:b.width/sc.width}}
-function scGuideSet(g){const sc=$('#scan').getBoundingClientRect();const hFrac=g.w*sc.width*88/63/sc.height;g.w=Math.max(.15,Math.min(.98,g.w));g.x=Math.max(0,Math.min(1-g.w,g.x));g.y=Math.max(0,Math.min(1-Math.min(1,hFrac),g.y));S.scanGuide=g;save(false);scApplyGuide()}
+function scGuideSet(g){const sc=$('#scan').getBoundingClientRect();const hFrac=g.w*sc.width*88/63/sc.height;g.w=Math.max(.15,Math.min(.98,g.w));g.x=Math.max(0,Math.min(1-g.w,g.x));g.y=Math.max(0,Math.min(1-Math.min(1,hFrac),g.y));S[scGK()]=g;save(false);scApplyGuide()}
 function scAdjDraw(){const el=$('#scAdj');if(!el)return;el.innerHTML=SC.adj?`<div class="small" style="text-align:center">Drag the frame onto where your cards land. Auto-fit finds a card that is in view now.</div>
   <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="sm" data-act="scGSize" data-d="-1" aria-label="Smaller frame">− Smaller</button><button class="sm" data-act="scGSize" data-d="1" aria-label="Bigger frame">+ Bigger</button><button class="sm" data-act="scGAuto">Auto-fit</button><button class="sm" data-act="scGReset">Reset</button><button class="sm pri" data-act="scGDone">Done</button></div>`:''}
-(function(){let drag=null;document.addEventListener('pointerdown',e=>{if(!SC.adj)return;const b=e.target.closest&&e.target.closest('#scan .sc-bar');if(!b)return;e.preventDefault();const g=S.scanGuide||scGuideNow();const sc=$('#scan').getBoundingClientRect();drag={g:{...g},x0:e.clientX,y0:e.clientY,W:sc.width,H:sc.height};b.setPointerCapture&&b.setPointerCapture(e.pointerId)});
+(function(){let drag=null;document.addEventListener('pointerdown',e=>{if(!SC.adj)return;const b=e.target.closest&&e.target.closest('#scan .sc-bar');if(!b)return;e.preventDefault();const g=S[scGK()]||scGuideNow();const sc=$('#scan').getBoundingClientRect();drag={g:{...g},x0:e.clientX,y0:e.clientY,W:sc.width,H:sc.height};b.setPointerCapture&&b.setPointerCapture(e.pointerId)});
   document.addEventListener('pointermove',e=>{if(!drag)return;scGuideSet({x:drag.g.x+(e.clientX-drag.x0)/drag.W,y:drag.g.y+(e.clientY-drag.y0)/drag.H,w:drag.g.w})});
   document.addEventListener('pointerup',()=>{drag=null})})();
 function scClose(){SC.adj=false;SC.big=false;SC.on=false;clearInterval(SC.timer);clearInterval(SC.fpTimer);SC.fpTimer=null;SC.timer=null;if(SC.stream){SC.stream.getTracks().forEach(t=>t.stop());SC.stream=null}scDraw();rerender();
@@ -3840,12 +3962,12 @@ Object.assign(A,{
      <div class="grid pgrid">${list.map((x,i)=>`<button data-act="scPickGo" data-i="${i}" title="${esc(x.sn)}">${x.img?`<img loading="lazy" alt="${esc(x.sn)}" src="${esc(x.img.replace('/normal/','/small/'))}">`:''}<span class="small" style="display:block;line-height:1.2;padding:3px 2px">${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></button>`).join('')}</div>`);if(SC.camVec&&SC.camVec.n===n)pgridRank(list,SC.camVec.v)},
   scPickGo(e){const n=SC.res;const p=(SCP.get(n)||[])[+e.dataset.i];if(!p)return;SC.prtState='picked';scSetPrinting(n,p);closeSheet();scDraw()},
   scAuto(){SC.auto=!SC.auto;scDraw()},
-  scGAdj(){SC.adj=!SC.adj;$('#scan').classList.toggle('adj',SC.adj);if(SC.adj&&!S.scanGuide)S.scanGuide=scGuideNow();scApplyGuide();scAdjDraw();scStatus(SC.adj?'Moving the frame. Scanning is paused':'Point at a card')},
-  scGSize(e){const g=S.scanGuide||scGuideNow();const k=+e.dataset.d>0?1.08:1/1.08;const nw=g.w*k;scGuideSet({x:g.x-(nw-g.w)/2,y:g.y-(nw-g.w)*0.7,w:nw})},
+  scGAdj(){SC.adj=!SC.adj;$('#scan').classList.toggle('adj',SC.adj);if(SC.adj&&!S[scGK()])S[scGK()]=scGuideNow();scApplyGuide();scAdjDraw();scStatus(SC.adj?'Moving the frame. Scanning is paused':'Point at a card')},
+  scGSize(e){const g=S[scGK()]||scGuideNow();const k=+e.dataset.d>0?1.08:1/1.08;const nw=g.w*k;scGuideSet({x:g.x-(nw-g.w)/2,y:g.y-(nw-g.w)*0.7,w:nw})},
   scGAuto(){const c=scFindBlob()||scFindCard(true);if(!c){toast('No card found. Put a card where they land, on a plain background, then try again');return}
     const v=$('#scV'),vr=v.getBoundingClientRect(),sc=$('#scan').getBoundingClientRect();const k=Math.max(vr.width/v.videoWidth,vr.height/v.videoHeight),ox=(v.videoWidth*k-vr.width)/2,oy=(v.videoHeight*k-vr.height)/2;
     const L=vr.left+c.x*k-ox,T=vr.top+c.y*k-oy,W=c.w*k;const pad=W*.04;scGuideSet({x:(L-pad-sc.left)/sc.width,y:(T-pad-sc.top)/sc.height,w:(W+2*pad)/sc.width});toast('Frame fitted to the card')},
-  scGReset(){delete S.scanGuide;save(false);scApplyGuide();toast('Frame back to the middle')},
+  scGReset(){delete S[scGK()];save(false);scApplyGuide();toast('Frame back to the middle')},
   scGDone(){SC.adj=false;$('#scan').classList.remove('adj');scAdjDraw();scStatus('Point at a card')},
   scTopPick(e){const n=SC.res;const p=(SC.prtTop||[])[+e.dataset.i];if(!n||!p)return;SC.prtState='picked';scSetPrinting(n,p);scDraw();toast(p.s.toUpperCase()+' #'+p.cn+' saved')},
   scResFoil(){const n=SC.res;if(!n)return;scSetFoil(n,!scFoilOf(n));scDraw()},
@@ -5002,18 +5124,22 @@ function drawTest(){tSave();const el=$('#test');if(!T){el.hidden=true;el.innerHT
   const sc={};el.querySelectorAll('[data-sc]').forEach(x=>sc[x.dataset.sc]=x.scrollLeft);const oz=$('.tzone',el);const zt=oz?oz.scrollTop:0;el.hidden=false;
   const d=S.decks.find(x=>x.id===T.deck);const id=tIdent(d);const pool=[...wubrgList.filter(x=>id.includes(x)||T.mana[x]>0),'C'];
   const rows=[['other','Other permanents'],['creature','Creatures'],['land','Lands']];
-  el.innerHTML=`<div class="tbar"><button class="sm" data-act="tExit">‹ Exit</button><span class="grow" style="text-align:center">Turn <b class="num">${T.turn}</b></span>
+  el.innerHTML=`<div class="tbar tb1"><button class="sm" data-act="tExit">‹ Exit</button><span class="grow" style="text-align:center">Turn <b class="num">${T.turn}</b></span>
      <button class="sm" data-act="tLife" data-d="-1" aria-label="Lose 1 life">−</button><b class="num" style="min-width:30px;text-align:center" title="Life total">${T.life}</b><button class="sm" data-act="tLife" data-d="1" aria-label="Gain 1 life">+</button><button class="sm" data-act="tUndo" ${TU.length?'':'disabled'} aria-label="Undo" title="Undo">${ico('undo')}<span class="tul">Undo</span></button><button class="sm" data-act="tMenu">Menu</button></div>
-   <div class="tbar" style="padding-top:0"><button class="sm" data-act="tLib" data-drop="lib">Library ${T.lib.length}${T.reveal&&T.lib[0]?' · top: '+esc(T.lib[0].n.split(',')[0]):''}</button><button class="sm" data-act="tPile" data-z="gy" data-drop="gy">Graveyard ${T.gy.length}</button><button class="sm" data-act="tPile" data-z="ex" data-drop="ex">Exile ${T.ex.length}</button>
+   <div class="tbar tb2" style="padding-top:0"><button class="sm" data-act="tLib" data-drop="lib">Library ${T.lib.length}${T.reveal&&T.lib[0]?' · top: '+esc(T.lib[0].n.split(',')[0]):''}</button><button class="sm" data-act="tPile" data-z="gy" data-drop="gy">Graveyard ${T.gy.length}</button><button class="sm" data-act="tPile" data-z="ex" data-drop="ex">Exile ${T.ex.length}</button>
      <button class="sm" data-act="tDmgOpen" title="Damage dealt to opponents" aria-label="Damage dealt: ${T.dmg||0}">${ico('sword')}<span class="tul">Damage</span> ${T.dmg||0}</button><button class="sm" data-act="tCurveOpen" title="Curve plan" aria-label="Curve plan">${ico('curve')}<span class="tul">Curve</span></button>
      ${T.cmd.map(c=>`<button class="sm go" data-act="tCast" data-id="${c.id}">Cast ${esc(frontOf(c.n).split(',')[0])}${T.tax[c.n]?' (+'+T.tax[c.n]+')':''}</button>`).join('')}</div>
       ${T.phase==='open'||T.phase==='bottom'?tOpenScreen():''}
-   <div class="tzone">${rows.map(([k,l])=>{const cs=T.bf.filter(c=>tType(c)===k);return`<div class="trow" data-drop="bf"><h3>${l} · ${cs.length}${k==='land'&&T.phase==='play'?`<span class="${T.drops?'':'tcan'}">${T.drops?(T.drops>1?T.drops+' lands':'Land')+' played this turn':'No land played yet'}</span>`:''}</h3><div class="tcards${cs.length?'':' none'}" data-sc="${k}">${cs.map(c=>tTile(c,'div',`data-bf="${c.id}" role="button" tabindex="0"`)).join('')||'<span class="small tdim">Empty</span>'}</div></div>`}).join('')}
+   <div class="tzone">${rows.map(([k,l])=>{const cs=T.bf.filter(c=>tType(c)===k);return`<div class="trow tr-${k}" data-drop="bf"><h3>${l} · ${cs.length}${k==='land'&&T.phase==='play'?`<span class="${T.drops?'':'tcan'}">${T.drops?(T.drops>1?T.drops+' lands':'Land')+' played this turn':'No land played yet'}</span>`:''}</h3><div class="tcards${cs.length?'':' none'}" data-sc="${k}">${cs.map(c=>tTile(c,'div',`data-bf="${c.id}" role="button" tabindex="0"`)).join('')||'<span class="small tdim">Empty</span>'}</div></div>`}).join('')}
      <p class="small tdim" style="margin:0;text-align:center">${document.documentElement.classList.contains('desk')?'Click a card to tap or untap it. Right-click for more. Drag cards between your hand, the battlefield, graveyard, exile and library. Double-click a card in hand to play it. Keys: D draw · U untap · N next turn · Z undo · Esc exit.':'Tap a card in your hand to cast it. Tap a card on the battlefield to tap it (lands and rocks add their mana), and again to take that back. Drag cards up or down to move them. ⋯ has counters and more.'}</p></div>
-   <div class="tbar" style="padding-bottom:0">${pool.map(x=>`<button class="sm" data-act="tMana" data-c="${x}" aria-label="${x} mana in pool"><span class="pip ${x==='C'?'':x}">${x}</span> <b class="num">${T.mana[x]||0}</b></button>`).join('')}<button class="sm" data-act="tManaMode" aria-pressed="${T.minus}">${T.minus?'Taps spend':'Taps add'}</button></div>
+   <div class="tbar tpool" style="padding-bottom:0">${pool.map(x=>`<button class="sm" data-act="tMana" data-c="${x}" aria-label="${x} mana in pool"><span class="pip ${x==='C'?'':x}">${x}</span> <b class="num">${T.mana[x]||0}</b></button>`).join('')}<button class="sm" data-act="tManaMode" aria-pressed="${T.minus}">${T.minus?'Taps spend':'Taps add'}</button></div>
    <div class="thand" data-drop="hand"><div class="tbar" style="padding:0 2px 6px"><b class="grow">Hand · ${T.hand.length}</b><button class="sm" data-act="tToken">Token</button><button class="sm" data-act="tUntap">Untap</button><button class="sm" data-act="tDraw1">Draw</button><button class="sm go" data-act="tNext">Next turn</button></div>
      <div class="tcards" data-sc="hand">${T.hand.map(c=>tTile(c,'button',`data-act="tHand" data-id="${c.id}"`)).join('')||'<span class="small tdim">No cards in hand</span>'}</div></div>`;
-  el.querySelectorAll('[data-sc]').forEach(x=>{if(sc[x.dataset.sc])x.scrollLeft=sc[x.dataset.sc]});const nz=$('.tzone',el);if(nz)nz.scrollTop=zt}
+  el.querySelectorAll('[data-sc]').forEach(x=>{if(sc[x.dataset.sc])x.scrollLeft=sc[x.dataset.sc]});const nz=$('.tzone',el);if(nz)nz.scrollTop=zt;tRowFits(el)}
+/* phone sideways: cards in a hand overlap when that keeps them all in view, and a row that has nothing to scroll lets you drag its cards in any direction, since the graveyard and library sit beside it */
+function tRowFits(el){const sd=document.documentElement.classList.contains('side');el.querySelectorAll('.tcards').forEach(x=>{const full=()=>x.scrollWidth>x.clientWidth+1,c=x.dataset.sc==='hand'?x.querySelectorAll('.tc'):[];x.classList.remove('lap');
+  if(sd&&c.length>1&&full()){const p=getComputedStyle(x),w=c[0].getBoundingClientRect().width,step=Math.floor((x.clientWidth-parseFloat(p.paddingLeft)-parseFloat(p.paddingRight)-w)/(c.length-1));if(step>=34){x.style.setProperty('--lap',step-w+'px');x.classList.add('lap')}}
+  x.classList.toggle('fits',sd&&!full())})}
 const tBtn=(label,id,to,extra='')=>`<button class="item" data-act="tGo" data-id="${id}" data-to="${to}" ${extra}>${label}</button>`;
 function tHandSheet(id){const f=tFind(id);if(!f)return;const c=f.c,cz=f.z==='cmd',k=tCard(c),face=tFace(c),land=/Land/.test(face.t),spell=/Instant|Sorcery/.test(face.t);
   /* only modal double-faced cards can be played from the hand as their back face; transforming ones (Delver, Search for Azcanta) can't */
@@ -5088,7 +5214,7 @@ function tOpenScreen(){const d=S.decks.find(x=>x.id===T.deck);if(!d.keep&&T.phas
     ${bot?`<p class="overd" style="background:#ffffff10">Tap ${T.bottom} card${T.bottom===1?'':'s'} to put on the bottom of your library <b class="num">${sel.length}/${T.bottom}</b></p>`
       :`<div class="overd ${h.ok?'good':'bad'}"><b>${h.ok?'✓ Keep':'✗ Mulligan'}</b>${h.ok?'':`<span>${esc(h.why.join(' · '))}</span>`}</div>
     <div class="ostats">${tile(h.lands,h.md?'Lands, '+h.md+' MDFC':'Lands',h.lands<r.minL||h.lands>r.maxL)}${tile(h.early,'Early plays',h.early<r.early)}${tile(h.ramp,'Ramp')}${tile(h.draw,'Draw')}</div>`}
-    ${(()=>{const n=T.hand.length;const W=Math.min(window.innerWidth||390,560)-28;const cw=Math.min(132,Math.max(96,W*.34));const step=n>1?Math.min(cw*.6,(W-cw*1.45)/(n-1)):0;const spread=n>1?Math.min(5,26/(n-1)):0;
+    ${(()=>{const n=T.hand.length;const sd=isSide(),pad=sd?parseFloat(getComputedStyle($('#test')).paddingLeft)||0:0;const W=sd?Math.min(innerWidth-2*pad-278,520):Math.min(window.innerWidth||390,560)-28;const cw=sd?Math.max(90,Math.min(156,(innerHeight-(pad?21:0)-168)*.717,W*.4)):Math.min(132,Math.max(96,W*.34));const step=n>1?Math.min(cw*.6,(W-cw*1.45)/(n-1)):0;const spread=n>1?Math.min(5,26/(n-1)):0;
       return`<div class="ofan" style="--cw:${cw}px;height:${cw*680/488+40}px">${T.hand.map((c,i)=>{const kk=tCard(c);const im=kk.img?img(kk,'normal'):'';const on=sel.includes(c.id);const o=i-(n-1)/2;
         return`<button class="ocard ${on?'sel':''}" data-act="${bot?'tBotPick':'peek'}" data-id="${c.id}" data-n="${esc(c.n)}" aria-pressed="${on}" aria-label="${esc(kk.n)}" style="--x:${(o*step).toFixed(1)}px;--a:${(o*spread).toFixed(1)}deg;--y:${(o*o*2.2).toFixed(1)}px;z-index:${i+1}">${im?`<img src="${esc(im)}" alt="" loading="eager" draggable="false">`:`<span>${esc(kk.n)}</span>`}${on?'<i>Bottom</i>':''}</button>`}).join('')}</div><p class="small tdim" style="text-align:center;margin:2px 0 0">${bot?'Tap a card to pick it':'Tap a card to read it'}</p>`})()}
     ${bot?'':`<div class="ocurve" data-act="tCurveOpen" role="button"><span class="small tdim">Curve</span>${cv.map(x=>`<span class="ochip oc-${x.st}">T${x.turn} ${x.st==='curve'?'✓':x.st==='part'?'~':'✗'}</span>`).join('')}</div>
@@ -5219,7 +5345,7 @@ function tDropTo(id,to){const f=tFind(id);if(!f||!to)return;if(f.z===to&&to!=='l
 let tdg=null,tdgAt=0;
 document.addEventListener('pointerdown',ev=>{if(!T||ev.pointerType==='mouse'||ev.target.closest('.tmore'))return;const e=ev.target.closest('#test .tc');if(!e)return;const id=e.dataset.bf||e.dataset.id;if(!id)return;tdg={id,x:ev.clientX,y:ev.clientY,el:e,on:false}},true);
 document.addEventListener('pointermove',ev=>{if(!tdg)return;const dx=ev.clientX-tdg.x,dy=ev.clientY-tdg.y;
-  if(!tdg.on){if(Math.abs(dy)<14||Math.abs(dy)<Math.abs(dx))return;tdg.on=true;if(typeof th!=='undefined'&&th){clearTimeout(th.t);th=null}clearTimeout(window.__th);
+  if(!tdg.on){if(tdg.el.closest('.tcards.fits')?Math.hypot(dx,dy)<14:Math.abs(dy)<14||Math.abs(dy)<Math.abs(dx))return;tdg.on=true;if(typeof th!=='undefined'&&th){clearTimeout(th.t);th=null}clearTimeout(window.__th);
     const r=tdg.el.getBoundingClientRect();const g=tdg.el.cloneNode(true);g.className='tc tghost';g.style.width=r.width+'px';g.style.height=r.height+'px';document.body.appendChild(g);tdg.g=g;tdg.w=r.width;tdg.h=r.height;tdg.el.classList.add('dragging')}
   ev.preventDefault();tdg.g.style.transform=`translate(${ev.clientX-tdg.w/2}px,${ev.clientY-tdg.h*.6}px) rotate(-4deg)`;
   const z=dropZone(document.elementFromPoint(ev.clientX,ev.clientY)||document.body);document.querySelectorAll('#test .tdrop').forEach(x=>{if(x!==z)x.classList.remove('tdrop')});if(z)z.classList.add('tdrop')},{passive:false});

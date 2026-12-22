@@ -67,6 +67,7 @@ A phone-first Magic: The Gathering Commander app: deck builder, collection track
 - `S.look`: `plain` is Original (light or dark, following the phone). `R`, `W`, `U`, `B` and `G` are the Retro frame colors (red is the default). `A` is Arcane. `work` is At work, which hides icons and looks like a spreadsheet.
 - Retro frame and Arcane restyle buttons inside boxes with their own color tokens. Arcane's glass buttons override many styles with `!important`, so check selected states (`.on`) there. Use the tokens (`--accent`, `--accent-ink`, `--ink`, `--sunk`, `--warn`) rather than fixed colors.
 - The computer layout is `html.desk`: a mouse and a window at least 900 px wide, or chosen in Setup.
+- A phone turned sideways gets `html.side` (`isSide()`: wider than tall, at most 520 px tall and at least 560 px wide; `S.side===false` turns it off). Its styles are the last block of the stylesheet: tabs become a bar on the left, and the tester, opening hand, life counter, scanner and pop-ups have their own arrangement. The scanner frame's place is saved separately (`scanGuideL`). Check new screens at 844×340 too.
 - Simple view (`simpleV()`, on by default) hides some detail lines.
 
 ## Writing in the app
@@ -76,5 +77,5 @@ Use plain words and sentence case, and name buttons for what they do. Magic comm
 ## Open items
 
 - Deck screen density on phones (smaller commander art, fewer rows above Unsorted): the owner hasn't decided.
-- Not checked by any audit, because it needs a real phone: the on-screen keyboard, touch dragging, the live camera and Google sign-in.
+- Not checked by any audit, because it needs a real phone: the on-screen keyboard, touch dragging, turning a real phone sideways, the live camera and Google sign-in.
 - Before any public launch: get EDHREC's written OK or turn the EDHREC features off, keep Scryfall data free, and add the Wizards Fan Content notice. Wizards' Fan Content Policy allows ads, sponsorships and donations, but not putting content behind a paywall.

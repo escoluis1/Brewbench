@@ -867,6 +867,50 @@ check('tester: everything fits on small phones and nothing is hidden at work', a
   }
 });
 
+check('phone sideways: every screen fits in every look, with the tabs on the left', async () => {
+  for (const look of ['plain', 'R', 'A', 'work']) for (const [width, height] of look === 'plain' ? [[844, 340], [667, 325], [932, 430]] : [[844, 340]]) {
+    const { p, errs, close } = await open({ look }); await p.setViewportSize({ width, height }); await testerCards(p); const at = `${look} ${width}x${height}: `;
+    const r = await p.evaluate(async () => {
+      const w = ms => new Promise(res => setTimeout(res, ms)), box = e => e.getBoundingClientRect(), out = { bad: [] }, bad = (n, ok) => { if (!ok) out.bad.push(n) }, /* 3px of slack: a number's box is a little taller than its digits */ hit = (a, b) => a.left < b.right - 3 && b.left < a.right - 3 && a.top < b.bottom - 3 && b.top < a.bottom - 3;
+      const text = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect() }, inside = e => { const b = box(e); return b.left >= -1 && b.right <= innerWidth + 1 && b.top >= -1 && b.bottom <= innerHeight + 1 };
+      await w(80); bad('side layout is on', document.documentElement.classList.contains('side'));
+      // tester: both battlefield rows, the hand and every button are on screen
+      wipe(); ['Plains', 'Mountain', 'Sol Ring', 'Serra Angel'].forEach(n => put(n, 'bf')); put('Goblin Guide', 'hand'); T.cmd = [{ id: 'c1', n: d0(), cs: {} }]; drawTest();
+      function d0() { return deck().cmd[0] } bad('tester rows', [...document.querySelectorAll('#test .trow,#test .thand .tc,#test .tzone .tc')].every(inside)); bad('tester buttons', [...document.querySelectorAll('#test button')].every(inside)); bad('tester cards are big enough to tap', box(document.querySelector('.tzone .tc')).height >= 56);
+      // a full hand overlaps so every card shows, and a card drags straight across to the graveyard
+      while (T.hand.length < 7) put('Mountain', 'hand'); drawTest(); bad('tester full hand', [...document.querySelectorAll('#test .thand .tc')].every(e => inside(e) && !hit(box(e), box($('#test .thand .tbar')))));
+      { const e = document.querySelector('#test .thand .tc'), a = box(e), b = box($('#test [data-z=gy]')), x = a.left + 15, y = a.top + 30, X = b.left + b.width / 2, Y = b.top + b.height / 2, ev = (t, on, px, py) => on.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, clientX: px, clientY: py, pointerType: 'touch', pointerId: 1 }));
+        ev('pointerdown', e, x, y); for (let i = 1; i <= 6; i++) ev('pointermove', document.body, x + (X - x) * i / 6, y + (Y - y) * i / 6); ev('pointerup', document.body, X, Y); bad('tester drag across', T.gy.length === 1 && T.hand.length === 6); await w(420) }
+      A.tExit(); A.test(); await w(20); bad('opening hand', [...document.querySelectorAll('.topen .ocard,.topen .ofoot button,.topen .ostat')].every(inside)); A.tExit(); $('#toast').hidden = true;
+      // life counter: nothing covers the life totals
+      for (const n of [2, 3, 4, 5, 6]) for (const table of [false, true]) { delete S.live; A.qStart({ dataset: { n: String(n) } }); S.live.table = table; S.live.players.forEach(pl => { pl.cd = {}; S.live.players.filter(x => x !== pl).slice(0, 3).forEach((q, j) => pl.cd[q.pid] = 5 + j * 4); pl.poison = 4 }); drawLive();
+        const hub = box($('.lhub')); document.querySelectorAll('#live .pan').forEach(pan => { const life = text(pan.querySelector('.life')); bad(`life ${n}${table ? ' table' : ''}`, inside(pan) && !hit(life, box(pan.querySelector('.cdc span'))) && !hit(life, box(pan.querySelector('.pbtns button'))) && !hit(hub, box(pan.querySelector('.pbtns button'))) && !hit(hub, text(pan.querySelector('.who')))) }) }
+      UI.liveOpen = false; delete S.live; drawLive();
+      // scanner: the frame has the left half to itself
+      navigator.mediaDevices.getUserMedia = () => new Promise(() => {}); scOpen('coll'); ['Plains', 'Mountain', 'Forest'].forEach(n => scFound(n)); await w(30); const f = box($('.sc-bar')); bad('scanner frame', inside($('.sc-bar')) && f.right < innerWidth / 2 && !['#scT', '.sc-list', '.sc-res', '#scTop button'].some(q => hit(f, box($(q)))) && inside($('#scT'))); scClose();
+      // pages: tabs down the left side, nothing under them, nothing too wide
+      for (const h of ['decks', 'deck', 'packages', 'collection', 'play', 'setup', 'trade']) { location.hash = h; route(); await w(10); const nav = box($('nav.tabs')); bad(h + ' tabs', nav.left === 0 && nav.width < 130 && [...document.querySelectorAll('nav.tabs a')].every(inside)); bad(h + ' beside the tabs', box($('#app .wrap')).left >= nav.right - 1); bad(h + ' width', document.documentElement.scrollWidth <= innerWidth) }
+      location.hash = 'deck'; route(); cardSheet('Lightning Bolt'); await w(260); bad('card pop-up', [...document.querySelectorAll('#sheet .sheet,#sheet header button')].every(inside)); closeSheet(); return out.bad;
+    });
+    assert.deepStrictEqual([...new Set(r)], [], at + [...new Set(r)].join(', ')); assert.deepStrictEqual(errs, []); await close();
+  }
+});
+
+check('turning the phone keeps your place, your typing and your game', async () => {
+  const { p, errs, close } = await open({ look: 'plain' }); await testerCards(p); const up = { width: 390, height: 664 }, side = { width: 844, height: 340 }, isOn = () => p.evaluate(() => document.documentElement.classList.contains('side')), turn = async v => { await p.setViewportSize(v); await p.waitForTimeout(320) };
+  await p.setViewportSize(up); await p.evaluate(() => { T.turn = 4; put('Mountain', 'bf', { tapped: true }); drawTest() }); await turn(side); assert.ok(await isOn());
+  assert.deepStrictEqual(await p.evaluate(() => [T.turn, T.bf.length, T.bf[0].tapped, document.querySelectorAll('#test .tzone .tc').length]), [4, 1, true, 1]); await p.evaluate(() => A.tExit());
+  // a deck page scrolled to a card stays near it, and a pop-up keeps what you typed
+  await turn(up); assert.ok(!await isOn()); await p.evaluate(() => { for (let i = 0; i < 40; i++) { const n = 'Test card ' + i; CARDS[n] = { ...CARDS.Opt, n }; deck().cards.push({ n, q: 1, s: 'u' }) } location.hash = 'deck'; route(); document.querySelector('.crow[data-n="Test card 20"]').scrollIntoView(); scrollBy(0, -80) }); await turn(side);
+  const y = await p.evaluate(() => { const b = document.querySelector('.crow[data-n="Test card 20"]').getBoundingClientRect(); return [b.top, innerHeight, document.querySelectorAll('.secs.two .scol').length] }); assert.ok(y[0] > 0 && y[0] < y[1], 'the card is still on screen: ' + y); assert.strictEqual(y[2], 2);
+  await p.evaluate(() => { A.addSearch({ dataset: { sid: 'u' } }); $('#q').value = 'bolt' }); await turn(up); assert.strictEqual(await p.inputValue('#q'), 'bolt'); assert.strictEqual(await p.evaluate(() => document.querySelectorAll('.secs.two').length), 0); await p.evaluate(() => closeSheet());
+  // the scanner frame is remembered separately for each way up
+  assert.deepStrictEqual(await p.evaluate(() => { S.scanGuide = { x: .1, y: .2, w: .5 }; return scGK() }), 'scanGuide'); await turn(side); assert.strictEqual(await p.evaluate(() => scGK()), 'scanGuideL');
+  // the switch in Setup, and shapes that are not a sideways phone
+  await p.evaluate(() => { location.hash = 'setup'; route(); document.querySelector('[data-act=sideTog]').click() }); assert.ok(!await isOn()); await p.evaluate(() => document.querySelector('[data-act=sideTog]').click()); assert.ok(await isOn());
+  for (const v of [{ width: 390, height: 300 }, { width: 1024, height: 768 }]) { await turn(v); assert.ok(!await isOn(), JSON.stringify(v)) } await turn(side); await p.evaluate(() => A.devMode({ dataset: { v: 'pc' } })); assert.ok(!await isOn()); assert.deepStrictEqual(errs, []); await close();
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {
