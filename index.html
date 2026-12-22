@@ -104,7 +104,7 @@ nav.tabs a.on{color:var(--accent)}
 .opp .oppb{flex:1;display:flex;align-items:center;gap:10px;background:none;border:0;border-radius:0;text-align:left;padding:10px 12px 10px 0;min-height:52px;color:inherit}
 .item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line);min-height:46px;width:100%;text-align:left;background:none;border-radius:0;border-width:1px 0 0}
 .item:first-child{border-top:0}
-.item .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item.tab .name{white-space:normal;line-height:1.35}.item.tab .pip{vertical-align:-2px}#tSL .item.on{background:color-mix(in srgb,var(--accent) 18%,transparent)}#tSL .item>b.num{min-width:26px;text-align:center}
 .empty{border:1px dashed var(--line);border-radius:var(--r-box);padding:18px;color:var(--muted);text-align:center}
 /* deck header */
 .cmd{display:flex;gap:10px;align-items:stretch}
@@ -945,8 +945,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.109.0';
+const VERSION='5.110.0';
 const NEWS=[
+ ['5.110.0','Dec 22',['Deck tester: cards can now do what they say. Tap a fetch land and pick a land: the app pays the life, sacrifices it and shuffles. Shock lands ask about the 2 life, and surveil lands you fetch let you surveil.','Tap a Junk, Clue, Food, Blood, Map or Lander token to use it. A card Junk exiles is marked under Exile for as long as you can play it, so you don\'t have to remember.','Planeswalker abilities, cycling, sacrifice outlets and other abilities are buttons on the card: tap ⋯ or hold it. When the app can\'t do all of an ability, it pays the cost and tells you which part is yours.','Casting cards like Cultivate, Demonic Tutor or Solemn Simulacrum opens the search with the right cards. Draws, scrying, tokens and life totals happen too. One Undo takes it all back.','Prefer doing it by hand? The Tester menu has a switch for each.']],
  ['5.109.0','Dec 22',['Turn your phone sideways and the app rearranges to fit. The tabs move to the left, decks and sections sit in two columns, and a card\'s picture shows next to its details. If the screen doesn\'t turn, switch off your phone\'s rotation lock.','Deck tester sideways: creatures, other permanents, lands and your hand are all on screen at once, with your library, graveyard, commander and mana on the right. A big hand overlaps so you see all of it, and you can drag cards straight across to the graveyard or library. The opening hand shows beside its numbers.','Life counter sideways: two players sit side by side, and five or six players get two rows of three, so nothing covers the life totals.','Scanner sideways: the card frame gets the left half, and your scanned cards the right.','Turning the phone keeps your place, your typing and your game. To keep the old layout, turn off Sideways layout in Setup, under Screen.']],
  ['5.108.0','Dec 22',['Deck tester: casting now pays for the card. It uses your mana pool, taps the lands and rocks it needs, and tells you before you cast what it will tap or why you can\'t afford it. You can still cast without paying.','Tapping makes the right mana. Ancient Tomb makes two, Boros Garrison and Signets make both colors, and cards with a choice ask which color. Tap a card again to take unused mana back.','Cards come in the way they\'re printed: tapped lands, loyalty, starting counters, sagas that move each turn, and cards that stay tapped like Mana Vault.','You draw a card on turn 1, as everyone does in Commander. That, paying, mana and how cards come in each have a switch in the tester\'s Menu.','Your game survives closing the app for up to two hours, and Exit and Start over can be undone.','Your commander can go to the command zone from anywhere. Adventures and the other side of double-faced cards can be cast from your hand, and token copies keep their power and toughness.','The curve plan picks your best land each turn and counts tapped lands, Ancient Tomb, free spells and mana you already used.','Fixed: Undo needing two presses, cards you looked at still showing after a draw or shuffle, wrong damage totals and winning turn after a correction, and keyboard shortcuts working on the opening hand. All three rows of the battlefield now fit on small phones.']],
  ['5.107.0','Dec 22',['Undo: removing a card, several cards or a commander from a deck now shows an Undo button for a few seconds. It puts everything back in the same section and place.','Trade values count the copies you really have. Foils and special printings use their own prices, and when you own different copies of a card, Which copies lets you pick the ones to trade.','For cards you get in a trade, tap Printing or foil to choose the exact version. It goes into your collection that way, and if friends share their trade list, it can carry the version they have.','Pasted lists keep the exact printing and foils, like 1 Sol Ring (C21) 263 *F*. This works for decks and your collection, in the formats Moxfield, Archidekt, ManaBox, TCGplayer and MTGGoldfish use. Turn off Keep exact printings on the import screen if you don\'t want it.','Copies you already own keep their printing when you import another version of the same card.','With 6 players in the table layout, both middle players now see their side the right way up.']],
@@ -4987,7 +4988,7 @@ let T=null;const TOK={};
 const TKEY='brewbench.test';
 function tSave(){try{if(T)localStorage.setItem(TKEY,JSON.stringify({v:VERSION,at:Date.now(),T:JSON.parse(tStr())}));else localStorage.removeItem(TKEY)}catch(e){}}
 function tResume(){try{const o=JSON.parse(localStorage.getItem(TKEY)||'null');if(!o||!o.T)return;const d=S.decks.find(x=>x.id===o.T.deck);if(o.v!==VERSION||Date.now()-o.at>72e5||!d||/=/.test(location.hash)){localStorage.removeItem(TKEY);return}UI.deck=d.id;location.hash='deck';route();T=o.T;TU=[];drawTest();loadTokens(d)}catch(e){}}
-function tLeave(msg){const g=T,u=TU;T=null;drawTest();if(g&&g.phase==='play')toastUndo(msg,()=>{if(T)return;closeSheet();T=g;TU=u;drawTest()})}
+function tLeave(msg){const g=T,u=TU;T=null;TRUN=null;drawTest();if(g&&g.phase==='play')toastUndo(msg,()=>{if(T)return;closeSheet();T=g;TU=u;drawTest()})}
 /* turn 1: with three or more players everyone draws */
 function tFirst(){const d=S.decks.find(x=>x.id===T.deck);if(d&&d.oddsDraw!==false&&T.lib.length){tDraw(1);toast('You drew a card for turn 1')}}
 /* undo: actions that change the game save a snapshot first */
@@ -4997,7 +4998,7 @@ let TU=[];const tStr=()=>JSON.stringify({...T,ss:null,botSel:null});function tSn
 function tTidy(){if(!T||!TU.length||TU[TU.length-1]!==tStr())return;TU.pop();const b=$('#test [data-act=tUndo]');if(b&&!TU.length)b.disabled=true}
 function tDo(f){tSnap();f();tTidy()}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function testStart(d){let k=0;const mkc=n=>({id:'c'+(k++),n,tapped:false,ctr:0});const lib=[];main(d).forEach(c=>{for(let i=0;i<c.q;i++)lib.push(mkc(c.n))});
+function testStart(d){TRUN=null;let k=0;const mkc=n=>({id:'c'+(k++),n,tapped:false,ctr:0});const lib=[];main(d).forEach(c=>{for(let i=0;i<c.q;i++)lib.push(mkc(c.n))});
   T={deck:d.id,k:0,lib:shuffle(lib),hand:[],bf:[],gy:[],ex:[],cmd:d.cmd.map(mkc),cmdNames:[...d.cmd],tax:{},turn:1,life:40,mull:0,phase:'open',bottom:0,mana:{},minus:false,seen:[],drops:0,dmg:0,dlog:{},auto:S.tAuto!==false,exp:[...d.cmd,...main(d).map(c=>c.n)].some(n=>/\bexplores?\b/i.test(card(n).o||''))};TU=[];
   tDraw(7);drawTest();loadTokens(d);pmRefresh(d).then(()=>{if(T&&T.deck===d.id)drawTest()})}
 /* ---- reading cards the way they're printed: the side that's showing, what a tap makes, how a card comes in ---- */
@@ -5027,7 +5028,7 @@ function tHave(s,F,cs){let r;s=s.replace(/^you control /,'');if(r=s.match(/^(\w+
   if(!/^an? [\w' -]+(?:(?:,| or|, or) (?:an? )?[\w' -]+)*$/.test(s)||/ (?:with|that) /.test(s))return null;return s.split(/,? or |, /).some(w=>F.some(x=>w.trim().replace(/^an? /,'').split(' ').every(z=>tIsA(x,z))))}
 /* what one tap can make: [{m:{R:1,W:1},pay:['1'],sac,vary}], one entry per choice. Only abilities with the tap symbol in their cost count. */
 function tapOpts(c){const f=tFace(c),d=S.decks.find(x=>x.id===T.deck),id=tIdent(d),any=id.length?id:wubrgList,out=[];let hit=false,why='',txt=f.o||'';
-  if(c.token&&!txt)txt=/Treasure|\bGold\b/.test(f.t+' '+f.n)?'{T}, Sacrifice this token: Add one mana of any color.':/Powerstone/.test(f.t)?'{T}: Add {C}.':'';
+  if(c.token&&!txt)txt=tText(c);
   T.bf.forEach(b=>{const m=(tFace(b).o||'').match(/(?:If you control|As long as you control) six or more lands, (lands) you control have "(\{T\}: Add [^"]+)"|(Lands|Creatures) you control have (?:[\w ,]+ and )?"(\{T\}: Add [^"]+)"/i);if(!m)return;if(m[1]&&T.bf.filter(x=>/Land/.test(tFace(x).t)).length<6)return;if((/^l/i.test(m[1]||m[3])?/Land/:/Creature/).test(f.t))txt+='\n'+(m[2]||m[4])});
   const self=new RegExp('Sacrifice '+tSelf(f),'i');
   txt.replace(/[“”]/g,'"').split('\n').forEach(l=>{l=l.trim().replace(/"[^"]*"/g,'');if(/^\(\{T\}: Add/.test(l))l=l.slice(1).replace(/\)$/,'');else l=l.replace(/\([^)]*\)/g,'');
@@ -5066,14 +5067,14 @@ function tTapDo(c,o){const P=paySyms(T.mana,payPips(o.pay),payGen(o.pay));if(!P)
   if(o.sac){if(c.token)T.bf=T.bf.filter(x=>x!==c);else tMove(c.id,'gy');toast('Sacrificed '+nm+' for mana')}else{c.tapped=true;c.gave={m:o.m,paid};if(o.vary)toast(nm+' makes a varying amount. 1 was added; tap the mana below for the rest.');else if(!mSum(o.m))toast(nm+' makes no mana right now')}return true}
 /* a quick tap: taps a card (and adds its mana), or untaps it and takes back mana you haven't used */
 function tTap(c){if(c.tapped){c.tapped=false;const g=c.gave;c.gave=0;if(g&&Object.keys(g.m).every(k=>(T.mana[k]||0)>=g.m[k])){for(const k in g.m)T.mana[k]-=g.m[k];T.mana=mAdd(T.mana,g.paid)}return}
-  const os=T.auto?tapOpts(c):[];if(!os.length){c.tapped=true;if(os.why)toast(tFace(c).n+' '+os.why+' to make mana');return}if(os.length===1&&!os[0].sac&&tTapDo(c,os[0]))return;setTimeout(()=>tManaSheet(c.id),0)}
+  const os=T.auto?tapOpts(c):[];if(!os.length){if(T.auto&&!os.why&&tTapAbs(c).length){setTimeout(()=>tTapAsk(c.id),0);return}c.tapped=true;if(os.why)toast(tFace(c).n+' '+os.why+' to make mana');return}if(os.length===1&&!os[0].sac&&tTapDo(c,os[0]))return;setTimeout(()=>tManaSheet(c.id),0)}
 const pipRow=m=>['W','U','B','R','G','C'].filter(x=>m[x]>0).map(x=>{const p=`<span class="pip ${x==='C'?'':x}">${x}</span>`;return m[x]>3?m[x]+' × '+p:p.repeat(m[x])}).join('')||'0';
 function tManaSheet(id){const f=tFind(id);if(!f||f.z!=='bf')return;const os=tapOpts(f.c),nm=tFace(f.c).n;const pay=o=>o.pay.length?'<span class="small cmt">pay '+pips(o.pay.map(x=>'{'+x+'}').join(''))+'</span>':'';const can=o=>!!paySyms(T.mana,payPips(o.pay),payGen(o.pay));
   sheet('Mana from '+nm,`<p class="muted small" style="margin:0">${os.every(o=>o.sac)?'Pick what it makes. It gets sacrificed.':'Pick what it makes.'}</p><div class="chips">${os.map((o,i)=>`<button class="chip" data-act="tTapMana" data-id="${id}" data-i="${i}" ${can(o)?'':'disabled'}>${pipRow(o.m)}${pay(o)}${o.sac&&os.some(x=>!x.sac)?'<span class="small cmt">sacrifice it</span>':o.x?`<span class="small cmt">${esc(o.x.toLowerCase())}</span>`:''}</button>`).join('')}</div>
    ${os.some(o=>!can(o))?`<p class="muted small" style="margin:6px 0 0">${os.every(o=>!can(o))?'It costs mana to use, and your mana pool can\'t pay for it yet. Tap a land first.':'Choices you can\'t press cost mana that isn\'t in your pool yet.'}</p>`:''}<div class="list" style="margin-top:8px"><button class="item" data-act="tTapOne" data-id="${id}">Tap it without adding mana</button></div>`)}
 /* what a card costs now: a mana value you set for this deck wins, and commander tax is added */
-function tCost(c,cz){const d=S.decks.find(x=>x.id===T.deck);const sy=((tFace(c).mc||'').match(/\{[^}]+\}/g)||[]).map(x=>x.slice(1,-1));const r={ps:[],two:[],phy:[],gen:0,x:0};
-  sy.forEach(s=>{if(/^\d+$/.test(s))r.gen+=+s;else if(s==='X')r.x++;else{const a=s.split('/'),cs=a.filter(y=>/^[WUBRGC]$/.test(y));if(a[0]==='2')r.two.push(cs);else if(a.includes('P'))r.phy.push(cs);else if(cs.length)r.ps.push(cs);else r.gen++}});
+function tSym(sy){const r={ps:[],two:[],phy:[],gen:0,x:0};sy.forEach(s=>{if(/^\d+$/.test(s))r.gen+=+s;else if(s==='X')r.x++;else{const a=s.split('/'),cs=a.filter(y=>/^[WUBRGC]$/.test(y));if(a[0]==='2')r.two.push(cs);else if(a.includes('P'))r.phy.push(cs);else if(cs.length)r.ps.push(cs);else r.gen++}});return r}
+function tCost(c,cz){const d=S.decks.find(x=>x.id===T.deck),sy=((tFace(c).mc||'').match(/\{[^}]+\}/g)||[]).map(x=>x.slice(1,-1)),r=tSym(sy);
   const set=d&&d.mv&&!c.flip?d.mv[c.n]:null;if(typeof set==='number'&&set>=0)r.gen=Math.max(0,set-r.ps.length-r.phy.length-r.two.length*2);if(cz)r.gen+=T.tax[c.n]||0;r.none=!sy.length&&typeof set!=='number';r.n=r.ps.length+r.phy.length+r.two.length*2+r.gen;r.t=tFace(c).t;return r}
 /* finds which lands and rocks to tap for a cost: colored mana first, then generic, keeping flexible sources back */
 function payPlan(k){const okFor=w=>!w||(/\bcast\b/.test(w)&&(w.match(/[A-Za-z]+/g)||[]).some(x=>x.length>3&&new RegExp('\\b'+x+'\\b','i').test(k.t||'')));
@@ -5103,13 +5104,224 @@ function tPayLine(k,p){const from=mSum(T.mana)>0;if(p.ok)return(k.n===0&&!k.x?'C
   return k.none?'It has no mana cost, so it can\'t be cast the normal way.':p.have<k.n?`Costs ${k.n} mana and you can make ${p.have}.`:'You can\'t make the right colors for it right now.'}
 /* cast from hand or the command zone: pay, tap, move, and say what was tapped */
 function tCastCard(id,flip){const f=tFind(id);if(!f)return;const c=f.c,cz=f.z==='cmd';if(flip)c.flip=true;const face=tFace(c),spell=/Instant|Sorcery/.test(face.t);let msg='';
+  /* what it does is read before it moves; permanents add what happens when they're cast */
+  const does=S.tDoes===false?null:spell?tSpell(c):{steps:tAbils(c).filter(a=>a.kind==='cast').flatMap(a=>a.steps)};
   if(tPays()){const k=tCost(c,cz),p=payPlan(k);if(p.ok){p.l.forEach(t=>{const s=tFind(t.id);s.c.tapped=true;s.c.gave=0});T.mana=p.P;T.life-=p.life;msg=`Cast ${face.n}${k.x?' with X = '+p.x:''}${p.l.length?' · tapped '+tNames(p.l):''}`}else msg=`Cast ${face.n} without paying`}
-  if(cz)T.tax[c.n]=(T.tax[c.n]||0)+2;tMove(id,spell?'gy':'bf');closeSheet();drawTest();if(msg)toast(msg)}
+  if(cz)T.tax[c.n]=(T.tax[c.n]||0)+2;const adv=/\bAdventure\b/.test(face.t);tMove(id,adv?'ex':spell?'gy':'bf');if(adv){c.until=1e6;c.co=1}closeSheet();drawTest();if(msg)toast(msg);
+  const st=does?[...does.steps,...(spell?[]:tEnterSteps(c))]:[];if(st.length)tRun(c,st,{paid:true,pre:msg,nm:face.n.split(',')[0],left:does.left})}
 function tDraw(n){for(let i=0;i<n&&T.lib.length;i++)T.hand.push(T.lib.shift())}
 function tFind(id){for(const z of['lib','hand','bf','gy','ex','cmd']){const i=T[z].findIndex(c=>c.id===id);if(i>=0)return{z,i,c:T[z][i]}}return null}
 /* moves a card between zones; tokens stop existing when they leave the battlefield */
-function tMove(id,to,bottom){const f=tFind(id);if(!f)return;T[f.z].splice(f.i,1);const c=f.c;if(f.z==='bf'){c.tapped=false;c.ctr=0;c.cs={};c.sick=0;c.gave=0}if(to==='bf'&&f.z!=='bf')tEnter(c,f.z==='hand');if(to!=='bf')c.flip=false;if(c.token&&to!=='bf')return;
+function tMove(id,to,bottom,free){const f=tFind(id);if(!f)return;const own=f.z==='hand'||(f.z==='ex'&&tCanPlay(f.c));T[f.z].splice(f.i,1);const c=f.c;delete c.until;delete c.co;if(f.z==='bf'){c.tapped=false;c.ctr=0;c.cs={};c.sick=0;c.gave=0}if(to==='bf'&&f.z!=='bf')tEnter(c,own&&!free);if(to!=='bf')c.flip=false;if(c.token&&to!=='bf')return;
   if(to==='lib'){if(bottom)T.lib.push(c);else T.lib.unshift(c)}else T[to].push(c)}
+/* ---- what a card can do, read from its printed text ----
+   A clause becomes steps ({k:'draw',n:2}); anything the reader doesn't know stays in `left` for you to do by hand. "~" is the card itself. */
+const TOKTXT={Treasure:'{T}, Sacrifice this token: Add one mana of any color.',Gold:'{T}, Sacrifice this token: Add one mana of any color.',Powerstone:'{T}: Add {C}.',Food:'{2}, {T}, Sacrifice this token: You gain 3 life.',Clue:'{2}, Sacrifice this token: Draw a card.',Blood:'{1}, {T}, Discard a card, Sacrifice this token: Draw a card.',Junk:'{T}, Sacrifice this token: Exile the top card of your library. You may play that card this turn. Activate only as a sorcery.',Map:'{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery.',Lander:'{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.',Mutagen:'{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. Activate only as a sorcery.'};
+const tText=c=>{const f=tFace(c);if(f.o||!c.token)return f.o||'';const k=Object.keys(TOKTXT).find(x=>new RegExp('\\b'+x+'\\b').test(f.t+' '+f.n));return k?TOKTXT[k]:''};
+const tInfo=n=>{const k=card(n),f=(k.fx||[])[0]||{};return{n,t:frontOf(k.t||''),mc:f.mc||frontOf(k.mc||''),mv:mvOf(n),pt:f.pt||''}};
+const tAn=w=>(/^[aeiou]/i.test(w)?'an ':'a ')+w;
+const TCOL={white:'W',blue:'U',black:'B',red:'R',green:'G'};
+/* one word of "a nonlegendary green creature card"; null when it isn't a kind of card */
+function tWord(x){const l=x.toLowerCase(),no=x.match(/^non-?(.+)$/i);if(no){const p=tWord(no[1]);return p&&(k=>!p(k))}
+  if(TCOL[l])return k=>k.mc.includes(TCOL[l]);if(l==='colorless')return k=>!/[WUBRG]/.test(k.mc);if(l==='multicolored')return k=>new Set(k.mc.match(/[WUBRG]/g)).size>1;
+  if(l==='permanent')return k=>!/Instant|Sorcery/.test(k.t);if(l==='historic')return k=>/Legendary|Artifact|Saga/.test(k.t);
+  return/^(basic|legendary|snow|land|creature|artifact|enchantment|instant|sorcery|planeswalker|battle|kindred)$/.test(l)||/^[A-Z][\w'-]+$/.test(x)?k=>new RegExp('\\b'+rxEsc(x)+'\\b','i').test(k.t):null}
+/* "up to two basic land cards" -> how many, and which cards fit. `loose`: there's more to the wording than the app can check. */
+function tWant(w0){let w=w0.trim(),n=1,up=false,loose=false,m;
+  if(m=w.match(/^any number of (.+)$/i)){n=99;up=true;w=m[1]}else if(m=w.match(/^up to (\w+) (.+)$/i)){n=tNum(m[1])||99;loose=!tNum(m[1]);up=true;w=m[2]}else if(m=w.match(/^(\w+) (.+)$/)){if(/^X$/.test(m[1])){n=99;up=loose=true;w=m[2]}else if(tNum(m[1])){n=tNum(m[1]);w=m[2]}}
+  const cmp=(r,g)=>{const x=+r[1];return k=>{const v=g(k);return isNaN(v)?false:/less/.test(r[2]||'')?v<=x:/greater/.test(r[2]||'')?v>=x:v===x}};
+  /* each "... card" is its own phrase with its own ending: "an instant card or a card with flash" */
+  const parts=w.split(/(?<=\bcards?\b[^,]*),? (?:and\/or|or|and) (?=(?:an? )?[\w ,'-]*\bcards?\b)|(?<=\bcard), (?:and )?(?=an? )/),both=!/and\/or/.test(w)&&parts.length>1&&/\bcard,? and an? /.test(w);if(both){n=parts.length;up=loose=true}
+  const ps=parts.map(w=>{const fs=[];const cut=(re,f)=>{const r=w.match(re);if(!r)return;w=w.replace(re,'');const p=f(r);if(p)fs.push(p);else loose=true};
+    cut(/ with (?:different|the same) names?\b/,()=>0);cut(/ that shares? .+$/,()=>0);cut(/ named (.+)$/,r=>k=>k.n===r[1]||frontOf(k.n)===r[1]);cut(/ with a basic land type\b/,()=>k=>/Plains|Island|Swamp|Mountain|Forest/.test(k.t));
+    cut(/ with (?:mana value|converted mana cost) (\d+) or (\d+)$/,r=>k=>k.mv===+r[1]||k.mv===+r[2]);cut(/ with (?:mana value|converted mana cost) (\d+)(?: or (less|greater))?$/,r=>cmp(r,k=>k.mv));cut(/ with power (\d+)(?: or (less|greater))?$/,r=>cmp(r,k=>parseInt(k.pt)));cut(/ with toughness (\d+)(?: or (less|greater))?$/,r=>cmp(r,k=>parseInt((k.pt.split('/')[1]))));
+    cut(/ with ((?:flash|flying|haste|reach|trample|deathtouch|lifelink|vigilance|hexproof|defender|menace|cycling|flashback|disturb|embalm|eternalize|infect|(?:, or|,| or) ?| )+)$/,r=>{const ks=r[1].split(/, or |, | or /);return k=>ks.some(x=>new RegExp('\\b'+x.trim()+'\\b','i').test(card(k.n).o||''))});cut(/ (?:with|that|of|other than|whose|from|less than|equal|where) .+$/,()=>0);
+    const alts=w.split(/,? (?:and\/or|or|and) |, /).map(x=>x.replace(/^(?:an?|one) /i,'').replace(/\bcards?$/i,'').trim()).filter(Boolean);
+    const base=/^basic /i.test(alts[0]||'')&&alts.slice(1).every(x=>/^(Plains|Island|Swamp|Mountain|Forest)$/.test(x))&&!/^basic land$/i.test(alts[0]);
+    const as=alts.map(a=>{const p=a.split(/\s+/).map(tWord);if(p.some(x=>!x)){loose=true;return()=>true}if(base)p.push(tWord('basic'));return k=>p.every(q=>q(k))});
+    return k=>(!as.length||as.some(p=>p(k)))&&fs.every(p=>p(k))});
+  return{n,up,loose,ok:k=>ps.some(p=>p(k))}}
+const tWants={},wantOf=w=>tWants[w]||(tWants[w]=tWant(w));
+/* "create two tapped 1/1 white Soldier creature tokens with lifelink" */
+function tTokOf(s){s=s.trim();const m=s.match(/^(an?|\w+) (tapped )?(?:(legendary) )?(?:(\d+\/\d+) )?((?:(?:white|blue|black|red|green|colorless)(?:, | and |,? and )?)*)\s*(.+?) tokens?(?: with ([^.]+))?$/i);if(!m||!tNum(m[1])||/\b(?:copy|copies|that|those|X|for each|equal|where|attacking|named)\b/.test(s))return null;
+  const w=m[6].split(/\s+/),ty=w.filter(x=>/^(creature|artifact|enchantment|land)$/i.test(x)).map(x=>x[0].toUpperCase()+x.slice(1)),sub=w.filter(x=>/^[A-Z]/.test(x)&&!ty.includes(x)).join(' ');if(!sub||ty.length+sub.split(' ').length!==w.length)return null;
+  if(!ty.length&&!(TOKTXT[sub]||/^(Incubator|Shard|Walker|Role)$/.test(sub)))return null;
+  return[{k:'tok',q:tNum(m[1]),tap:!!m[2],tk:{n:sub,t:'Token '+(m[3]?'Legendary ':'')+(ty.join(' ')||'Artifact')+' — '+sub,pt:m[4]||'',o:TOKTXT[sub]||(m[7]&&!/[“"]/.test(m[7])?m[7][0].toUpperCase()+m[7].slice(1):''),img:''}}]}
+const TPOSS='(?:it|that card|the card|them|those cards|(?:that|the) [\\w -]+? card)';
+/* one clause -> steps, or null */
+function tClause(s,cx){s=s.trim().replace(/[.,]$/,'').replace(/^(?:then|and|also) /i,'').replace(/^you (?:may )?/i,'');let m;const N=w=>/^\d+$/.test(w)?+w:tNum(w);
+  if(!s)return null;
+  if((m=s.match(/^draw (\w+)(?: additional)? cards?$/i))&&N(m[1]))return[{k:'draw',n:N(m[1])}];
+  /* "draw a card for each creature you control": counted when it happens */
+  if(cx.c&&((m=s.match(/^(draw)(?: cards)? equal to (?:the number of )?(.+)$/i))||(m=s.match(/^(draw) a card for each (.+)$/i))||(m=s.match(/^(gain|lose) life equal to (?:the number of )?(.+)$/i))||(m=s.match(/^(gain|lose) 1 life for each (.+)$/i)))&&T&&tCount(m[2].split('~').join('this creature'),cx.c)!=null)return[{k:/draw/i.test(m[1])?'draw':'life',n:/lose/i.test(m[1])?-1:1,cnt:m[2].split('~').join('this creature')}];
+  if((m=s.match(/^(gain|lose) (\w+) life$/i))&&N(m[2]))return[{k:'life',n:N(m[2])*(/gain/i.test(m[1])?1:-1)}];
+  if((m=s.match(/^each opponent loses (\w+) life$/i))&&N(m[1]))return[{k:'dmg',n:N(m[1]),each:1}];
+  if((m=s.match(/^(?:~|it) deals (\d+) damage to (each opponent|any target|you|target (?:player|opponent)(?: or planeswalker)?|each opponent and each creature they control)$/i))&&(m[2]||cx.it))return[m[2]==='you'?{k:'life',n:-m[1]}:{k:'dmg',n:+m[1],each:/^each/.test(m[2])?1:0}];
+  if(m=s.match(/^(scry|surveil) (\d+)$/i))return[{k:m[1].toLowerCase(),n:+m[2]}];
+  if((m=s.match(/^mill (\w+) cards?$/i))&&N(m[1]))return[{k:'mill',n:N(m[1])}];
+  if(/^discard your hand$/i.test(s))return[{k:'dhand'}];if((m=s.match(/^discard (\w+) cards?$/i))&&N(m[1]))return[{k:'pick',from:'hand',to:'gy',w:'a card',n:N(m[1]),v:'Discard'}];
+  if(/^shuffle(?: your library)?$/i.test(s))return[{k:'shuf'}];if(/^shuffle your hand and graveyard into your library$/i.test(s))return[{k:'twist'}];
+  if((m=s.match(/^exile the top (?:(\w+) )?cards? of your library$/i))&&(!m[1]||N(m[1])))return[{k:'imp',n:m[1]?N(m[1]):1}];
+  if((m=s.match(/^put (\w+) ([+-]\d\/[+-]\d|[a-z]+) counters? on (~|target creature(?: you control)?|it)$/i))&&N(m[1])&&(m[3]!=='it'||cx.it)){const t=m[2][0].toUpperCase()+m[2].slice(1);return/^target/i.test(m[3])?[{k:'pick',from:'bf',to:'ctr',w:'a creature',n:1,v:'Pick a creature for',ct:t,cn:N(m[1])}]:[{k:'ctr',t,n:N(m[1])}]}
+  if(/^target creature you control explores$/i.test(s))return[{k:'pick',from:'bf',to:'expl',w:'a creature',n:1,v:'Pick a creature to explore with'}];if(/^~ explores$/i.test(s)||(cx.it&&/^it explores$/i.test(s)))return[{k:'expl'}];
+  if(m=s.match(/^return an? ([\w ]+?) you control to its owner's hand$/i)){if(!wantOf(tAn(m[1])).loose)return[{k:'pick',from:'bf',to:'hand',w:tAn(m[1]),n:1,v:'Return to your hand:'}]}
+  if((m=s.match(/^add (\w+) mana of any (?:one )?color$/i))&&N(m[1]))return[{k:'any',n:N(m[1])}];
+  if(/^untap ~$/i.test(s))return[{k:'untap'}];if(/^sacrifice ~$/i.test(s)||(cx.it&&/^sacrifice it$/i.test(s)))return[{k:'sacself'}];if(/^exile ~$/i.test(s)&&cx.spell)return[{k:'exself'}];
+  if(m=s.match(/^add ((?:\{[WUBRGC]\})+)$/i)){const r={};m[1].match(/[WUBRGC]/g).forEach(x=>r[x]=(r[x]||0)+1);return[{k:'mana',m:r}]}
+  if((m=s.match(/^return (up to )?(\w+ )?target (.+? )?cards? from your graveyard to (your hand|the battlefield( tapped)?)$/i))&&(!m[2]||N(m[2].trim()))){const w=tAn((m[3]||'')+'card');if(!wantOf(w).loose)return[{k:'pick',from:'gy',to:/hand/.test(m[4])?'hand':'bf',tap:!!m[5],w,n:m[2]?N(m[2].trim()):1,up:!!m[1],v:'Return'}]}
+  if((m=s.match(/^put target (.+? )?card from your graveyard on (top|the bottom) of your library$/i))&&!wantOf('a '+(m[1]||'')+'card').loose)return[{k:'pick',from:'gy',to:m[2]==='top'?'top':'bot',w:tAn((m[1]||'')+'card'),n:1,v:'Pick'}];
+  if((m=s.match(/^return ~ from your graveyard to (your hand|the battlefield( tapped)?)$/i)))return[{k:'back',to:/hand/.test(m[1])?'hand':'bf',tap:!!m[2]}];
+  if((m=s.match(/^put (\w+) cards? from your hand on (top|the bottom) of your library(?: in any order)?$/i))&&N(m[1]))return[{k:'pick',from:'hand',to:m[2]==='top'?'top':'bot',w:'a card',n:N(m[1]),v:'Put back'}];
+  if((m=s.match(/^put (up to )?(\w+) (.+?) cards? from your hand onto the battlefield( tapped)?$/i))&&N(m[2])&&!wantOf('a '+m[3]+' card').loose)return[{k:'pick',from:'hand',to:'bf',tap:!!m[4],w:tAn(m[3]+' card'),n:N(m[2]),up:true,v:'Put'}];
+  if(m=s.match(/^create (.+)$/i)){const ps=m[1].split(/,? and (?=(?:an?|two|three|four|five) (?!white|blue|black|red|green|colorless))|, (?=(?:an?|two|three) (?!white|blue|black|red|green|colorless))/).map(tTokOf);if(ps.every(Boolean))return ps.flat()}
+  for(const sep of[/, then /g,/,? and then /g,/, and /g,/ and /g,/, /g])for(const x of s.matchAll(sep)){const a=tClause(s.slice(0,x.index),cx);if(!a)continue;const b=tClause(s.slice(x.index+x[0].length),cx);if(b)return[...a,...b]}
+  return null}
+/* "Search your library for ..., put it onto the battlefield tapped, then shuffle." */
+function tSearch(s){let m=s.match(/^(?:you may )?search your library(?: and\/or graveyard)? for (.+?)((?:,| and|\.) (?:then |and )?(?:reveal|put|exile|shuffle)\b.*)$/i);if(!m)return null;const w=wantOf(m[1]),st={k:'search',w:m[1],dst:[],tap:false,txt:s};let r=m[2],x,more=[];if(x=r.match(/(shuffle(?: your library)?),? (?:and|then) ((?:you )?(?:gain|lose|draw|create|surveil|scry) .+)$/i)){const y=tClause(x[2],{});if(y){more=y;r=r.slice(0,x.index)+x[1]}}const take=re=>{x=r.match(re);if(x)r=r.replace(re,' ');return x};
+  if(take(/put one (?:of (?:them|those cards) |card )?onto the battlefield( tapped)? and the (?:other|rest) into your hand/i)){st.dst=['bf','hand'];st.tap=!!x[1]}
+  else if(take(new RegExp('shuffle(?: your library)?,? (?:and|then) put '+TPOSS+' on top(?: of (?:it|your library))?(?: in any order)?','i')))st.dst=['top'];
+  else if(take(new RegExp('put '+TPOSS+' onto the battlefield( tapped)?(?: under your control)?','i'))){st.dst=['bf'];st.tap=!!x[1]}
+  else if(take(new RegExp('put '+TPOSS+' into your (hand|graveyard)','i')))st.dst=[x[1]==='hand'?'hand':'gy'];
+  if(!st.dst.length)return null;
+  r=r.replace(/\breveal (?:it|them|that card|those cards|the card)\b/gi,' ').replace(/\bshuffle(?: your library)?\b/gi,' ').replace(/\b(?:then|and)\b/gi,' ').replace(/[\s,.]+/g,' ').trim();
+  st.loose=w.loose||!!r;return[st,...more]}
+/* "each player draws" is also you */
+const tEach=s=>/^each player /i.test(s)?s.replace(/^each player (may )?/i,'').replace(/\b(search|discard|draw|put|shuffle|mill|lose|gain|create|sacrifice|reveal|exile|return)(?:e?s)\b(?! of)/gi,'$1').replace(/\btheir\b/g,'your').replace(/^\w/,x=>x.toUpperCase()):s;
+/* sentences that only touch the table, so doing the rest of the card without them is safe */
+const TSAFE=/^(?:(?:destroy|counter|exile|tap|goad|return|gain control of) (?:up to \w+ )?(?:other |another )?(?:target|all|each)\b(?!.*\b(?:you control|your|you own)\b).*|proliferate|(?:you )?become the monarch|(?:you )?take the initiative|target (?:player|opponent|creature)\b[^,]*|(?:that [\w' ]*?(?:player|controller|owner)|its (?:controller|owner))\b.*|each (?:other player|opponent)\b[^,]*|creatures (?:your opponents|you) control (?:get|gain)\b[^,]*|~ deals \d+ damage to (?:target|each) [\w ]+)$/i;
+const TSKIP=/^(?:activate (?:only|no more)\b.*|this ability (?:costs|triggers only)\b.*|~ (?:can't be countered|costs)\b.*|spend this mana only\b.*|if you search your library this way, shuffle)$/i;
+const tTilde=(s,f,tok)=>{s=s.replace(/\bthis (?:land|creature|artifact|enchantment|token|permanent|planeswalker|Aura|Equipment|Vehicle|Saga|card|spell|Case|Class|Room|Siege|battle|Spacecraft|Planet)\b/gi,'~');if(tok)return s;s=s.split(f.n).join('~');const a=f.n.split(',')[0];return a.length>3&&a!==f.n?s.replace(new RegExp('\\b'+rxEsc(a)+'\\b(?! token)','g'),'~'):s};
+/* a run of sentences -> {steps, left, full}. full: everything that matters was understood. */
+function tSteps(txt,cx={}){const ss=txt.split(/(?<=\.)\s+(?=[A-Z~•])/).map(s=>tEach(s.trim())).filter(Boolean),steps=[],left=[];let need='',m;
+  for(let i=0;i<ss.length;i++){const s=ss[i].replace(/\.$/,'');if(m=s.match(/^activate only if (you control .+?)(?: and .+)?$/i)){need=m[1];continue}if(TSKIP.test(s))continue;
+    if(/^(?:you may )?search your library/i.test(s)){let j=i,t=s;while(ss[j+1]&&/^(?:reveal|put|then shuffle|shuffle|then put)\b/i.test(ss[j+1])&&/\b(?:shuffle|it|that card|them|those cards|one)\b/.test(ss[j+1]))t+='. '+ss[++j].replace(/\.$/,'');const st=tSearch(cx.n?t.split('~').join(cx.n):t);if(st){steps.push(...st);i=j;continue}
+      /* "for a Forest card and a Plains card" and other wordings: nothing guessed */left.push(s);continue}
+    const last=steps[steps.length-1];
+    if(last&&last.k==='search'&&(m=s.match(/^then if (you control .+?), untap that land$/i))){steps.push({k:'untapif',c:m[1]});continue}
+    if(last&&last.k==='imp'){const r=s.match(/^(until end of turn|until the end of your next turn|this turn), (?:you may )(play|cast) (?:it|them|that card|those cards|(?:the )?(?:exiled )?cards? exiled this way|the exiled cards?)$/i)||s.match(/^you may (play|cast) (?:it|them|that card|those cards|(?:the )?cards? exiled this way|the exiled cards?) (this turn|until end of turn|until the end of your next turn|for as long as (?:it|they) remains? exiled)$/i);
+      if(r){const a=r[1]+' '+r[2];last.t=/next/i.test(a)?1:/as long/i.test(a)?1e6:0;last.co=/\bcast\b/i.test(a);last.play=1;continue}}
+    if(m=[s,ss[i+1]||'',ss[i+2]||''].join('. ').replace(/\.\./g,'.').match(/^(?:look at|reveal) the top (\w+) cards of your library(?:\. |, then )(?:you may )?(?:reveal (.+?) from among them and put (?:it|that card|them|those cards) into your hand|put (\w+) of (?:them|those cards) into your hand|put (.+?) from among them into your hand)(?:,? and|\.(?: then)? put) the rest (on the bottom of your library(?: in (?:a random|any) order)?|into your graveyard)/i)){const w=m[2]||m[4]||(tNum(m[3])>1?m[3]+' cards':tNum(m[3])?'a card':'');if(tNum(m[1])&&w&&!wantOf(w).loose){steps.push({k:'dig',top:tNum(m[1]),w,to:'hand',rest:/grave/.test(m[5])?'gy':'bot',opt:!m[3]});let used=m[0].length-s.length;while(used>0&&ss[i+1])used-=ss[++i].length+1;continue}}
+    const c=tClause(s,cx);if(c)steps.push(...c);else left.push(s)}
+  return{steps,left,need,full:steps.length>0&&!steps.some(x=>x.k==='imp'&&!x.play)&&left.every(x=>TSAFE.test(x)&&!/\b(?:if|unless|instead|X|where|when|whenever)\b/.test(x))}}
+const tClean=s=>s.replace(/\s*\([^)]*\)/g,'').replace(/[“”]/g,'"').replace(/"[^"]*"/g,'""').replace(/\u2212/g,'-');
+/* the price in front of the colon; null when it isn't a price */
+function tPrice(s,f){const r={mana:[],pick:[],hand:[]};if(!/\{|^(?:sacrifice|discard|pay|exile|remove|tap|untap|return|reveal|put|mill|exert)\b/i.test(s))return null;let m;
+  s.split(/, (?!or\b)/).forEach(p=>{p=p.trim();if(/^(?:\{[^}]+\})+$/.test(p))p.match(/\{[^}]+\}/g).forEach(x=>{x=x.slice(1,-1);if(x==='T')r.tap=1;else if(x==='Q')r.hand.push('untap it');else if(x==='E')r.hand.push('pay {E}');else r.mana.push(x)});
+    else if(m=p.match(/^pay (\d+) life$/i))r.life=+m[1];else if(/^sacrifice ~$/i.test(p))r.sac=1;else if(/^discard ~$/i.test(p)){r.dis=1;r.zone='hand'}else if(/^exile ~ from your graveyard$/i.test(p)){r.exs=1;r.zone='gy'}
+    else if((m=p.match(/^discard (\w+) cards?$/i))&&tNum(m[1]))r.pick.push({k:'pick',from:'hand',to:'gy',w:'a card',n:tNum(m[1]),v:'Discard',cost:1});
+    else if((m=p.match(/^sacrifice (an?|another|two|three) (.+)$/i))&&!wantOf('a '+m[2].replace(/(\w)s$/,'$1')).loose)r.pick.push({k:'pick',from:'bf',to:'gy',w:tAn(m[2].replace(/(\w)s$/,'$1')),n:tNum(m[1])||1,oth:/another/i.test(m[1])||undefined,v:'Sacrifice',cost:1});
+    else if((m=p.match(/^remove (\w+) ([+-]\d\/[+-]\d|[a-z]+) counters? from ~$/i))&&tNum(m[1]))r.ctr={t:m[2][0].toUpperCase()+m[2].slice(1),n:tNum(m[1])};
+    else r.hand.push(p.replace(/^\w/,x=>x.toLowerCase()))});return r}
+/* every ability a card has: {kind:'act'|'enter'|'trig', cost, cond, txt, steps, left, full, zone}. Mana abilities with {T} belong to tapOpts. */
+function tAbils(c){let m0;const f=tFace(c),out=[],raw=tClean(tText(c)).split('\n'),add=(o,eff,cx)=>out.push(Object.assign(o,{txt:eff},tSteps(tTilde(eff,f,c.token),{...cx,n:f.n,c})));
+  raw.forEach(l=>{l=l.trim();let m;
+    if(/Planeswalker/.test(f.t)&&(m=l.match(/^([+-]?)(\d+|X): (.+)$/))){add({kind:'act',zone:'bf',cost:{mana:[],pick:[],hand:m[2]==='X'?['pay the X loyalty']:[],loy:m[2]==='X'?0:(m[1]==='-'?-1:1)*+m[2],pw:m[1]+m[2]}},m[3],{});return}
+    if((m=l.match(/^(?:([A-Z][^:{.]*?) — )?([^:.]+): (.+)$/))&&!/^(?:when|whenever|at|if|as)\b/i.test(m[2])){const cost=tPrice(tTilde(m[2],f,c.token),f);if(cost){if(/^add\b/i.test(m[3])&&cost.tap)return;const o={kind:'act',cost,zone:cost.zone||'bf'};if(/^return ~ from your graveyard/i.test(tTilde(m[3],f,c.token)))o.zone='gy';add(o,m[3],{});return}}
+    if(m=l.match(/^([IV]+(?:, [IV]+)*) — (.+)$/)){const r=tSteps(tTilde(m[2],f,c.token),{});if(r.full)out.push({kind:'trig',cond:'Chapter '+m[1],txt:m[2],...r});return}
+    if(m=l.match(/^(?:[A-Z][\w' -]* — )?((?:When|Whenever|At) .+)$/)){const t=m[1];const nc=tTilde(t,f,c.token).match(/^When ~ enters, sacrifice it\. When you do, (.+)$/i);if(nc){const r=tSteps(nc[1],{n:f.n});if(r.full){out.push({kind:'enter',cond:'When this land enters',txt:'sacrifice it, then '+nc[1],...r,steps:[{k:'sacself'},...r.steps]});return}}
+      for(const x of t.matchAll(/, /g)){const cond=t.slice(0,x.index),eff=t.slice(x.index+2),tc=tTilde(cond,f,c.token);if(/\. /.test(cond))break;const en=/^When(?:ever)? ~(?: or [^,]+)? enters(?: the battlefield)?(?: or (?:attacks|dies|leaves the battlefield))?$/i.test(tc),r=tSteps(tTilde(eff,f,c.token),{it:en,n:f.n,c});if(r.full){out.push({kind:en?'enter':/^When you cast ~$/i.test(tc)?'cast':/^When you cycle(?: or discard)? ~$/i.test(tc)?'cyc':'trig',cond,txt:eff,...r});break}}}});
+  if((m0=tClean(tText(c)).match(/(?:^|\n)As [^\n]*? enters, you may pay (\d+) life\. If you don't, it enters tapped/)))out.push({kind:'enter',hide:1,cond:'As it enters',txt:'',steps:[{k:'shock',n:+m0[1]}],left:[],full:true});
+  if(!c.token)(tText(c).replace(/\([^)]*\)/g,'').match(/(?:^|, |\n)[A-Za-z' ]*cycling (?:\{[^}]+\})+/gi)||[]).forEach(x=>{const m=x.replace(/^(?:, |\n)/,'').match(/^(.*?)cycling ((?:\{[^}]+\})+)$/i),w=m[1].trim(),eff=w?`Search your library for a ${/land$/i.test(w)?w.toLowerCase():w} card, reveal it, put it into your hand, then shuffle.`:'Draw a card.';add({kind:'act',cyc:(w||'')+(w?'cycling':'Cycling'),zone:'hand',cost:{mana:m[2].match(/\{[^}]+\}/g).map(y=>y.slice(1,-1)),pick:[],hand:[],dis:1}},eff,{});out[out.length-1].steps.push(...out.filter(a=>a.kind==='cyc').flatMap(a=>a.steps))});
+  return out}
+/* an instant or sorcery as a whole: null unless every line that matters was understood */
+function tSpell(c){const f=tFace(c),steps=[],left=[];let ok=true;tClean(f.o||'').split('\n').forEach(l=>{l=tTilde(l.trim(),f);if(!l||!ok||/^When you cycle\b/.test(l))return;let m;if(m=l.match(/^as an additional cost to cast ~, (.+?)\.$/i)){const p=tPrice(m[1].replace(/^\w/,x=>x.toUpperCase()),f);if(!p||p.hand.length||p.mana.length){ok=false;return}if(p.life)steps.push({k:'life',n:-p.life});steps.push(...p.pick);return}
+    if(!/\.$/.test(l)&&!/•|choose/i.test(l))return;if(/^~ (?:can't be countered|costs)/i.test(l)||/^(?:flashback|kicker|buyback|overload|retrace|cycling|escape|jump-start|madness|convoke|delve|storm|foretell|suspend|rebound|cascade)\b/i.test(l))return;const r=tSteps(l,{spell:1,n:f.n,c});if(!r.full){if(r.steps.length||r.left.some(x=>!TSAFE.test(x)||/\b(?:if|unless|instead|X|where|when|whenever)\b/.test(x))){ok=false;return}}steps.push(...r.steps);left.push(...r.left)});
+  return ok&&steps.some(s=>!s.cost)?{steps,left}:null}
+/* ---- doing it: one step at a time, asking only when there's a choice. Nothing is paid until the first choice is made, so closing the pop-up cancels it. ---- */
+let TRUN=null;
+const tInfoC=c=>{const f=tFace(c);return{n:f.n,t:f.t,mc:f.mc||'',mv:c.token?0:mvOf(c.n),pt:f.pt||''}};
+const tSelfC=s=>{const f=tFind((s&&s.self)||TRUN.id);return f&&f.z==='bf'?f.c:null};
+const tShort=c=>tFace(c).n.split(',')[0];
+const tCanPlay=c=>c.until!=null&&c.until>=T.turn;
+const tEnterSteps=c=>S.tDoes===false?[]:tAbils(c).filter(a=>a.kind==='enter').flatMap(a=>a.steps).filter(s=>s.k!=='shock'||!c.tapped).map(s=>({...s,self:c.id,nm:tShort(c)}));
+function tRun(c,steps,o){TRUN={id:c.id,nm:tShort(c),steps:steps.map(s=>({...s})),say:[],sel:[],last:[],imp:[],...o};tStep()}
+function tUse(c,a,o){tRun(c,[...(a.cost?a.cost.pick:[]),...a.steps],{cost:a.cost,left:a.left,txt:a.txt,none:!a.steps.length,...o})}
+/* a permanent that just arrived does what it says it does when it enters */
+function tCame(c){const s=tEnterSteps(c);if(s.length)tRun(c,s,{paid:true})}
+function tAbPay(c,k){const was=c.tapped;if(k.tap||k.sac)c.tapped=true;const y=tSym(k.mana);y.t='';y.none=false;y.n=y.ps.length+y.phy.length+y.two.length*2+y.gen;const p=payPlan(y);c.tapped=was;return p}
+function tBegin(){if(TRUN.paid)return;TRUN.paid=true;tSnap();const f=tFind(TRUN.id),k=TRUN.cost;if(!f||!k)return;const c=f.c;
+  /* "equal to its power" is counted before the card is sacrificed */
+  if(k.sac)TRUN.steps.forEach(s=>{if(s.cnt&&/^(?:this |its )|counters? on /.test(s.cnt)){s.n*=tCount(s.cnt,c)||0;delete s.cnt}});
+  if(k.mana.length&&tPays()){const p=tAbPay(c,k);if(p.ok){p.l.forEach(t=>{const x=tFind(t.id).c;x.tapped=true;x.gave=0});T.mana=p.P;T.life-=p.life;if(p.l.length)TRUN.say.push('tapped '+tNames(p.l))}else TRUN.say.push('the mana wasn\'t paid')}
+  if(k.life){T.life-=k.life;TRUN.say.push('paid '+k.life+' life')}
+  if(k.ctr||k.loy){c.cs=ctrOf(c);c.ctr=0;const t=k.ctr?k.ctr.t:'Loyalty';c.cs[t]=Math.max(0,(c.cs[t]||0)+(k.ctr?-k.ctr.n:k.loy));if(!c.cs[t]){delete c.cs[t];if(k.loy)tMove(c.id,'gy')}}
+  if(k.tap){c.tapped=true;c.gave=0}if(k.sac||k.dis)tMove(c.id,'gy');if(k.exs)tMove(c.id,'ex')}
+/* what you can choose from right now */
+function tChoices(s,all){const w=wantOf(s.w),fit=c=>w.ok(s.from==='bf'?tInfoC(c):tInfo(c.n));if(s.k==='search')return all?T.lib:T.lib.filter(fit);if(s.k==='dig')return T.lib.slice(0,s.top).filter(c=>all||fit(c));const me=s.self||TRUN.id;return T[s.from].filter(c=>fit(c)&&!(c.id===me&&(s.oth||s.from!=='bf')))}
+function tStep(){while(TRUN&&TRUN.steps.length){const s=TRUN.steps[0];
+    if(s.k==='pick'&&!tChoices(s).length){if(s.cost&&!TRUN.paid){TRUN=null;toast(`You have nothing to ${s.from==='hand'?'discard':'sacrifice'} for that`);return}TRUN.steps.shift();TRUN.say.push({hand:'nothing in your hand fits',gy:'nothing in your graveyard fits',bf:'nothing on the battlefield fits'}[s.from]);continue}
+    if(/^(?:dig|scry|surveil)$/.test(s.k)&&!T.lib.length){TRUN.steps.shift();continue}
+    if(/^(?:search|dig|pick|shock|any)$/.test(s.k)){TRUN.sel=[];TRUN.all=false;if(TRUN.paid)drawTest();tAsk();return}
+    if(s.k==='scry'||s.k==='surveil'){if(TRUN.paid)drawTest();T.ss={mode:s.k,ids:T.lib.slice(0,s.n).map(c=>c.id),to:{},nm:s.nm||TRUN.nm};TRUN.ss=1;tSSSheet();return}
+    tBegin();TRUN.steps.shift();tDoStep(s)}
+  if(TRUN)tFinish()}
+function tDoStep(s){const say=x=>TRUN.say.push(x),c=tSelfC(s),n=s.cnt?s.n*(tCount(s.cnt,c||(tFind(TRUN.id)||{}).c||{n:''})||0):s.n;
+  if(s.k==='draw'){const k=Math.min(n,T.lib.length);tDraw(k);say(k?'drew '+(k>1?k:'a card'):n?'your library is empty':'nothing to draw for')}
+  else if(s.k==='life'){T.life+=n;say((n>0?'gained ':'lost ')+Math.abs(n)+' life')}
+  else if(s.k==='dmg'){const x=n*(s.each?Math.max(1,Math.round((S.tGoal||120)/40)):1),won=tAddDmg(x);say(x+' damage'+(won?', which wins on turn '+won:''))}
+  else if(s.k==='mill'){const k=Math.min(n,T.lib.length);T.gy.push(...T.lib.splice(0,k));say('milled '+k)}
+  else if(s.k==='dhand'){const k=T.hand.length;[...T.hand].forEach(x=>tMove(x.id,'gy'));say('discarded '+k)}
+  else if(s.k==='twist'){[...T.hand,...T.gy].forEach(x=>{if(x.id!==TRUN.id)tMove(x.id,'lib')});tShuf();say('shuffled your hand and graveyard in')}
+  else if(s.k==='shuf'){tShuf();say('shuffled')}
+  else if(s.k==='imp'){const l=T.lib.splice(0,n);l.forEach(x=>{if(s.play){x.until=T.turn+s.t;if(s.co)x.co=1}T.ex.push(x);TRUN.imp.push(x.id)});if(l.length)say('exiled '+tNames(l));else say('your library is empty')}
+  else if(s.k==='ctr'){if(c){c.cs=ctrOf(c);c.ctr=0;c.cs[s.t]=(c.cs[s.t]||0)+n;say(`${n>1?n+' ':''}${s.t} counter${n>1?'s':''} on ${tShort(c)}`)}}
+  else if(s.k==='expl'){if(c)TRUN.after=c.id}
+  else if(s.k==='untap'){if(c){c.tapped=false;c.gave=0}}
+  else if(s.k==='sacself'){if(c){tMove(c.id,'gy');say('sacrificed '+tShort(c))}}
+  else if(s.k==='exself')tMove(TRUN.id,'ex');
+  else if(s.k==='mana'){T.mana=mAdd(T.mana,s.m);say('added '+wubrgList.concat('C').filter(x=>s.m[x]).map(x=>s.m[x]+' '+x).join(' and '))}
+  else if(s.k==='back'){const f=tFind(TRUN.id);if(f&&f.z!=='bf'){tMove(f.c.id,s.to);if(s.tap)f.c.tapped=true;say(s.to==='hand'?'back in your hand':'back on the battlefield');if(s.to==='bf')TRUN.steps.unshift(...tEnterSteps(f.c))}}
+  else if(s.k==='tok'){const k=((TOK[T.deck]||{}).l||[]).find(x=>x.n===s.tk.n&&x.pt===s.tk.pt)||s.tk;for(let i=0;i<s.q;i++){const t=tAddTok(k);if(s.tap)t.tapped=true}say(`made ${s.q>1?s.q+' ':''}${k.n}${k.pt?' '+k.pt:''}`)}
+  else if(s.k==='untapif'){if(tHave(s.c,T.bf.map(tFace),T.bf))TRUN.last.forEach(id=>{const f=tFind(id);if(f&&f.z==='bf')f.c.tapped=false})}}
+const tWhere={bf:'onto the battlefield',hand:'into your hand',gy:'into your graveyard',ex:'into exile',top:'on top of your library',bot:'on the bottom of your library'};
+/* carries out a choice, then goes on */
+function tTake(ids){const s=TRUN.steps[0];tBegin();TRUN.steps.shift();const l=ids.map(id=>(tFind(id)||{}).c).filter(Boolean),names=l.map(tShort),more=[],put=(c,to)=>{if(to==='top'||to==='bot')tMove(c.id,'lib',to==='bot');else{tMove(c.id,to,false,true);if(to==='bf'){if(s.tap)c.tapped=true;more.push(...tEnterSteps(c))}}},list=names.join(' and ');
+  if(s.k==='search'){const top=s.dst[0]==='top';if(top){tShuf();[...l].reverse().forEach(c=>put(c,'top'));T.seen=ids.slice()}else{l.forEach((c,j)=>put(c,s.dst[Math.min(j,s.dst.length-1)]));tShuf()}TRUN.last=ids;
+    TRUN.say.push(!l.length?'took nothing and shuffled':s.dst.length>1?names.map((n,j)=>n+' '+tWhere[s.dst[Math.min(j,1)]]).join(', '):`${list} ${tWhere[s.dst[0]]}`)}
+  else if(s.k==='dig'){const rest=T.lib.slice(0,s.top).filter(c=>!l.includes(c));l.forEach(c=>put(c,'hand'));T.lib=T.lib.filter(c=>!rest.includes(c));if(s.rest==='gy')T.gy.push(...rest);else T.lib.push(...shuffle(rest));T.seen=[];TRUN.say.push(l.length?list+' into your hand':'took nothing')}
+  else if(s.to==='ctr')l.forEach(c=>{c.cs=ctrOf(c);c.ctr=0;c.cs[s.ct]=(c.cs[s.ct]||0)+s.cn;TRUN.say.push(`${s.cn>1?s.cn+' ':''}${s.ct} counter${s.cn>1?'s':''} on ${tShort(c)}`)});
+  else if(s.to==='expl'){if(l[0])TRUN.after=l[0].id}
+  else{(s.to==='top'?[...l].reverse():l).forEach(c=>put(c,s.to));if(l.length)TRUN.say.push(s.v==='Discard'?'discarded '+list:s.v==='Sacrifice'?'sacrificed '+list:list+' '+tWhere[s.to])}
+  TRUN.steps.unshift(...more);tStep()}
+function tFinish(){tBegin();const r=TRUN;TRUN=null;closeSheet();drawTest();if(r.after){A.tExplore({dataset:{id:r.after}});return}
+  const ex=r.imp.map(id=>tFind(id)).filter(f=>f&&f.z==='ex'&&tCanPlay(f.c)).map(f=>f.c),rest=(r.left||[]).filter(x=>!TSAFE.test(x));
+  toast([r.pre,r.say.length?(r.pre?'':r.nm+': ')+r.say.join(', '):'',rest.length?`${r.none?r.nm+' is paid for. ':''}Your part: ${rest.join('. ').split('~').join(r.nm)}`:''].filter(Boolean).join(' · ')||r.nm+' is done');if(ex.length)tImpSheet(ex)}
+const tUntil=c=>c.until>1e5?'for as long as it stays exiled':c.until>T.turn?'until the end of your next turn':'this turn';
+const tPlayBtn=(c,cls)=>{const land=/Land/.test(tFace(c).t);return land&&c.co?'':`<button class="${cls||'sm pri'}" data-act="${land?'tGo':'tCastGo'}" data-id="${c.id}" ${land?'data-to="bf"':''}>${land?'Play land':'Cast'}</button>`};
+/* cards you may play from exile for a while */
+function tImpSheet(l){const one=l.length===1,c=l[0],k=card(c.n);sheet(one?'Exiled '+tShort(c):'Exiled '+l.length+' cards',`${one&&k.img?`<img class="cardimg tcimg" alt="${esc(c.n)}" src="${esc(k.img)}">`:''}<p class="muted small" style="margin:0">You can ${c.co?'cast':'play'} ${one?'it':'these'} ${tUntil(c)}. ${one?'It waits':'They wait'} under Exile until then.</p>${one?'':`<div class="list" style="margin-top:8px">${l.map(x=>`<div class="item"><button class="name ghost" style="text-align:left;color:inherit;padding:0" data-act="peek" data-n="${esc(x.n)}">${esc(x.n)}<br><span class="muted small">${esc(tFace(x).t)}</span></button>${tPlayBtn(x)}</div>`).join('')}</div>`}`,
+  one?`<div class="row"><button class="grow" data-act="close">Later</button>${tPlayBtn(c,'grow pri')}</div>`:'<button data-act="close">Later</button>')}
+/* the pop-up for a choice */
+const tKey=c=>[c.token?'t':'',tFace(c).n,c.tapped?1:'',JSON.stringify(ctrOf(c))].join('|');
+function tAsk(){const s=TRUN.steps[0],nm=s.nm||TRUN.nm,free=TRUN.tapAlt&&!TRUN.paid?`<button data-act="tAbTap" data-id="${TRUN.id}">Just tap it</button>`:'';
+  if(s.k==='shock'){sheet(nm,`<p style="margin:0">Pay ${s.n} life so ${esc(nm)} comes in untapped?</p><p class="muted small" style="margin:6px 0 0">You're at ${T.life} life.</p>`,`<div class="row"><button class="grow" data-act="tShock" data-v="0">Comes in tapped</button><button class="grow pri" data-act="tShock" data-v="${s.n}">Pay ${s.n} life</button></div>`);return}
+  if(s.k==='any'){const d=S.decks.find(x=>x.id===T.deck),id=tIdent(d);sheet('Mana from '+nm,`<p class="muted small" style="margin:0">Pick what it makes.</p><div class="chips">${(id.length?id:wubrgList).map(x=>`<button class="chip" data-act="tAny" data-c="${x}">${pipRow({[x]:s.n})}</button>`).join('')}</div>`);return}
+  const w=wantOf(s.w),lib=s.k!=='pick',l=tChoices(s,TRUN.all),n=Math.min(w.n>1&&lib?w.n:s.n||w.n,l.length),many=n>1,opt=s.k==='search'||s.up||s.opt||w.up,G=new Map();l.forEach(c=>{const k=lib||s.from!=='bf'?c.n:tKey(c);if(!G.has(k))G.set(k,[]);G.get(k).push(c)});
+  const rows=[...G].sort((a,b)=>tFace(a[1][0]).n.localeCompare(tFace(b[1][0]).n)),what=s.w.replace(/^(an?|one) /i,(m,x)=>x.toLowerCase()+' ');TRUN.G=G;TRUN.n=n;
+  const go=s.k==='search'?(s.dst.length>1?`The first one you pick goes ${tWhere[s.dst[0]]}${s.tap?' tapped':''}, the second ${tWhere[s.dst[1]]}.`:`${w.n>1?'They go':'It goes'} ${tWhere[s.dst[0]]}${s.tap?' tapped':''}${s.dst[0]==='top'?' after shuffling':', then you shuffle'}.`):s.k==='dig'?`From the top ${Math.min(s.top,T.lib.length)} cards. The rest go ${tWhere[s.rest]}.`:s.to==='top'&&many?'The first one you pick ends up on top.':'';
+  const title=s.k==='search'?'Search with '+nm:s.k==='dig'?nm+': look at '+s.top:s.v+' '+(s.to==='ctr'?`a ${s.ct} counter`:s.to==='expl'?nm:s.n>1?s.n+' '+what.replace(/^an? /,'').replace(/(\w)$/,'$1s'):what)+(s.v==='Put'?' onto the battlefield':'');
+  const taps=c=>s.k==='search'&&s.dst[0]==='bf'&&!s.tap&&S.tEnter!==false&&tapsIn(tFace(c),T.bf.map(tFace),T.turn);
+  sheet(title,`<p class="muted small" style="margin:0">${lib?(TRUN.all?'Showing every card. ':`Pick ${esc(what)}. `):''}${go}${s.loose?`<br>The card says: “${esc(s.txt.split('~').join(nm))}.”`:''}</p>
+   ${rows.length>14?'<input id="tS" type="search" placeholder="Card name or type" autocomplete="off" aria-label="Filter these cards" style="margin-top:8px">':''}
+   ${rows.length?`<div class="list" id="tSL" style="margin-top:8px">${rows.map(([k,cs],i)=>{const c=cs[0],f=tFace(c),at=TRUN.sel.map((id,j)=>cs.some(x=>x.id===id)?j+1:0).filter(Boolean),pm=/Land/.test(f.t)&&!c.token?(card(c.n).pm||[]):[];
+     return`<button class="item ${at.length?'csel on':''}" data-act="tAbPick" data-i="${i}" data-k="${esc(k)}" data-f="${esc((f.n+' '+f.t).toLowerCase())}" ${many?`aria-pressed="${!!at.length}"`:''}><span class="name">${esc(f.n)}${cs.length>1?` <span class="muted small">×${cs.length}</span>`:''}<br><span class="muted small">${esc(f.t)}${taps(c)?' · comes in tapped':''}${s.from==='bf'&&c.tapped?' · tapped':''}</span></span>${pm.length?`<span class="pips">${pm.filter(x=>/^[WUBRGC]$/.test(x)).slice(0,5).map(x=>`<span class="pip ${x==='C'?'':x}">${x}</span>`).join('')}</span>`:f.mc?pips(f.mc):''}${at.length?`<b class="num">${s.dst&&s.dst.length>1||s.to==='top'?at.join(', '):cs.length>1&&at.length>1?'×'+at.length:'✓'}</b>`:''}</button>`}).join('')}</div>`:`<div class="empty">No ${esc(what.replace(/^an? |^up to \w+ /,''))} left ${s.k==='dig'?'in those cards':'in your library'}.</div>`}
+   ${lib&&!TRUN.all&&(s.k==='search'?T.lib.length:Math.min(s.top,T.lib.length))>l.length?`<button class="sm" style="margin-top:8px" data-act="tAbAll">${s.k==='dig'?'Show all '+Math.min(s.top,T.lib.length)+' cards':'Show every card'}</button>`:''}`,
+   many||opt||!rows.length||free?`<div class="row">${free}${!TRUN.sel.length&&(opt||!rows.length)?`<button class="grow" data-act="tAbDone">${s.k==='search'?'Take nothing and shuffle':'Take nothing'}</button>`:many?`<button class="grow pri" data-act="tAbDone" ${TRUN.sel.length===n||opt?'':'disabled'}>${opt||TRUN.sel.length===n?'Done':`Pick ${n-TRUN.sel.length} more`}</button>`:''}</div>`:'')}
+/* ---- the buttons on a card's pop-up ---- */
+const tSymTxt=s=>esc(s).replace(/\{([^}]+)\}/g,(m,x)=>`<span class="pip ${/^[WUBRG]$/.test(x)?x:''}">${x==='T'?'↷':x.replace('/','')}</span>`);
+function tCostTxt(k){const a=[];if(k.pw)a.push(k.pw.replace('-','−')+' loyalty');if(k.mana.length)a.push(pips(k.mana.map(x=>'{'+x+'}').join('')));if(k.tap)a.push('tap it');if(k.life)a.push(`pay ${k.life} life`);if(k.ctr)a.push(`remove ${k.ctr.n>1?k.ctr.n+' '+esc(k.ctr.t)+' counters':tAn(esc(k.ctr.t.toLowerCase()))+' counter'}`);
+  k.pick.forEach(p=>a.push(p.v.toLowerCase()+' '+(p.n>1?p.n+' '+p.w.replace(/^an? /,'')+'s':p.oth?p.w.replace(/^an? /,'another '):p.w)));if(k.sac)a.push('sacrifice it');if(k.dis)a.push('discard it');if(k.exs)a.push('exile it');k.hand.forEach(x=>a.push(esc(x.split('~').join('it'))));return a.join(', ')}
+/* why it can't be used now (stop), or something to know first (note) */
+function tAbWhy(c,a){const k=a.cost,m=ctrOf(c);if(!k)return{};if(k.tap&&c.tapped)return{stop:'Already tapped.'};if(k.loy<0&&(m.Loyalty||0)<-k.loy)return{stop:`It has ${m.Loyalty||0} loyalty.`};if(k.ctr&&(m[k.ctr.t]||0)<k.ctr.n)return{stop:`It has ${m[k.ctr.t]||0} ${k.ctr.t} counters.`};if(a.need&&tHave(a.need,T.bf.map(tFace),T.bf)===false)return{stop:'Only if '+a.need+'.'};
+  const n=[];if(k.mana.length&&tPays()&&!tAbPay(c,k).ok)n.push('Not enough mana, so it would go unpaid.');if(k.tap&&tSick(c))n.push('Summoning sick this turn.');if(k.hand.length)n.push('Do the rest of the cost yourself.');if(!a.steps.length)n.push('The app pays the cost. The rest is yours to do.');else if(a.left.some(x=>!TSAFE.test(x)))n.push('Part of it is yours to do.');return{note:n.join(' ')}}
+const tAbItem=(c,a,i)=>{const y=tAbWhy(c,a),up=a.txt[0].toUpperCase()+a.txt.slice(1),ct=a.cost?tCostTxt(a.cost):'';return`<button class="item tab" data-act="tAb" data-id="${c.id}" data-i="${i}" ${y.stop?'disabled':''}><span class="name">${a.cyc?`<b>${esc(a.cyc)}</b> `:a.cond?`<span class="muted">${esc(a.cond)}:</span> `:''}${tSymTxt(up)}<br><span class="muted small">${ct?ct[0].toUpperCase()+ct.slice(1)+'. ':''}${esc(y.stop||y.note||'')}</span></span></button>`};
+/* zone: where the card is; which: only some of them */
+function tAbList(c,zone,which){const l=tAbils(c).map((a,i)=>[a,i]).filter(([a])=>!a.hide&&(a.kind==='act'?a.zone===zone:zone==='bf'&&(a.kind==='trig'||a.kind==='enter'))&&(!which||which(a))),act=l.filter(([a])=>a.kind==='act'),tr=l.filter(([a])=>a.kind!=='act');
+  return(act.length?`<label style="margin-top:4px">Use it</label><div class="list">${act.map(([a,i])=>tAbItem(c,a,i)).join('')}</div>`:'')+(tr.length?`<label>When it happens, press it</label><div class="list">${tr.map(([a,i])=>tAbItem(c,a,i)).join('')}</div>`:'')}
+/* a quick tap on something whose tap does more than mana */
+const tTapAb=a=>a.kind==='act'&&a.zone==='bf'&&!!(a.cost.tap||a.cost.sac||a.cost.pw),tTapAbs=c=>/Creature/.test(tFace(c).t)?[]:tAbils(c).filter(tTapAb);
+function tTapAsk(id){const f=tFind(id);if(!f||f.z!=='bf')return;const c=f.c,l=tTapAbs(c);if(l.length===1&&!tAbWhy(c,l[0]).stop&&!l[0].cost.pick.length&&(l[0].steps[0]||{}).k==='search'&&(!l[0].cost.mana.length||tAbPay(c,l[0].cost).ok)){tUse(c,l[0],{tapAlt:true});return}
+  sheet(tFace(c).n,tAbList(c,'bf',tTapAb),`<button data-act="tAbTap" data-id="${id}">Just tap it</button>`)}
 const backOf=n=>{const k=card(n);const bt=k.t.split(' // ')[1]||'';return k.img2||(/Land/.test(bt)&&n.includes(' // '))?{n:n.split(' // ')[1]||n,t:k.t.split(' // ')[1]||k.t,img:k.img2,mc:'',o:k.o,flipped:true}:null};
 const tCard=c=>c.token?c.tk:(c.flip&&backOf(c.n))||card(c.n);
 const tType=c=>{const t=frontOf(tCard(c).t||'');return /Land/.test(t)?'land':/Creature/.test(t)?'creature':'other'};
@@ -5126,12 +5338,12 @@ function drawTest(){tSave();const el=$('#test');if(!T){el.hidden=true;el.innerHT
   const rows=[['other','Other permanents'],['creature','Creatures'],['land','Lands']];
   el.innerHTML=`<div class="tbar tb1"><button class="sm" data-act="tExit">‹ Exit</button><span class="grow" style="text-align:center">Turn <b class="num">${T.turn}</b></span>
      <button class="sm" data-act="tLife" data-d="-1" aria-label="Lose 1 life">−</button><b class="num" style="min-width:30px;text-align:center" title="Life total">${T.life}</b><button class="sm" data-act="tLife" data-d="1" aria-label="Gain 1 life">+</button><button class="sm" data-act="tUndo" ${TU.length?'':'disabled'} aria-label="Undo" title="Undo">${ico('undo')}<span class="tul">Undo</span></button><button class="sm" data-act="tMenu">Menu</button></div>
-   <div class="tbar tb2" style="padding-top:0"><button class="sm" data-act="tLib" data-drop="lib">Library ${T.lib.length}${T.reveal&&T.lib[0]?' · top: '+esc(T.lib[0].n.split(',')[0]):''}</button><button class="sm" data-act="tPile" data-z="gy" data-drop="gy">Graveyard ${T.gy.length}</button><button class="sm" data-act="tPile" data-z="ex" data-drop="ex">Exile ${T.ex.length}</button>
+   <div class="tbar tb2" style="padding-top:0"><button class="sm" data-act="tLib" data-drop="lib">Library ${T.lib.length}${T.reveal&&T.lib[0]?' · top: '+esc(T.lib[0].n.split(',')[0]):''}</button><button class="sm" data-act="tPile" data-z="gy" data-drop="gy">Graveyard ${T.gy.length}</button><button class="sm" data-act="tPile" data-z="ex" data-drop="ex">Exile ${T.ex.length}${(n=>n?` · <b>${n} to play</b>`:'')(T.ex.filter(tCanPlay).length)}</button>
      <button class="sm" data-act="tDmgOpen" title="Damage dealt to opponents" aria-label="Damage dealt: ${T.dmg||0}">${ico('sword')}<span class="tul">Damage</span> ${T.dmg||0}</button><button class="sm" data-act="tCurveOpen" title="Curve plan" aria-label="Curve plan">${ico('curve')}<span class="tul">Curve</span></button>
      ${T.cmd.map(c=>`<button class="sm go" data-act="tCast" data-id="${c.id}">Cast ${esc(frontOf(c.n).split(',')[0])}${T.tax[c.n]?' (+'+T.tax[c.n]+')':''}</button>`).join('')}</div>
       ${T.phase==='open'||T.phase==='bottom'?tOpenScreen():''}
    <div class="tzone">${rows.map(([k,l])=>{const cs=T.bf.filter(c=>tType(c)===k);return`<div class="trow tr-${k}" data-drop="bf"><h3>${l} · ${cs.length}${k==='land'&&T.phase==='play'?`<span class="${T.drops?'':'tcan'}">${T.drops?(T.drops>1?T.drops+' lands':'Land')+' played this turn':'No land played yet'}</span>`:''}</h3><div class="tcards${cs.length?'':' none'}" data-sc="${k}">${cs.map(c=>tTile(c,'div',`data-bf="${c.id}" role="button" tabindex="0"`)).join('')||'<span class="small tdim">Empty</span>'}</div></div>`}).join('')}
-     <p class="small tdim" style="margin:0;text-align:center">${document.documentElement.classList.contains('desk')?'Click a card to tap or untap it. Right-click for more. Drag cards between your hand, the battlefield, graveyard, exile and library. Double-click a card in hand to play it. Keys: D draw · U untap · N next turn · Z undo · Esc exit.':'Tap a card in your hand to cast it. Tap a card on the battlefield to tap it (lands and rocks add their mana), and again to take that back. Drag cards up or down to move them. ⋯ has counters and more.'}</p></div>
+     <p class="small tdim" style="margin:0;text-align:center">${document.documentElement.classList.contains('desk')?'Click a card to tap or untap it. Right-click for more. Drag cards between your hand, the battlefield, graveyard, exile and library. Double-click a card in hand to play it. Keys: D draw · U untap · N next turn · Z undo · Esc exit.':'Tap a card in your hand to cast it. Tap a card on the battlefield to tap it (lands and rocks add their mana), and again to take that back. Drag cards up or down to move them. ⋯ has its abilities, counters and more.'}</p></div>
    <div class="tbar tpool" style="padding-bottom:0">${pool.map(x=>`<button class="sm" data-act="tMana" data-c="${x}" aria-label="${x} mana in pool"><span class="pip ${x==='C'?'':x}">${x}</span> <b class="num">${T.mana[x]||0}</b></button>`).join('')}<button class="sm" data-act="tManaMode" aria-pressed="${T.minus}">${T.minus?'Taps spend':'Taps add'}</button></div>
    <div class="thand" data-drop="hand"><div class="tbar" style="padding:0 2px 6px"><b class="grow">Hand · ${T.hand.length}</b><button class="sm" data-act="tToken">Token</button><button class="sm" data-act="tUntap">Untap</button><button class="sm" data-act="tDraw1">Draw</button><button class="sm go" data-act="tNext">Next turn</button></div>
      <div class="tcards" data-sc="hand">${T.hand.map(c=>tTile(c,'button',`data-act="tHand" data-id="${c.id}"`)).join('')||'<span class="small tdim">No cards in hand</span>'}</div></div>`;
@@ -5148,7 +5360,7 @@ function tHandSheet(id){const f=tFind(id);if(!f)return;const c=f.c,cz=f.z==='cmd
   const comesIn=x=>S.tEnter!==false&&tapsIn(x,T.bf.map(tFace),T.turn)?'comes in tapped':'';
   const note=land?[T.drops?'You already played a land this turn.':'',comesIn(face)?'It comes in tapped.':''].filter(Boolean).join(' '):K?tPayLine(K,p):'';
   sheet(k.n,`${k.img?`<img class="cardimg tcimg" alt="${esc(k.n)}" src="${esc(k.img)}">`:''}${flipBtn(k)}<div class="row wrapf"><b class="grow">${esc(frontOf(k.t))}</b>${pips(face.mc||'')}${tax?`<span class="small muted">+${tax} tax</span>`:''}</div>${note?`<p class="small ${p&&!p.ok?'twarn':'muted'}" style="margin:4px 0 0">${esc(note)}</p>`:''}
-   <div class="list" style="margin-top:8px">${bk&&oland?tBtn(`Play ${esc(other.n)} as a land${comesIn(other)?' <span class="muted small">'+comesIn(other)+'</span>':''}`,id,'bf','data-flip="1"'):other?`<button class="item" data-act="tCastGo" data-id="${id}" data-flip="1">Cast ${esc(other.n)}${adv?' <span class="muted small">goes to exile, cast the creature from there later</span>':''}${p2&&!p2.ok?' <span class="muted small">not enough mana</span>':''}</button>`:''}${land||spell?'':tBtn('Put onto the battlefield without casting it',id,'bf')}${cz?tBtn('To hand',id,'hand')+tBtn('To the graveyard',id,'gy'):tBtn('Discard',id,'gy')}${tBtn('Exile',id,'ex')}${cz?'':tBtn('Top of library',id,'lib')+tBtn('Bottom of library',id,'lib','data-b="1"')+tCmdBtn(c)}</div>`,
+   ${cz?'':tAbList(c,'hand')}<div class="list" style="margin-top:8px">${bk&&oland?tBtn(`Play ${esc(other.n)} as a land${comesIn(other)?' <span class="muted small">'+comesIn(other)+'</span>':''}`,id,'bf','data-flip="1"'):other?`<button class="item" data-act="tCastGo" data-id="${id}" data-flip="1">Cast ${esc(other.n)}${adv?' <span class="muted small">goes to exile, cast the creature from there later</span>':''}${p2&&!p2.ok?' <span class="muted small">not enough mana</span>':''}</button>`:''}${land||spell?'':tBtn('Put onto the battlefield without casting it',id,'bf')}${cz?tBtn('To hand',id,'hand')+tBtn('To the graveyard',id,'gy'):tBtn('Discard',id,'gy')}${tBtn('Exile',id,'ex')}${cz?'':tBtn('Top of library',id,'lib')+tBtn('Bottom of library',id,'lib','data-b="1"')+tCmdBtn(c)}</div>`,
    land?`<button class="pri" data-act="tGo" data-id="${id}" data-to="bf">Play land</button>`:`<button class="pri" data-act="tCastGo" data-id="${id}">${p&&!p.ok?'Cast without paying':'Cast'}</button>`)}
 const tCmdBtn=(c,extra)=>T.cmdNames.includes(c.n)&&!c.token?tBtn('To the command zone',c.id,'cmd',extra||''):'';
 /* counters worth offering on a card: the ones its own text mentions, then the usual ones for its type */
@@ -5158,16 +5370,16 @@ function tCtrPicks(c){const f=tFace(c),out=[];const add=x=>{if(x&&!out.includes(
 function tBfSheet(id){const f=tFind(id);if(!f||f.z!=='bf')return;const c=f.c;const k=tCard(c),face=tFace(c),p0=tPT(c);
   const m=ctrOf(c);const net=tNet(c);const pt=net&&/^-?\d+\/-?\d+$/.test(p0)?p0.split('/').map(x=>+x+net).join('/'):'';const isCr=/Creature/.test(face.t);
   const have=Object.entries(m).filter(([,n])=>n),makes=!c.tapped&&tapOpts(c).length;
-  sheet(k.n+(p0?' '+(pt||p0):''),`${pt?`<p class="muted small" style="margin:0">${esc(p0)} with counters → <b>${pt}</b></p>`:''}
+  sheet(k.n+(p0?' '+(pt||p0):''),`${pt?`<p class="muted small" style="margin:0">${esc(p0)} with counters → <b>${pt}</b></p>`:''}${tAbList(c,'bf')}
    <label style="margin-top:4px">Counters</label>${have.map(([t,n])=>`<div class="row"><span class="grow">${esc(t)}</span><button class="sm" data-act="tCtr" data-id="${id}" data-t="${esc(t)}" data-d="-1" aria-label="Remove a ${esc(t)} counter">−</button><b class="num" style="min-width:26px;text-align:center">${n}</b><button class="sm" data-act="tCtr" data-id="${id}" data-t="${esc(t)}" data-d="1" aria-label="Add a ${esc(t)} counter">+</button></div>`).join('')}
    <div class="chips" style="margin-top:4px">${tCtrPicks(c).filter(t=>!m[t]).map(t=>`<button class="chip" data-act="tCtr" data-id="${id}" data-t="${esc(t)}" data-d="1">${/^[+-]/.test(t)?'':'+ '}${esc(t)}</button>`).join('')}<button class="chip" data-act="tCtrNew" data-id="${id}">Other…</button></div>
    <div class="list" style="margin-top:8px">${makes?`<button class="item" data-act="tTapFor" data-id="${id}">Tap for mana</button>`:''}<button class="item" data-act="tTapOne" data-id="${id}">${c.tapped?'Untap':makes?'Tap without adding mana':'Tap'}</button>${c.token?`<button class="item" data-act="tTokCopy" data-id="${id}">Make another one</button>`:`<button class="item" data-act="tClone" data-id="${id}">Make a token copy</button>`}${isCr&&T.exp?`<button class="item" data-act="tExplore" data-id="${id}">Explore <span class="muted small">reveal the top card: a land goes to your hand, anything else gives a +1/+1 counter</span></button>`:''}${!c.token&&backOf(c.n)?`<button class="item" data-act="tFlip" data-id="${id}">Flip to the other side</button>`:''}
    ${c.token?tBtn('Remove token',id,'gy')
      :`${tCmdBtn(c)}${tBtn('To the graveyard',id,'gy')}${tBtn('Exile',id,'ex')}${tBtn('Return to hand',id,'hand')}${tBtn('Top of library',id,'lib')}${tBtn('Bottom of library',id,'lib','data-b="1"')}<button class="item" data-act="peek" data-n="${esc(c.n)}">Read the card</button>`}</div>`)}
 function tPileSheet(z){const nm=z==='gy'?'Graveyard':'Exile';const cs=T[z];
-  sheet(nm+' · '+cs.length,cs.length?`<div class="list">${cs.map(c=>`<button class="item" data-act="tPileCard" data-id="${c.id}" data-z="${z}"><span class="name">${esc(c.n)}</span><span class="muted small">${esc(frontOf(card(c.n).t))}</span></button>`).join('')}</div>`:`<div class="empty">Nothing in ${nm.toLowerCase()}.</div>`)}
+  sheet(nm+' · '+cs.length,cs.length?`<div class="list">${cs.map(c=>`<button class="item" data-act="tPileCard" data-id="${c.id}" data-z="${z}"><span class="name">${esc(c.n)}</span><span class="muted small">${z==='ex'&&tCanPlay(c)?`<b>${c.co?'Cast':'Play'} it ${tUntil(c)}</b>`:esc(frontOf(card(c.n).t))}</span></button>`).join('')}</div>`:`<div class="empty">Nothing in ${nm.toLowerCase()}.</div>`)}
 function tSSSheet(){const ss=T.ss;const sc=ss.mode==='scry';const opts=sc?[['top','Top'],['bottom','Bottom']]:[['top','Top'],['gy','Graveyard']];
-  sheet((sc?'Scry ':'Surveil ')+ss.ids.length,`<p class="muted small" style="margin:0">Top card first. Pick where each one goes; cards you keep on top stay in this order (↑ moves one up).</p>
+  sheet((ss.nm?ss.nm+': ':'')+(sc?(ss.nm?'scry ':'Scry '):ss.nm?'surveil ':'Surveil ')+ss.ids.length,`<p class="muted small" style="margin:0">Top card first. Pick where each one goes; cards you keep on top stay in this order (↑ moves one up).</p>
    <div class="list">${ss.ids.map((id,i)=>{const c=T.lib.find(x=>x.id===id);if(!c)return'';const to=ss.to[id]||'top';return`<div class="item" style="gap:8px;flex-wrap:wrap"><button class="name ghost" style="text-align:left;color:inherit;padding:0;flex:1 1 140px" data-act="peek" data-n="${esc(c.n)}">${esc(c.n)}<br><span class="muted small">${esc(frontOf(card(c.n).t))}</span></button><span class="row" style="gap:4px">${i?`<button class="sm" data-act="tSSup" data-id="${id}" aria-label="Move up">↑</button>`:''}${opts.map(([v,l])=>`<button class="sm ${to===v?'pri':''}" data-act="tSSto" data-id="${id}" data-v="${v}" aria-pressed="${to===v}">${l}</button>`).join('')}</span></div>`}).join('')}</div>`,
    `<button class="pri" data-act="tSSdone">Done</button>`)}
 const KEEP0={minL:2,maxL:5,early:1,mv:3,ramp:true,need:'none',free:true,cmd:false,cz:true};
@@ -5327,7 +5539,8 @@ async function loadTokens(d){const key=d.id,names=[...new Set([...d.cmd,...main(
       const pt=c.power!=null?c.power+'/'+c.toughness:'';const k=c.name+'|'+c.type_line+'|'+pt;if(seen.has(k))return;seen.add(k);out.push({n:c.name,t:c.type_line||'Token',pt,o:c.oracle_text||f.oracle_text||'',img:iu.normal||''})})}
     me.l=out.sort((a,b)=>a.n.localeCompare(b.n));me.st='ok'}catch(e){me.st='fail'}
   if(T&&T.deck===key&&TOK[key]===me&&UI.tokOpen&&!$('#sheet').hidden)A.tToken()}
-function tMakeToken(tk){const c={id:'t'+(T.k++),token:true,tk,tapped:false,ctr:0,cs:{},sick:T.turn};if(S.tEnter!==false)c.cs=tEnterCtrs(c);T.bf.push(c);drawTest();toast('Created '+tk.n+(tk.pt?' '+tk.pt:''))}
+function tAddTok(tk){const c={id:'t'+(T.k++),token:true,tk,tapped:false,ctr:0,cs:{},sick:T.turn};if(S.tEnter!==false)c.cs=tEnterCtrs(c);T.bf.push(c);return c}
+function tMakeToken(tk){const c=tAddTok(tk);drawTest();toast('Created '+tk.n+(tk.pt?' '+tk.pt:''));return c}
 /* computer: hover over any card name to see the card */
 let hovT=null,hovN='';
 function hovName(e){const x=e.closest&&e.closest('[data-n],[data-bf],.tc[data-id],.tc[title]');if(!x)return'';if(x.dataset.n)return x.dataset.n;const id=x.dataset.bf||x.dataset.id;if(id&&T){const f=tFind(id);if(f)return tCard(f.c).n}return x.getAttribute('title')||''}
@@ -5340,7 +5553,7 @@ const deskT=()=>T&&document.documentElement.classList.contains('desk');
 document.addEventListener('dragstart',ev=>{const e=ev.target.closest&&ev.target.closest('#test .tc');if(!e||!deskT())return;const id=e.dataset.bf||e.dataset.id;if(!id)return;ev.dataTransfer.setData('text/plain',id);ev.dataTransfer.effectAllowed='move';e.classList.add('dragging');$('#hov').style.display='none'});
 document.addEventListener('dragend',ev=>{document.querySelectorAll('#test .dragging,#test .tdrop').forEach(x=>x.classList.remove('dragging','tdrop'))});
 const dropZone=t=>t.closest&&t.closest('#test [data-drop]');
-function tDropTo(id,to){const f=tFind(id);if(!f||!to)return;if(f.z===to&&to!=='lib')return;tDo(()=>{if(f.z==='hand'&&to==='bf'&&!/Land/.test(tFace(f.c).t))tCastCard(id);else{tMove(id,to);drawTest()}})}
+function tDropTo(id,to){const f=tFind(id);if(!f||!to)return;if(f.z===to&&to!=='lib')return;tDo(()=>{if(f.z==='hand'&&to==='bf'&&!/Land/.test(tFace(f.c).t))tCastCard(id);else{const from=f.z;tMove(id,to);drawTest();if(to==='bf'&&from!=='bf')tCame(f.c)}})}
 /* touch drag: drag a card up or down to another zone (sideways still scrolls the row) */
 let tdg=null,tdgAt=0;
 document.addEventListener('pointerdown',ev=>{if(!T||ev.pointerType==='mouse'||ev.target.closest('.tmore'))return;const e=ev.target.closest('#test .tc');if(!e)return;const id=e.dataset.bf||e.dataset.id;if(!id)return;tdg={id,x:ev.clientX,y:ev.clientY,el:e,on:false}},true);
@@ -5373,9 +5586,9 @@ Object.assign(A,{
   tExit(){tLeave('Left the test game')},
   tMenu(){const on=(v,a,l,s)=>`<div class="row"><span class="grow">${l}<br><span class="muted small">${s}</span></span><button class="sm" data-act="tOpt" data-k="${a}" aria-pressed="${v}">${v?'On':'Off'}</button></div>`;const d=S.decks.find(x=>x.id===T.deck);
     sheet('Tester menu',`<div class="list"><button class="item" data-act="tRestart">Start over with a new hand</button><button class="item" data-act="tLib">Library: look, draw, scry, surveil, mill, search, shuffle</button><button class="item" data-act="tToken">Create a token</button><button class="item" data-act="tCurveOpen">Curve plan</button></div>
-     <label>How the tester plays</label><div style="display:grid;gap:10px">${on(T.auto,'auto','Tapping lands and rocks adds mana','Off: cards just turn sideways')}${on(S.tPay!==false,'pay','Casting pays for the card','Uses your mana pool, then taps what it needs')}${on(S.tEnter!==false,'enter','Cards come in the way they\'re printed','Tapped lands, loyalty, counters, sagas and cards that stay tapped')}${on(d.oddsDraw!==false,'draw','Draw a card on turn 1','Everyone does in games with three or more players. Your odds use this too')}</div>
+     <label>How the tester plays</label><div style="display:grid;gap:10px">${on(T.auto,'auto','Tapping a card uses it','Lands and rocks add mana, fetch lands search, tokens like Junk open their ability. Off: cards just turn sideways')}${on(S.tPay!==false,'pay','Casting pays for the card','Uses your mana pool, then taps what it needs')}${on(S.tEnter!==false,'enter','Cards come in the way they\'re printed','Tapped lands, loyalty, counters, sagas and cards that stay tapped')}${on(S.tDoes!==false,'does','Cards do what they say when you play them','Searching, drawing, scrying, making tokens and life totals, when the app can read the whole card. Other abilities are buttons under ⋯ on the card')}${on(d.oddsDraw!==false,'draw','Draw a card on turn 1','Everyone does in games with three or more players. Your odds use this too')}</div>
      <div class="list" style="margin-top:10px"><button class="item danger" data-act="tQuit">Exit the tester</button></div>`)},
-  tOpt(e){const k=e.dataset.k,d=S.decks.find(x=>x.id===T.deck);if(k==='auto'){T.auto=!T.auto;S.tAuto=T.auto;save(false)}else if(k==='draw'){d.oddsDraw=d.oddsDraw===false;save()}else{const n=k==='pay'?'tPay':'tEnter';S[n]=S[n]===false;save(false)}drawTest();A.tMenu()},
+  tOpt(e){const k=e.dataset.k,d=S.decks.find(x=>x.id===T.deck);if(k==='auto'){T.auto=!T.auto;S.tAuto=T.auto;save(false)}else if(k==='draw'){d.oddsDraw=d.oddsDraw===false;save()}else{const n=k==='pay'?'tPay':k==='does'?'tDoes':'tEnter';S[n]=S[n]===false;save(false)}drawTest();A.tMenu()},
   tRestart(){const g=T,u=TU;closeSheet();testStart(S.decks.find(x=>x.id===T.deck));if(g.phase==='play')toastUndo('Started over',()=>{if(T&&T.deck!==g.deck)return;T=g;TU=u;closeSheet();drawTest()})},
   tQuit(){closeSheet();A.tExit()},
   tLife(e){T.life+=+e.dataset.d;drawTest()},
@@ -5398,7 +5611,7 @@ Object.assign(A,{
   tCast(e){const f=tFind(e.dataset.id);if(!f)return;if(tPays()&&!payPlan(tCost(f.c,true)).ok)tHandSheet(f.c.id);else tCastCard(f.c.id)},
   tCastGo(e){tCastCard(e.dataset.id,e.dataset.flip)},
   tHand(e){const id=e.dataset.id;if(deskT()){clearTimeout(window.__th);window.__th=setTimeout(()=>tHandSheet(id),260);return}tHandSheet(id)},
-  tGo(e){const f=tFind(e.dataset.id);if(!f)return;const d=e.dataset;if(d.flip)f.c.flip=true;const top=d.shuf&&d.to==='lib';if(top)tShuf();tMove(d.id,d.to,!!d.b);if(d.tap)f.c.tapped=true;if(top){T.seen=[d.id];toast('Shuffled, then put on top')}else if(d.shuf){tShuf();toast('Library shuffled')}drawTest();if(d.back==='lib')tLibSheet();else if(d.back)tPileSheet(d.back);else closeSheet()},
+  tGo(e){const f=tFind(e.dataset.id);if(!f)return;const d=e.dataset;if(d.flip)f.c.flip=true;const top=d.shuf&&d.to==='lib';if(top)tShuf();tMove(d.id,d.to,!!d.b);if(d.tap)f.c.tapped=true;if(top){T.seen=[d.id];toast('Shuffled, then put on top')}else if(d.shuf){tShuf();toast('Library shuffled')}drawTest();if(d.back==='lib')tLibSheet();else if(d.back)tPileSheet(d.back);else closeSheet();if(d.to==='bf'&&f.z!=='bf')tCame(f.c)},
   tCtr(e){const f=tFind(e.dataset.id);if(!f)return;const c=f.c;const t=e.dataset.t||'+1/+1';c.cs=c.cs||{};if(c.ctr){c.cs['+1/+1']=(c.cs['+1/+1']||0)+c.ctr;c.ctr=0}c.cs[t]=Math.max(0,(c.cs[t]||0)+(+e.dataset.d));if(!c.cs[t])delete c.cs[t];drawTest();tBfSheet(c.id)},
   tCtrNew(e){sheet('Another counter',`<div class="chips">${CTRS.map(([t])=>`<button class="chip" data-act="tCtr" data-id="${e.dataset.id}" data-t="${t}" data-d="1">${t}</button>`).join('')}</div><label for="tCn">Something else</label><input id="tCn" placeholder="e.g. Quest, Ki, Fade" autocomplete="off">`,`<button class="pri" data-act="tCtrNewGo" data-id="${e.dataset.id}">Add</button>`)},
   tCtrNewGo(e){const t=$('#tCn').value.trim();if(!t)return;A.tCtr({dataset:{id:e.dataset.id,t,d:1}})},
@@ -5413,11 +5626,11 @@ Object.assign(A,{
   reqDel(e){const d=S.decks.find(x=>x.id===T.deck);const r=keepOf(d);r.req.splice(+e.dataset.i,1);d.keep=r;save();drawTest();keepSheet()},
   keepCutSet(v){UI.keepCut=v;keepSheet()},
   keepReset(){const d=S.decks.find(x=>x.id===T.deck);d.keep={...KEEP0};save();drawTest();keepSheet()},
-  tUndo(){const s0=TU.pop();if(!s0)return;const{auto,minus,reveal}=T;T=Object.assign(JSON.parse(s0),{auto,minus,reveal});closeSheet();drawTest();toast('Undone')},
+  tUndo(){const s0=TU.pop();if(!s0)return;TRUN=null;const{auto,minus,reveal}=T;T=Object.assign(JSON.parse(s0),{auto,minus,reveal});closeSheet();drawTest();toast('Undone')},
   tTapMana(e){const f=tFind(e.dataset.id),o=f&&tapOpts(f.c)[+e.dataset.i];if(!o)return;closeSheet();tTapDo(f.c,o);drawTest()},
   tTapFor(e){const f=tFind(e.dataset.id);if(!f)return;closeSheet();const os=tapOpts(f.c);if(os.length!==1||os[0].sac||!tTapDo(f.c,os[0]))tManaSheet(f.c.id);drawTest()},
   tDrawN(){if(tNone())return;const n=tN();tDraw(n);drawTest();tLibSheet();toast('Drew '+n)},
-  tClone(e){const f=tFind(e.dataset.id);if(!f)return;const k=tFace(f.c);tMakeToken({n:k.n,t:'Token '+k.t,pt:k.pt||'',o:k.o||'',mc:k.mc||'',img:tCard(f.c).img||''});closeSheet()},
+  tClone(e){const f=tFind(e.dataset.id);if(!f)return;const k=tFace(f.c);tMakeToken({n:k.n,t:'Token '+k.t,pt:k.pt||'',o:k.o||'',mc:k.mc||'',img:tCard(f.c).img||''});closeSheet();tCame(T.bf[T.bf.length-1])},
   tDmgOpen(){tDmgSheet()},
   tCurveOpen(){tCurveSheet()},
   tDmg(e){const won=tAddDmg(+e.dataset.d);if(won)toast('You would have won on turn '+won);drawTest();tDmgSheet()},
@@ -5429,25 +5642,33 @@ Object.assign(A,{
     sheet('Explore: '+top.n,`${k.img?`<img class="cardimg" alt="${esc(top.n)}" src="${esc(k.img)}">`:''}<p class="muted small" style="margin:0">Not a land, so ${esc(tCard(f.c).n)} got a +1/+1 counter. Keep this card on top or put it in your graveyard.</p>`,
       `<div class="row"><button class="grow" data-act="tExKeep">Keep on top</button><button class="grow pri" data-act="tExYard">Graveyard</button></div>`)},
   tExKeep(){closeSheet()},tExYard(){if(T.lib.length)T.gy.push(T.lib.shift());drawTest();closeSheet();toast('Put in your graveyard')},
-  tSS(e){if(tNone())return;const mode=e.dataset.m;const n=tN();T.ss={mode,ids:T.lib.slice(0,n).map(c=>c.id),to:{}};tSSSheet()},
+  tSS(e){if(tNone())return;TRUN=null;const mode=e.dataset.m;const n=tN();T.ss={mode,ids:T.lib.slice(0,n).map(c=>c.id),to:{}};tSSSheet()},
   tSSto(e){T.ss.to[e.dataset.id]=e.dataset.v;tSSSheet()},
   tSSup(e){const a=T.ss.ids,i=a.indexOf(e.dataset.id);if(i>0){[a[i-1],a[i]]=[a[i],a[i-1]]}tSSSheet()},
-  tSSdone(){const ss=T.ss;const by=id=>T.lib.find(c=>c.id===id);const cs=ss.ids.map(by).filter(Boolean);T.lib=T.lib.filter(c=>!ss.ids.includes(c.id));
+  tSSdone(){const ss=T.ss,run=TRUN&&TRUN.ss?TRUN:null;/* part of a card's ability: one Undo takes back all of it */if(run){TU.pop();run.ss=0;tBegin()}const by=id=>T.lib.find(c=>c.id===id);const cs=ss.ids.map(by).filter(Boolean);T.lib=T.lib.filter(c=>!ss.ids.includes(c.id));
     const top=cs.filter(c=>!ss.to[c.id]||ss.to[c.id]==='top'),bot=cs.filter(c=>ss.to[c.id]==='bottom'),gy=cs.filter(c=>ss.to[c.id]==='gy');
-    T.lib=[...top,...T.lib,...bot];T.gy.push(...gy);T.ss=null;T.seen=[];drawTest();closeSheet();toast((ss.mode==='scry'?'Scried ':'Surveilled ')+cs.length+(bot.length?' · '+bot.length+' to the bottom':'')+(gy.length?' · '+gy.length+' to the graveyard':''))},
+    T.lib=[...top,...T.lib,...bot];T.gy.push(...gy);T.ss=null;T.seen=[];const did=(ss.mode==='scry'?'Scried ':'Surveilled ')+cs.length+(bot.length?' · '+bot.length+' to the bottom':'')+(gy.length?' · '+gy.length+' to the graveyard':'');
+    if(run){run.say.push(did[0].toLowerCase()+did.slice(1));run.steps.shift();tStep();return}drawTest();closeSheet();toast(did)},
   tReveal(){T.reveal=!T.reveal;drawTest();tLibSheet()},
   tFlip(e){const f=tFind(e.dataset.id);if(!f)return;f.c.flip=!f.c.flip;if(S.tEnter!==false){const cs=tEnterCtrs(f.c);['Loyalty','Defense','Lore'].forEach(t=>{const has=ctrOf(f.c)[t];if(cs[t]&&!has)f.c.cs={...f.c.cs,[t]:cs[t]};else if(has&&!cs[t]){f.c.cs={...f.c.cs};delete f.c.cs[t]}})}drawTest();closeSheet()},
   tTapOne(e){const f=tFind(e.dataset.id);if(!f)return;f.c.tapped=!f.c.tapped;f.c.gave=0;drawTest();closeSheet()},
+  tAb(e){const f=tFind(e.dataset.id),a=f&&tAbils(f.c)[+e.dataset.i];if(!a)return;closeSheet();tUse(f.c,a)},
+  tAbTap(e){const f=tFind(e.dataset.id);TRUN=null;closeSheet();if(f)tDo(()=>{f.c.tapped=true;f.c.gave=0;drawTest()})},
+  tAbAll(){if(!TRUN)return;TRUN.all=true;tAsk()},
+  tAbPick(e){const cs=TRUN&&TRUN.G.get(e.dataset.k);if(!cs)return;if(TRUN.n===1){tTake([cs[0].id]);return}const at=cs.filter(c=>TRUN.sel.includes(c.id)),next=cs.find(c=>!TRUN.sel.includes(c.id));if(next&&TRUN.sel.length<TRUN.n)TRUN.sel.push(next.id);else if(at.length)TRUN.sel=TRUN.sel.filter(id=>!at.some(c=>c.id===id));else toast(TRUN.n+' is the most you can take');const q=$('#tS'),v=q?q.value:'';tAsk();if(v){$('#tS').value=v;$('#tS').dispatchEvent(new Event('input',{bubbles:true}))}},
+  tAbDone(){if(TRUN)tTake(TRUN.sel.slice())},
+  tShock(e){if(!TRUN)return;const s=TRUN.steps.shift(),f=tFind(s.self||TRUN.id),v=+e.dataset.v;if(v){T.life-=v;TRUN.say.push('paid '+v+' life')}else if(f){f.c.tapped=true;TRUN.say.push('comes in tapped')}tStep()},
+  tAny(e){if(!TRUN)return;tBegin();const s=TRUN.steps.shift();T.mana=mAdd(T.mana,{[e.dataset.c]:s.n});TRUN.say.push('added '+s.n+' '+e.dataset.c);tStep()},
   tTokCopy(e){const f=tFind(e.dataset.id);if(f)tMakeToken(f.c.tk)},
   tPile(e){tPileSheet(e.dataset.z)},
   tPileCard(e){const id=e.dataset.id,z=e.dataset.z;const f=tFind(id);if(!f)return;const back=z==='lib'?'':`data-back="${z}"`;const sh=z==='lib'?'data-shuf="1"':'';
-    sheet(f.c.n,`${card(f.c.n).img?`<img class="cardimg" alt="${esc(f.c.n)}" src="${esc(card(f.c.n).img)}">`:''}${z==='lib'?'<p class="muted small" style="margin:0">Taking a card this way shuffles the library.</p>':''}
-     <div class="list">${z!=='lib'&&!/Land/.test(tFace(f.c).t)?`<button class="item" data-act="tCastGo" data-id="${id}">Cast it from here</button>`:''}${tBtn('To hand',id,'hand',back+sh)}${tBtn('Onto the battlefield',id,'bf',back+sh)}${/Land/.test(tFace(f.c).t)?tBtn('Onto the battlefield tapped',id,'bf','data-tap="1" '+back+sh):''}${z==='lib'?tBtn('Shuffle, then put it on top',id,'lib',sh):''}${tCmdBtn(f.c,back+sh)}${z==='lib'?'':tBtn('Top of library',id,'lib',back)}${z==='lib'?'':tBtn('Bottom of library',id,'lib','data-b="1" '+back)}${z==='gy'?'':tBtn('To the graveyard',id,'gy',back+sh)}${z==='ex'?'':tBtn('Exile',id,'ex',back+sh)}</div>`)},
+    sheet(f.c.n,`${card(f.c.n).img?`<img class="cardimg" alt="${esc(f.c.n)}" src="${esc(card(f.c.n).img)}">`:''}${z==='lib'?'<p class="muted small" style="margin:0">Taking a card this way shuffles the library.</p>':''}${z==='ex'&&tCanPlay(f.c)?`<p class="small" style="margin:0 0 6px">You can ${f.c.co?'cast':'play'} it ${tUntil(f.c)}.</p>`:''}${z==='gy'?tAbList(f.c,'gy'):''}
+     <div class="list">${z!=='lib'&&!/Land/.test(tFace(f.c).t)?`<button class="item" data-act="tCastGo" data-id="${id}">Cast it from here</button>`:''}${tBtn('To hand',id,'hand',back+sh)}${tBtn('Onto the battlefield',id,'bf',back+sh)}${/Land/.test(tFace(f.c).t)?tBtn('Onto the battlefield tapped',id,'bf','data-tap="1" '+back+sh):''}${z==='lib'?tBtn('Shuffle, then put it on top',id,'lib',sh):''}${tCmdBtn(f.c,back+sh)}${z==='lib'?'':tBtn('Top of library',id,'lib',back)}${z==='lib'?'':tBtn('Bottom of library',id,'lib','data-b="1" '+back)}${z==='gy'?'':tBtn('To the graveyard',id,'gy',back+sh)}${z==='ex'?'':tBtn('Exile',id,'ex',back+sh)}</div>`,z==='ex'&&tCanPlay(f.c)?tPlayBtn(f.c,'pri'):'')},
   tLib(){tLibSheet()},
   tShuffle(){tShuf();drawTest();toast('Library shuffled');tLibSheet()},
   tLook(){if(tNone())return;T.seen=T.lib.slice(0,tN()).map(c=>c.id);tLibSheet()},
   tMill(){if(tNone())return;const n=tN();for(let i=0;i<n&&T.lib.length;i++)T.gy.push(T.lib.shift());drawTest();tLibSheet();toast('Milled '+n)},
-  tToken(){const tk=TOK[T.deck]||{st:'loading',l:[]},list=tk.l;const quick=[['Treasure','Token Artifact — Treasure'],['Food','Token Artifact — Food'],['Clue','Token Artifact — Clue']];
+  tToken(){const tk=TOK[T.deck]||{st:'loading',l:[]},list=tk.l;const quick=['Treasure','Food','Clue','Junk','Map','Blood','Lander','Powerstone'].map(n=>[n,'Token Artifact — '+n]);
     sheet('Create a token',`<p class="muted small" style="margin:0">Tap a token to put one onto the battlefield. Tap again for more.</p>
      <label>Tokens this deck makes</label>${tk.st==='loading'?'<p class="muted small" style="margin:0">Loading this deck\'s tokens…</p>':tk.st==='fail'?'<p class="muted small" style="margin:0 0 6px">They couldn\'t be loaded. Check your connection.</p><button data-act="tTokAgain">Try again</button>':list.length?`<div class="list">${list.map((t,i)=>`<button class="item" data-act="tTokDeck" data-i="${i}"><span class="name"><b>${esc(t.n)}${t.pt?' '+esc(t.pt):''}</b><br><span class="muted small">${esc(t.t)}</span></span><span class="muted">+</span></button>`).join('')}</div>`:'<p class="muted small" style="margin:0">None found for the cards in this deck.</p>'}
      <label>Common tokens</label><div class="chips">${quick.map(([n,t])=>`<button class="chip" data-act="tTokQuick" data-n="${n}" data-t="${esc(t)}">${n}</button>`).join('')}</div>

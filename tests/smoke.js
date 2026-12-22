@@ -827,7 +827,7 @@ check('tester: mana, casting and cards that come in the way they are printed', a
   });
   assert.strictEqual(r.first, 8); assert.deepStrictEqual(r.tap, ['R1', 'C2', 'R1 W1', 'C2', ' asks 4', ' asks 4', '', '']); assert.deepStrictEqual(r.back, ['', false]); assert.strictEqual(r.signet, 'R1 W1'); assert.strictEqual(r.signetBack, 'R1');
   assert.ok(r.note); assert.deepStrictEqual(r.cast, [true, ['Mountain', 'Plains']]); assert.deepStrictEqual(r.castUndo, [1, 0]); assert.ok(r.x); assert.strictEqual(r.xLeft, ''); assert.deepStrictEqual(r.poor, [true, true]);
-  assert.deepStrictEqual(r.enter, [true, true, false, 4, 1, 3]); assert.strictEqual(r.pt, 'Triskelion 4/4'); assert.deepStrictEqual(r.next, [true, true, 2]); assert.deepStrictEqual(r.saga, [false, true, false, true]); assert.strictEqual(r.switches, 4); assert.deepStrictEqual(r.off, [false, false]); assert.deepStrictEqual(r.treasure, [0, '1']); assert.deepStrictEqual(errs, []); await close();
+  assert.deepStrictEqual(r.enter, [true, true, false, 4, 1, 3]); assert.strictEqual(r.pt, 'Triskelion 4/4'); assert.deepStrictEqual(r.next, [true, true, 2]); assert.deepStrictEqual(r.saga, [false, true, false, true]); assert.strictEqual(r.switches, 5); assert.deepStrictEqual(r.off, [false, false]); assert.deepStrictEqual(r.treasure, [0, '1']); assert.deepStrictEqual(errs, []); await close();
 });
 
 check('tester: command zone, library, undo, damage and the curve plan', async () => {
@@ -909,6 +909,86 @@ check('turning the phone keeps your place, your typing and your game', async () 
   // the switch in Setup, and shapes that are not a sideways phone
   await p.evaluate(() => { location.hash = 'setup'; route(); document.querySelector('[data-act=sideTog]').click() }); assert.ok(!await isOn()); await p.evaluate(() => document.querySelector('[data-act=sideTog]').click()); assert.ok(await isOn());
   for (const v of [{ width: 390, height: 300 }, { width: 1024, height: 768 }]) { await turn(v); assert.ok(!await isOn(), JSON.stringify(v)) } await turn(side); await p.evaluate(() => A.devMode({ dataset: { v: 'pc' } })); assert.ok(!await isOn()); assert.deepStrictEqual(errs, []); await close();
+});
+
+// cards for the ability checks, with Scryfall's wording
+const TA = {
+  'Bloodstained Mire': ['Land', '', '{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.', []],
+  'Fabled Passage': ['Land', '', '{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land.', []],
+  'Blood Crypt': ['Land — Swamp Mountain', '', "({T}: Add {B} or {R}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.", ['B', 'R']],
+  'Undercity Sewers': ['Land — Island Swamp', '', '({T}: Add {U} or {B}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)', ['U', 'B']],
+  Cultivate: ['Sorcery', '{2}{G}', 'Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.', []],
+  'Demonic Tutor': ['Sorcery', '{1}{B}', 'Search your library for a card, put that card into your hand, then shuffle.', []], "Night's Whisper": ['Sorcery', '{1}{B}', 'You draw two cards and lose 2 life.', []],
+  'Fierce Guardianship': ['Instant', '{2}{U}', "If you control a commander, you may cast this spell without paying its mana cost.\nCounter target noncreature spell.", []], 'Cut Down': ['Instant', '{B}', 'Destroy target creature with total power and toughness 5 or less.', []],
+  'Rampaging Baloths': ['Creature — Beast', '{4}{G}{G}', 'Trample\nLandfall — Whenever a land you control enters, create a 4/4 green Beast creature token.', [], '6/6'],
+  'Goblin Bombardment': ['Enchantment', '{1}{R}', 'Sacrifice a creature: This enchantment deals 1 damage to any target.', []], 'Ash Barrens': ['Land', '', '{T}: Add {C}.\nBasic landcycling {1} ({1}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)', ['C']],
+  'Garruk, Primal Hunter': ['Legendary Planeswalker — Garruk', '{2}{G}{G}{G}', '+1: Create a 3/3 green Beast creature token.\n−3: Draw cards equal to the greatest power among creatures you control.\n−6: Create a 6/6 green Wurm creature token for each land you control.', [], 'Loyalty 3']
+};
+const abilityCards = async p => { await testerCards(p); await p.evaluate(TC => {
+  for (const n in TC) { const [t, mc, o, pm, pt] = TC[n]; CARDS[n] = { n, t, mc, o, pm, ci: [], lg: 'legal', img: '', cmc: (mc.match(/\{[^}]+\}/g) || []).reduce((a, x) => a + (+x.slice(1, -1) || 1), 0), fx: [{ n, mc, t, o, pt: pt || '' }] } }
+  // a small known library: these cards only, on turn 3 with 40 life
+  window.lib = (...l) => { T.lib = []; l.forEach(n => put(n, 'lib')) }; window.fresh = () => { wipe(); T.ex = []; T.life = 40; T.turn = 3; T.dmg = 0; T.dlog = {}; TU = []; drawTest() };
+  window.tap = async c => { tDo(() => { tTap(c); drawTest() }); await new Promise(r => setTimeout(r, 8)) }; window.pick = n => { const b = [...document.querySelectorAll('[data-act=tAbPick]')].find(x => x.innerText.startsWith(n)); if (!b) throw new Error('no ' + n + ' in: ' + shText()); b.click() }; window.press = (a, i = 0) => { const b = document.querySelectorAll('#sheet [data-act=' + a + ']')[i]; if (!b) throw new Error('no ' + a + ' in: ' + shText()); b.click() };
+  window.at = z => T[z].map(c => tFace(c).n + (c.tapped ? '*' : '')).join(','); window.now = () => `${T.life} bf:${at('bf')} hand:${at('hand')} gy:${at('gy')} ex:${at('ex')} lib:${T.lib.length}`; window.token = n => { A.tTokQuick({ dataset: { n, t: 'Token Artifact — ' + n } }); return T.bf[T.bf.length - 1] };
+}, TA) };
+
+check('tester: fetch lands search, and one Undo takes it all back', async () => {
+  const { p, errs, close } = await open(); await abilityCards(p);
+  const r = await p.evaluate(async () => {
+    const o = {}; let c;
+    fresh(); lib('Blood Crypt', 'Undercity Sewers', 'Sol Ring', 'Mountain', 'Mountain'); c = put('Bloodstained Mire', 'bf'); drawTest(); const s0 = now(); await tap(c);
+    o.offers = [...document.querySelectorAll('[data-act=tAbPick]')].map(x => x.innerText.split('\n')[0]); closeSheet(); o.closed = now() === s0 && !TU.length;
+    await tap(c); pick('Blood Crypt'); o.shock = /Pay 2 life/.test(shText()); press('tShock', 1); o.paid = now(); A.tUndo(); o.undo = now() === s0 && !TU.length;
+    await tap(T.bf[0]); pick('Blood Crypt'); press('tShock', 0); o.tapped = now(); A.tUndo();
+    await tap(T.bf[0]); pick('Undercity'); o.surveil = sheet.last; press('tSSto', 1); press('tSSdone'); o.after = [T.gy.length, at('bf'), T.life, TU.length]; A.tUndo(); o.undo2 = now() === s0 && !TU.length;
+    await tap(T.bf[0]); press('tAbTap'); o.justTap = now(); A.tUndo(); await tap(T.bf[0]); press('tAbAll'); pick('Sol Ring'); o.any = at('bf');
+    // Fabled Passage untaps the land with four or more lands
+    fresh(); lib('Forest'); ['Plains', 'Plains', 'Plains'].forEach(n => put(n, 'bf')); c = put('Fabled Passage', 'bf'); await tap(c); pick('Forest'); o.four = at('bf'); fresh(); lib('Forest'); put('Plains', 'bf'); c = put('Fabled Passage', 'bf'); await tap(c); pick('Forest'); o.two = at('bf');
+    // the switch: a tap just turns it sideways
+    fresh(); T.auto = false; c = put('Bloodstained Mire', 'bf'); await tap(c); o.off = at('bf') + ($('#sheet').hidden ? '' : ' asks'); T.auto = true; return o;
+  });
+  assert.deepStrictEqual(r, { offers: ['Blood Crypt', 'Mountain ×2', 'Undercity Sewers'], closed: true, shock: true, paid: '37 bf:Blood Crypt hand: gy:Bloodstained Mire ex: lib:4', undo: true, tapped: '39 bf:Blood Crypt* hand: gy:Bloodstained Mire ex: lib:4', surveil: 'Undercity Sewers: surveil 1', after: [2, 'Undercity Sewers*', 39, 1], undo2: true, justTap: '40 bf:Bloodstained Mire* hand: gy: ex: lib:5', any: 'Sol Ring', four: 'Plains,Plains,Plains,Forest', two: 'Plains,Forest*', off: 'Bloodstained Mire*' });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('tester: tokens, planeswalkers, cycling and sacrifice outlets work from the card', async () => {
+  const { p, errs, close } = await open({ look: 'plain' }); await abilityCards(p);
+  const r = await p.evaluate(async () => {
+    const o = {}; let c; const exile = () => $('#test [data-z=ex]').innerText;
+    // Junk: the exiled card is marked while you can play it, and a land from there is your land for the turn
+    fresh(); lib('Mountain', 'Forest'); c = token('Junk'); await tap(c); o.junkAsks = /Exile the top card/.test(shText()); press('tAb'); o.junk = now(); o.mark = exile(); closeSheet(); A.tPile({ dataset: { z: 'ex' } }); o.pile = /Play it this turn/.test(shText()); press('tPileCard'); [...document.querySelectorAll('#sheet .pri')].pop().click(); o.played = [at('bf'), T.drops];
+    fresh(); lib('Sol Ring', 'Forest', 'Forest'); await tap(token('Junk')); press('tAb'); closeSheet(); A.tNext(); o.late = exile();
+    // costs are paid, and choices come first
+    fresh(); lib('Forest', 'Forest'); put('Plains', 'bf'); put('Plains', 'bf'); await tap(token('Clue')); press('tAb'); o.clue = now(); A.tUndo(); o.clueUndo = at('bf');
+    fresh(); ['Plains', 'Plains'].forEach(n => put(n, 'bf')); await tap(token('Food')); press('tAb'); o.food = T.life; fresh(); lib('Forest'); put('Plains', 'bf'); put('Sol Ring', 'hand'); await tap(token('Blood')); press('tAb'); pick('Sol Ring'); o.blood = now();
+    fresh(); put('Goblin Guide', 'bf'); const g = put('Goblin Bombardment', 'bf'); tBfSheet(g.id); press('tAb'); pick('Goblin Guide'); o.bomb = [at('bf'), at('gy'), T.dmg];
+    fresh(); lib('Forest', 'Plains'); put('Mountain', 'bf'); c = put('Ash Barrens', 'hand'); tHandSheet(c.id); press('tAb'); pick('Plains'); o.cycle = now();
+    // loyalty: up, down by what you have, and never below zero
+    fresh(); lib('Forest', 'Forest', 'Forest', 'Forest'); c = put('Garruk, Primal Hunter', 'bf', { cs: { Loyalty: 3 } }); tBfSheet(c.id); o.ult = document.querySelectorAll('#sheet [data-act=tAb]')[2].disabled; press('tAb'); o.plus = [at('bf'), T.bf[0].cs.Loyalty]; tBfSheet(c.id); press('tAb', 1); o.minus = [T.hand.length, T.bf[0].cs.Loyalty];
+    // a trigger is a button; it happens when you press it
+    fresh(); c = put('Rampaging Baloths', 'bf'); tBfSheet(c.id); o.trig = /Whenever a land you control enters/.test(shText()); press('tAb'); o.beast = at('bf'); return o;
+  });
+  assert.deepStrictEqual(r, { junkAsks: true, junk: '40 bf: hand: gy: ex:Mountain lib:1', mark: 'Exile 1 · 1 to play', pile: true, played: ['Mountain', 1], late: 'Exile 1', clue: '40 bf:Plains*,Plains* hand:Forest gy: ex: lib:1', clueUndo: 'Plains,Plains,Clue', food: 43, blood: '40 bf:Plains* hand:Forest gy:Sol Ring ex: lib:0', bomb: ['Goblin Bombardment', 'Goblin Guide', 1], cycle: '40 bf:Mountain* hand:Plains gy:Ash Barrens ex: lib:1', ult: true, plus: ['Garruk, Primal Hunter,Beast', 4], minus: [3, 1], trig: true, beast: 'Rampaging Baloths,Beast' });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('tester: spells and arriving cards do what they say, or leave it to you', async () => {
+  const { p, errs, close } = await open({ look: 'A' }); await abilityCards(p);
+  const r = await p.evaluate(async () => {
+    const o = {}; let c; const cast = n => { c = put(n, 'hand'); tDo(() => tCastCard(c.id)); return c }, lands = () => ['Swamp', 'Forest', 'Mountain'].forEach(n => put(n, 'bf'));
+    CARDS.Swamp = CARDS.Swamp || { ...CARDS.Forest, n: 'Swamp', t: 'Basic Land — Swamp', o: '({T}: Add {B}.)', pm: ['B'], fx: [{ n: 'Swamp', mc: '', t: 'Basic Land — Swamp', o: '({T}: Add {B}.)', pt: '' }] };
+    fresh(); lib('Forest', 'Plains', 'Sol Ring', 'Blood Crypt'); lands(); cast('Cultivate'); o.offers = [...document.querySelectorAll('[data-act=tAbPick]')].map(x => x.innerText.split('\n')[0]); pick('Plains'); pick('Forest'); press('tAbDone'); o.cultivate = now(); A.tUndo(); o.undo = at('hand') + ' ' + T.lib.length;
+    fresh(); lib('Forest', 'Forest', 'Forest'); lands(); cast("Night's Whisper"); o.whisper = [T.hand.length, T.life]; fresh(); lib('Forest', 'Sol Ring'); lands(); cast('Demonic Tutor'); pick('Sol Ring'); o.tutor = at('hand');
+    // nothing happens on its own for removal, or for wording the app can't be sure about
+    fresh(); lands(); cast('Cut Down'); o.kill = [$('#sheet').hidden, T.life, at('gy')]; o.unsure = [tSpell({ id: 'x', n: 'Fierce Guardianship' }), tSteps('Draw a card if you control a Dragon.').full, tSteps('Search your library for a card, then draw seven cards.').full];
+    // lands that ask as they come in, from the hand and by dragging
+    fresh(); lib('Forest'); c = put('Undercity Sewers', 'hand'); tDo(() => tDropTo(c.id, 'bf')); o.drag = sheet.last; closeSheet();
+    fresh(); S.tDoes = false; lib('Forest', 'Forest'); lands(); cast("Night's Whisper"); o.off = [T.hand.length, T.life]; c = put('Undercity Sewers', 'hand'); tDropTo(c.id, 'bf'); o.off2 = $('#sheet').hidden; delete S.tDoes;
+    // reading what a search is after
+    const fits = (w, n) => tWant(w).ok(tInfo(n)); o.want = [fits('a basic land card', 'Blood Crypt'), fits('a Swamp or Mountain card', 'Blood Crypt'), fits('a basic Swamp, Mountain, or Forest card', 'Blood Crypt'), fits('an artifact card with mana value 1 or less', 'Sol Ring'), fits('a nonland card', 'Forest'), fits('a creature card with power 2 or less', 'Goblin Guide'), tWant('up to two basic land cards').n, tWant('a Forest card and a Plains card').n]; return o;
+  });
+  assert.deepStrictEqual(r, { offers: ['Forest', 'Plains'], cultivate: '40 bf:Swamp*,Forest*,Mountain*,Plains* hand:Forest gy:Cultivate ex: lib:2', undo: 'Cultivate 4', whisper: [2, 38], tutor: 'Sol Ring', kill: [true, 40, 'Cut Down'], unsure: [null, false, false], drag: 'Undercity Sewers: surveil 1', off: [0, 40], off2: true, want: [false, true, false, true, false, true, 2, 2] });
+  assert.deepStrictEqual(errs, []); await close();
 });
 
 (async () => {
