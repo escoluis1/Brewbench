@@ -412,7 +412,7 @@ check('phase 2 audit fixes: new deck, importer, camera, trades, tester, life cou
     CARDS['Delver of Secrets // Insectile Aberration'] = { n: 'Delver of Secrets // Insectile Aberration', t: 'Creature — Human Wizard // Creature — Human Insect', mc: '{U}', cmc: 1, o: '', ci: ['U'], img: 'a', img2: 'b', ly: 'transform', lg: 'legal' };
     CARDS['Shatterskull Smashing // Shatterskull, the Hammer Pass'] = { n: 'Shatterskull Smashing // Shatterskull, the Hammer Pass', t: 'Sorcery // Land', mc: '{X}{R}{R}', cmc: 2, o: '', ci: ['R'], img: 'a', img2: 'b', ly: 'modal_dfc', lg: 'legal' };
     const d = deck(); d.cards.push({ n: 'Delver of Secrets // Insectile Aberration', q: 1, s: 'u' }, { n: 'Shatterskull Smashing // Shatterskull, the Hammer Pass', q: 1, s: 'u' }); save();
-    A.test(); await w(50); const back = n => { const c = T.lib.concat(T.hand).find(c => c.n === n); T.hand.push(...T.lib.splice(T.lib.indexOf(c), T.lib.includes(c) ? 1 : 0)); tHandSheet(c.id); return /Play the other side/.test($('#sheet').textContent) };
+    A.test(); await w(50); const back = n => { const c = T.lib.concat(T.hand).find(c => c.n === n); T.hand.push(...T.lib.splice(T.lib.indexOf(c), T.lib.includes(c) ? 1 : 0)); tHandSheet(c.id); return /(Play|Cast) (Insectile Aberration|Shatterskull, the Hammer Pass)/.test($('#sheet').textContent) };
     out.dfc = [back('Delver of Secrets // Insectile Aberration'), back('Shatterskull Smashing // Shatterskull, the Hammer Pass')]; closeSheet();
     // life counter: damage already dealt follows "Has partners?" and "Make it one"
     location.hash = 'play'; route(); A.qStart({ dataset: { n: '2' } }); await w(200); closeSheet();
@@ -692,7 +692,7 @@ check('QA: life counter panels stay clear of the turn button, tester land sides'
     location.hash = 'play'; route(); A.qStart({ dataset: { n: '4' } }); S.live.players[0].life = 12; S.live.turn = 5; A.liveResetAsk(); out.ask = S.live.players[0].life; document.querySelector('#sheet [data-act=liveReset]').click(); out.reset = [S.live.players[0].life, S.live.turn]; S.live = null; UI.liveOpen = false; closeSheet();
     // the land side of an MDFC uses the land drop and makes mana
     const N = 'Malakir Rebirth // Malakir Mire'; CARDS[N] = { n: N, t: 'Instant // Land', mc: '{B}', cmc: 1, o: '', ci: ['B'], img: 'a', img2: 'b', ly: 'modal_dfc', lg: 'legal', pm: ['B'], fx: [{ n: 'Malakir Rebirth', mc: '{B}', t: 'Instant', o: '' }, { n: 'Malakir Mire', mc: '', t: 'Land', o: '{T}: Add {B}.' }] };
-    location.hash = 'deck'; route(); A.test(); await w(60); T.phase = 'play'; T.drops = 0; T.auto = true; T.hand.push({ id: 'zz1', n: N, flip: true }); tMove('zz1', 'bf'); out.drop = T.drops; const c = T.bf.find(c => c.id === 'zz1'); T.mana = {}; tAutoMana(c); out.mana = Object.values(T.mana).reduce((a, b) => a + b, 0) || /mana/i.test($('#sheet').innerText || '');
+    location.hash = 'deck'; route(); A.test(); await w(60); T.phase = 'play'; T.drops = 0; T.auto = true; T.hand.push({ id: 'zz1', n: N, flip: true }); tMove('zz1', 'bf'); out.drop = T.drops; const c = T.bf.find(c => c.id === 'zz1'); T.mana = {}; tTap(c); await w(20); out.mana = Object.values(T.mana).reduce((a, b) => a + b, 0) || /mana/i.test($('#sheet').innerText || '');
     // milling more cards than are left says how many really went
     T.lib = T.lib.slice(0, 3); tLibSheet(); $('#tN').value = '10'; A.tMill(); out.mill = document.body.innerText.includes('Milled 3'); return out;
   });
@@ -783,6 +783,88 @@ check('undo a removed card, exact printings from pasted lists, trade values by p
   assert.strictEqual(r.v0, 5); assert.deepStrictEqual(r.v1, [9, 1]); assert.match(r.bal, /You get \$36\.00 more/); assert.match(r.sum, /Sol Ring \[foil CMR #472\] \(\$9\.00\)/);
   assert.deepStrictEqual([r.share.q, r.share.c.f, r.share.c.pf], [1, 1, 9]); assert.deepStrictEqual(r.after, ['3 any 5, 1 LEA #269 1500', '1 RTR #35 30, 2F RTR #35 45', 9]); assert.ok(r.undone); assert.deepStrictEqual(r.up, ['1F BB #2 3', 1]);
   assert.deepStrictEqual(r.rot, ['1100', '11000', '111100']); assert.deepStrictEqual(errs, []); await close();
+});
+
+/* real card text, so the tester's card reading is checked against what's printed */
+const TC = {
+  Plains: ['Basic Land — Plains', '', '({T}: Add {W}.)', ['W']], Swamp: ['Basic Land — Swamp', '', '({T}: Add {B}.)', ['B']], Mountain: ['Basic Land — Mountain', '', '({T}: Add {R}.)', ['R']], Forest: ['Basic Land — Forest', '', '({T}: Add {G}.)', ['G']],
+  'Ancient Tomb': ['Land', '', '{T}: Add {C}{C}. This land deals 2 damage to you.', ['C']], 'Boros Garrison': ['Land', '', "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {R}{W}.", ['R', 'W']],
+  'Boros Signet': ['Artifact', '{2}', '{1}, {T}: Add {R}{W}.', ['R', 'W']], 'Sol Ring': ['Artifact', '{1}', '{T}: Add {C}{C}.', ['C']], 'Command Tower': ['Land', '', "{T}: Add one mana of any color in your commander's color identity.", ['W', 'U', 'B', 'R', 'G']],
+  'Gilded Lotus': ['Artifact', '{5}', '{T}: Add three mana of any one color.', ['W', 'U', 'B', 'R', 'G']], 'Mana Vault': ['Artifact', '{1}', "This artifact doesn't untap during your untap step.\n{T}: Add {C}{C}{C}.", ['C']],
+  'Temple of the False God': ['Land', '', '{T}: Add {C}{C}. Activate only if you control five or more lands.', ['C']], "Gaea's Cradle": ['Legendary Land', '', '{T}: Add {G} for each creature you control.', ['G']],
+  'Temple of Triumph': ['Land', '', 'This land enters tapped.\nWhen this land enters, scry 1.\n{T}: Add {R} or {W}.', ['R', 'W']], 'Clifftop Retreat': ['Land', '', 'This land enters tapped unless you control a Mountain or a Plains.\n{T}: Add {R} or {W}.', ['R', 'W']],
+  'Chandra, Torch of Defiance': ['Legendary Planeswalker — Chandra', '{2}{R}{R}', '+1: Add {R}{R}.', ['R'], 'Loyalty 4'], 'The Eldest Reborn': ['Enchantment — Saga', '{4}{B}', '(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Each opponent sacrifices a creature or planeswalker.\nII — Each opponent discards a card.\nIII — Put target creature or planeswalker card from a graveyard onto the battlefield under your control.', []],
+  Triskelion: ['Artifact Creature — Construct', '{6}', 'This creature enters with three +1/+1 counters on it.\nRemove a +1/+1 counter from this creature: It deals 1 damage to any target.', [], '1/1'], 'Goblin Guide': ['Creature — Goblin Scout', '{R}', 'Haste\nWhenever this creature attacks, defending player reveals the top card of their library.', [], '2/2'], 'Serra Angel': ['Creature — Angel', '{3}{W}{W}', 'Flying, vigilance', [], '4/4'],
+  'Lightning Helix': ['Instant', '{R}{W}', 'Lightning Helix deals 3 damage to any target and you gain 3 life.', []], Fireball: ['Sorcery', '{X}{R}', 'Fireball deals X damage divided evenly.', []], Ornithopter: ['Artifact Creature — Thopter', '{0}', 'Flying', [], '0/2'],
+};
+const testerCards = p => p.evaluate(TC => {
+  for (const n in TC) { const [t, mc, o, pm, pt] = TC[n]; CARDS[n] = { n, t, mc, o, pm, ci: [], lg: 'legal', img: '', cmc: (mc.match(/\{[^}]+\}/g) || []).reduce((a, x) => a + (+x.slice(1, -1) || (/\d|X/.test(x) ? 0 : 1)), 0), fx: [{ n, mc, t, o, pt: pt || '' }] } }
+  CARDS["Muad'Dib, Prophet Foretold"].ci = ['W', 'B', 'R', 'G']; const d = deck(); d.keep = { ...KEEP0 }; A.test();
+  window.put = (n, z, o) => { const c = { id: 'q' + (T.k++), n, tapped: false, ctr: 0, cs: {}, ...o }; T[z].push(c); return c }; window.wipe = () => { T.bf = []; T.hand = []; T.gy = []; T.mana = {}; T.drops = 0; closeSheet(); drawTest() };
+  window.pool = () => Object.entries(T.mana).filter(e => e[1]).map(e => e[0] + e[1]).sort().join(' '); window.shText = () => ($('#sheet').hidden ? '' : $('#sheet').innerText.replace(/\s+/g, ' ')); A.tKeep();
+}, TC);
+
+check('tester: mana, casting and cards that come in the way they are printed', async () => {
+  const { p, errs, close } = await open(); await testerCards(p);
+  const r = await p.evaluate(async () => {
+    const w = ms => new Promise(res => setTimeout(res, ms)), out = {}; out.first = T.hand.length;
+    // what one tap makes; cards with a choice ask first
+    const tap = async (n, o) => { wipe(); const c = put(n, 'bf', o); tTap(c); await w(5); return pool() + (c.tapped ? '' : ' asks') + ($('#sheet').hidden ? '' : ' ' + $('#sheet').querySelectorAll('.chip').length) };
+    out.tap = []; for (const n of ['Mountain', 'Ancient Tomb', 'Boros Garrison', 'Sol Ring', 'Command Tower', 'Gilded Lotus', 'Temple of the False God', "Gaea's Cradle"]) out.tap.push(await tap(n));
+    // tapping again takes the mana back, and a Signet is paid for
+    wipe(); const m = put('Mountain', 'bf'), s = put('Boros Signet', 'bf'); tTap(m); tTap(m); out.back = [pool(), m.tapped]; tTap(m); tTap(s); out.signet = pool(); tTap(s); out.signetBack = pool();
+    // casting taps what it needs, and says so when it can't be paid
+    wipe(); ['Forest', 'Mountain', 'Plains', 'Sol Ring', 'Boros Signet'].forEach(n => put(n, 'bf')); const h = put('Lightning Helix', 'hand'); tHandSheet(h.id); out.note = /Taps Mountain and Plains/.test(shText()); tDo(() => A.tCastGo({ dataset: { id: h.id } })); out.cast = [T.gy.some(c => c.id === h.id), T.bf.filter(c => c.tapped).map(c => c.n).sort()]; A.tUndo(); out.castUndo = [T.hand.length, T.bf.filter(c => c.tapped).length];
+    T.bf.forEach(c => c.tapped = false); T.mana = { R: 3 }; const f = put('Fireball', 'hand'); tHandSheet(f.id); out.x = /X is 2/.test(shText()); A.tCastGo({ dataset: { id: f.id } }); out.xLeft = pool();
+    wipe(); put('Mountain', 'bf'); const a = put('Serra Angel', 'hand'); tHandSheet(a.id); out.poor = [/Costs 5 mana and you can make 1/.test(shText()), /Cast without paying/.test(shText())];
+    // tapped lands, loyalty, counters, sagas and cards that stay tapped
+    wipe(); const play = n => { const c = put(n, 'hand'); tMove(c.id, 'bf'); return c }; const t1 = play('Temple of Triumph'), c1 = play('Clifftop Retreat'); play('Plains'); const c2 = play('Clifftop Retreat'), ch = play('Chandra, Torch of Defiance'), el = play('The Eldest Reborn'), tr = play('Triskelion'), mv = play('Mana Vault');
+    out.enter = [t1.tapped, c1.tapped, c2.tapped, ctrOf(ch).Loyalty, ctrOf(el).Lore, ctrOf(tr)['+1/+1']]; tBfSheet(tr.id); out.pt = $('#sheet h2').innerText; closeSheet(); mv.tapped = tr.tapped = true; tr.cs.Stun = 1; A.tNext(); out.next = [mv.tapped, tr.tapped, ctrOf(el).Lore]; A.tNext(); A.tNext(); out.saga = [T.bf.includes(el), T.gy.includes(el), tr.tapped, mv.tapped];
+    // each automatic part has a switch
+    A.tMenu(); out.switches = document.querySelectorAll('#sheet [data-act=tOpt]').length; A.tOpt({ dataset: { k: 'enter' } }); const t2 = play('Temple of Triumph'); A.tOpt({ dataset: { k: 'enter' } }); A.tOpt({ dataset: { k: 'pay' } }); closeSheet(); const g = put('Goblin Guide', 'hand'); tHandSheet(g.id); out.off = [t2.tapped, /Costs|Taps/.test(shText())]; A.tOpt({ dataset: { k: 'pay' } }); closeSheet();
+    // treasures are sacrificed for their mana
+    wipe(); A.tTokQuick({ dataset: { n: 'Treasure', t: 'Token Artifact — Treasure' } }); tTap(T.bf[0]); await w(5); $('#sheet .chip').click(); out.treasure = [T.bf.length, pool().slice(1)]; return out;
+  });
+  assert.strictEqual(r.first, 8); assert.deepStrictEqual(r.tap, ['R1', 'C2', 'R1 W1', 'C2', ' asks 4', ' asks 4', '', '']); assert.deepStrictEqual(r.back, ['', false]); assert.strictEqual(r.signet, 'R1 W1'); assert.strictEqual(r.signetBack, 'R1');
+  assert.ok(r.note); assert.deepStrictEqual(r.cast, [true, ['Mountain', 'Plains']]); assert.deepStrictEqual(r.castUndo, [1, 0]); assert.ok(r.x); assert.strictEqual(r.xLeft, ''); assert.deepStrictEqual(r.poor, [true, true]);
+  assert.deepStrictEqual(r.enter, [true, true, false, 4, 1, 3]); assert.strictEqual(r.pt, 'Triskelion 4/4'); assert.deepStrictEqual(r.next, [true, true, 2]); assert.deepStrictEqual(r.saga, [false, true, false, true]); assert.strictEqual(r.switches, 4); assert.deepStrictEqual(r.off, [false, false]); assert.deepStrictEqual(r.treasure, [0, '1']); assert.deepStrictEqual(errs, []); await close();
+});
+
+check('tester: command zone, library, undo, damage and the curve plan', async () => {
+  const { p, errs, close } = await open({ desk: true }); await testerCards(p);
+  const r = await p.evaluate(async () => {
+    const out = {}, key = k => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    // the commander can go to the command zone from anywhere, and shortcuts can be undone
+    const c = T.cmd[0]; tCastCard(c.id); out.cz = ['gy', 'ex', 'hand'].map(z => { tMove(c.id, z); if (z === 'hand') tHandSheet(c.id); else A.tPileCard({ dataset: { id: c.id, z } }); const b = [...document.querySelectorAll('#sheet .item')].find(x => /command zone/.test(x.innerText)); if (b) b.click(); return T.cmd.length }); closeSheet();
+    TU = []; const n = T.hand.length; key('d'); key('n'); key('u'); out.keys = [TU.length, T.turn, T.hand.length - n]; key('z'); key('z'); out.undone = [T.turn, T.hand.length - n]; T.phase = 'open'; key('n'); out.open = T.turn; T.phase = 'play';
+    // looked-at cards stay listed only while they're on top
+    T.lib = ['Plains', 'Swamp', 'Mountain', 'Forest', 'Serra Angel'].map((n, i) => ({ id: 'L' + i, n, cs: {} })); tLibSheet(); $('#tN').value = '3'; A.tLook(); const top = () => tTop().map(c => c.n).join(); const a = top(); A.tDraw1({ dataset: {} }); const b = top(); A.tShuffle(); out.look = [a, b, top()];
+    A.tGo({ dataset: { id: 'L4', to: 'lib', shuf: '1' } }); out.tutor = T.lib[0].n; const lib = T.lib; T.lib = []; tLibSheet(); A.tSS({ dataset: { m: 'scry' } }); out.empty = $('#sheet h2').innerText; T.lib = lib; closeSheet();
+    // damage adds up after a correction and the winning turn follows the goal
+    S.tGoal = 40; T.dlog = {}; T.turn = 3; A.tDmg({ dataset: { d: '20' } }); T.turn = 4; A.tDmg({ dataset: { d: '-1' } }); A.tDmg({ dataset: { d: '21' } }); out.dmg = [T.dmg, tWonOn(40), tWonOn(80)]; A.tDmg({ dataset: { d: '-1' } }); T.turn = 6; A.tDmg({ dataset: { d: '5' } }); out.dmg2 = [T.dmg, tWonOn(40)]; delete S.tGoal;
+    wipe(); put('Goblin Guide', 'bf', { sick: T.turn }); put('Serra Angel', 'bf', { sick: T.turn }); const n0 = T.dmg; A.tAttack(); out.attack = T.dmg - n0; const an = T.bf[1]; an.sick = 0; T.bf[0].tapped = false; A.tAttack(); out.attack2 = [T.dmg - n0, an.tapped]; closeSheet();
+    // curve plan: best land first, tapped lands a turn later, free spells, mana already used
+    const H = (...ns) => { wipe(); T.phase = 'play'; T.turn = 1; T.cmd = []; ns.forEach(n => put(n, 'hand')) }; const cv = k => tCurve(k).map(x => x.total + ':' + x.cast.map(c => c.n).join('+'));
+    H('Forest', 'Mountain', 'Goblin Guide'); out.best = cv(1); H('Temple of Triumph', 'Mountain', 'Goblin Guide', 'Lightning Helix'); out.tapped = cv(3).slice(0, 2); H('Ornithopter'); out.free = cv(1); H('Ancient Tomb', 'Sol Ring'); out.tomb = cv(1); H('Lightning Helix'); T.drops = 1; put('Mountain', 'bf'); put('Plains', 'bf', { tapped: true }); out.used = cv(1); T.mana = { W: 1 }; out.inPool = cv(1);
+    // leaving can be undone, and a reload brings the game back
+    T.turn = 7; drawTest(); A.tExit(); const gone = T === null && localStorage.getItem('brewbench.test') === null; $('#toast button').click(); out.leave = [gone, T && T.turn]; return out;
+  });
+  assert.deepStrictEqual(r.cz, [1, 1, 1]); assert.deepStrictEqual(r.keys, [2, 2, 2]); assert.deepStrictEqual(r.undone, [1, 0]); assert.strictEqual(r.open, 1); assert.deepStrictEqual(r.look, ['Plains,Swamp,Mountain', 'Swamp,Mountain', '']); assert.strictEqual(r.tutor, 'Serra Angel'); assert.match(r.empty, /^Library/);
+  assert.deepStrictEqual(r.dmg, [40, 4, 0]); assert.deepStrictEqual(r.dmg2, [44, 6]); assert.strictEqual(r.attack, 2); assert.deepStrictEqual(r.attack2, [8, false]);
+  assert.deepStrictEqual(r.best, ['1:Goblin Guide']); assert.deepStrictEqual(r.tapped, ['1:Goblin Guide', '1:']); assert.deepStrictEqual(r.free, ['0:Ornithopter']); assert.deepStrictEqual(r.tomb, ['2:Sol Ring']); assert.deepStrictEqual(r.used, ['1:']); assert.deepStrictEqual(r.inPool, ['2:Lightning Helix']); assert.deepStrictEqual(r.leave, [true, 7]);
+  await p.reload(); await p.waitForFunction(() => typeof T !== 'undefined' && T && !document.querySelector('#test').hidden); assert.strictEqual(await p.evaluate(() => T.turn), 7); assert.deepStrictEqual(errs, []); await close();
+});
+
+check('tester: everything fits on small phones and nothing is hidden at work', async () => {
+  for (const look of ['plain', 'R', 'A', 'work']) {
+    const { p, errs, close } = await open({ look }); await testerCards(p);
+    const r = await p.evaluate(() => {
+      wipe(); ['Plains', 'Mountain'].forEach(n => put(n, 'bf')); put('Sol Ring', 'bf'); put('Serra Angel', 'bf'); put('Goblin Guide', 'hand'); drawTest();
+      const z = document.querySelector('.tzone').getBoundingClientRect(), last = [...document.querySelectorAll('.trow')].pop().getBoundingClientRect();
+      return { h: innerHeight, cut: Math.round(last.bottom - z.bottom), wide: document.documentElement.scrollWidth - innerWidth, blank: [...document.querySelectorAll('#test button')].filter(b => { const s = b.querySelector('svg'); return !b.closest('.topen') && !b.innerText.trim() && !(s && s.getBoundingClientRect().width > 4) }).map(b => b.dataset.act) };
+    });
+    assert.ok(r.cut <= 1, `${look}: lands are cut off by ${r.cut}px at ${r.h}px tall`); assert.ok(r.wide <= 0, `${look} is ${r.wide}px too wide`); assert.deepStrictEqual(r.blank, [], `${look} has empty buttons`); assert.deepStrictEqual(errs, []); await close();
+  }
 });
 
 (async () => {
