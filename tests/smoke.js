@@ -821,7 +821,7 @@ check('tester: mana, casting and cards that come in the way they are printed', a
     wipe(); const play = n => { const c = put(n, 'hand'); tMove(c.id, 'bf'); return c }; const t1 = play('Temple of Triumph'), c1 = play('Clifftop Retreat'); play('Plains'); const c2 = play('Clifftop Retreat'), ch = play('Chandra, Torch of Defiance'), el = play('The Eldest Reborn'), tr = play('Triskelion'), mv = play('Mana Vault');
     out.enter = [t1.tapped, c1.tapped, c2.tapped, ctrOf(ch).Loyalty, ctrOf(el).Lore, ctrOf(tr)['+1/+1']]; tBfSheet(tr.id); out.pt = $('#sheet h2').innerText; closeSheet(); mv.tapped = tr.tapped = true; tr.cs.Stun = 1; A.tNext(); out.next = [mv.tapped, tr.tapped, ctrOf(el).Lore]; A.tNext(); A.tNext(); out.saga = [T.bf.includes(el), T.gy.includes(el), tr.tapped, mv.tapped];
     // each automatic part has a switch
-    A.tMenu(); out.switches = document.querySelectorAll('#sheet [data-act=tOpt]').length; A.tOpt({ dataset: { k: 'enter' } }); const t2 = play('Temple of Triumph'); A.tOpt({ dataset: { k: 'enter' } }); A.tOpt({ dataset: { k: 'pay' } }); closeSheet(); const g = put('Goblin Guide', 'hand'); tHandSheet(g.id); out.off = [t2.tapped, /Costs|Taps/.test(shText())]; A.tOpt({ dataset: { k: 'pay' } }); closeSheet();
+    A.tMenu(); $('#sheet [data-act=tSet]').click(); out.switches = ['auto', 'pay', 'enter', 'does', 'draw'].filter(k => $('#sheet [data-act=tOpt][data-k=' + k + ']')).length; A.tOpt({ dataset: { k: 'enter' } }); const t2 = play('Temple of Triumph'); A.tOpt({ dataset: { k: 'enter' } }); A.tOpt({ dataset: { k: 'pay' } }); closeSheet(); const g = put('Goblin Guide', 'hand'); tHandSheet(g.id); out.off = [t2.tapped, /Costs|Taps/.test(shText())]; A.tOpt({ dataset: { k: 'pay' } }); closeSheet();
     // treasures are sacrificed for their mana
     wipe(); A.tTokQuick({ dataset: { n: 'Treasure', t: 'Token Artifact — Treasure' } }); tTap(T.bf[0]); await w(5); $('#sheet .chip').click(); out.treasure = [T.bf.length, pool().slice(1)]; return out;
   });
@@ -931,6 +931,82 @@ const abilityCards = async p => { await testerCards(p); await p.evaluate(TC => {
   window.tap = async c => { tDo(() => { tTap(c); drawTest() }); await new Promise(r => setTimeout(r, 8)) }; window.pick = n => { const b = [...document.querySelectorAll('[data-act=tAbPick]')].find(x => x.innerText.startsWith(n)); if (!b) throw new Error('no ' + n + ' in: ' + shText()); b.click() }; window.press = (a, i = 0) => { const b = document.querySelectorAll('#sheet [data-act=' + a + ']')[i]; if (!b) throw new Error('no ' + a + ' in: ' + shText()); b.click() };
   window.at = z => T[z].map(c => tFace(c).n + (c.tapped ? '*' : '')).join(','); window.now = () => `${T.life} bf:${at('bf')} hand:${at('hand')} gy:${at('gy')} ex:${at('ex')} lib:${T.lib.length}`; window.token = n => { A.tTokQuick({ dataset: { n, t: 'Token Artifact — ' + n } }); return T.bf[T.bf.length - 1] };
 }, TA) };
+
+// more wordings the tester reads, each with Scryfall's text
+const TB = {
+  "Sensei's Divining Top": ['Artifact', '{1}', "{1}: Look at the top three cards of your library, then put them back in any order.\n{T}: Draw a card, then put this artifact on top of its owner's library.", []],
+  Skullclamp: ['Artifact — Equipment', '{1}', 'Equipped creature gets +1/-1.\nWhenever equipped creature dies, draw two cards.\nEquip {1}', []], 'Lightning Greaves': ['Artifact — Equipment', '{2}', 'Equipped creature has haste and shroud.\nEquip {0}', []],
+  'Survival of the Fittest': ['Enchantment', '{1}{G}', '{G}, Discard a creature card: Search your library for a creature card, reveal that card, put it into your hand, then shuffle.', []],
+  'Kiki-Jiki, Mirror Breaker': ['Legendary Creature — Goblin Shaman', '{2}{R}{R}{R}', "Haste\n{T}: Create a token that's a copy of target nonlegendary creature you control, except it has haste. Sacrifice it at the beginning of the next end step.", [], '2/2'],
+  Necropotence: ['Enchantment', '{B}{B}{B}', 'Skip your draw step.\nPay 1 life: Exile the top card of your library face down. Put that card into your hand at the beginning of your next end step.', []],
+  'Cryptic Command': ['Instant', '{1}{U}{U}{U}', "Choose two —\n• Counter target spell.\n• Return target permanent to its owner's hand.\n• Tap all creatures your opponents control.\n• Draw a card.", []],
+  'Faithless Looting': ['Sorcery', '{R}', 'Draw two cards, then discard two cards.\nFlashback {2}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)', []],
+  'Miara, Thorn of the Glade': ['Legendary Creature — Elf Scout', '{1}{B}', 'Whenever Miara or another Elf you control dies, you may pay {1} and 1 life. If you do, draw a card.\nPartner (You can have two commanders if both have partner.)', [], '1/2'],
+  'Knight of the Reliquary': ['Creature — Human Knight', '{1}{G}{W}', '{T}, Sacrifice a Forest or Plains: Search your library for a land card, put it onto the battlefield, then shuffle.', [], '2/2'],
+  'Fractal Mascot': ['Creature — Fractal Elk', '{4}{G}{U}', 'Trample\nWhen this creature enters, tap target creature an opponent controls. Put a stun counter on it.', [], '6/6'],
+  'Goblin Wizardry': ['Instant', '{3}{R}', 'Create two 1/1 red Goblin Wizard creature tokens with prowess.', []], 'Eldrazi Repurposer': ['Creature — Eldrazi Drone', '{2}{G}', 'When this creature enters, create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."', [], '3/3'],
+  'Mana Confluence': ['Land', '', '{T}, Pay 1 life: Add one mana of any color.', ['W', 'U', 'B', 'R', 'G']], 'Battlefield Forge': ['Land', '', '{T}: Add {C}.\n{T}: Add {R} or {W}. This land deals 1 damage to you.', ['C', 'R', 'W']],
+  'Garruk Wildspeaker': ['Legendary Planeswalker — Garruk', '{2}{G}{G}', '+1: Untap two target lands.\n−1: Create a 3/3 green Beast creature token.\n−4: Creatures you control get +3/+3 and gain trample until end of turn.', [], 'Loyalty 3'],
+  'Golos, Tireless Pilgrim': ['Legendary Artifact Creature — Scout', '{5}', 'When Golos enters, you may search your library for a land card, put that card onto the battlefield tapped, then shuffle.\n{2}{W}{U}{B}{R}{G}: Exile the top three cards of your library. You may play them this turn without paying their mana costs.', [], '3/5']
+};
+check('tester: equip, choices, optional payments, copies and boosts', async () => {
+  const { p, errs, close } = await open(); await abilityCards(p);
+  const r = await p.evaluate(async TC => {
+    for (const n in TC) { const [t, mc, o, pm, pt] = TC[n]; CARDS[n] = { n, t, mc, o, pm, ci: [], lg: 'legal', img: '', cmc: (mc.match(/\{[^}]+\}/g) || []).reduce((a, x) => a + (/\d/.test(x) ? +x.slice(1, -1) : 1), 0), fx: [{ n, mc, t, o, pt: pt || '' }] } }
+    const o = {}, bf = (...l) => l.map(n => put(n, 'bf')), ab = (c, i = 0) => A.tAb({ dataset: { id: c.id, i: String(i) } }), cast = c => tDo(() => A.tCastGo({ dataset: { id: c.id } })); let c, d;
+    fresh(); lib('Forest', 'Plains', 'Swamp', 'Mountain'); bf('Plains'); c = put("Sensei's Divining Top", 'bf'); ab(c); press('tSSup'); press('tSSdone'); o.top = T.lib.map(x => x.n).join(); ab(c, 1); o.topDraw = now() + ' ' + T.lib[0].n;
+    fresh(); bf('Plains'); d = put('Serra Angel', 'bf', { sick: 3 }); c = put('Skullclamp', 'bf'); ab(c, tAbils(c).findIndex(x => x.eq)); pick('Serra'); o.clamp = [tNow(d), tSick(d)]; ab(put('Lightning Greaves', 'bf')); pick('Serra'); drawTest(); o.greaves = [tSick(d), $('#test').innerText.includes('on Serra Angel')]; tMove(d.id, 'gy'); o.off = tHost(c) === null && !c.att;
+    fresh(); lib('Serra Angel', 'Forest'); bf('Forest'); put('Forest', 'hand'); c = put('Survival of the Fittest', 'bf'); const s0 = now(); ab(c); o.noCreature = now() === s0 && !TRUN; put('Goblin Guide', 'hand'); ab(c); o.only = document.querySelectorAll('[data-act=tAbPick]').length; pick('Goblin'); pick('Serra'); o.survival = now();
+    fresh(); lib('Forest', 'Forest'); bf('Serra Angel'); ab(put('Kiki-Jiki, Mirror Breaker', 'bf')); pick('Serra'); o.kiki = [at('bf'), tSick(T.bf[2])]; A.tNext(); o.kikiGone = at('bf');
+    fresh(); lib('Forest', 'Plains', 'Swamp'); c = put('Necropotence', 'bf'); ab(c); ab(c); o.necro = now(); A.tNext(); o.necroHand = at('hand');
+    fresh(); lib('Forest'); T.mana = { U: 4 }; cast(put('Cryptic Command', 'hand')); o.modes = document.querySelectorAll('[data-act=tMode]').length; press('tMode', 0); o.wait = $('[data-act=tModeGo]').disabled; press('tMode', 3); press('tModeGo'); o.cryptic = at('hand'); A.tUndo(); o.crypticUndo = at('hand');
+    fresh(); lib('Forest', 'Plains'); T.mana = { R: 3 }; c = put('Faithless Looting', 'gy'); ab(c); pick('Forest'); pick('Plains'); press('tAbDone'); o.flash = now(); o.flashPaid = pool();
+    fresh(); lib('Forest'); bf('Swamp'); c = put('Miara, Thorn of the Glade', 'bf'); ab(c); press('tMayB', 0); o.no = now(); ab(c); press('tMayB', 1); o.yes = now();
+    fresh(); lib('Forest'); bf('Plains'); ab(put('Knight of the Reliquary', 'bf')); o.plains = /Plains/.test(shText()); closeSheet();
+    fresh(); T.mana = { G: 1 }; cast(put('Fractal Mascot', 'hand')); o.mascot = [T.bf[0].tapped, ctrOf(T.bf[0]).Stun || 0];
+    fresh(); cast(put('Eldrazi Repurposer', 'hand')); d = T.bf.find(x => x.token); ab(d); o.spawn = [at('bf'), T.mana.C]; fresh(); cast(put('Goblin Wizardry', 'hand')); o.prowess = tFace(T.bf[0]).o;
+    fresh(); bf('Plains', 'Mana Confluence'); cast(put('Lightning Helix', 'hand')); o.conf = T.life; fresh(); c = put('Battlefield Forge', 'bf'); o.forge = tapOpts(c).map(x => Object.keys(x.m)[0] + (x.l || 0)).join(); fresh(); bf('Battlefield Forge', 'Mountain', 'Sol Ring'); cast(put('Goblin Guide', 'hand')); o.spare = T.life + at('bf');
+    fresh(); bf('Goblin Guide'); c = put('Garruk Wildspeaker', 'bf', { cs: { Loyalty: 4 } }); ab(c, 2); o.over = tNow(T.bf[0]); A.tNext(); o.overDone = tNow(T.bf[0]); fresh(); put('Forest', 'bf', { tapped: true }); put('Plains', 'bf', { tapped: true }); c = put('Garruk Wildspeaker', 'bf', { cs: { Loyalty: 3 } }); ab(c); pick('Forest'); pick('Plains'); press('tAbDone'); tBfSheet(c.id); o.garruk = [at('bf'), /Already used a loyalty ability/.test(shText())]; closeSheet();
+    fresh(); lib('Serra Angel', 'Forest', 'Forest'); ab(put('Golos, Tireless Pilgrim', 'bf'), 1); closeSheet(); c = T.ex.find(x => x.n === 'Serra Angel'); o.golos = [tCanPlay(c), tCost(c).n]; cast(c); o.golosCast = at('bf') + ' free:' + !!c.free; return o;
+  }, TB);
+  assert.deepStrictEqual(r, { top: 'Plains,Forest,Swamp,Mountain', topDraw: "40 bf:Plains* hand:Plains gy: ex: lib:4 Sensei's Divining Top", clamp: ['5/3', true], greaves: [false, true], off: true, noCreature: true, only: 1, survival: '40 bf:Forest*,Survival of the Fittest hand:Forest,Serra Angel gy:Goblin Guide ex: lib:1',
+    kiki: ['Serra Angel,Kiki-Jiki, Mirror Breaker*,Serra Angel', false], kikiGone: 'Serra Angel,Kiki-Jiki, Mirror Breaker', necro: '38 bf:Necropotence hand: gy: ex:Forest,Plains lib:1', necroHand: 'Forest,Plains,Swamp', modes: 4, wait: true, cryptic: 'Forest', crypticUndo: 'Cryptic Command',
+    flash: '40 bf: hand: gy:Forest,Plains ex:Faithless Looting lib:0', flashPaid: '', no: '40 bf:Swamp,Miara, Thorn of the Glade hand: gy: ex: lib:1', yes: '39 bf:Swamp*,Miara, Thorn of the Glade hand:Forest gy: ex: lib:0', plains: true, mascot: [false, 0], spawn: ['Eldrazi Repurposer', 1], prowess: 'Prowess', conf: 42, forge: 'C0,R-1,W-1', spare: '40Battlefield Forge,Mountain*,Sol Ring,Goblin Guide',
+    over: '5/5', overDone: '2/2', garruk: ['Forest,Plains,Garruk Wildspeaker', true], golos: [true, 0], golosCast: 'Golos, Tireless Pilgrim,Serra Angel free:false' });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('tester: sizes, the side panel and settings on a computer and a phone', async () => {
+  for (const look of ['plain', 'R', 'A', 'work']) {
+    const { p, errs, close } = await open({ look, desk: true }); await testerCards(p);
+    const r = await p.evaluate(async () => {
+      const o = {}, box = q => $(q).getBoundingClientRect(), zone = () => { const z = $('.tzone'); return z.scrollHeight <= z.clientHeight + 1 };
+      wipe(); T.ex = []; T.lib = []; ['Mountain', 'Plains', 'Forest'].forEach(n => put(n, 'lib')); ['Plains', 'Mountain', 'Sol Ring', 'Serra Angel'].forEach(n => put(n, 'bf')); put('Goblin Guide', 'gy'); drawTest();
+      o.panel = ['cmd', 'lib', 'gy', 'ex'].every(z => { const e = $('.tside [data-drop=' + z + ']'), b = e && e.getBoundingClientRect(); return b && b.width > 60 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1 }); o.cast = !!$('.tp-cmd [data-act=tCast]'); o.secret = !$('.tp-lib').innerHTML.includes('Mountain');
+      const w1 = box('.tzone .tc').width; o.fits = zone(); for (let i = 0; i < 40; i++) put(['Goblin Guide', 'Mountain', 'Sol Ring'][i % 3], 'bf'); drawTest(); o.shrinks = zone() && box('.tzone .tc').width < w1;
+      for (let i = 0; i < 16; i++) put('Forest', 'hand'); drawTest(); o.hand = [...document.querySelectorAll('.thand .tc')].every(e => e.getBoundingClientRect().right <= $('.tside').getBoundingClientRect().left + 1);
+      // the settings and sliders
+      A.tSet(); o.rows = document.querySelectorAll('#sheet [data-act=tOpt]').length; const h1 = box('.thand .tc').height, sl = $('#tsh'); sl.value = 60; sl.dispatchEvent(new Event('input', { bubbles: true })); sl.dispatchEvent(new Event('change', { bubbles: true })); o.slider = Math.round(box('.thand .tc').height / h1 * 100); o.saved = S.tSz.desk.h; o.local = !cloudPayload().includes('tSz');
+      const b = $('#tsb'); b.value = 150; b.dispatchEvent(new Event('input', { bubbles: true })); o.fitOff = [S.tFit, Math.round(box('.tzone .tc').width)]; A.tOpt({ dataset: { k: 'panel' } }); o.noPanel = [!!$('.tside'), !!$('.tb2 [data-z=gy]')]; A.tOpt({ dataset: { k: 'panel' } }); A.tSzReset(); o.reset = [S.tSz.desk, S.tFit]; closeSheet();
+      // dragging cards: from the library is a draw, and only a commander goes to the command zone
+      const n = T.hand.length; tDropTo(T.lib[0].id, 'hand'); o.draw = T.hand.length - n; const g = T.bf.find(c => c.n === 'Goblin Guide'); tDropTo(g.id, 'cmd'); o.cmdOnly = T.bf.includes(g); return o;
+    });
+    assert.ok(r.fitOff[0] === false && r.fitOff[1] === 156, 'the slider sets the size: ' + r.fitOff); delete r.fitOff;
+    assert.deepStrictEqual(r, { panel: true, cast: true, secret: true, fits: true, shrinks: true, hand: true, rows: 11, slider: 60, saved: .6, local: true, noPanel: [false, true], reset: [undefined, undefined], draw: 1, cmdOnly: true }, look);
+    // dragging the lines
+    const drag = async (q, dx, dy) => { const b = await p.locator(q).boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx, y + dy, { steps: 4 }); await p.mouse.up() };
+    await drag('.tgrip:not(.v)', 0, -60); await drag('.tgrip.v', -50, 0); const z = await p.evaluate(() => S.tSz.desk); assert.ok(z.h > 1.2 && z.p === 290, look + ' dragged sizes ' + JSON.stringify(z)); assert.deepStrictEqual(errs, []); await close();
+  }
+  const { p, errs, close } = await open({ look: 'plain' }); await testerCards(p);
+  const r = await p.evaluate(async () => {
+    const o = {}, H = q => $(q).getBoundingClientRect(); wipe(); put('Plains', 'bf'); put('Goblin Guide', 'hand'); drawTest(); const w = H('.tzone .tc').width, h = H('.thand .tc').height;
+    const tch = (t, d) => { const e = new Event(t, { bubbles: true, cancelable: true }), y = H('.tzone').top + 60; e.touches = d ? [{ clientX: 100, clientY: y }, { clientX: 100 + d, clientY: y }] : []; $('.tzone .tc').dispatchEvent(e) };
+    tch('touchstart', 100); tch('touchmove', 150); tch('touchend', 0); o.pinch = Math.round(H('.tzone .tc').width / w * 100); o.noTap = !T.bf[0].tapped;
+    const g = $('.tgrip'), ev = (t, y) => g.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, clientX: 195, clientY: y, pointerId: 1, pointerType: 'touch' })); ev('pointerdown', 500); ev('pointermove', 460); ev('pointerup', 460); o.taller = Math.round(H('.thand .tc').height - h); o.kept = Object.keys(S.tSz).join();
+    await new Promise(res => setTimeout(res, 420)); $('#test .tb1 [data-act=tSet]').click(); o.open = [sheet.last, !!$('#tsb'), !!$('#sheet [data-k=panel]')]; A.tStart({ dataset: { v: '30' } }); o.life = T.life; A.tFoes({ dataset: { v: '40' } }); o.goal = S.tGoal; closeSheet(); A.tRestart(); o.next = T.life; return o;
+  });
+  assert.deepStrictEqual(r, { pinch: 150, noTap: true, taller: 40, kept: 'ph', open: ['Tester settings', true, false], life: 30, goal: 40, next: 30 }); assert.deepStrictEqual(errs, []); await close();
+});
 
 check('tester: fetch lands search, and one Undo takes it all back', async () => {
   const { p, errs, close } = await open(); await abilityCards(p);
