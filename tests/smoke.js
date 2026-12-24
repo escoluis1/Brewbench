@@ -470,15 +470,18 @@ check('design pass: single rows in At work, roomy life counter, tapped card butt
     }, n);
     assert.strictEqual(bad, 0, `${bad} of ${n} life totals covered in ${look}`); assert.deepStrictEqual(errs, []); await close();
   }
-  // tester: the options button on a tapped card stays about 30px and a tap there hits it, not the card
-  for (const desk of [false, true]) {
+  // tester: the options button on a tapped card stays big enough and a tap there hits it, not the card; in a pile that's the card in front
+  for (const [desk, art] of [[false, 'w'], [false, 't'], [true, 'w'], [true, 't']]) {
     const { p, errs, close } = await open({ desk });
-    const r = await p.evaluate(async () => {
-      A.test(); await new Promise(r => setTimeout(r, 100)); T.phase = 'play'; for (let i = 0; i < 3; i++) { const c = T.lib.shift(); T.bf.push(c); c.tapped = true } drawTest();
-      const e = document.querySelector('#test .tc.tap'); e.scrollIntoView({ block: 'center' }); const m = e.querySelector('.tmore').getBoundingClientRect();
-      const at = document.elementFromPoint(m.left + m.width / 2, m.top + m.height / 2); return { w: m.width, h: m.height, hit: !!(at && at.closest('.tmore')) };
-    });
-    assert.ok(r.w >= 26 && r.h >= 26, `tapped card button is ${r.w}x${r.h}`); assert.ok(r.hit, 'a tap lands on the button'); assert.deepStrictEqual(errs, []); await close();
+    const r = await p.evaluate(async art => {
+      A.test(); await new Promise(r => setTimeout(r, 100)); S.tArt = art; T.phase = 'play'; T.bf = ['Forest', 'Forest', 'Sol Ring', 'Mountain'].map((n, i) => ({ id: 'tb' + i, n, tapped: true, ctr: 0, cs: {} })); drawTest();
+      return [...document.querySelectorAll('#test .tc.tap')].filter(e => { const st = e.closest('.tstk'); return !st || [...st.querySelectorAll('.tc')].pop() === e }).map(e => {
+        e.scrollIntoView({ block: 'center' }); const m = e.querySelector('.tmore').getBoundingClientRect(), x = m.left + m.width / 2, y = m.top + m.height / 2, on = (a, b) => { const at = document.elementFromPoint(a, b); return !!(at && at.closest('.tmore') && at.closest('.tc') === e) }, far = (dx, dy) => { let k = 0; while (k < 40 && on(x + dx * k, y + dy * k)) k++; return k };
+        /* the part that reacts to a tap, which is bigger than what you see */
+        return { w: far(-1, 0) + far(1, 0) - 1, h: far(0, -1) + far(0, 1) - 1, hit: on(x, y) };
+      });
+    }, art);
+    assert.strictEqual(r.length, 3, 'three cards in front'); for (const x of r) { assert.ok(x.w >= 26 && x.h >= 26, `tapped card button is ${x.w}x${x.h} (${desk ? 'computer' : 'phone'}, ${art})`); assert.ok(x.hit, 'a tap lands on the button') } assert.deepStrictEqual(errs, []); await close();
   }
 });
 
