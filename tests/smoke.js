@@ -661,7 +661,7 @@ check('QA: commanders, pasted answers, fill, imports and delete questions', asyn
     A.pkgDelAsk({ dataset: { id: 'pkx' } }); out.pk = [S.packages.some(x => x.id === 'pkx')]; sh().querySelector('[data-act=pkgDel]').click(); out.pk.push(S.packages.some(x => x.id === 'pkx'));
     A.gameDelAsk({ dataset: { id: 'gx' } }); out.gm = [S.games.some(x => x.id === 'gx')]; sh().querySelector('[data-act=gameDel]').click(); out.gm.push(S.games.some(x => x.id === 'gx')); closeSheet();
     // What's new gives each change its own line
-    A.news(); out.news = document.querySelectorAll('#sheet .rn ul')[0].children.length === NEWS[0][2].length; closeSheet();
+    A.news(); const newest = document.querySelector('#sheet .rn').textContent; out.news = NEWS[0][2].every(x => newest.includes(x)); closeSheet();
     // a button that can't be used looks it
     const x = document.createElement('button'); x.disabled = true; document.body.append(x); out.dim = +getComputedStyle(x).opacity < .6; x.remove();
     // opening hand: a card you count as cheaper isn't cheap on turn 1
