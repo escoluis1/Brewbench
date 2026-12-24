@@ -1157,6 +1157,92 @@ check('tester: the whole battlefield and your hand stay in view on every screen'
   }
 });
 
+// some of the most-played Commander cards, each with Scryfall's text
+const TP = {
+  'Craterhoof Behemoth': ['Creature — Beast', '{5}{G}{G}{G}', 'Haste\nWhen this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control.', [], '5/5'],
+  'Overwhelming Stampede': ['Sorcery', '{3}{G}{G}', 'Until end of turn, creatures you control gain trample and get +X/+X, where X is the greatest power among creatures you control.', []],
+  Earthquake: ['Sorcery', '{X}{R}', 'Earthquake deals X damage to each creature without flying and each player.', []],
+  Victimize: ['Sorcery', '{2}{B}', 'Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.', []],
+  'Animate Dead': ['Enchantment — Aura', '{1}{B}', 'Enchant creature card in a graveyard\nWhen this Aura enters, if it\'s on the battlefield, it loses "enchant creature card in a graveyard" and gains "enchant creature put onto the battlefield with this Aura." Return enchanted creature card to the battlefield under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature\'s controller sacrifices it.\nEnchanted creature gets -1/-0.', []],
+  'Chrome Mox': ['Artifact', '{0}', "Imprint — When this artifact enters, you may exile a nonartifact, nonland card from your hand.\n{T}: Add one mana of any of the exiled card's colors.", ['R']],
+  "Urza's Saga": ["Enchantment Land — Urza's Saga", '', 'I — This Saga gains "{T}: Add {C}."\nII — This Saga gains "{2}, {T}: Create a 0/0 colorless Construct artifact creature token with \'This token gets +1/+1 for each artifact you control.\'"\nIII — Search your library for an artifact card with mana cost {0} or {1}, put it onto the battlefield, then shuffle.', ['C']],
+  'Mirkwood Bats': ['Creature — Bat', '{3}{B}', 'Flying\nWhenever you create or sacrifice a token, each opponent loses 1 life.', [], '2/3'], 'Second Harvest': ['Instant', '{2}{G}{G}', "For each token you control, create a token that's a copy of that permanent.", []],
+  'Demand Answers': ['Instant', '{1}{R}', 'As an additional cost to cast this spell, sacrifice an artifact or discard a card.\nDraw two cards.', []], 'Gitaxian Probe': ['Sorcery', '{U/P}', "Look at target player's hand.\nDraw a card.", []],
+  'Shared Animosity': ['Enchantment', '{2}{R}', 'Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it.', []],
+  'Tribute to the World Tree': ['Enchantment', '{G}{G}{G}', 'Whenever a creature you control enters, draw a card if its power is 3 or greater. Otherwise, put two +1/+1 counters on it.', []],
+  'Lotho, Corrupt Shirriff': ['Legendary Creature — Halfling Rogue', '{W}{B}', 'Whenever a player casts their second spell each turn, you lose 1 life and create a Treasure token.', [], '2/1']
+};
+
+check('tester: the most-played cards do what they say', async () => {
+  const { p, errs, close } = await open({ look: 'plain' }); await triggerCards(p);
+  const r = await p.evaluate(async TP => {
+    for (const n in TP) { const [t, mc, o, pm, pt] = TP[n]; CARDS[n] = { n, t, mc, o, pm, ci: [], lg: 'legal', img: '', cmc: 3, fx: [{ n, mc, t, o, pt: pt || '' }] } }
+    const o = {}, w = ms => new Promise(res => setTimeout(res, ms)), sizes = () => T.bf.filter(tIsCr).map(tNow).join(), pk = async re => { const b = [...document.querySelectorAll('#sheet [data-act=tAbPick],#sheet [data-act=tMode]')].find(x => re.test(x.innerText)); if (!b) throw new Error('no ' + re + ' in: ' + shText()); b.click(); await w(3) }; let c;
+    // the whole team grows, counted when it happens
+    fresh(); put('Goblin Guide', 'bf'); put('Soul Warden', 'bf'); play('Craterhoof Behemoth'); o.hoof = sizes(); fresh(); put('Goblin Guide', 'bf'); put('Serra Angel', 'bf'); play('Overwhelming Stampede'); o.stampede = sizes();
+    // damage to every creature hits yours too, and leaves the ones that survive it
+    fresh(); ['Goblin Guide', 'Serra Angel', 'Shivan Dragon'].forEach(n => put(n, 'bf')); play('Blasphemous Act'); o.act = at('bf'); fresh(); ['Soul Warden', 'Serra Angel', 'Hellrider'].forEach(n => put(n, 'bf')); T.mana = { R: 4 }; c = put('Earthquake', 'hand'); S.tPay = true; tDo(() => tCastCard(c.id, { x: 3 })); S.tPay = false; o.quake = [at('bf'), T.life, T.dmg];
+    // back from the graveyard
+    fresh(); put('Soul Warden', 'bf'); ['Shivan Dragon', 'Serra Angel', 'Hellrider'].forEach(n => put(n, 'gy')); play('Victimize'); await w(3); await pk(/Soul Warden/); await pk(/Shivan/); await pk(/Serra/); $('#sheet [data-act=tAbDone]').click(); await w(3); o.victimize = at('bf'); fresh(); put('Shivan Dragon', 'gy'); c = play('Animate Dead'); await w(3); await pk(/Shivan/); o.animate = [sizes(), tHost(c).n];
+    // imprint, a saga that gains abilities, tokens, and extra costs with a choice
+    fresh(); ['Sol Ring', 'Mountain', 'Goblin Guide'].forEach(n => put(n, 'hand')); CARDS['Goblin Guide'].mc = '{R}'; c = play('Chrome Mox'); await w(3); o.moxAsk = [...document.querySelectorAll('#sheet [data-act=tAbPick]')].length; await pk(/Goblin Guide/); tDo(() => tTap(c)); o.mox = pool();
+    fresh(); lib('Forest', 'Forest', 'Forest'); play("Urza's Saga"); tDo(() => A.tNext()); c = T.bf[0]; c.tapped = false; o.saga = tAbils(c).some(a => /Construct/.test(tUnQ(a.txt)));
+    fresh(); put('Mirkwood Bats', 'bf'); tDo(() => A.tTokQuick({ dataset: { n: 'Treasure', t: 'Token Artifact — Treasure' } })); o.bats = T.dmg; closeSheet(); fresh(); for (let i = 0; i < 2; i++) A.tTokQuick({ dataset: { n: 'Treasure', t: 'Token Artifact — Treasure' } }); closeSheet(); play('Second Harvest'); o.harvest = T.bf.length;
+    fresh(); lib('Forest', 'Island'); put('Mountain', 'hand'); play('Demand Answers'); await w(3); await pk(/Discard/); await pk(/Mountain/); o.answers = [at('hand'), at('gy')]; fresh(); lib('Forest'); play('Gitaxian Probe'); o.probe = [at('hand'), row().length];
+    // triggers that count or compare
+    fresh(); ['Shared Animosity', 'Goblin Guide', 'Goblin Guide', 'Serra Angel'].forEach(n => put(n, 'bf')); tDo(() => A.tAtk()); $('#sheet [data-act=tAtkGo]').click(); await w(3); o.animosity = sizes();
+    fresh(); lib('Forest', 'Island'); put('Tribute to the World Tree', 'bf'); play('Serra Angel'); c = play('Soul Warden'); o.tribute = [at('hand'), tNow(c)]; fresh(); put('Lotho, Corrupt Shirriff', 'bf'); play('Serra Angel'); const one = T.life; play('Soul Warden'); o.lotho = [one, T.life, T.bf.filter(b => b.token).length]; return o;
+  }, TP);
+  assert.deepStrictEqual(r, { hoof: '5/5,4/4,8/8', stampede: '6/6,8/8', act: '', quake: ['Serra Angel', 37, 9], victimize: 'Shivan Dragon*,Serra Angel*', animate: ['4/5', 'Shivan Dragon'], moxAsk: 1, mox: 'R1', saga: true, bats: 3, harvest: 4, answers: ['Forest,Island', 'Demand Answers,Mountain'], probe: ['Forest', 0], animosity: '3/2,3/2,4/4', tribute: ['Forest', '3/3'], lotho: [40, 39, 1] });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+// cards that give others abilities, change what they are, or bring them back later, each with Scryfall's text
+const GP = {
+  'Mikaeus, the Unhallowed': ['Legendary Creature — Zombie Cleric', '{3}{B}{B}{B}', 'Intimidate\nWhenever a Human deals damage to you, destroy it.\nOther non-Human creatures you control get +1/+1 and have undying.', [], '5/5'],
+  'Legion Loyalty': ['Enchantment', '{6}{W}{W}', 'Creatures you control have myriad.', []], 'Cryptolith Rite': ['Enchantment', '{1}{G}', 'Creatures you control have "{T}: Add one mana of any color."', []],
+  "Bootleggers' Stash": ['Artifact', '{5}{G}', 'Lands you control have "{T}: Create a Treasure token."', []], 'Agent of the Iron Throne': ['Legendary Enchantment — Background', '{2}{B}', 'Commander creatures you own have "Whenever an artifact or creature you control is put into a graveyard from the battlefield, each opponent loses 1 life."', []],
+  'Criminal Past': ['Legendary Enchantment — Background', '{2}{B}', 'Commander creatures you own have menace and "This creature gets +X/+0, where X is the number of creature cards in your graveyard."', []],
+  'Urborg, Tomb of Yawgmoth': ['Legendary Land', '', 'Each land is a Swamp in addition to its other land types.', ['B']], 'Cabal Coffers': ['Land', '', '{2}, {T}: Add {B} for each Swamp you control.', ['B']],
+  'Kudo, King Among Bears': ['Legendary Creature — Bear', '{G}{W}', 'Other creatures have base power and toughness 2/2 and are Bears in addition to their other types.', [], '2/2'],
+  Opalescence: ['Enchantment', '{2}{W}{W}', 'Each other non-Aura enchantment is a creature in addition to its other types and has base power and base toughness each equal to its mana value.', []],
+  'Feign Death': ['Instant', '{B}', 'Until end of turn, target creature gains "When this creature dies, return it to the battlefield tapped under its owner\'s control with a +1/+1 counter on it."', []],
+  'Eerie Interlude': ['Instant', '{2}{W}', "Exile any number of target creatures you control. Return those cards to the battlefield under their owner's control at the beginning of the next end step.", []],
+  'The Locust God': ['Legendary Creature — God', '{4}{U}{R}', "Flying\nWhenever you draw a card, create a 1/1 blue and red Insect creature token with flying and haste.\nWhen The Locust God dies, return it to its owner's hand at the beginning of the next end step.", [], '4/4'],
+  'Three Steps Ahead': ['Instant', '{U}', "Spree (Choose one or more additional costs.)\n+ {1}{U} — Counter target spell.\n+ {3} — Create a token that's a copy of target artifact or creature you control.\n+ {2} — Draw two cards, then discard a card.", []],
+  'Mosswort Bridge': ['Land', '', 'Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {G}.\n{G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater.', ['G']],
+  'Tannuk, Memorial Ensign': ['Legendary Creature — Kavu Pilot', '{1}{R}{G}', 'Landfall — Whenever a land you control enters, Tannuk deals 1 damage to each opponent. If this is the second time this ability has resolved this turn, draw a card.', [], '2/4'],
+  'Neheb, the Eternal': ['Legendary Creature — Zombie Minotaur Warrior', '{3}{R}{R}', 'Afflict 3\nAt the beginning of each of your postcombat main phases, add {R} for each 1 life your opponents have lost this turn.', [], '4/6'],
+  'Goblin Bushwhacker': ['Creature — Goblin Warrior', '{R}', 'Kicker {R}\nWhen this creature enters, if it was kicked, creatures you control get +1/+0 and gain haste until end of turn.', [], '1/1'],
+  'Thirst for Knowledge': ['Instant', '{2}{U}', 'Draw three cards. Then discard two cards unless you discard an artifact card.', []]
+};
+check('tester: cards that give, change and bring back others', async () => {
+  const { p, errs, close } = await open({ look: 'plain' }); await triggerCards(p);
+  const r = await p.evaluate(async GP => {
+    for (const n in GP) { const [t, mc, o, pm, pt] = GP[n]; CARDS[n] = { n, t, mc, o, pm, ci: [], lg: 'legal', img: '', cmc: (mc.match(/\{[^}]+\}/g) || []).reduce((a, x) => a + (+x.slice(1, -1) || 1), 0), fx: [{ n, mc, t, o, pt: pt || '' }] } }
+    const o = {}, w = ms => new Promise(res => setTimeout(res, ms)), pk = async re => { const b = [...document.querySelectorAll('#sheet [data-act=tAbPick],#sheet [data-act=tMode]')].find(x => re.test(x.innerText)); if (!b) throw new Error('no ' + re + ' in: ' + shText()); b.click(); await w(3) }, press = async a => { $(`#sheet [data-act=${a}]`).click(); await w(3) }, use = (c, re) => { const i = tAbils(c).findIndex(a => re.test(tUnQ(a.txt))); if (i < 0) throw new Error('no ability ' + re); tDo(() => A.tAb({ dataset: { id: c.id, i } })) }, sac = c => tDo(() => { tSac(c.id); drawTest() }), next = () => tDo(() => A.tNext()), fight = async () => { T.m2 = 0; T.bf.forEach(c => c.sick = 0); tDo(() => A.tAtk()); await press('tAtkGo') };
+    let c, d;
+    // an ability from another card works like a printed one
+    fresh(); put('Mikaeus, the Unhallowed', 'bf'); c = put('Serra Angel', 'bf'); sac(c); o.undying = at('bf') + ' ' + tNow(T.bf[1]); fresh(); put('Legion Loyalty', 'bf'); put('Shivan Dragon', 'bf'); await fight(); o.myriad = [T.dmg, T.bf.filter(b => b.token).length]; next(); o.myriadGone = T.bf.filter(b => b.token).length;
+    fresh(); put('Cryptolith Rite', 'bf'); c = put('Serra Angel', 'bf'); o.rite = tapOpts(c).length; fresh(); put("Bootleggers' Stash", 'bf'); c = put('Mountain', 'bf'); use(c, /Treasure/); o.stash = T.bf.filter(b => b.token).length;
+    fresh(); const cm = T.cmdNames; T.cmdNames = ['Shivan Dragon']; c = put('Shivan Dragon', 'bf'); put('Agent of the Iron Throne', 'bf'); put('Criminal Past', 'bf'); put('Soul Warden', 'gy'); d = tNow(c); sac(put('Serra Angel', 'bf')); o.background = [d, tNow(c), T.dmg, tHasKw(c, 'menace')]; T.cmdNames = cm;
+    // land types, sizes and kinds of cards that others change
+    fresh(); put('Urborg, Tomb of Yawgmoth', 'bf'); put('Mountain', 'bf'); c = put('Cabal Coffers', 'bf'); o.coffers = Math.max(...tapOpts(c).map(x => x.m.B || 0)); fresh(); put('Kudo, King Among Bears', 'bf'); c = put('Shivan Dragon', 'bf', { cs: { '+1/+1': 1 } }); o.kudo = [tNow(c), /Bear/.test(tInfoC(c).t)];
+    fresh(); put('Opalescence', 'bf'); c = put('Legion Loyalty', 'bf'); o.opal = [tNow(c), tIsCr(c), tIsCr(T.bf[0])];
+    // for this turn, or until the turn ends
+    fresh(); c = put('Serra Angel', 'bf'); play('Feign Death'); await pk(/Serra/); sac(c); o.feign = at('bf') + ' ' + tNow(T.bf[0]); fresh(); c = put('Serra Angel', 'bf'); play('Feign Death'); await pk(/Serra/); next(); sac(c); o.feignOver = at('bf');
+    fresh(); put('Soul Warden', 'bf'); put('Shivan Dragon', 'bf'); play('Eerie Interlude'); await pk(/Shivan/); await press('tAbDone'); const away = at('bf') + '|' + at('ex'); next(); o.interlude = [away, at('bf'), T.ex.length]; fresh(); c = put('The Locust God', 'bf'); sac(c); const dead = at('gy'); next(); o.locust = [dead, T.hand.some(x => x.n === 'The Locust God')];
+    // choices you pay for one by one, a hidden card, and abilities that count how often they happened
+    fresh(); lib('Forest', 'Island', 'Mountain'); put('Shivan Dragon', 'bf'); for (let i = 0; i < 6; i++)put('Island', 'bf'); S.tPay = true; play('Three Steps Ahead'); await w(3); await pk(/copy of/); await pk(/Draw two/); await press('tModeGo'); await pk(/Shivan/); await pk(/Forest/); S.tPay = false; o.spree = [T.bf.filter(b => b.token).length, T.hand.length, T.bf.filter(b => b.n === 'Island' && b.tapped).length];
+    fresh(); lib('Shivan Dragon', 'Forest', 'Island', 'Mountain'); c = put('Mosswort Bridge', 'hand'); tDo(() => A.tGo({ dataset: { id: c.id, to: 'bf' } })); await w(3); await pk(/Shivan/); c.tapped = false; use(c, /play the exiled/); const early = T.ex[0].free || 0; put('Shivan Dragon', 'bf'); put('Shivan Dragon', 'bf'); c.tapped = false; use(c, /play the exiled/); o.bridge = [early, T.ex[0].free]; closeSheet();
+    fresh(); lib('Forest', 'Island', 'Mountain'); put('Tannuk, Memorial Ensign', 'bf'); ['Forest', 'Island', 'Mountain'].forEach(n => { const x = put(n, 'hand'); tDo(() => A.tGo({ dataset: { id: x.id, to: 'bf' } })) }); o.second = [T.dmg, T.hand.length];
+    fresh(); put('Neheb, the Eternal', 'bf'); await fight(); o.neheb = pool(); fresh(); put('Goblin Guide', 'bf'); c = put('Goblin Bushwhacker', 'hand'); tDo(() => tCastCard(c.id, { way: { nm: 'Kicker', k: 'add', mana: ['R'], kick: 1 } })); o.kicked = T.bf.map(tNow).join();
+    fresh(); lib('Forest', 'Island', 'Sol Ring'); play('Thirst for Knowledge'); await w(3); await pk(/Forest/); const no = $('#sheet [data-act=tAbDone]').disabled; await pk(/Forest/); await pk(/Sol Ring/); await press('tAbDone'); o.thirst = [no, at('hand')]; return o;
+  }, GP);
+  assert.deepStrictEqual(r, { undying: 'Mikaeus, the Unhallowed,Serra Angel 6/6', myriad: [15, 2], myriadGone: 0, rite: 4, stash: 1, background: ['6/5', '7/5', 3, true], coffers: 3, kudo: ['3/3', true], opal: ['8/8', true, false], feign: 'Serra Angel* 5/5', feignOver: '', interlude: ['Soul Warden|Shivan Dragon', 'Soul Warden,Shivan Dragon', 0], locust: ['The Locust God', true], spree: [1, 1, 6], bridge: [0, 1], second: [9, 1], neheb: 'R4', kicked: '3/2,2/1', thirst: [true, 'Forest,Island'] });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {
