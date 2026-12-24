@@ -1289,6 +1289,44 @@ check("tester: spells that repeat, copies for a turn, moving counters and the ot
   assert.deepStrictEqual(errs, []); await close();
 });
 
+// what the other player may pay for, choices with a limit, and counters split between creatures
+const IP = {
+  'Sylvan Library': ['Enchantment', '{1}{G}', 'At the beginning of your draw step, you may draw two additional cards. If you do, choose two cards in your hand drawn this turn. For each of those cards, pay 4 life or put the card on top of your library.', []],
+  'Smothering Tithe': ['Enchantment', '{3}{W}', "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token.", []],
+  'Rhystic Study': ['Enchantment', '{2}{U}', 'Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.', []],
+  'Cultivator Colossus': ['Creature — Plant Beast', '{4}{G}{G}{G}', "Trample\nCultivator Colossus's power and toughness are each equal to the number of lands you control.\nWhen this creature enters, you may put a land card from your hand onto the battlefield tapped. If you do, draw a card and repeat this process.", [], '*/*'],
+  'Colossal Grave-Reaver': ['Creature — Dragon', '{6}{B}{G}', 'Flying\nWhen this creature enters, mill three cards.\nWhenever one or more creature cards are put into your graveyard from your library, put one of them onto the battlefield.', [], '7/6'],
+  'Ancient Brass Dragon': ['Creature — Elder Dragon', '{5}{B}{B}', 'Flying\nWhenever this creature deals combat damage to a player, roll a d20. When you do, put any number of target creature cards with total mana value X or less from graveyards onto the battlefield under your control, where X is the result.', [], '7/6'],
+  'Ardenn, Intrepid Archaeologist': ['Legendary Creature — Kor Scout', '{2}{W}', 'At the beginning of combat on your turn, you may attach any number of Auras and Equipment you control to target permanent or player.\nPartner', [], '2/2'],
+  'Umbral Mantle': ['Artifact — Equipment', '{3}', 'Equipped creature has "{3}, {Q}: This creature gets +2/+2 until end of turn."\nEquip {0}', []],
+  'Verdurous Gearhulk': ['Artifact Creature — Construct', '{3}{G}{G}', 'Trample\nWhen this creature enters, distribute four +1/+1 counters among any number of target creatures you control.', [], '4/4'],
+  'Beseech the Mirror': ['Sorcery', '{1}{B}{B}{B}', "Bargain\nSearch your library for a card, exile it face down, then shuffle. If this spell was bargained, you may cast the exiled card without paying its mana cost if that spell's mana value is 4 or less. Put the exiled card into your hand if it wasn't cast this way.", []]
+};
+check('tester: what others may pay for, choices with a limit and counters split between creatures', async () => {
+  const { p, errs, close } = await open({ look: 'plain' }); await triggerCards(p);
+  const r = await p.evaluate(async IP => {
+    for (const n in IP) { const [t, mc, o, pm, pt] = IP[n]; CARDS[n] = { n, t, mc, o, pm, ci: [], lg: 'legal', img: '', cmc: (mc.match(/\{[^}]+\}/g) || []).reduce((a, x) => a + (+x.slice(1, -1) || 1), 0), fx: [{ n, mc, t, o, pt: pt || '' }] } }
+    const o = {}, w = ms => new Promise(res => setTimeout(res, ms)), pk = async re => { const b = [...document.querySelectorAll('#sheet [data-act=tAbPick],#sheet [data-act=tMode]')].find(x => re.test(x.innerText)); if (!b) throw new Error('no ' + re + ' in: ' + shText()); b.click(); await w(3) }, press = async a => { $(`#sheet [data-act=${a}]`).click(); await w(3) }, use = async (c, re) => { const i = tAbils(c).findIndex(a => re.test(tUnQ(a.txt))); if (i < 0) throw new Error('no ability ' + re); tDo(() => A.tAb({ dataset: { id: c.id, i } })); await w(3) }, sac = c => tDo(() => { tSac(c.id); drawTest() }), next = () => tDo(() => A.tNext()), yes = async v => { [...document.querySelectorAll('#sheet [data-act=tMayB]')].find(x => x.dataset.v === (v ? '1' : '0')).click(); await w(3) }, wait = async () => { document.querySelector('.twait [data-act]').click(); await w(3) }, many = (n, k) => Array(k).fill(n);
+    let c, d;
+    // three ways out of Sylvan Library, and a Treasure for each card that wasn't paid for
+    const syl = async re => { fresh(); lib('Forest', 'Shivan Dragon', 'Serra Angel', 'Island'); put('Sylvan Library', 'bf'); next(); await wait(); await pk(re) }; await syl(/Pay 4 life/); await pk(/Serra/); o.sylvan = [at('hand'), at('lib'), T.life]; await syl(/Pay 8 life/); o.sylvanKeep = [T.hand.length, T.life]; await syl(/^Put two/); await pk(/Shivan/); await pk(/Serra/); await press('tAbDone'); o.sylvanBack = [at('hand'), T.lib.length, T.life];
+    fresh(); lib(...many('Forest', 9)); put('Smothering Tithe', 'bf'); next(); const ask = document.querySelector('.twait').innerText; await wait(); const chips = [...document.querySelectorAll('#sheet [data-act=tCount]')]; chips.find(x => x.dataset.v === '2').click(); await w(3); o.tithe = [/×3/.test(ask), chips.length, T.bf.filter(b => b.token).length, (T.q || []).length]; o.titheSays = $('#toast').innerText;
+    fresh(); lib(...many('Forest', 9)); put('Smothering Tithe', 'bf'); put('Sylvan Library', 'bf'); next(); const box = document.querySelector('.tws').getBoundingClientRect(), second = document.querySelectorAll('.twi')[1].getBoundingClientRect(); o.peek = box.right - second.left > 30; // you can see that more is waiting
+    fresh(); lib('Forest'); c = put('Rhystic Study', 'bf'); tBfSheet(c.id); o.rhysticSays = /doesn't pay/.test(shText()); closeSheet(); await use(c, /draw a card/); o.rhystic = T.hand.length;
+    // do it again while you still want to
+    fresh(); lib('Island', 'Shivan Dragon', 'Forest'); put('Forest', 'hand'); play('Cultivator Colossus'); await w(3); await pk(/Forest/); await pk(/Island/); if ($('#sheet').hidden === false) closeSheet(); o.colossus = [at('bf'), at('hand'), T.bf.filter(b => /Forest|Island/.test(b.n) && b.tapped).length];
+    // only the cards that were put there, and a limit on their total mana value
+    fresh(); lib('Shivan Dragon', 'Forest', 'Serra Angel', 'Island'); put('Soul Warden', 'gy'); play('Colossal Grave-Reaver'); await wait(); d = shText(); await pk(/Shivan/); o.reaver = [/Soul Warden/.test(d), /Serra/.test(d), at('bf'), at('gy')];
+    fresh(); ['Shivan Dragon', 'Serra Angel', 'Soul Warden'].forEach(n => put(n, 'gy')); put('Ancient Brass Dragon', 'bf', { sick: 0 }); tDo(() => A.tAtk()); await w(3); $('#sheet [data-act=tAtkGo]').click(); await w(3); const R = Math.random; Math.random = () => .3; await wait(); Math.random = R; await pk(/Shivan/); await pk(/Serra/); const over = $('#sheet [data-act=tAbDone]').disabled; await pk(/Serra/); await pk(/Soul/); await press('tAbDone'); o.brass = [over, at('bf'), at('gy')];
+    // moving Equipment, splitting counters, and the part of a card that's left to you
+    fresh(); put('Ardenn, Intrepid Archaeologist', 'bf', { sick: 0 }); c = put('Umbral Mantle', 'bf'); d = put('Shivan Dragon', 'bf'); tDo(() => A.tAtk()); closeSheet(); await wait(); await pk(/Umbral/); await pk(/Shivan/); o.ardenn = c.att === d.id;
+    fresh(); c = put('Shivan Dragon', 'bf'); d = put('Serra Angel', 'bf'); play('Verdurous Gearhulk'); await w(3); await pk(/Shivan/); await pk(/Serra/); await pk(/Gearhulk/); await press('tAbDone'); o.gearhulk = T.bf.map(tNow).join();
+    fresh(); lib('Shivan Dragon', 'Forest'); play('Beseech the Mirror'); await w(3); await pk(/Shivan/); o.beseech = [at('hand'), (T.q || []).length]; return o;
+  }, IP);
+  assert.deepStrictEqual(r, { sylvan: ['Forest,Shivan Dragon', 'Serra Angel,Island', 36], sylvanKeep: [3, 32], sylvanBack: ['Forest', 3, 40], tithe: [true, 4, 2, 0], titheSays: 'Smothering Tithe: made two Treasure tokens', peek: true, rhysticSays: true, rhystic: 1, colossus: ['Cultivator Colossus,Forest*,Island*', 'Shivan Dragon', 2], reaver: [false, true, 'Colossal Grave-Reaver,Shivan Dragon', 'Soul Warden,Forest,Serra Angel'], brass: [true, 'Ancient Brass Dragon*,Shivan Dragon,Soul Warden', 'Serra Angel'], ardenn: true, gearhulk: '7/7,5/5,5/5', beseech: ['Shivan Dragon', 1] });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 (async () => {
   await start(); let failed = 0;
   for (const c of checks) {
