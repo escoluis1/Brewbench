@@ -70,14 +70,15 @@ A phone-first Magic: The Gathering Commander app: deck builder, collection track
 
 ## Tests and screenshots
 
-- `npm test` runs `tests/smoke.js` with Playwright. Run `npm install` and `npx playwright install chromium` first. If Playwright is installed globally instead, run `NODE_PATH=$(npm root -g) node tests/smoke.js`. It takes a few minutes, and GitHub Actions runs it on every push.
+- `npm test` runs `tests/smoke.js` with Playwright. Run `npm install` and `npx playwright install chromium` first. If Playwright is installed globally instead, run `NODE_PATH=$(npm root -g) node tests/smoke.js`. To finish sooner, run `SHARD=1/4` to `SHARD=4/4` at the same time. It takes a few minutes, and GitHub Actions runs it on every push.
 - `tests/helpers.js` serves the repo locally and answers every other request with a 404, so tests never touch the network. `open({look, desk})` opens the app on an iPhone-size screen, or 1280×800 with `desk`, with a seeded deck called "Desert slinger" (commander Muad'Dib). To fake Scryfall or EDHREC, replace `window.sf` or `edhFetch` inside `p.evaluate`.
 - `node tests/shot.js [look] [screen] [desk] [dark]` saves screenshots to `shots/`, in every look by default. Look at them before calling a visual change done.
 
 ## Looks (check UI changes in all of them)
 
-- `S.look`: `plain` is Original (light or dark, following the phone). `R`, `W`, `U`, `B` and `G` are the Retro frame colors (red is the default). `A` is Arcane. `work` is At work, which hides icons and looks like a spreadsheet.
+- `S.look`: `plain` is Original (light or dark, following the phone). `R`, `W`, `U`, `B` and `G` are the Retro frame colors (red is the default). `A` is Arcane. `T` is Turn one, named for the app's story: a bird on turn one and the bolt that answers it (`html.tone`; its Bolt side adds `html.storm`, `S.tnSide` is `bird`, `bolt` or empty to follow the phone, and `html.sway` moves the background). There, red (`--bird`) is for main buttons and blue (`--accent`) for what's selected. `work` is At work, which hides icons and looks like a spreadsheet.
 - Retro frame and Arcane restyle buttons inside boxes with their own color tokens. Arcane's glass buttons override many styles with `!important`, so check selected states (`.on`) there. Use the tokens (`--accent`, `--accent-ink`, `--ink`, `--sunk`, `--warn`) rather than fixed colors.
+- The logo is the owner's choice: the original painted red and orange bird with blue lightning going through it, plus a burst where it hits. Don't redraw the bird or change its colors. `icon-256.png` is the mark used in the app, `icon-180.png` the home screen icon with a night sky.
 - The computer layout is `html.desk`: a mouse and a window at least 900 px wide, or chosen in Setup.
 - A phone turned sideways gets `html.side` (`isSide()`: wider than tall, at most 520 px tall and at least 560 px wide; `S.side===false` turns it off). Its styles are the last block of the stylesheet: tabs become a bar on the left, and the tester, opening hand, life counter, scanner and pop-ups have their own arrangement. The scanner frame's place is saved separately (`scanGuideL`). Check new screens at 844×340 too.
 - Simple view (`simpleV()`, on by default) hides some detail lines.

@@ -1,10 +1,11 @@
 // Screenshots of the app, for checking how a change looks before calling it done.
 // Run: node tests/shot.js [look] [screen] [desk] [dark]
-//   look:   plain (Original), R W U B G (Retro frame colors), A (Arcane), work (At work), or all (the default: plain, R, A, work)
+//   look:   plain (Original), R W U B G (Retro frame colors), A (Arcane), T (Turn one), work (At work),
+//           or all (the default: plain, R, A, T, work)
 //   screen: a page name (deck, decks, collection, play, setup, packages, trade), or code to run in the app first,
 //           like "A.dckOpen()" or "drawSheet('')". The default is the seeded deck.
 //   desk:   the computer layout (1280x800) instead of an iPhone screen
-//   dark:   dark mode (Original follows it)
+//   dark:   dark mode (Original and Turn one follow it)
 // Pictures go to shots/<look>-<name>.png. The shots folder isn't saved to git.
 const fs = require('fs');
 const path = require('path');
@@ -14,7 +15,7 @@ const { start, stop, open } = require('./helpers');
   const args = process.argv.slice(2);
   const desk = args.includes('desk'), dark = args.includes('dark');
   const rest = args.filter(a => a !== 'desk' && a !== 'dark');
-  const looks = rest[0] && rest[0] !== 'all' ? [rest[0]] : ['plain', 'R', 'A', 'work'];
+  const looks = rest[0] && rest[0] !== 'all' ? [rest[0]] : ['plain', 'R', 'A', 'T', 'work'];
   const screen = rest[1] || 'deck';
   const name = screen.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40) || 'screen';
   const dir = path.join(__dirname, '..', 'shots');

@@ -1354,13 +1354,26 @@ check('Simulate: pick a pod, answer questions, copy it out and paste results in'
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('Turn one: Bird and Bolt sides, its own switches, and nothing left behind when you change looks', async () => {
+  const { p, errs, close } = await open({ look: 'T' });
+  const r = await p.evaluate(() => { const o = {}; const root = document.documentElement; const has = c => root.classList.contains(c); const hit = q => document.querySelector(q).click(); const acc = () => getComputedStyle(root).getPropertyValue('--accent').trim();
+    location.hash = 'setup'; route(); o.start = [has('tone'), has('bolt'), has('work'), has('storm') === matchMedia('(prefers-color-scheme:dark)').matches]; o.set = [!!document.querySelector('[data-act=oldTog]'), !!document.querySelector('[data-act=driftTog]')];
+    hit('[data-act=tnSide][data-v=bolt]'); const dark = acc(); o.bolt = [has('storm'), S.tnSide]; hit('[data-act=tnSide][data-v=bird]'); o.bird = [has('storm'), acc() !== dark]; hit('[data-act=driftTog]'); o.still = has('sway'); o.local = !('tnSide' in JSON.parse(cloudPayload()));
+    o.others = ['frame', 'A', 'plain', 'work'].map(k => { hit(`[data-act=lookKind][data-v="${k}"]`); return has('tone') || has('storm') || has('sway') }); hit('[data-act=lookKind][data-v=T]'); o.back = has('tone') && !has('work'); return o });
+  assert.deepStrictEqual(r, { start: [true, false, false, true], set: [false, true], bolt: [true, 'bolt'], bird: [false, true], still: false, local: true, others: [false, false, false, false], back: true });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+// SHARD=2/4 runs the second quarter of the checks, so several can run at the same time
+const [shard, shards] = (process.env.SHARD || '1/1').split('/').map(Number);
 (async () => {
   await start(); let failed = 0;
-  for (const c of checks) {
+  const mine = checks.filter((c, i) => i % shards === shard - 1);
+  for (const c of mine) {
     try { await c.fn(); console.log('✓ ' + c.name); }
     catch (e) { failed++; console.log('✗ ' + c.name + '\n    ' + (e && e.message || e)); }
   }
   await stop();
-  console.log(`\n${checks.length - failed} of ${checks.length} passed`);
+  console.log(`\n${mine.length - failed} of ${mine.length} passed`);
   process.exit(failed ? 1 : 0);
 })();
