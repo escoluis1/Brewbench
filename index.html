@@ -239,7 +239,13 @@ html.desk .vtabs{max-width:560px}
 .qs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:66px;padding:6px 2px}
 .qs b{font:700 24px/1.1 var(--display)}.qs span{color:var(--muted)}
 .livebox{width:100%;text-align:left;padding:12px;display:flex;gap:12px;align-items:center;border-color:var(--accent)}
-.pctab{text-align:center}.pctab img{height:min(52vh,460px);max-width:100%;width:auto;aspect-ratio:1080/1350;border-radius:14px;box-shadow:0 6px 18px #0006;background:#2a0b0d}
+.pctab{text-align:center}.pctab img{height:min(58vh,520px);max-width:100%;width:auto}
+button.pcflip,body button.pcflip{padding:0!important;border:0!important;background:none!important;box-shadow:none!important;min-height:0;display:inline-block;max-width:100%;line-height:0;border-radius:18px}
+.pcflip img,.pcprev img,#frPc{aspect-ratio:1080/1350;background:#151a26;border-radius:4.8%/3.9%;filter:drop-shadow(0 6px 10px #0005)}.pcflip img[data-s=bird],.pcprev img[data-s=bird],#frPc[data-s=bird]{background:#cfe1f4}
+:is(.pcflip,.pcprev) img:is([data-s=bird],[data-s=bolt]),#frPc:is([data-s=bird],[data-s=bolt]){border-radius:7% 2.1% 7% 2.1%/5.6% 1.7% 5.6% 1.7%}
+.pcmv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}.pcmv input{width:100%;min-height:34px;padding:0;accent-color:var(--accent)}.pcmv input:disabled{opacity:.35}
+.bdgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px}.bdg{--rar:var(--muted);display:flex;gap:9px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-left:3px solid var(--rar);border-radius:var(--r-ctl);background:var(--surface);min-width:0}
+.bdg.t2{--rar:var(--s1)}.bdg.t3{--rar:#c9962a}.bdg.t4{--rar:var(--s2)}.bdg>span{min-width:0;display:flex;flex-direction:column}.bdg b{line-height:1.2}.bdg small{color:var(--muted);line-height:1.25;margin-top:2px}.bdg svg{width:22px;height:22px;flex:none}.bdgr .name{white-space:normal}.bdgr .bar{display:block;margin-top:6px;border-radius:var(--r-pill);overflow:hidden}
 nav.tabs a{padding:5px 4px 6px}
 nav.tabs .tw{display:flex;align-items:center;justify-content:center;width:52px;height:28px;margin:0 auto 1px;border-radius:var(--r-pill)}
 nav.tabs .tw svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -252,7 +258,7 @@ html.desk nav.tabs a{display:flex;align-items:center;gap:10px}html.desk nav.tabs
 .pkch{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;align-items:center}.pkch .chip{font-size:12px;min-height:24px;padding:2px 8px;display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--surface)}
 .mvrow{min-height:40px}.mvi.on{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.mvck{width:22px;text-align:center;font-weight:700;color:var(--accent);flex:none}
 .pcprev{position:sticky;top:-14px;z-index:3;margin:-14px -14px 0;padding:10px 14px 8px;background:var(--bg);text-align:center;border-bottom:1px solid var(--line)}
-.pcprev img{height:min(30vh,300px);aspect-ratio:1080/1350;border-radius:12px;box-shadow:0 6px 18px #0007;background:#2a0b0d;display:inline-block}
+.pcprev img{height:min(28vh,330px);display:inline-block}
 .pctabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pctabs .chip{flex:none}
 .pctog{width:100%;text-align:left;gap:12px}.pctog .name{white-space:normal}.pctog .sw{flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;transition:background .15s}
 .pctog .sw::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:left .15s}.pctog .sw.on{background:var(--accent)}.pctog .sw.on::after{left:21px}
@@ -1040,8 +1046,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.116.0';
+const VERSION='5.117.0';
 const NEWS=[
+ ['5.117.0','Dec 26',['Player cards have a new design in three styles. Bird and Bolt match the Turn one look, with your picture cut off by a lightning line, and Night is plain and dark. Your card goes with your app\'s look, or you pick a style.','Tap your card to turn it over. The back has a QR code big enough to scan from across the table, and QR codes now work without a connection.','Your picture can be the art of any card, not only your commanders, and you can move it and zoom in. Photos are sharper now. If you already had one, choose it again to get the better quality.','Pick which three stats your card shows, like your longest winning streak, how you win, your fastest win or your best deck.','Your badges are under your card, with how rare each one is and the ones you\'re closest to. When a game earns you a new badge, the recap tells you. You can turn that off under Title & badges.','Friends now see your whole card, with your title, badges, style and stats. Game and month recaps have the new design too.','Fixed: a badge you had picked could drop off your card when it grew into a better one, and long badge names could be left out.']],
  ['5.116.0','Dec 26',['Simulate now plays your deck by itself, right on your phone. Pick a deck, tap Play 1,000 games and a moment later you see when your commander comes out, how fast you deal damage, how much mana you use and how often you keep seven cards.','What stands out names the problems it saw, like running short on lands, missing a color or a setup that rarely comes together, with a button for what to try. You also see which cards speed you up and which ones sit in your hand.','Try something: compare your deck with and without a swap and make the swap from there, find your best land count, test Maybeboard cards in one card\'s spot, or put versions and decks side by side. It only says better or worse when the difference is bigger than luck.','Runs follow your answers about the deck, and need the right colors to cast things. Both have a switch under Run settings.','Pod (whole games through your chat with Claude) has its own tab. You can add a friend\'s deck by pasting its list, compare speeds before you send it, and ask who wins, if a change is better or if the table is fair.','Pod results show what changed in a deck since, how the same table did last time, your record at your own table, and can be shared.']],
  ['5.115.0','Dec 26',['New look: Turn one, after the story in the app\'s name. Someone plays a bird on turn one, and someone bolts it. Find it in Setup, under Look.','It has two sides. Bird is a clear morning, and Bolt is the storm: lightning in the clouds and feathers coming down. Pick one, or let it follow your phone\'s light or dark setting.','Red buttons do something, and blue shows what\'s selected. The background movement has a switch to save battery.','The logo is the same bird and the same lightning, but now you can see it hit. The home screen icon has a night sky behind it. To get it, remove the app from your home screen and add it again.']],
  ['5.114.0','Dec 26',['New Simulate tab: see how up to four of your decks do against each other over hundreds of games, and why each one wins or loses.','Tap a deck in your pod to answer nine questions about how it plays: the cards it needs in play to win, when you cast your commander, what a good opening hand has, what you search for and what you hold back. You can skip any of them.','The games aren\'t played on your phone. Copy pod and answers puts your decks and answers on the clipboard to paste into a chat with Claude, and Paste results adds the results code you get back.','Results show each deck\'s win rate next to an even share, and say when a deck was too hard for the AI to play for the number to mean much.','Packages moved: they\'re now a button at the bottom of the Decks screen.']],
@@ -1393,7 +1400,7 @@ let saveT;
    The offline card cache keeps exactly these, so switching versions or opening the trash works with no signal. */
 function allCardNames(){const N=new Set();const add=n=>{if(n)N.add(n)};const dk=d=>{if(!d)return;(d.cmd||[]).forEach(add);(d.cards||[]).forEach(c=>add(c.n));
     if(d.vbase){(d.vbase.cmd||[]).forEach(add);(d.vbase.cards||[]).forEach(c=>add(c.n))}(d.vars||[]).forEach(v=>{(v.cmd||[]).forEach(add);(v.add||[]).forEach(c=>add(c.n));Object.keys(v.rem||{}).forEach(k=>add(k.replace(/^\u0001m\|/,'')))})};
-  (S.decks||[]).forEach(dk);(S.simG||[]).forEach(dk);if(S.simTry)(S.simTry.inn||[]).forEach(add);(S.trash||[]).forEach(x=>dk(x&&x.deck));Object.keys(S.coll||{}).forEach(add);(S.packages||[]).forEach(p=>(p.cards||[]).forEach(add));
+  (S.decks||[]).forEach(dk);(S.simG||[]).forEach(dk);if(S.simTry)(S.simTry.inn||[]).forEach(add);(S.trash||[]).forEach(x=>dk(x&&x.deck));Object.keys(S.coll||{}).forEach(add);(S.packages||[]).forEach(p=>(p.cards||[]).forEach(add));if(S.pcard)add(S.pcard.cmd);
   (S.players||[]).forEach(p=>(p.decks||[]).forEach(add));if(S.tr)['have','want','give','get'].forEach(k=>Object.keys(S.tr[k]||{}).forEach(add));return N}
 function writeNow(){clearTimeout(saveT);saveT=null;if(!S)return;
   const keep={};allCardNames().forEach(n=>{if(CARDS[n])keep[n]=CARDS[n]});
@@ -3067,13 +3074,25 @@ function playFriends(pl){
    ${S.pcard&&S.pcard.store&&CL.user?`<button class="secbox" data-act="storeOpen" style="width:100%;text-align:left;padding:12px;display:flex;gap:12px;align-items:center"><span style="font-size:26px;display:flex">${ico('store','solo')}</span><span class="grow"><b>${esc(S.pcard.store)}</b><br><span class="muted small">Who plays at your store</span></span><span class="muted">›</span></button>`:''}
    ${pl.length>1&&!pl.some(x=>x.p.fav)?'<p class="muted small" style="margin:0">Tap ☆ to keep someone at the top. The rest are sorted by games played with you.</p>':''}
    ${pl.length?`<div class="list">${pl.map(x=>`<div class="item opp" style="padding:0 0 0 0"><button class="star ${x.p.fav?'on':''}" data-act="playerFav" data-id="${x.p.id}" aria-pressed="${!!x.p.fav}" aria-label="${x.p.fav?'Remove '+esc(x.p.name)+' from favorites':'Add '+esc(x.p.name)+' to favorites'}">${x.p.fav?'★':'☆'}</button><button class="oppb" data-act="playerSheet" data-id="${x.p.id}"><span class="name" style="white-space:normal"><b>${esc(x.p.name)}</b>${TAGS[x.p.tag]?` <span class="muted small">${ico(TAGS[x.p.tag][0])}${TAGS[x.p.tag][1]}</span>`:''}<br><span class="muted small">${(k=>k+' deck'+(k===1?'':'s'))(Object.keys(pdecks(x.p)).filter(k=>k!==NODECK).length)} · ${x.n} game${x.n===1?'':'s'} · they win ${pct(x.tw,x.n)} · you win ${pct(x.mw,x.mn)} at their table</span></span><span class="muted">›</span></button></div>`).join('')}</div>`:'<div class="empty">No one yet. Add the people you play with and the decks they bring. Players you name in a game are added here too. <b>Your code</b> and <b>Add friend</b> link you with friends who use the app.</div>'}`}
-/* Play → Player card: the card itself, ready to share */
-function playCard(){const shared=S.share&&S.fcode;
-  return`<div class="pctab noWork"><img id="pcTab" alt="Your player card" ${UI.pcLast?`src="${UI.pcLast}"`:''}></div>
-   <div class="row"><button class="grow" data-act="pcSave">Save image</button><button class="pri grow" data-act="pcShare">Share</button></div>
-   <div class="list"><button class="item" data-act="pcOpen"><span class="name" style="white-space:normal"><b>Edit your card</b><br><span class="muted small">Picture, colors, title, badges and what it shows</span></span><span class="muted">›</span></button></div>
-   <p class="muted small" style="margin:0">${shared?'Friends who scan its QR code add you as a friend.':'Its QR code opens the app. Turn on sharing in Friends → Your code, and scanning it adds you as a friend.'}</p>`}
-async function pcDrawTab(){if(!$('#pcTab'))return;const t=UI.pcT=Date.now();try{await ensureEr([...new Set(S.decks.flatMap(d=>d.cmd))]);const c=await pcRender();if(UI.pcT!==t)return;UI.pcCanvas=c;UI.pcLast=c.toDataURL('image/jpeg',.85);const e=$('#pcTab');if(e)e.src=UI.pcLast}catch(e){}}
+/* Play → Player card: the card itself, ready to share. Tapping it turns it over. Under it, your badges and the next ones */
+function playCard(){const shared=S.share&&S.fcode;const B=pcBadges(),got=pcBest(B),next=pcNextB(B);
+  return`<div class="pctab noWork"><button class="pcflip" data-act="pcFlip" data-k="pcTab" aria-label="Turn the card over"><img id="pcTab" data-s="${pcStyle(PC().style||'auto')}" alt="Your player card" ${UI.pcLast?`src="${UI.pcLast}"`:''}></button><p class="muted small" id="pcSay" style="margin:8px 0 0">${pcSay()}</p></div>
+   <div class="row"><button class="grow" data-act="pcOpen">Edit</button><button class="grow" data-act="pcSave">Save image</button><button class="pri grow" data-act="pcShare">Share</button></div>
+   <div class="row"><h2 class="grow">Badges</h2><span class="muted small">${got.length} earned</span></div>
+   ${got.length?`<div class="bdgs">${got.slice(0,UI.pcAllB?99:8).map(pcBadgeChip).join('')}</div>${got.length>8&&!UI.pcAllB?`<button class="ghost sm" data-act="pcAllB">Show all ${got.length}</button>`:''}`:`<div class="empty">${S.games.length?'None yet. The closest ones are below.':'Badges come from the games you save. Play one with the <b>Life counter</b>, or tap <b>Log a game</b> in Games.'}</div>`}
+   ${next.length?`<label>Almost there</label><div class="list">${next.slice(0,3).map(pcBadgeRow).join('')}</div>`:''}
+   ${shared?'':`<p class="muted small" style="margin:0">The QR code opens the app. Turn on sharing in Friends → Your code, and scanning it adds you as a friend.</p>`}`}
+const pcSay=()=>UI.pcBack?'Hold it up for a friend to scan. Tap to turn it back.':'Tap the card for a big QR code on the back.';
+async function pcDrawTab(){if(!$('#pcTab'))return;const t=UI.pcT={},back=UI.pcBack;PCV.pcTab={data:null,back};
+  const draw=async()=>{const c=await(back?pcBackRender:pcRender)();if(UI.pcT!==t)return;UI.pcCanvas=c;const e=$('#pcTab');if(e){pcPut(e,c,pcStyle(PC().style||'auto'));if(!back)UI.pcLast=e.src}const p=$('#pcSay');if(p)p.textContent=pcSay()};
+  try{await draw();if(pcErNeed().length&&!UI.pcEr){UI.pcEr=1;await ensureEr(pcErNeed());if(UI.pcT===t)await draw()}}catch(e){const p=$('#pcSay');if(p)p.textContent='The card could not be drawn. Check your connection and open this tab again.'}}
+/* how rare a commander is decides some badges, so it's looked up once, after the card shows */
+const pcErNeed=()=>[...new Set(S.decks.flatMap(d=>d.cmd))].filter(n=>!CARDS[n]||CARDS[n].er===undefined);
+/* the badges you're closest to */
+const pcProg=b=>{const m=/^(\d+) of (\d+)/.exec(b.prog||'');return m?Math.min(1,m[1]/m[2]):0};
+const pcNextB=B=>B.filter(b=>!b.got).sort((a,b)=>pcProg(b)-pcProg(a)||a.tier-b.tier);
+const pcBadgeChip=b=>`<span class="bdg t${b.tier}" title="${esc(b.desc)}">${ico(b.ic,'tight')}<span><b>${esc(b.name)}</b><small>${esc(b.desc)} · ${PCRAR[b.tier]}</small></span></span>`;
+const pcBadgeRow=b=>`<div class="item bdgr" style="cursor:default"><span class="name">${ico(b.ic)}<b>${esc(b.name)}</b> <span class="muted small">${PCRAR[b.tier]}</span><br><span class="muted small">${esc(b.desc)}${b.prog?' · '+esc(b.prog):''}</span>${pcProg(b)?`<span class="bar"><i style="width:${Math.round(pcProg(b)*100)}%"></i></span>`:''}</span></div>`;
 let GS=null,RES=null,DELTA={},hold=null;
 function nameGo(){const L=S.live;if(!L){closeSheet();return}const rows=GS.rows;
   const low=rows.filter((r,i)=>!i||r.name).map((r,i)=>(i?r.name:(r.name||'me')).toLowerCase());if(new Set(low).size<low.length){toast('Two players have the same name');return}
@@ -3690,7 +3709,7 @@ Object.assign(A,{
   resHow(e){const k=e.dataset.k;const on=!RES.how.includes(k);RES.how=on?[...RES.how,k]:RES.how.filter(x=>x!==k);e.classList.toggle('on',on);e.setAttribute('aria-pressed',on)},
   resSave(){const w=$('#gWin').value;if(w==='?'){toast('Choose the winner, or pick No winner');return}
     const gk=pid=>isGuest(pid)?'gs_'+pid.slice(2):pid;
-    const ng={id:uid(),date:$('#gDate').value||today(),players:RES.players.map(p=>({pid:gk(p.pid),deck:p.deck||''})),winner:w?gk(w):null,turns:parseInt($('#gTurns').value)||0,bracket:RES.bracket||0,notes:$('#gNotes').value.trim(),...(w&&RES.how.length?{how:RES.how.slice()}:{})};S.games.unshift(ng);
+    const ng={id:uid(),date:$('#gDate').value||today(),players:RES.players.map(p=>({pid:gk(p.pid),deck:p.deck||''})),winner:w?gk(w):null,turns:parseInt($('#gTurns').value)||0,bracket:RES.bracket||0,notes:$('#gNotes').value.trim(),...(w&&RES.how.length?{how:RES.how.slice()}:{})};const hadB=new Set(pcBadges().filter(b=>b.got).map(b=>b.id));S.games.unshift(ng);UI.newB={id:ng.id,L:pcNewB(hadB)};
     S.games.sort((a,b)=>b.date.localeCompare(a.date));RES.done();RES=null;UI.ptab='games';save();closeSheet();location.hash='play';rerender();toast('Game saved');recapSheet('game',ng.id,'Game saved');
     gameSend(ng).then(n=>{if(n)toast('Game saved and sent to '+n+' friend'+(n===1?'':'s'))})},
   liveOpen(){UI.liveOpen=true;drawLive();wake()},
@@ -3748,7 +3767,8 @@ Object.assign(A,{
 });
 /* ================= card scanner: the camera reads the card name (Tesseract.js, open source), Scryfall's fuzzy name search turns it into a card ================= */
 const SC={to:'coll',alsoColl:false,on:false,stream:null,worker:null,busy:false,timer:null,cand:'',last:'',list:[],auto:true,cache:new Map(),miss:0};
-function loadScript(src){return new Promise((ok,no)=>{if([...document.scripts].some(x=>x.src===src))return ok();const e=document.createElement('script');e.src=src;e.onload=()=>ok();e.onerror=()=>no(new Error('Could not load '+src));document.head.appendChild(e)})}
+const LSC={};/* two asks at once wait for the same download */
+function loadScript(src){return LSC[src]=LSC[src]||new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=()=>ok();e.onerror=()=>{delete LSC[src];e.remove();no(new Error('Could not load '+src))};document.head.appendChild(e)})}
 async function ocrWorker(){if(SC.worker)return SC.worker;await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
   const w=await Tesseract.createWorker('eng',1);await w.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',- ",preserve_interword_spaces:'1'});SC.worker=w;namesLoad();return w}
 function scStatus(t,hit){const e=$('#scSt');if(e)e.textContent=t;const b=$('#scan .sc-bar');if(b)b.classList.toggle('hit',!!hit)}
@@ -4136,31 +4156,43 @@ const FCODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode(){let c='';crypto.getRandomValues(new Uint8Array(6)).forEach(x=>c+=FCODE_CH[x%FCODE_CH.length]);return c}
 function myCode(){if(!S.fcode){S.fcode=newCode();save()}return S.fcode}
 const deckLabel=d=>d.cmd.map(n=>n.split(' // ')[0]).join(' + ');
-async function pcSmallPhoto(src){const im=await pcImg(src);if(!im)return'';const c=document.createElement('canvas');c.width=c.height=200;c.getContext('2d').drawImage(im,0,0,200,200);return c.toDataURL('image/jpeg',.75)}
-function friendCard(){const me=S.players.find(p=>p.id==='me');const d=pcData();
+async function pcSmallPhoto(src,w,q){const im=await pcPic(src);if(!im)return'';const k=Math.min(1,w/im.width,w*1.3/im.height),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q||.75)}
+function friendCard(){const me=S.players.find(p=>p.id==='me');const d=pcData(),pcT0=PC().title||{};
   return{uid:CL.user.uid,name:(me&&me.name&&me.name!=='Me'?me.name:'')||'A friend',decks:S.decks.filter(d=>d.cmd.length).map(d=>({label:deckLabel(d),name:d.name,cmd:d.cmd})).slice(0,80),at:Date.now(),
-    pc:{pic:d.pic==='photo'?(d.photo?'photo':'initials'):d.pic,cmd:d.cmd||'',store:d.store||'',stats:!!d.stats,decks:!!d.decks,st:d.stats?{games:d.st.games,wins:d.st.wins,dec:d.st.dec,dk:Object.fromEntries(d.deckList.map(x=>[x.name,d.st.dk[x.name]||{n:0,w:0,d:0}]))}:null,deckList:d.deckList,colors:d.colors,pt:d.pt,ptPicked:d.ptPicked,photoKey:d.pic==='photo'&&d.photo?d.photo.length:0}}}
-async function friendPublish(force){if(!S.share||!CL.user||!CL.fb)return;const card=friendCard();if(card.pc.pic==='photo')card.pc.photo=await pcSmallPhoto(PC().photo);delete card.pc.photoKey;const sig=JSON.stringify([card.name,card.decks,card.pc,card.trade||null]);if(!force&&sig===S.shareSig)return;const{fs}=CL.fb;
-  try{await fs.setDoc(fs.doc(CL.fb.D,'profiles',myCode()),card)}catch(e){if(card.trade&&/permission|invalid/i.test((e&&e.code)||'')){/* a database that doesn't take the trade list yet: share the rest, keep the same code */delete card.trade;await fs.setDoc(fs.doc(CL.fb.D,'profiles',myCode()),card);toast('Your trade list could not be shared yet. Your decks and player card still are.');S.shareSig='';save(false);return}if(/permission/i.test((e&&e.code)||'')&&!force){S.fcode=newCode();await fs.setDoc(fs.doc(CL.fb.D,'profiles',S.fcode),card)}else throw e}
+    pc:{pic:d.pic==='photo'?(d.photo?'photo':'initials'):d.pic,cmd:d.cmd||'',store:d.store||'',stats:!!d.stats,decks:!!d.decks,st:d.stats?{games:d.st.games,wins:d.st.wins,dec:d.st.dec,dk:Object.fromEntries(d.deckList.map(x=>[x.name,d.st.dk[x.name]||{n:0,w:0,d:0}]))}:null,deckList:d.deckList,colors:d.colors,
+      style:d.style,pre:(pcT0.pre||''),suf:(pcT0.suf||''),badges:d.badges,sts:d.sts,art:d.art,by:d.by,pos:d.pos}}}
+/* the parts of a shared card that came later. A database that turns them down still gets the rest */
+const PCNEW=['style','pre','suf','badges','sts','art','by','pos'];
+async function friendPublish(force){if(!S.share||!CL.user||!CL.fb)return;await pcCredits();const card=friendCard();if(card.pc.pic==='photo')card.pc.photo=await pcSmallPhoto(PC().photo,440);const sig=JSON.stringify([card.name,card.decks,card.pc,card.trade||null]);if(!force&&sig===S.shareSig)return;const{fs}=CL.fb;
+  const put=c=>fs.setDoc(fs.doc(CL.fb.D,'profiles',myCode()),c),no=e=>/permission|invalid/i.test((e&&e.code)||'');
+  /* a database that doesn't take the newest parts yet: share the rest, keep the same code */
+  const old=async()=>{const pc={...card.pc,deckList:card.pc.deckList.map(d=>({name:d.name,cmd:d.cmd}))};PCNEW.forEach(k=>delete pc[k]);if(pc.pic==='photo')pc.photo=await pcSmallPhoto(PC().photo,200);return{...card,pc}};
+  try{await put(card)}catch(e){if(!no(e))throw e;let ok='';try{await put(await old());ok='pc'}catch(e1){if(!no(e1))throw e1}
+    if(!ok&&card.trade){const c=await old();delete c.trade;try{await put(c);ok='tr'}catch(e2){if(!no(e2))throw e2}}
+    if(ok){if(ok==='tr')toast('Your trade list could not be shared yet. Your decks and player card still are.');S.shareSig=ok==='pc'?sig:'';save(false);return}
+    if(/permission/i.test((e&&e.code)||'')&&!force){S.fcode=newCode();await fs.setDoc(fs.doc(CL.fb.D,'profiles',S.fcode),card)}else throw e}
   S.shareSig=sig;save(false);storePublish()}
 async function friendUnpublish(){if(!CL.user||!CL.fb||!S.fcode)return;const{fs}=CL.fb;try{await fs.deleteDoc(fs.doc(CL.fb.D,'profiles',S.fcode))}catch(e){}S.shareSig='';const sh=S.share;S.share=false;await storePublish();S.share=sh}
 async function friendFetch(code){const fb=CL.fb;const d=await fb.fs.getDoc(fb.fs.doc(fb.D,'profiles',code));return d.exists()?d.data():null}
 const friendLink=c=>location.origin+location.pathname+'#friend='+c;
-const friendPc=(card,code)=>card&&card.pc?{...card.pc,name:card.name,qr:true,qrLink:friendLink(code),qrLabel:'Scan to add '+card.name+' · '+code,st:card.pc.st||{games:0,wins:0,dec:0,dk:{}}}:null;
-async function pcShow(data,id){const el=document.getElementById(id);if(!el||!data)return;try{const c=await pcRender(data);const e2=document.getElementById(id);if(e2){e2.src=c.toDataURL('image/jpeg',.85);e2.hidden=false}}catch(e){}}
+const friendPc=(card,code)=>card&&card.pc?{...card.pc,photo:/^data:image\//.test(card.pc.photo||'')?card.pc.photo:'',name:card.name,qr:true,qrLink:friendLink(code),qrLabel:'Scan to add '+card.name+' · '+code,st:card.pc.st||{games:0,wins:0,dec:0,dk:{}}}:null;
+/* shows a card in the picture with this id. Tapping one inside .pcflip turns it over to its big QR code */
+const PCV={};
+function pcPut(e,c,style){e.dataset.s=style;e.src=c.toDataURL('image/jpeg',.86);e.hidden=false}
+async function pcShow(data,id,back){const el=document.getElementById(id);if(!el||!data)return;const t=PCV[id]={data,back:!!back};try{const c=await(back?pcBackRender:pcRender)(data);const e2=document.getElementById(id);if(e2&&PCV[id]===t)pcPut(e2,c,pcStyle(data.style))}catch(e){const p=el.closest('.pcflip');if(p)p.hidden=true}}
+const pcFlipBtn=(id,alt,max)=>`<button class="pcflip" data-act="pcFlip" data-k="${id}" aria-label="Turn the card over"><img id="${id}" alt="${esc(alt)}" style="width:min(100%,${max}px)"></button>`;
 Object.assign(A,{fpAdd(e){const c=e.dataset.k;if(CL.user){addFriendSheet(c);return}S.pendFriend=c;save(false);closeSheet();location.hash='setup';rerender();toast('Sign in or create a free account, and your friend is added next')}});
 const needSignIn=()=>`<p style="margin:0">Friend codes need an account, so sign in first in Setup → Account and sync. It's free.</p><button class="pri" data-act="goSetup">Go to Setup</button>`;
-async function qrSvg(text){await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:6,margin:3,scalable:true})}
 async function myCodeSheet(){if(!CL.user){sheet('Your friend code',needSignIn());return}
   if(!S.share){sheet('Your friend code',`<p style="margin:0">Turn on sharing to get a code friends can use to add you and your decks.</p>
-    <p class="muted small" style="margin:0">Shared: your name, each deck's name and commanders, and your player card (its picture, home store and record, if you show them). Not shared: your collection (except your trade list, if you share it in Collection → Trade), decks' cards, games, opponents or tags. Anyone you give the code to can see it while sharing is on.</p>
+    <p class="muted small" style="margin:0">Shared: your name, each deck's name and commanders, and your player card with what it shows (its picture, title, badges, home store and stats). Not shared: your collection (except your trade list, if you share it in Collection → Trade), decks' cards, games, opponents or tags. Anyone you give the code to can see it while sharing is on.</p>
     <button class="pri" data-act="shareOn">Share my decks</button>`);return}
-  const c=myCode();sheet('Your friend code',`<div style="text-align:center"><div style="font:700 34px var(--display);letter-spacing:.18em;font-variant-numeric:lining-nums">${c}</div>
-    <img id="myPc" alt="Your player card with your friend code QR" style="width:min(100%,320px);margin:10px auto 4px;display:block;border-radius:14px;aspect-ratio:1080/1350;background:#2a0b0d"><button class="ghost sm" data-act="pcOpen">Edit player card</button></div>
+  const c=myCode();sheet('Your friend code',`<div style="text-align:center"><div style="font:700 34px var(--display);letter-spacing:.18em;font-variant-numeric:lining-nums;margin-bottom:8px">${c}</div>
+    ${pcFlipBtn('myPc','The back of your player card, with your friend code as a QR code',320)}<button class="ghost sm" data-act="pcOpen">Edit player card</button></div>
    <p class="muted small" style="margin:0">Have your friend open Bolt the Bird → Play → Friends → Add friend, then scan this or type the code. Your ${S.decks.filter(d=>d.cmd.length).length} decks with a commander are shared and update when you change them.</p>
    <div class="row wrapf"><button data-act="codeCopy">Copy code</button><button data-act="codeShare">Send link</button><button class="danger" data-act="shareOff">Stop sharing</button></div>`);
   try{await friendPublish()}catch(e){toast(cloudErr(e))}
-  pcShow({...pcData(),qr:true},'myPc')}
+  pcShow({...pcData(),qr:true},'myPc',true)}
 function addFriendSheet(code){if(!CL.user){sheet('Add a friend',needSignIn());return}
   sheet('Add a friend',`<p class="muted small" style="margin:0">Ask your friend for their code: Play → Friends → Your code in their app.</p>
    <div class="row"><input id="frC" class="grow" value="${esc(code||'')}" placeholder="Friend code" autocapitalize="characters" autocomplete="off" maxlength="12" style="text-transform:uppercase;letter-spacing:.12em" aria-label="Friend code"><button class="pri" data-act="frFind">Find</button></div>
@@ -4197,8 +4229,11 @@ Object.assign(A,{
   async frAdd(e){const card=UI.frCard;if(!card)return;let p=e.dataset.into?S.players.find(x=>x.id===e.dataset.into):null;if(!p){p={id:uid(),name:card.name,decks:[],notes:''};S.players.push(p)}
     await frMerge(p,card);toast(card.name+' added with '+card.decks.length+' deck'+(card.decks.length===1?'':'s'));rerender();openPlayer(p.id)},
   frPcView(e){const p=S.players.find(x=>x.id===e.dataset.id);if(!p||!p.friend||!p.friend.pc)return;
-    sheet((p.friend.pname||p.name)+"'s player card",`<div style="text-align:center"><img id="frPcBig" alt="Player card" style="width:min(100%,380px);border-radius:14px;aspect-ratio:1080/1350;background:#2a0b0d"></div>`,`<div class="row"><button class="grow" data-act="playerOpen" data-id="${p.id}">Back</button>${p.friend.trade?`<button class="pri grow" data-act="trWith" data-id="${p.id}">Trade</button>`:''}</div>`);
-    pcShow(friendPc({pc:p.friend.pc,name:p.friend.pname||p.name},p.friend.code),'frPcBig')},
+    sheet((p.friend.pname||p.name)+"'s player card",`<div style="text-align:center">${pcFlipBtn('frPcBig','Player card',380)}</div>`,`<div class="row"><button class="grow" data-act="playerOpen" data-id="${p.id}">Back</button>${p.friend.trade?`<button class="pri grow" data-act="trWith" data-id="${p.id}">Trade</button>`:''}</div>`);
+    pcShow(friendPc({pc:p.friend.pc,name:p.friend.pname||p.name},p.friend.code),'frPcBig');
+    /* then the newest one, if they changed it */if(CL.user&&CL.fb)friendFetch(p.friend.code).then(c=>{if(!c||c.uid!==p.friend.uid||!c.pc||JSON.stringify(c.pc)===JSON.stringify(p.friend.pc))return;p.friend.pc=c.pc;p.friend.pname=c.name;save(false);if($('#frPcBig')&&!(PCV.frPcBig||{}).back)pcShow(friendPc(c,p.friend.code),'frPcBig')}).catch(()=>{})},
+  pcFlip(e){const k=e.dataset.k,v=PCV[k];if(!v)return;const im=e.querySelector('img');if(im&&im.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)im.animate([{transform:'perspective(900px) rotateY(0)'},{transform:'perspective(900px) rotateY(88deg)',offset:.45},{transform:'perspective(900px) rotateY(-88deg)',offset:.5},{transform:'none'}],{duration:420,easing:'ease-in-out'});
+    if(k==='pcTab'){UI.pcBack=!v.back;pcDrawTab()}else pcShow(v.data,k,!v.back)},
   async frUpdate(e){const p=S.players.find(x=>x.id===e.dataset.id);if(!p||!p.friend)return;if(!CL.user){toast('Sign in first');return}let card=null;try{card=await friendFetch(p.friend.code)}catch(err){toast(cloudErr(err));return}
     if(!card||card.uid!==p.friend.uid){toast(p.name+' stopped sharing, or changed their code');return}const before=p.decks.length;await frMerge(p,{...card,code:p.friend.code});if(e.dataset.back==='trade'){toast(p.friend.trade?'Updated '+p.name+'\'s trade list':p.name+' hasn\'t shared a trade list');rerender();return}toast(p.decks.length>before?(p.decks.length-before)+' new deck'+(p.decks.length-before===1?'':'s'):'Already up to date');openPlayer(p.id)}
 });
@@ -4507,12 +4542,12 @@ function pcBadges(){const G=myGames();const W=G.filter(g=>g.winner==='me');const
   add('deep','key','Deep Cut','win with 3 different commanders few people play',rareW.size>=3,`${rareW.size} of 3`,4);
   /* streaks, colors, opponents, long games */
   let run=0,best=0;G.forEach(g=>{if(!g.winner)return;if(g.winner==='me'){run++;best=Math.max(best,run)}else run=0});
-  add('streak','flame','On Fire','win 3 games in a row',best>=3,`best ${best} in a row`,2);
+  add('streak','flame','On Fire','win 3 games in a row',best>=3,`${best} of 3 in a row`,2);
   const cw=new Set(W.flatMap(g=>gameCmds(g).flatMap(n=>card(n).ci||[])));add('five','rainbow','Master of the Five','win with every color across your commanders',cw.size>=5,`${cw.size} of 5 colors`,3);
   const opp=new Set(G.flatMap(g=>g.players.map(p=>p.pid).filter(x=>x!=='me')));add('trav','compass','Well Traveled','play against 10 different people',opp.size>=10,`${opp.size} of 10`,1);
   const HB={thing:'Did the Thing',combat:'Warmonger',cmdr:'Twenty-One',combo:'Combo Artist',politics:'Silver Tongue',removal:'Unanswerable',value:'Value Engine',ramp:'Big Mana',drain:'Bloodletter',alt:'Rule Bender',mill:'Library Burner',topdeck:'Lucky Draw',scoop:'Intimidator'};
   const hc={};W.forEach(g=>(g.how||[]).forEach(k=>hc[k]=(hc[k]||0)+1));
-  WINHOW.forEach(([k,e,l])=>{if(!HB[k]||!hc[k])return;add('how:'+k,e,HB[k],`3 wins by ${l.toLowerCase()}`,hc[k]>=3,`${hc[k]} of 3`,2)});
+  WINHOW.forEach(([k,e,l])=>{if(!HB[k]||!hc[k])return;add('how:'+k,e,HB[k],`3 wins tagged ${l}`,hc[k]>=3,`${hc[k]} of 3`,2)});
   const ways=Object.keys(hc).length;add('ways','cards','Jack of All Trades','win 5 different ways (tag how you won)',ways>=5,`${ways} of 5`,3);
   add('mara','hourglass','Marathon Mage','win a game that went 15 turns or more',W.some(g=>(g.turns||0)>=15),'',2);
   add('quick','bolt','Lightning Fast','win a game in 6 turns or fewer',W.some(g=>g.turns&&g.turns<=6),'',2);
@@ -4521,108 +4556,162 @@ const TITLES={pre:{free:['Sir','Dame','Captain','Elder','Warden','High Brewer'],
   suf:{free:['the Brewer','the Topdecker','the Politician','the Archenemy','the Table Talker','the Ramp Lord','the Graveyard Keeper','the Spellslinger','the Combo Breaker','the Kingmaker'],
        sup:['the Unblockable','the Storm Caller','the Mana Flooded','the Untapped','Lord of the Long Game','the Infinite','Voidcaller','the Unstoppable','Doomsayer','the Last One Standing']}};
 const SUPPORTER=()=>!!S.supporter;
+/* the numbers you can put on the card: [id, what it is, value, what it says there]. Only the ones you have something for */
+function pcTiles(){const st=pcStats(),G=myGames(),W=G.filter(g=>g.winner==='me'),o=[];const add=(id,l,v,on)=>on&&o.push([id,l,String(v)]);
+  add('games',G.length===1?'Game':'Games',st.games,st.games);add('wins',st.wins===1?'Win':'Wins',st.wins,st.games);add('rate','Win rate',pct(st.wins,st.dec),st.dec);
+  let run=0,best=0;G.forEach(g=>{if(!g.winner)return;run=g.winner==='me'?run+1:0;best=Math.max(best,run)});add('streak','Wins in a row',best,best>1);
+  const wt=W.map(g=>g.turns).filter(Boolean),tt=G.map(g=>g.turns).filter(Boolean);add('fast','Fastest win','Turn '+Math.min(...wt),wt.length);add('avg','Turns a game',tt.length?(tt.reduce((a,b)=>a+b,0)/tt.length).toFixed(1):0,tt.length);
+  const h=howStats(W)[0];add('how','How I win',h?howLbl(h[0]):'',h);
+  const dk=Object.entries(st.dk).filter(([k,v])=>v.d>=3).sort((a,b)=>b[1].w/b[1].d-a[1].w/a[1].d)[0];add('best','Best deck',dk?dk[0]:'',dk&&dk[1].w);
+  const ym=today().slice(0,7),mo=G.filter(g=>String(g.date).startsWith(ym)).length;add('month','This month',mo,mo);
+  const pp=new Set(G.flatMap(g=>g.players.map(p=>p.pid))).size-1;add('pals','People played',pp,pp>0);
+  const nd=S.decks.filter(d=>d.cmd.length).length;add('decks',nd===1?'Deck':'Decks',nd,nd);const nc=Object.values(S.coll||{}).reduce((a,b)=>a+(+b||0),0);add('cards','Cards owned',nc.toLocaleString(),nc);
+  const nb=pcBadges().filter(b=>b.got).length;add('badges',nb===1?'Badge':'Badges',nb,nb);return o}
+/* the ones on your card: your picks, or games, wins and win rate (your decks and cards until you've logged a game) */
+function pcTilePick(){const T=pcTiles(),by=id=>T.find(t=>t[0]===id);const mine=(PC().sts||[]).map(by).filter(Boolean);return(mine.length?mine:['games','wins','rate','decks','cards'].map(by).filter(Boolean).slice(0,T.some(t=>t[0]==='games')?3:2)).slice(0,3)}
+/* a badge you picked stays picked when it grows into the next one (Regular to Veteran, Devotee to Master) */
+const pcFam=id=>String(id).replace(/^([gw])\d+$/,'$1').replace(/^c[dm]:/,'cdm:');
+const pcBest=B=>B.filter(b=>b.got).sort((a,b)=>b.tier-a.tier);
+function pcShowB(){const pc=PC();if(pc.showBadges===false)return[];const bs=pcBest(pcBadges());const mine=(pc.badges||[]).map(id=>bs.find(b=>pcFam(b.id)===pcFam(id))).filter(Boolean);return(mine.length?mine:bs).slice(0,3)}
+/* who painted the printing you use: Scryfall's art needs its artist named. Looked up once and kept in pc.by */
+const pcArtId=u=>{const m=/\/([0-9a-f-]{36})\./.exec(u||'');return m?m[1]:''};
+const pcBy=(n,u)=>!u?'':u===img(card(n),'art_crop')?card(n).a||'':(PC().by||{})[pcArtId(u)]||'';
+async function pcCredits(){const pc=PC();const L=[...pcDecks().flatMap(d=>d.cmd.slice(0,2).map(n=>[n,dImg(d,n,'art_crop')])),...(pc.pic==='cmd'&&pc.cmd?[[pc.cmd,pcArt(pc.cmd)]]:[])];const need=[...new Set(L.filter(([n,u])=>u&&!pcBy(n,u)&&u!==img(card(n),'art_crop')).map(([n,u])=>pcArtId(u)).filter(Boolean))];if(!need.length)return;
+  try{const j=await sf('/cards/collection',{identifiers:need.map(id=>({id}))});pc.by=pc.by||{};(j.data||[]).forEach(c=>{pc.by[c.id]=c.artist||((c.card_faces||[])[0]||{}).artist||''});save(false)}catch(e){}}
 /* everything a player card shows, for you (or, via the friend code, for a friend) */
-function pcData(){const pc=PC();const me=S.players.find(p=>p.id==='me')||{};const st=pcStats();const dl=pcDecks();const share=S.share&&S.fcode;
-  const allD=S.decks.filter(d=>d.cmd.length).map(d=>({name:d.name,cmd:d.cmd}));
-  const tt=UI.pcTry||pc.title||{};const bs=pcBadges().filter(b=>b.got);const showB=(pc.badges&&pc.badges.length?pc.badges.map(id=>bs.find(b=>b.id===id)).filter(Boolean):bs.slice().sort((a,b)=>b.tier-a.tier)).slice(0,3);
-  return{pre:tt.pre||'',suf:tt.suf||'',badges:pc.showBadges===false?[]:showB.map(b=>({ic:b.ic,name:b.name})),name:me.name&&me.name!=='Me'?me.name:'Player',pic:pc.pic,photo:pc.photo,cmd:pc.cmd,store:pc.store,stats:pc.stats,decks:pc.decks,qr:pc.qr,st,deckList:dl.map(d=>({name:d.name,cmd:d.cmd})),
-    trN:pc.trade!==false?(o=>o.h||o.w?o:null)({h:trN(trHaves().map(n=>[n,trHave(n)])),w:trN(trWants().map(n=>[n,TR().want[n]]))}):null,colors:pc.colors&&pc.colors.length?pc.colors:pcAutoColors(allD,st.dk),pt:pc.pt||pcAutoPT(st,allD.length),ptPicked:!!pc.pt,
+function pcData(){const pc=PC();const me=S.players.find(p=>p.id==='me')||{};const st=pcStats();const share=S.share&&S.fcode;
+  const allD=S.decks.filter(d=>d.cmd.length).map(d=>({name:d.name,cmd:d.cmd}));const tt=UI.pcTry||pc.title||{};const art=pc.pic==='cmd'&&pc.cmd?pcArt(pc.cmd):'';
+  return{style:pcStyle(pc.style||'auto'),pre:tt.pre||'',suf:tt.suf||'',badges:pcShowB().map(b=>({ic:b.ic,name:b.name,t:b.tier})),name:me.name&&me.name!=='Me'?me.name:'Player',pic:pc.pic,photo:pc.photo,cmd:pc.cmd,art,by:pcBy(pc.cmd,art),pos:pc.pos||null,store:pc.store,stats:pc.stats,sts:pc.stats?pcTilePick().map(t=>[t[2],t[1]]):[],decks:pc.decks,qr:pc.qr,st,
+    deckList:pcDecks().map(d=>{const i=d.cmd.slice(0,2).map(n=>dImg(d,n,'art_crop'));return{name:d.name,cmd:d.cmd,i,by:i.map((u,k)=>pcBy(d.cmd[k],u))}}),
+    trN:pc.trade!==false?(o=>o.h||o.w?o:null)({h:trN(trHaves().map(n=>[n,trHave(n)])),w:trN(trWants().map(n=>[n,TR().want[n]]))}):null,colors:pc.colors&&pc.colors.length?pc.colors:pcAutoColors(allD,st.dk),
     qrLink:share?friendLink(S.fcode):location.origin+location.pathname,qrLabel:share?'Scan to add me · '+S.fcode:'Scan to get the app'}}
-/* MTG-style player card: colors and power/toughness are the player's pick, or worked out from their decks */
-const PCLR={W:['#efe6c8','#d9c98f'],U:['#2d6fb0','#1d4f86'],B:['#4a4040','#2a2424'],R:['#c8452f','#962f1f'],G:['#2f8050','#1f5a37']};
+/* ---- drawing the player card. Three styles: Bird and Bolt (the two sides of Turn one) and Night. "auto" goes with the app's look ---- */
 const WUBRG='WUBRG';
+const PCS=[['auto','Match my look'],['bird','Bird'],['bolt','Bolt'],['night','Night']];
+const pcStyle=k=>k!=='auto'&&PCS.some(s=>s[0]===k)?k:S.look==='T'?(tnStorm()?'bolt':'bird'):'night';
+const PSYS='system-ui, -apple-system, sans-serif';
+const PACC={W:'#eadfb8',U:'#4a90d9',B:'#a58fc2',R:'#e0533d',G:'#3fa66a'},PACL={W:'#c79a2e',U:'#1f77d8',B:'#5d4a80',R:'#c5301d',G:'#1f8a50'};
+/* cut: the picture ends in a lightning edge instead of fading out. leaf: corners like the app's Turn one look. rar: badge colors, common to mythic */
+const PCT={
+  night:{k:'night',bg:[[0,'#0e0a0b'],[1,'#0e0a0b']],ink:'#ffffff',mid:'#ffffffb8',low:'#ffffff96',tile:'#ffffff10',line:'#ffffff24',chip:'#0e0a0ba8',pop:'#d9b46a',popInk:'#1b1408',body:'Inter, '+PSYS,disp:'Inter, '+PSYS,dw:800,acc:PACC,none:'#d9b46a',rar:['','#c3cad6','#9fc6e2','#e6c465','#f28b45']},
+  bird:{k:'bird',cut:1,leaf:1,bg:[[0,'#a9cdf0'],[.42,'#d3e5f5'],[.76,'#eef1ee'],[1,'#fbdfc0']],ink:'#18203a',mid:'#3f4a6a',low:'#56607c',tile:'#ffffffd9',line:'#b9cadd',chip:'#ffffffe0',pop:'#c5301d',popInk:'#ffffff',body:'Figtree, '+PSYS,disp:'"Protest Strike", "Arial Narrow", '+PSYS,dw:400,acc:PACL,none:'#1160bd',rar:['','#454d63','#3f7197','#9a6c0c','#c0481a']},
+  bolt:{k:'bolt',cut:1,leaf:1,bg:[[0,'#10141f'],[.5,'#1b2233'],[.8,'#232940'],[1,'#46302f']],ink:'#eef3fb',mid:'#c3cde0',low:'#a3b0c8',tile:'#2a344ae0',line:'#43516d',chip:'#161b28d0',pop:'#74c2ff',popInk:'#08223d',body:'Figtree, '+PSYS,disp:'"Protest Strike", "Arial Narrow", '+PSYS,dw:400,acc:PACC,none:'#74c2ff',rar:['','#c3cad6','#8fc7ee','#f0c25e','#ff9a5c']}};
+const PCRAR=['','Common','Uncommon','Rare','Mythic'];
+const pcFonts=async T=>{try{await needFonts(T.leaf?'tone':'plain');await Promise.all((T.leaf?['400 96px "Protest Strike"','500 26px Figtree','600 26px Figtree','700 30px Figtree']:['800 96px Inter','500 26px Inter','600 26px Inter','700 30px Inter']).map(f=>document.fonts.load(f)))}catch(e){}};
+/* pictures are kept while the app is open, so changing the card redraws right away */
+const PCIM=new Map();const pcPic=src=>{if(!src)return Promise.resolve(null);if(!PCIM.has(src)){if(PCIM.size>40)PCIM.delete(PCIM.keys().next().value);PCIM.set(src,pcImg(src).then(im=>{if(!im)PCIM.delete(src);return im}))}return PCIM.get(src)};
+/* art links that came with a friend's card are only used when they're Scryfall's */
+const pcArtOk=u=>typeof u==='string'&&/^https:\/\/cards\.scryfall\.io\//.test(u)?u:'';
+/* the art of a card the way your deck shows it (its chosen printing) */
+const pcArt=n=>{const d=S.decks.find(d=>d.cmd.includes(n));return d?dImg(d,n,'art_crop'):img(card(n),'art_crop')};
 function pcAutoColors(decks,dk){const w={};let mx=0;(decks||[]).forEach(d=>{const n=1+((dk&&dk[d.name]||{}).n||0);const ci=new Set((d.cmd||[]).flatMap(c=>card(c).ci||[]));ci.forEach(k=>{w[k]=(w[k]||0)+n;mx=Math.max(mx,w[k])})});
   return WUBRG.split('').filter(k=>w[k]&&w[k]>=mx*.6)}
-function pcAutoPT(st,nDecks){return st&&st.games?[String(st.wins),String(st.games)]:[String(nDecks||0),'40']}
-function pcPips(x,cols,rx,cy,r){/* right-aligned colored pips */let px=rx-r;for(const k of cols.slice().reverse()){const[c1,c2]=PCLR[k];const g=x.createRadialGradient(px-r*.3,cy-r*.3,r*.2,px,cy,r);g.addColorStop(0,c1);g.addColorStop(1,c2);
-  x.save();x.shadowColor=c1;x.shadowBlur=16;x.beginPath();x.arc(px,cy,r,0,7);x.fillStyle=g;x.fill();x.restore();x.strokeStyle='#f2d49b';x.lineWidth=2.5;x.beginPath();x.arc(px,cy,r,0,7);x.stroke();x.fillStyle=k==='W'?'#3a2a10':'#fff';x.font=`700 ${r*1.1|0}px Cinzel`;x.textAlign='center';x.textBaseline='middle';x.fillText(k,px,cy+2);px-=r*2+10}
-  x.textAlign='left';x.textBaseline='alphabetic';return px+r}
-function pcFrameFill(x,cols,X,Y,W,H){/* frame tint: one color, two-color split, gold for 3+, silver for none */
-  if(cols.length===1||cols.length===2){const g=x.createLinearGradient(X,0,X+W,0);const fr=k=>k==='B'?['#857a74','#4f4541']:PCLR[k];const a=fr(cols[0]),b=fr(cols[cols.length-1]);g.addColorStop(0,a[0]);g.addColorStop(.48,a[1]);g.addColorStop(.52,b[1]);g.addColorStop(1,b[0]);return g}
-  const g=x.createLinearGradient(X,Y,X+W,Y+H);if(cols.length>2){g.addColorStop(0,'#e8c873');g.addColorStop(.5,'#b98d36');g.addColorStop(1,'#e2bf68')}else{g.addColorStop(0,'#c9ced1');g.addColorStop(.5,'#8a9297');g.addColorStop(1,'#c3c9cc')}return g}
-/* arcane ornaments: seeded so a card redraws the same way */
+/* a seeded random, so the same deck or card always comes out the same */
 function pcRng(seed){let h=2166136261;for(const ch of String(seed))h=Math.imul(h^ch.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
-function pcRune(x,cx,cy,sz,R){/* a made-up rune: a stave plus 2-3 strokes */x.beginPath();x.moveTo(cx,cy-sz);x.lineTo(cx,cy+sz);const n=2+(R()*2|0);for(let i=0;i<n;i++){const y0=cy-sz+R()*sz*2,d=R()<.5?-1:1,len=sz*(.5+R()*.6),k=R();
-  if(k<.4){x.moveTo(cx,y0);x.lineTo(cx+d*len,y0+len*(R()<.5?-.7:.7))}else if(k<.7){x.moveTo(cx-len*.6,y0);x.lineTo(cx+len*.6,y0)}else{x.moveTo(cx,y0);x.quadraticCurveTo(cx+d*len,y0+len*.3,cx,y0+len*.8)}}x.stroke()}
-function pcCircle(x,cx,cy,R0,col,R,alpha){x.save();x.globalAlpha=alpha;x.strokeStyle=col;x.fillStyle=col;x.lineCap='round';
-  [1,.93,.62,.56].forEach((f,i)=>{x.lineWidth=i%2?2:4;x.beginPath();x.arc(cx,cy,R0*f,0,7);x.stroke()});
-  const nr=28;x.lineWidth=2.5;for(let i=0;i<nr;i++){const a=i/nr*Math.PI*2,rr=R0*.775;x.save();x.translate(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);x.rotate(a+Math.PI/2);pcRune(x,0,0,R0*.055,R);x.restore()}
-  x.lineWidth=3;const pts=7;x.beginPath();for(let i=0;i<=pts;i++){const a=-Math.PI/2+(i*3%pts)/pts*Math.PI*2;const px=cx+Math.cos(a)*R0*.56,py=cy+Math.sin(a)*R0*.56;i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
-  x.lineWidth=2;x.beginPath();x.arc(cx,cy,R0*.2,0,7);x.stroke();for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;x.beginPath();x.moveTo(cx+Math.cos(a)*R0*.2,cy+Math.sin(a)*R0*.2);x.lineTo(cx+Math.cos(a)*R0*.56,cy+Math.sin(a)*R0*.56);x.stroke()}
-  x.restore()}
-function pcGem(x,cx,cy,r,col){x.save();x.shadowColor=col;x.shadowBlur=r*2;x.beginPath();x.moveTo(cx,cy-r);x.lineTo(cx+r*.75,cy);x.lineTo(cx,cy+r);x.lineTo(cx-r*.75,cy);x.closePath();
-  const g=x.createLinearGradient(cx-r,cy-r,cx+r,cy+r);g.addColorStop(0,'#fff6dc');g.addColorStop(.45,col);g.addColorStop(1,'#3a1a08');x.fillStyle=g;x.fill();x.shadowBlur=0;x.strokeStyle='#f2d49b';x.lineWidth=2;x.stroke();x.restore()}
-function pcFiligree(x,X,Y,sx,sy){/* gold corner flourish, mirrored by sx/sy */x.save();x.translate(X,Y);x.scale(sx,sy);x.strokeStyle='#f2d49b';x.lineCap='round';x.shadowColor='#f2d49b';x.shadowBlur=8;
-  x.lineWidth=4;x.beginPath();x.moveTo(0,110);x.lineTo(0,18);x.quadraticCurveTo(0,0,18,0);x.lineTo(110,0);x.stroke();
-  x.lineWidth=2.5;x.beginPath();x.moveTo(14,70);x.bezierCurveTo(14,30,30,14,70,14);x.stroke();
-  x.beginPath();x.moveTo(26,26);x.bezierCurveTo(60,20,72,46,52,52);x.bezierCurveTo(38,56,36,40,46,38);x.stroke();
-  x.beginPath();x.moveTo(26,26);x.bezierCurveTo(20,60,46,72,52,52);x.stroke();x.restore();pcGem(x,X+sx*26,Y+sy*26,11,'#c23a3a')}
-function pcStars(x,X,Y,W,H,n,R){x.save();for(let i=0;i<n;i++){const px=X+R()*W,py=Y+R()*H,r=R()*2.2+.4;x.globalAlpha=.25+R()*.6;x.fillStyle='#fff3d6';x.beginPath();x.arc(px,py,r,0,7);x.fill();
-  if(r>2.2){x.globalAlpha=.5;x.strokeStyle='#fff3d6';x.lineWidth=1;x.beginPath();x.moveTo(px-r*4,py);x.lineTo(px+r*4,py);x.moveTo(px,py-r*4);x.lineTo(px,py+r*4);x.stroke()}}x.restore()}
-function pcDivider(x,cx,y,w){x.save();x.strokeStyle='#7a5a2a';x.lineWidth=2;x.beginPath();x.moveTo(cx-w/2,y);x.lineTo(cx-22,y);x.moveTo(cx+22,y);x.lineTo(cx+w/2,y);x.stroke();
-  [-1,1].forEach(d=>{x.beginPath();x.moveTo(cx+d*22,y);x.bezierCurveTo(cx+d*40,y-14,cx+d*60,y+10,cx+d*44,y+6);x.stroke()});x.restore();pcGem(x,cx,y,10,'#a8323a')}
-/* sleek player card: big picture, name, stats tiles, deck rows, QR */
-const ag0=(x,acc)=>{const g=x.createLinearGradient(48,0,700,0);acc.forEach((a,i)=>g.addColorStop(i/(acc.length-1),a));return g};
-const PACC={W:'#eadfb8',U:'#4a90d9',B:'#a58fc2',R:'#e0533d',G:'#3fa66a'};
-async function pcRender(D){const pc=D||pcData();const W=1080,H=1350;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  try{await needFonts('plain','life');await document.fonts.load('700 40px Cinzel')}catch(e){}
-  try{await Promise.all(['800 96px Inter','600 40px Inter','500 26px Inter','700 64px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
-  const F=(w,sz)=>`${w} ${sz}px Inter, system-ui, -apple-system, sans-serif`;
-  const name=pc.name||'Player';const st=pc.st||{games:0,wins:0,dec:0,dk:{}};const decks=pc.decks?(pc.deckList||[]):[];const allDecks=pc.deckList||[];
-  const cmds=[...new Set([...allDecks.flatMap(d=>d.cmd),pc.pic==='cmd'&&pc.cmd?pc.cmd:null].filter(Boolean))];const needA=cmds.filter(n=>!card(n).a||!card(n).ci||card(n).er===undefined);
-  if(needA.length)try{const j=await sf('/cards/collection',{identifiers:needA.map(n=>({name:n}))});(j.data||[]).forEach(slim)}catch(e){}
-  const cols=(pc.colors&&pc.colors.length?pc.colors:pcAutoColors(allDecks,st.dk)).filter(k=>PACC[k]);const acc=cols.length?cols.map(k=>PACC[k]):['#d9b46a'];const A0=acc[0];
-  /* base */
-  x.save();pcRound(x,0,0,W,H,48);x.clip();x.fillStyle='#0e0a0b';x.fillRect(0,0,W,H);
-  /* hero picture: it gives up room when the card has a lot to show, so deck rows keep their size */
-  const nD=Math.min(3,decks.length),hasQ0=pc.qr&&pc.qrLink;const below=84+(pc.stats||hasQ0?204:0)+((pc.badges||[]).length?70:0)+(pc.trN?82:0)+(nD?26+nD*104+(nD-1)*12:0)+104;
-  const HH=Math.max(420,Math.min(660,H-below));let credit='';const cover=im=>{const sc=Math.max(W/im.width,HH/im.height);x.drawImage(im,W/2-im.width*sc/2,HH/2-im.height*sc/2,im.width*sc,im.height*sc)};
-  x.save();x.beginPath();x.rect(0,0,W,HH);x.clip();
-  if(pc.pic==='photo'&&pc.photo){const im=await pcImg(pc.photo);if(im)cover(im)}
-  else if(pc.pic==='cmd'&&pc.cmd){const cc=card(pc.cmd);const im=await pcImg(img(cc,'art_crop'));if(im){cover(im);credit=cc.a||''}}
-  else{const g=x.createLinearGradient(0,0,W,HH);acc.forEach((a,i)=>g.addColorStop(acc.length>1?i/(acc.length-1):0,a));if(acc.length===1)g.addColorStop(1,'#2a0b0d');x.globalAlpha=.85;x.fillStyle=g;x.fillRect(0,0,W,HH);x.globalAlpha=1;
-    x.fillStyle='#ffffff22';x.font=F(800,420);x.textAlign='center';x.textBaseline='middle';x.fillText(name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(),W/2,HH/2);x.textAlign='left';x.textBaseline='alphabetic'}
-  x.restore();const fade=x.createLinearGradient(0,HH*.35,0,HH+4);fade.addColorStop(0,'#0e0a0b00');fade.addColorStop(.75,'#0e0a0bcc');fade.addColorStop(1,'#0e0a0b');x.fillStyle=fade;x.fillRect(0,0,W,HH+4);
-  const glow=x.createRadialGradient(W*.15,HH,0,W*.15,HH,700);glow.addColorStop(0,A0+'33');glow.addColorStop(1,'#0000');x.fillStyle=glow;x.fillRect(0,HH-300,W,H);
-  /* top chips: app and colors */
-  const chip=(X,Y,w,h)=>{pcRound(x,X,Y,w,h,h/2);x.fillStyle='#0e0a0b99';x.fill();x.strokeStyle='#ffffff22';x.lineWidth=1.5;x.stroke()};
-  const logo=await pcImg('icon-256.png');x.font=F(600,26);const lt='Bolt the Bird';const lw=x.measureText(lt).width;chip(48,48,lw+96,60);if(logo)x.drawImage(logo,60,54,48,48);x.fillStyle='#fff';x.textBaseline='middle';x.fillText(lt,116,79);
-  if(cols.length){const cw=cols.length*40+20;chip(W-48-cw,48,cw,60);x.textAlign='center';x.textBaseline='middle';x.font=F(800,20);cols.forEach((k,i)=>{const cx=W-48-cw+30+i*40;x.beginPath();x.arc(cx,78,16,0,7);x.fillStyle=PACC[k];x.fill();x.fillStyle=k==='W'?'#3a3320':'#fff';x.fillText(k,cx,79)});x.textAlign='left'}
-  x.textBaseline='alphabetic';if(credit){x.font=F(500,20);x.fillStyle='#ffffff88';x.textAlign='right';x.fillText('Art: '+credit,W-48,HH-150);x.textAlign='left'}
-  /* name and store */
-  const full=(pc.pre?pc.pre+' ':'')+name;x.fillStyle='#fff';pcFit(x,full,W-96,{w:800,size:104,f:'Inter, system-ui, sans-serif'});x.fillText(full,48,HH-40);
-  if(pc.suf){const ep='“'+pc.suf+'”';x.save();x.shadowColor='#000c';x.shadowBlur=12;x.fillStyle=acc.length>1?ag0(x,acc):A0;pcFit(x,ep,W-96,{w:'italic 600',size:46,f:'Inter, system-ui, sans-serif'});x.fillText(ep,48,HH-150);x.restore()}
-  const ag=x.createLinearGradient(48,0,48+220,0);acc.forEach((a,i)=>ag.addColorStop(acc.length>1?i/(acc.length-1):0,a));if(acc.length===1)ag.addColorStop(1,A0);x.fillStyle=ag;pcRound(x,48,HH-12,220,8,4);x.fill();
-  x.font=F(500,32);x.fillStyle='#ffffffb3';x.fillText(pc.store?'Plays at '+pc.store:'Commander player',48,HH+44);
-  /* stats tiles + QR */
-  let y=HH+84;const hasQ=pc.qr&&pc.qrLink;const QS=168;const tileH=QS;const tw=W-96-(hasQ?QS+20:0);
-  const tile=(X,Y,w,h)=>{pcRound(x,X,Y,w,h,24);x.fillStyle='#ffffff0d';x.fill();x.strokeStyle='#ffffff1a';x.lineWidth=1.5;x.stroke()};
-  if(pc.stats){const T=[[String(st.games),'GAMES'],[String(st.wins),'WINS'],[st.dec?pct(st.wins,st.dec):'–','WIN RATE']];const gw=(tw-2*16)/3;
-    T.forEach(([v,l],i)=>{const X=48+i*(gw+16);tile(X,y,gw,tileH);x.fillStyle=i===2?A0:'#fff';x.font=F(700,64);x.fillText(v,X+28,y+92);x.fillStyle='#ffffff80';x.font=F(600,20);x.letterSpacing='3px';x.fillText(l,X+28,y+132);x.letterSpacing='0px'})}
-  else if(hasQ){x.fillStyle='#ffffffb3';x.font=F(600,34);x.fillText(pc.qrLabel&&/add/i.test(pc.qrLabel)?'Scan to add me as a friend':'Scan to get the app',48,y+QS/2+12)}
-  if(hasQ){try{await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');const q=qrcode(0,'M');q.addData(pc.qrLink);q.make();const n=q.getModuleCount(),cell=(QS-24)/n;const qx=W-48-QS,qy=y;
-      x.fillStyle='#fff';pcRound(x,qx,qy,QS,QS,24);x.fill();x.fillStyle='#0e0a0b';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(qx+12+k*cell,qy+12+r*cell,cell+.6,cell+.6)}catch(e){}}
-  y+=(pc.stats||hasQ?tileH:0)+36;
-  /* badges */
-  if((pc.badges||[]).length){let bx=48,rows=1;x.font=F(600,26);x.textBaseline='middle';const maxW=W-96;
-    for(const b of pc.badges){const t=b.name;const iw=ICP[b.ic]?36:0;let w=x.measureText(t).width+40+iw;if(w>maxW)w=maxW;if(bx>48&&bx+w>48+maxW)continue;
-      pcRound(x,bx,y-6,w,52,26);x.fillStyle=A0+'26';x.fill();x.strokeStyle=A0+'80';x.lineWidth=1.5;x.stroke();if(iw)icDraw(x,b.ic,bx+18,y+7,26,'#fff');x.fillStyle='#fff';x.fillText(t,bx+20+iw,y+20);bx+=w+12}
-    x.textBaseline='alphabetic';y+=70}
-  /* trade line */
-  if(pc.trN&&(pc.trN.h||pc.trN.w)){tile(48,y,W-96,66);x.font=F(600,28);x.textBaseline='middle';x.fillStyle='#fff';{let tx=72;[pc.trN.h?['swap','Trading '+pc.trN.h+' card'+(pc.trN.h===1?'':'s')]:null,pc.trN.w?['search','Looking for '+pc.trN.w]:null].filter(Boolean).forEach(([ic,t],i)=>{if(i){x.fillStyle='#ffffff80';x.fillText('·',tx,y+34);tx+=x.measureText('·').width+28;x.fillStyle='#fff'}if(icDraw(x,ic,tx,y+19,30,'#fff'))tx+=42;x.fillText(t,tx,y+34);tx+=x.measureText(t).width+28})}x.textBaseline='alphabetic';y+=82}
-  /* decks */
-  if(decks.length){x.fillStyle='#ffffff80';x.font=F(600,20);x.letterSpacing='3px';x.fillText(decks.length>1?'DECKS':'DECK',48,y+8);x.letterSpacing='0px';y+=26;
-    const room=H-104-y,RH=Math.min(112,Math.floor((room-12*(decks.length-1))/decks.length));
-    for(const d of decks.slice(0,3)){tile(48,y,W-96,RH);const cc=card(d.cmd[0]);const im=await pcImg(img(cc,'art_crop'));const TW=Math.round(RH*1.37)-16,TH=RH-16;
-      x.save();pcRound(x,56,y+8,TW,TH,16);x.clip();if(im){const sc=Math.max(TW/im.width,TH/im.height);x.drawImage(im,56+TW/2-im.width*sc/2,y+8+TH/2-im.height*sc/2,im.width*sc,im.height*sc)}else{x.fillStyle='#ffffff14';x.fillRect(56,y+8,TW,TH)}x.restore();
-      const tx=56+TW+24;const r=st.dk[d.name];const rec=pc.stats&&r&&r.n?`${r.w}–${r.d-r.w}`:'';let recW=0;
-      if(rec){x.font=F(700,28);const w=x.measureText(rec).width+36;recW=w+16;pcRound(x,W-48-20-w,y+RH/2-24,w,48,24);x.fillStyle=A0+'33';x.fill();x.fillStyle='#fff';x.textAlign='center';x.fillText(rec,W-48-20-w/2,y+RH/2+10);x.textAlign='left'}
-      const mw=W-48-20-tx-recW;const two=RH>=84;x.fillStyle='#fff';pcFit(x,d.name,mw,{w:700,size:Math.min(36,Math.round(RH*.36)),f:'Inter, system-ui, sans-serif'});x.fillText(d.name,tx,two?y+RH*.46:y+RH/2+12);
-      if(two){const cl=(d.cmd.length>1?d.cmd.map(shortCmd):d.cmd.map(n=>n.split(' // ')[0])).join(' + ');x.fillStyle='#ffffff8c';pcFit(x,cl,mw,{w:500,size:Math.min(26,Math.round(RH*.25)),f:'Inter, system-ui, sans-serif'});x.fillText(cl,tx,y+RH*.78)}y+=RH+12}}
-  /* code and legal */
-  x.fillStyle='#ffffff99';x.font=F(600,22);if(pc.qrLabel&&/·/.test(pc.qrLabel)){x.textAlign='right';x.fillText('Friend code '+pc.qrLabel.split(' · ').pop(),W-48,H-72);x.textAlign='left'}
-  x.fillStyle='#ffffff55';x.font=F(400,15);x.fillText('Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.',48,H-46);x.fillText('Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card art via Scryfall.',48,H-26);
-  x.restore();return c}
+/* a box in the style's shape: round corners, or one big and one small in turn */
+function pcBox(x,T,X,Y,W,H,r){if(!T.leaf){pcRound(x,X,Y,W,H,r);return}const b=r*.28,m=Math.min(r,H/2);x.beginPath();x.moveTo(X+m,Y);x.arcTo(X+W,Y,X+W,Y+H,b);x.arcTo(X+W,Y+H,X,Y+H,m);x.arcTo(X,Y+H,X,Y,b);x.arcTo(X,Y,X+W,Y,m);x.closePath()}
+const pcTile=(x,T,X,Y,W,H,r,fill,line,lw)=>{pcBox(x,T,X,Y,W,H,r);x.fillStyle=fill||T.tile;x.fill();x.strokeStyle=line||T.line;x.lineWidth=lw||1.5;x.stroke()};
+const pcCover=(x,im,X,Y,w,h,px,py,z)=>{const sc=Math.max(w/im.width,h/im.height)*(z||1),iw=im.width*sc,ih=im.height*sc;x.drawImage(im,X-(iw-w)*(px==null?.5:px),Y-(ih-h)*(py==null?.5:py),iw,ih);return{x:iw-w,y:ih-h}};
+const pcGrad=(x,cols,X0,X1)=>{const g=x.createLinearGradient(X0,0,X1,0);cols.forEach((c,i)=>g.addColorStop(cols.length>1?i/(cols.length-1):0,c));if(cols.length===1)g.addColorStop(1,cols[0]);return g};
+const PCFEA='M60 90C68.7 96.9 77.8 108.9 75.8 115.2S73.2 126.7 70.3 129.5C66.2 130.1 61.5 125.8 60.7 117.3S59.9 101.2 60 90Z';
+function pcFeather(x,X,Y,s,rot,col,al){if(typeof Path2D==='undefined')return;x.save();x.translate(X,Y);x.rotate(rot);x.scale(s,s);x.translate(-67,-110);x.globalAlpha=al;x.fillStyle=col;x.fill(new Path2D(PCFEA));x.strokeStyle='#ffffff';x.globalAlpha=al*.55;x.lineWidth=1.1;x.beginPath();x.moveTo(58,85);x.lineTo(73,121);x.stroke();x.restore()}
+/* lightning: a filled zigzag from top to bottom */
+function pcStrike(x,P,w,col,glow,al){x.save();x.globalAlpha=al;x.beginPath();const n=P.length;P.forEach(([a,b],i)=>i?x.lineTo(a+w*(1-i/n),b):x.moveTo(a,b));for(let i=n-1;i>=0;i--)x.lineTo(P[i][0]-w*(1-i/n),P[i][1]+w*.4);x.closePath();x.shadowColor=glow;x.shadowBlur=36;x.fillStyle=col;x.fill();x.restore()}
+/* the card's ground: sky, clouds and feathers, a storm, or plain dark with a glow in your color */
+function pcGround(x,T,W,H,HH,A0){const g=x.createLinearGradient(0,0,0,H);T.bg.forEach(([p,c])=>g.addColorStop(p,c));x.fillStyle=g;x.fillRect(0,0,W,H);
+  const blob=(X,Y,rx,ry,c)=>{x.save();x.translate(X,Y);x.scale(1,ry/rx);const r=x.createRadialGradient(0,0,0,0,0,rx);r.addColorStop(0,c);r.addColorStop(1,c.slice(0,7)+'00');x.fillStyle=r;x.fillRect(-rx,-rx,rx*2,rx*2);x.restore()};
+  if(T.k==='bird'){blob(900,HH+150,460,90,'#ffffffd0');blob(620,HH+190,380,60,'#ffffffa0');blob(120,H*.72,520,110,'#ffffff90')}
+  else if(T.k==='bolt'){blob(200,HH+90,560,120,'#46536f90');blob(930,HH+190,520,130,'#3b486499');pcStrike(x,[[905,HH-40],[868,HH+60],[902,HH+70],[846,HH+150],[872,HH+160],[824,HH+232]],10,'#bfe2ff','#3d9bff',.32);pcStrike(x,[[884,HH+106],[940,HH+150],[932,HH+162],[980,HH+206]],5,'#bfe2ff','#3d9bff',.22)}
+  else{const r=x.createRadialGradient(W*.15,HH,0,W*.15,HH,700);r.addColorStop(0,A0+'33');r.addColorStop(1,A0+'00');x.fillStyle=r;x.fillRect(0,Math.max(0,HH-300),W,H)}}
+/* where the picture ends: a line with a lightning kink, like the one under the app's titles */
+const pcCut=(W,HH)=>[[0,HH+8],[560,HH-12],[604,HH-74],[660,HH+34],[706,HH-58],[742,HH-20],[W,HH-34]];
+/* the picture: cut along the lightning edge, or faded out. Gives back how far it can be moved */
+function pcHero(x,T,W,HH,im,cols,pos,initials){const c=document.createElement('canvas'),h=HH+(T.cut?60:110);c.width=W;c.height=h;const y=c.getContext('2d');let ex={x:0,y:0};const p=pos||{};
+  if(im)ex=pcCover(y,im,0,0,W,h,p.x==null?.5:p.x,p.y==null?.2:p.y,p.z);
+  else{const g=y.createLinearGradient(0,0,W,h);cols.forEach((a,i)=>g.addColorStop(cols.length>1?i/(cols.length-1):0,a));if(cols.length===1)g.addColorStop(1,T.k==='bird'?'#f2a93b':'#2a1420');y.fillStyle=g;y.fillRect(0,0,W,h);
+    const R=pcRng(initials+'f');for(let i=0;i<9;i++)pcFeather(y,60+R()*(W-120),40+R()*(HH-80),2+R()*3.4,R()*6.3,'#ffffff',.1+R()*.14);
+    y.fillStyle='#ffffffe6';y.font=`${T.dw} ${Math.min(360,Math.round(HH*.62))}px ${T.disp}`;y.textAlign='center';y.textBaseline='middle';y.fillText(initials,W/2,HH*.5)}
+  if(T.cut){const P=pcCut(W,HH);x.save();x.beginPath();x.moveTo(0,0);x.lineTo(W,0);P.slice().reverse().forEach(q=>x.lineTo(q[0],q[1]));x.closePath();x.clip();x.drawImage(c,0,0);x.restore();
+    const ln=(w,st,gl)=>{x.save();x.beginPath();P.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0]-20,q[1]));x.lineTo(W+20,P[P.length-1][1]);x.lineWidth=w;x.lineJoin='miter';x.miterLimit=6;x.strokeStyle=st;if(gl){x.shadowColor=gl;x.shadowBlur=30}x.stroke();x.restore()};
+    if(T.k==='bird'){ln(22,'#ffffff','#1b2a4a55');ln(11,pcGrad(x,cols,0,W))}else{ln(15,pcGrad(x,cols,0,W),'#3d9bff');ln(5,'#ffffffe0')}}
+  else{y.globalCompositeOperation='destination-in';const f=y.createLinearGradient(0,0,0,h);f.addColorStop(0,'#000f');f.addColorStop(.5,'#000f');f.addColorStop(.82,'#0004');f.addColorStop(1,'#0000');y.fillStyle=f;y.fillRect(0,0,W,h);x.drawImage(c,0,0)}
+  return ex}
+async function pcAppChip(x,T){x.font=`600 26px ${T.body}`;const t='Bolt the Bird',w=x.measureText(t).width;pcTile(x,T,48,48,w+96,60,30,T.chip);const logo=await pcPic('icon-256.png');if(logo)x.drawImage(logo,58,52,52,52);x.fillStyle=T.ink;x.textBaseline='middle';x.fillText(t,118,79);x.textBaseline='alphabetic'}
+const pcLegal=(x,T,H,by)=>{x.fillStyle=T.low;x.textAlign='left';if(by&&by.length){const t='Deck art by '+by.join(', ');pcFit(x,t,984,{w:400,size:15,f:T.body});x.fillText(t,48,H-66)}x.font=`400 15px ${T.body}`;x.fillText('Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.',48,H-46);x.fillText('Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card art via Scryfall.',48,H-26)};
+/* QR codes, made on the phone so they work without a connection: bytes, error level M, up to 213 characters (versions 1 to 10) */
+const QRV=[0,[10,1,16],[16,1,28],[26,1,44],[18,2,32],[24,2,43],[16,4,27],[18,4,31],[22,2,38,2,39],[22,3,36,2,37],[26,4,43,1,44]],QRA=[0,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+function qrMake(text){const data=[...new TextEncoder().encode(text)];let v=1;const cap=v=>{const q=QRV[v];return q[1]*q[2]+(q[3]||0)*(q[4]||0)};while(v<=10&&data.length+(v>9?3:2)>cap(v))v++;if(v>10)throw new Error('Too long for a QR code');
+  /* the message as bits, then bytes, filled up to the size */
+  const bits=[],put=(x,n)=>{for(let i=n-1;i>=0;i--)bits.push(x>>i&1)};put(4,4);put(data.length,v>9?16:8);data.forEach(b=>put(b,8));const C=cap(v);put(0,Math.min(4,C*8-bits.length));while(bits.length%8)bits.push(0);const B=[];for(let i=0;i<bits.length;i+=8)B.push(parseInt(bits.slice(i,i+8).join(''),2));for(let i=0;B.length<C;i++)B.push(i%2?17:236);
+  /* Reed-Solomon check bytes for each block, all woven together */
+  const E=[],L=[];let e=1;for(let i=0;i<255;i++){E[i]=e;L[e]=i;e<<=1;if(e>255)e^=285}const mul=(a,b)=>a&&b?E[(L[a]+L[b])%255]:0;const[ec,n1,d1,n2=0,d2=0]=QRV[v];let gen=[1];for(let i=0;i<ec;i++){const g=[...gen,0];gen.forEach((c,k)=>g[k+1]^=mul(c,E[i]));gen=g}
+  const D=[],K=[];let at=0;for(let i=0;i<n1+n2;i++){const d=B.slice(at,at+=i<n1?d1:d2);const r=[...d,...Array(ec).fill(0)];for(let k=0;k<d.length;k++){const f=r[k];if(f)gen.forEach((c,j)=>r[k+j]^=mul(c,f))}D.push(d);K.push(r.slice(d.length))}
+  const out=[];for(let k=0;k<Math.max(d1,d2);k++)D.forEach(d=>k<d.length&&out.push(d[k]));for(let k=0;k<ec;k++)K.forEach(c=>out.push(c[k]));
+  /* the fixed patterns */
+  const n=17+4*v,M=Array.from({length:n},()=>Array(n).fill(null)),fix=(r,c,x)=>{if(r>=0&&c>=0&&r<n&&c<n)M[r][c]=x};
+  [[0,0],[0,n-7],[n-7,0]].forEach(([r,c])=>{for(let i=-1;i<8;i++)for(let j=-1;j<8;j++){const o=Math.max(Math.abs(i-3),Math.abs(j-3));fix(r+i,c+j,o!==2&&o<4?1:0)}});
+  QRA[v].forEach(r=>QRA[v].forEach(c=>{if(M[r][c]!==null)return;for(let i=-2;i<3;i++)for(let j=-2;j<3;j++)M[r+i][c+j]=Math.max(Math.abs(i),Math.abs(j))!==1?1:0}));for(let i=8;i<n-8;i++)M[6][i]=M[i][6]=i%2?0:1;
+  const bch=(x,g,k)=>{let d=x<<k;const len=q=>32-Math.clz32(q);while(len(d)>=len(g))d^=g<<len(d)-len(g);return x<<k|d};if(v>6){const w=bch(v,7973,12);for(let i=0;i<18;i++){const b=w>>i&1,a=i/3|0,c=n-11+i%3;M[a][c]=M[c][a]=b}}
+  const fmt=m=>{const f=bch(m,1335,10)^21522;for(let i=0;i<15;i++){const b=f>>i&1;M[i<6?i:i<8?i+1:n-15+i][8]=b;M[8][i<8?n-1-i:i<9?7:14-i]=b}M[n-8][8]=1};fmt(0);
+  /* the data, zigzagging up and down, with the mask that leaves the calmest pattern */
+  const free=[];let up=true;for(let c=n-1;c>0;c-=2){if(c===6)c--;for(let i=0;i<n;i++){const r=up?n-1-i:i;for(const k of[c,c-1])if(M[r][k]===null)free.push([r,k])}up=!up}
+  const MK=[(r,c)=>(r+c)%2,(r,c)=>r%2,(r,c)=>c%3,(r,c)=>(r+c)%3,(r,c)=>((r/2|0)+(c/3|0))%2,(r,c)=>r*c%2+r*c%3,(r,c)=>(r*c%2+r*c%3)%2,(r,c)=>((r+c)%2+r*c%3)%2];let best=null;
+  for(let m=0;m<8;m++){fmt(m);free.forEach(([r,c],i)=>{M[r][c]=((out[i>>3]||0)>>7-i%8&1)^(MK[m](r,c)?0:1)});let s=0,dk=0;for(let t=0;t<2;t++)for(let r=0;r<n;r++){let run=0,last=-1,str='';for(let c=0;c<n;c++){const x=t?M[c][r]:M[r][c];str+=x;if(!t)dk+=x;if(x===last){run++;if(run===5)s+=3;else if(run>5)s++}else{run=1;last=x}if(!t&&r&&c&&x===M[r-1][c]&&x===M[r][c-1]&&x===M[r-1][c-1])s+=3}for(const p of['10111010000','00001011101'])for(let k=str.indexOf(p);k>=0;k=str.indexOf(p,k+1))s+=40}s+=10*Math.floor(Math.abs(dk*20/(n*n)-10));if(!best||s<best.s)best={s,M:M.map(r=>r.slice())}}
+  return{n,dark:(r,c)=>!!best.M[r][c]}}
+/* a QR code on white, always dark on light so any camera reads it */
+function pcQR(x,T,link,X,Y,S0,pad){const q=qrMake(link),n=q.n,cell=(S0-pad*2)/n;
+  pcBox(x,T,X,Y,S0,S0,pad*1.5);x.fillStyle='#fff';x.fill();x.strokeStyle=T.line;x.lineWidth=1.5;x.stroke();x.fillStyle='#10131c';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.dark(r,k))x.fillRect(X+pad+k*cell,Y+pad+r*cell,cell+.6,cell+.6)}
+const pcSt=(pc,T)=>{const cols=(pc.colors&&pc.colors.length?pc.colors:pcAutoColors(pc.deckList||[],(pc.st||{}).dk)).filter(k=>T.acc[k]);return{cols,acc:cols.length?cols.map(k=>T.acc[k]):[T.none]}};
+const pcStart=(T,W,H)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');if(T.leaf)pcBox(x,T,0,0,W,H,72);else pcRound(x,0,0,W,H,48);x.clip();return{c,x}};
+async function pcRender(D){const pc=D||pcData();const W=1080,H=1350,T=PCT[pcStyle(pc.style)];const{c,x}=pcStart(T,W,H);await pcFonts(T);
+  const F=(w,sz)=>`${w} ${sz}px ${T.body}`;const name=pc.name||'Player',st=pc.st||{games:0,wins:0,dec:0,dk:{}};const all=pc.deckList||[];
+  const need=[...new Set([...all.flatMap(d=>d.cmd),pc.pic==='cmd'&&pc.cmd?pc.cmd:null].filter(Boolean))].filter(n=>!card(n).a||!card(n).ci);if(need.length)try{const j=await sf('/cards/collection',{identifiers:need.map(n=>({name:n}))});(j.data||[]).forEach(slim)}catch(e){}
+  if(!D){await pcCredits();const p2=pcData();pc.by=p2.by;pc.deckList=p2.deckList}const decks=pc.decks?(pc.deckList||[]).slice(0,3):[];
+  const{cols,acc}=pcSt(pc,T),A0=acc[0];
+  /* tiles: the ones you picked. Cards from older versions of the app only carry games and wins */
+  const tiles0=(pc.stats?pc.sts||(st.games?[[String(st.games),'Games'],[String(st.wins),'Wins'],[st.dec?pct(st.wins,st.dec):'–','Win rate']]:[]):[]).slice(0,3);
+  const hasQ=!!(pc.qr&&pc.qrLink),tiles=hasQ||tiles0.length>1?tiles0:[],QS=196,row=tiles.length||hasQ,bs=(pc.badges||[]).slice(0,3),tr=pc.trN&&(pc.trN.h||pc.trN.w);
+  /* the picture gets whatever room the rest leaves */
+  const DH0=228;let HH=H-(120+(pc.suf?54:0)+50+26+(row?QS+22:0)+(bs.length?76:0)+(tr?82:0)+(decks.length?DH0+18:0)+92);const grow=decks.length?Math.min(70,Math.max(0,HH-590)):0;HH=Math.max(380,HH-grow);const DH=DH0+grow;
+  pcGround(x,T,W,H,HH,A0);
+  let im=null,credit='';if(pc.pic==='photo'&&pc.photo)im=await pcPic(pc.photo);else if(pc.pic==='cmd'&&pc.cmd){const def=img(card(pc.cmd),'art_crop'),u=pcArtOk(pc.art)||def;im=await pcPic(u);if(im)credit=pc.by||(u===def?card(pc.cmd).a||'':'')}
+  const ini=name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();const ex=pcHero(x,T,W,HH,im,acc,pc.pos,ini);if(!D)UI.pcEx=im?ex:null;
+  await pcAppChip(x,T);
+  if(cols.length){const cw=cols.length*42+18;pcTile(x,T,W-48-cw,48,cw,60,30,T.chip);x.textAlign='center';x.textBaseline='middle';x.font=F(800,21);cols.forEach((k,i)=>{const cx=W-48-cw+30+i*42;x.beginPath();x.arc(cx,78,17,0,7);x.fillStyle=T.acc[k];x.fill();x.fillStyle=k==='W'?'#3a2a08':'#fff';x.fillText(k,cx,79.5)});x.textAlign='left';x.textBaseline='alphabetic'}
+  if(credit){x.save();x.font=F(600,20);x.fillStyle='#fff';x.shadowColor='#000d';x.shadowBlur=8;x.textAlign='right';x.fillText('Art: '+credit,W-48,T.cut?HH-62:HH-20);x.restore()}
+  /* name, epithet, store and code */
+  const full=(pc.pre?pc.pre+' ':'')+name;let y=HH+(T.leaf?118:96);x.fillStyle=T.ink;pcFit(x,full,W-96,{w:T.dw,size:T.leaf?108:100,f:T.disp});x.fillText(full,46,y);const nameW=x.measureText(full).width;
+  if(pc.suf){y+=54;const ep='“'+pc.suf+'”';x.fillStyle=T.k==='bird'?T.pop:acc.length>1?pcGrad(x,acc,48,620):A0;pcFit(x,ep,W-96,{w:'italic 600',size:42,f:T.body});x.fillText(ep,48,y)}
+  if(T.leaf&&nameW<760){const R=pcRng(name);[['#c5301d',902,HH+74,1.5],['#f2a93b',986,HH+112,1.15],['#e4602a',838,HH+118,.95]].slice(0,pc.suf?3:2).forEach(([col,X,Y,s])=>pcFeather(x,X,Y,s,R()*2-.6,col,T.k==='bird'?.95:.85))}
+  y+=50;const code=pc.qrLabel&&/·/.test(pc.qrLabel)?'Friend code '+pc.qrLabel.split(' · ').pop():'';let cw=0;x.font=F(600,26);if(code){cw=x.measureText(code).width+30;x.fillStyle=T.mid;x.textAlign='right';x.fillText(code,W-48,y);x.textAlign='left'}
+  {const s=pc.store?'Plays at '+pc.store:'Commander player';x.fillStyle=T.mid;pcFit(x,s,W-96-cw,{w:500,size:30,f:T.body});x.fillText(s,48,y)}
+  y+=26;
+  if(row){const tw=W-96-(hasQ?QS+16:0),n=tiles.length;if(n){const gw=(tw-16*(n-1))/n;tiles.forEach(([v,l],i)=>{const X=48+i*(gw+16);pcTile(x,T,X,y,gw,QS,28);x.fillStyle=i===n-1?(T.k==='bird'?T.pop:A0):T.ink;pcFit(x,String(v),gw-48,{w:T.leaf?400:700,size:T.leaf?80:70,f:T.disp});x.fillText(String(v),X+26,y+104);x.fillStyle=T.mid;pcFit(x,l,gw-48,{w:600,size:25,f:T.body});x.fillText(l,X+27,y+150)})}
+    else{x.fillStyle=T.ink;x.font=F(700,38);const add=/add/i.test(pc.qrLabel||'');x.fillText(add?'Scan to add me as a friend':'Scan to get the app',48,y+QS/2);x.fillStyle=T.mid;x.font=F(500,28);x.fillText(add?'See my decks and trade list':'Decks, collection and life counter',48,y+QS/2+44)}
+    if(hasQ)pcQR(x,T,pc.qrLink,W-48-QS,y,QS,14);
+    y+=QS+22}
+  /* badges: all of them fit, in smaller letters if they have to */
+  if(bs.length){let sz=26;const wd=()=>{x.font=F(600,sz);return bs.map(b=>x.measureText(b.name).width+34+(ICP[b.ic]?sz+12:0))};let w=wd();while(sz>17&&w.reduce((a,b)=>a+b,0)+10*(bs.length-1)>W-96){sz--;w=wd()}
+    let bx=48;x.textBaseline='middle';bs.forEach((b,i)=>{const col=T.rar[b.t]||T.rar[1];pcTile(x,T,bx,y,w[i],54,24,T.tile,col,2.5);let tx=bx+17;if(icDraw(x,b.ic,tx,y+27-(sz+2)/2,sz+2,col))tx+=sz+12;x.fillStyle=T.ink;x.fillText(b.name,tx,y+28);bx+=w[i]+10});x.textBaseline='alphabetic';y+=76}
+  if(tr){pcTile(x,T,48,y,W-96,62,24);x.font=F(600,27);x.textBaseline='middle';let tx=72;[pc.trN.h?['swap','Trading '+pc.trN.h+' card'+(pc.trN.h===1?'':'s')]:null,pc.trN.w?['search','Looking for '+pc.trN.w]:null].filter(Boolean).forEach(([ic,t],i)=>{if(i)tx+=34;x.fillStyle=T.ink;if(icDraw(x,ic,tx,y+17,28,T.mid))tx+=40;x.fillText(t,tx,y+32);tx+=x.measureText(t).width});x.textBaseline='alphabetic';y+=82}
+  /* decks: their commanders' art, with the name and record on it */
+  const n=decks.length,dw=(W-96-14*(n-1))/Math.max(1,n);
+  for(let i=0;i<n;i++){const d=decks[i],X=48+i*(dw+14),two=d.cmd.slice(0,2);x.save();pcBox(x,T,X,y,dw,DH,28);x.clip();x.fillStyle=T.k==='bird'?'#5a6d8c':'#2a2f3d';x.fillRect(X,y,dw,DH);
+    for(let k=0;k<two.length;k++){const a=await pcPic(pcArtOk((d.i||[])[k])||img(card(two[k]),'art_crop'));const w=dw/two.length;if(a){x.save();x.beginPath();x.rect(X+k*w,y,w,DH);x.clip();pcCover(x,a,X+k*w,y,w,DH,.5,.22);x.restore()}}
+    const g=x.createLinearGradient(0,y+DH*.3,0,y+DH);g.addColorStop(0,'#0a0d1600');g.addColorStop(.62,'#0a0d16c8');g.addColorStop(1,'#0a0d16f0');x.fillStyle=g;x.fillRect(X,y,dw,DH);
+    x.fillStyle='#fff';pcFit(x,d.name,dw-36,{w:700,size:32,f:T.body});x.fillText(d.name,X+18,y+DH-50);x.fillStyle='#ffffffcc';const cl=(two.length>1?two.map(shortCmd):d.cmd.map(q=>q.split(' // ')[0])).join(' + ');pcFit(x,cl,dw-36,{w:500,size:23,f:T.body});x.fillText(cl,X+18,y+DH-19);x.restore();
+    const r=(st.dk||{})[d.name];if(pc.stats&&r&&r.n){const rec=`${r.w}–${r.d-r.w}`;x.font=F(700,25);const w=x.measureText(rec).width+30;pcTile(x,T,X+dw-w-12,y+12,w,44,18,'#0a0d16cc','#ffffff40');x.fillStyle='#fff';x.textBaseline='middle';x.fillText(rec,X+dw-w+3,y+35);x.textBaseline='alphabetic'}
+    pcBox(x,T,X,y,dw,DH,28);x.strokeStyle=T.line;x.lineWidth=2;x.stroke()}
+  pcLegal(x,T,H,[...new Set(decks.flatMap(d=>d.cmd.slice(0,2).map((n,k)=>(d.by||[])[k]||(pcArtOk((d.i||[])[k])?'':card(n).a||''))).filter(Boolean))]);return c}
+/* the back: a QR code big enough to scan from across the table */
+async function pcBackRender(D){const pc=D||pcData();const W=1080,H=1350,T=PCT[pcStyle(pc.style)];const{c,x}=pcStart(T,W,H);await pcFonts(T);const{acc}=pcSt(pc,T);const F=(w,sz)=>`${w} ${sz}px ${T.body}`;const add=/add/i.test(pc.qrLabel||''),code=add?String(pc.qrLabel).split(' · ').pop():'';
+  pcGround(x,T,W,H,250,acc[0]);const R=pcRng((pc.name||'')+'b');['#c5301d','#f2a93b','#e4602a','#c5301d','#f2a93b','#e4602a'].forEach((col,i)=>pcFeather(x,i%2?W-40-R()*110:40+R()*110,330+i*140+R()*60,1.3+R()*1.6,R()*6.3,col,T.k==='night'?.4:.75));
+  await pcAppChip(x,T);const nm=add?'Add '+(pc.name||'me'):'Get Bolt the Bird';x.textAlign='center';x.fillStyle=T.ink;pcFit(x,nm,W-120,{w:T.dw,size:96,f:T.disp});x.fillText(nm,W/2,236);
+  {const g=pcGrad(x,acc,220,W-220);x.save();x.beginPath();x.moveTo(220,284);x.lineTo(484,284);x.lineTo(508,252);x.lineTo(538,314);x.lineTo(566,258);x.lineTo(590,284);x.lineTo(W-220,284);x.lineWidth=9;x.strokeStyle=g;if(T.k!=='bird'){x.shadowColor=acc[0];x.shadowBlur=22}x.stroke();x.restore()}
+  pcQR(x,T,pc.qrLink||location.origin+location.pathname,W/2-330,350,660,44);
+  x.textAlign='center';if(code){x.fillStyle=T.ink;x.font=`${T.leaf?400:800} 104px ${T.disp}`;try{x.letterSpacing='14px'}catch(e){}x.fillText(code,W/2+7,1138);try{x.letterSpacing='0px'}catch(e){}}
+  x.fillStyle=T.mid;x.font=F(600,31);x.fillText(add?'Scan with your camera, or type the code in':'Build decks, track your collection, count life',W/2,code?1196:1110);x.fillText(add?'Play → Friends → Add friend':'Free, on your phone or computer',W/2,code?1238:1152);
+  pcLegal(x,T,H);return c}
 const pcMe=()=>{const m=(S.players.find(p=>p.id==='me')||{}).name;return m&&m!=='Me'?m:'Player'};
 /* ---- Lands from the curve: Frank Karsten's formula for 99-card decks, 31.42 + 3.13 × average mana value of the spells − 0.28 × cheap ramp and card draw.
    Spells with a land on the back count as spells, as in his analysis. Off by default; Match my curve keeps the Lands target following it. ---- */
@@ -4745,39 +4834,33 @@ Object.assign(A,{ciShow(){ciShow()},ciShowBack(){ciShow(UI.ciTab)},ciTab(e){ciSh
   ciOpen(e){ciOpen(e.dataset.n)},
   ciStart(e){const n=e.dataset.n;UI.nd={name:'',cmd:[n],goal:UI.ciTab==='own'?{own:1}:null};ndDraw(true)}});
 /* ---- Recap cards: a picture to share after each game, and one for each month that shows what changed. Same look as the player card. ---- */
-const RCF=(w,sz)=>`${w} ${sz}px Inter, system-ui, -apple-system, sans-serif`;
-const rcCover=(x,im,X,Y,w,h)=>{const sc=Math.max(w/im.width,h/im.height);x.drawImage(im,X+w/2-im.width*sc/2,Y+h/2-im.height*sc/2,im.width*sc,im.height*sc)};
 /* the commander a game seat played: your deck's commander, or a card named like the deck label */
 function gpCmd(p){if(p.pid==='me'){const d=S.decks.find(d=>d.name===p.deck);if(d&&d.cmd.length)return d.cmd[0]}const l=(p.deck||'').split(' + ')[0].trim().toLowerCase();if(!l)return'';
   const hit=Object.keys(CARDS).find(n=>n.toLowerCase()===l)||Object.keys(CARDS).find(n=>n.toLowerCase().split(',')[0]===l);return hit||''}
-async function rcBase(W,H,heroCmd,HH){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');try{await needFonts('plain')}catch(e){}try{await Promise.all(['800 96px Inter','600 40px Inter','500 26px Inter','700 64px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
-  x.save();pcRound(x,0,0,W,H,48);x.clip();x.fillStyle='#0e0a0b';x.fillRect(0,0,W,H);let credit='';
-  const cc=heroCmd?card(heroCmd):null;const im=cc?await pcImg(img(cc,'art_crop')):null;x.save();x.beginPath();x.rect(0,0,W,HH);x.clip();
-  if(im){rcCover(x,im,0,0,W,HH);credit=cc.a||''}else{const g=x.createLinearGradient(0,0,W,HH);g.addColorStop(0,'#3a1c22');g.addColorStop(1,'#12090b');x.fillStyle=g;x.fillRect(0,0,W,HH)}x.restore();
-  const fade=x.createLinearGradient(0,HH*.35,0,HH+4);fade.addColorStop(0,'#0e0a0b00');fade.addColorStop(.75,'#0e0a0bcc');fade.addColorStop(1,'#0e0a0b');x.fillStyle=fade;x.fillRect(0,0,W,HH+4);
-  const chip=(X,Y,w,h)=>{pcRound(x,X,Y,w,h,h/2);x.fillStyle='#0e0a0b99';x.fill();x.strokeStyle='#ffffff22';x.lineWidth=1.5;x.stroke()};
-  const logo=await pcImg('icon-256.png');x.font=RCF(600,26);const lt='Bolt the Bird';const lw=x.measureText(lt).width;chip(48,48,lw+96,60);if(logo)x.drawImage(logo,60,54,48,48);x.fillStyle='#fff';x.textBaseline='middle';x.fillText(lt,116,79);x.textBaseline='alphabetic';
-  if(credit){x.font=RCF(500,20);x.fillStyle='#ffffff88';x.textAlign='right';x.fillText('Art: '+credit,W-48,HH-150);x.textAlign='left'}
-  const tile=(X,Y,w,h,hi)=>{pcRound(x,X,Y,w,h,24);x.fillStyle=hi?'#d9b46a22':'#ffffff0d';x.fill();x.strokeStyle=hi?'#d9b46a':'#ffffff1a';x.lineWidth=hi?3:1.5;x.stroke()};
-  const legal=()=>{x.fillStyle='#ffffff55';x.font=RCF(400,15);x.fillText('Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.',48,H-46);x.fillText('Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card art via Scryfall.',48,H-26);x.restore()};
-  return{c,x,chip,tile,legal}}
+async function rcBase(W,H,heroCmd,HH){const T=PCT[pcStyle(PC().style||'auto')],{c,x}=pcStart(T,W,H);await pcFonts(T);const u=heroCmd?pcArt(heroCmd):'',im=await pcPic(u);if(im&&!pcBy(heroCmd,u))await pcCredits();
+  const A0=T.k==='bird'?'#c5301d':T.k==='bolt'?'#74c2ff':'#d9b46a',acc=T.leaf?['#c5301d','#f2a93b','#3d9bff']:[A0];pcGround(x,T,W,H,HH,A0);pcHero(x,T,W,HH,im,acc,null,'');await pcAppChip(x,T);
+  const by=im?pcBy(heroCmd,u):'';if(by){x.save();x.font=`600 20px ${T.body}`;x.fillStyle='#fff';x.shadowColor='#000d';x.shadowBlur=8;x.textAlign='right';x.fillText('Art: '+by,W-48,T.cut?HH-62:HH-20);x.restore()}
+  const F=(w,sz)=>`${w} ${sz}px ${T.body}`,title=t=>{x.fillStyle=T.ink;pcFit(x,t,W-96,{w:T.dw,size:T.leaf?104:96,f:T.disp});x.fillText(t,46,HH+116)};
+  const tile=(X,Y,w,h,hi)=>pcTile(x,T,X,Y,w,h,24,T.tile,hi?T.pop:T.line,hi?4:1.5);
+  const pic=async(n,X,Y,w,h)=>{const a=n?await pcPic(pcArt(n)):null;x.save();pcBox(x,T,X,Y,w,h,16);x.clip();if(a)pcCover(x,a,X,Y,w,h,.5,.25);else{x.fillStyle=T.line;x.fillRect(X,Y,w,h)}x.restore();return!!a};
+  const end=()=>{x.fillStyle=T.mid;x.font=F(600,22);x.textAlign='right';x.fillText('Logged with Bolt the Bird',W-48,H-72);x.textAlign='left';pcLegal(x,T,H)};
+  return{c,x,T,F,title,tile,pic,end}}
 const rcDate=s=>{const d=new Date(s+'T12:00:00');return isNaN(d)?s:d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
-async function recapRender(g){const W=1080,H=1350,HH=560;
+async function recapRender(g){const W=1080,H=1350,HH=440;
   const want=g.players.map(p=>(p.deck||'').split(' + ')[0].trim()).filter(l=>l&&!gpCmd({pid:'',deck:l}));if(want.length)try{await byNames(want)}catch(e){}
   const cmds=g.players.map(gpCmd);/* after the lookup, so a commander seen for the first time has its picture */
-  const wi=g.players.findIndex(p=>p.pid===g.winner);const hero=gpCmd(g.players[wi>=0?wi:0]||{});const {c,x,chip,tile,legal}=await rcBase(W,H,hero,HH);
-  const dt=rcDate(g.date);x.font=RCF(600,26);const dw=x.measureText(dt).width+48;chip(W-48-dw,48,dw,60);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(dt,W-48-dw/2,79);x.textAlign='left';x.textBaseline='alphabetic';
-  const title=g.winner?pname(g.winner)+' won':'No winner';x.fillStyle='#fff';pcFit(x,title,W-96,{w:800,size:104,f:'Inter, system-ui, sans-serif'});x.fillText(title,48,HH-40);
-  const sub=[g.turns?'Turn '+g.turns:'',g.bracket?'Bracket '+g.bracket+' '+BRACKETS[g.bracket]:'',g.players.length+' players'].filter(Boolean).join(' · ');x.font=RCF(500,32);x.fillStyle='#ffffffb3';x.fillText(sub,48,HH+20);
-  let y=HH+50;if((g.how||[]).length){let bx=48;x.font=RCF(600,26);x.textBaseline='middle';for(const k of g.how){const w0=WINHOW.find(z=>z[0]===k);const t=howLbl(k);const iw=w0&&ICP[w0[1]]?36:0;const w=x.measureText(t).width+40+iw;if(bx+w>W-48)break;
-      pcRound(x,bx,y,w,52,26);x.fillStyle='#d9b46a26';x.fill();x.strokeStyle='#d9b46a80';x.lineWidth=1.5;x.stroke();if(iw)icDraw(x,w0[1],bx+18,y+13,26,'#fff');x.fillStyle='#fff';x.fillText(t,bx+20+iw,y+27);bx+=w+12}x.textBaseline='alphabetic';y+=76}
-  const n=g.players.length,room=H-110-y,RH=Math.min(118,Math.floor((room-12*(n-1))/n));
-  for(let i=0;i<n;i++){const p=g.players[i],win=p.pid===g.winner;tile(48,y,W-96,RH,win);const cc=cmds[i]?card(cmds[i]):null;const im=cc?await pcImg(img(cc,'art_crop')):null;const TW=Math.round(RH*1.37)-16,TH=RH-16;
-    x.save();pcRound(x,56,y+8,TW,TH,16);x.clip();if(im)rcCover(x,im,56,y+8,TW,TH);else{x.fillStyle='#ffffff14';x.fillRect(56,y+8,TW,TH)}x.restore();
-    const tx=56+TW+24;let rw=0;if(win){x.font=RCF(700,26);const w=x.measureText('Winner').width+36;rw=w+16;pcRound(x,W-48-20-w,y+RH/2-24,w,48,24);x.fillStyle='#d9b46a';x.fill();x.fillStyle='#1b1408';x.textAlign='center';x.fillText('Winner',W-48-20-w/2,y+RH/2+9);x.textAlign='left'}
-    const mw=W-48-20-tx-rw;x.fillStyle='#fff';const nm=pname(p.pid);pcFit(x,nm,mw,{w:700,size:Math.min(36,Math.round(RH*.34)),f:'Inter, system-ui, sans-serif'});x.fillText(nm,tx,y+RH*.46);
-    const dl=p.deck||'Deck not recorded';x.fillStyle='#ffffff8c';pcFit(x,dl,mw,{w:500,size:Math.min(26,Math.round(RH*.24)),f:'Inter, system-ui, sans-serif'});x.fillText(dl,tx,y+RH*.78);y+=RH+12}
-  x.fillStyle='#ffffff99';x.font=RCF(600,22);x.textAlign='right';x.fillText('Logged with Bolt the Bird',W-48,H-72);x.textAlign='left';legal();return c}
+  const wi=g.players.findIndex(p=>p.pid===g.winner);const{c,x,T,F,title,tile,pic,end}=await rcBase(W,H,gpCmd(g.players[wi>=0?wi:0]||{}),HH);
+  const dt=rcDate(g.date);x.font=F(600,26);const dw=x.measureText(dt).width+48;pcTile(x,T,W-48-dw,48,dw,60,30,T.chip);x.fillStyle=T.ink;x.textBaseline='middle';x.fillText(dt,W-24-dw,79);x.textBaseline='alphabetic';
+  title(g.winner?pname(g.winner)+' won':'No winner');
+  const sub=[g.turns?'Turn '+g.turns:'',g.bracket?'Bracket '+g.bracket+' '+BRACKETS[g.bracket]:'',g.players.length+' players'].filter(Boolean).join(' · ');x.font=F(500,31);x.fillStyle=T.mid;x.fillText(sub,48,HH+166);
+  let y=HH+190;if((g.how||[]).length){let bx=48;x.font=F(600,26);x.textBaseline='middle';for(const k of g.how){const w0=WINHOW.find(z=>z[0]===k);const t=howLbl(k);const iw=w0&&ICP[w0[1]]?38:0;const w=x.measureText(t).width+36+iw;if(bx+w>W-48)break;
+      pcTile(x,T,bx,y,w,54,24,T.tile,T.pop,2.5);if(iw)icDraw(x,w0[1],bx+17,y+13,28,T.pop);x.fillStyle=T.ink;x.fillText(t,bx+18+iw,y+28);bx+=w+10}x.textBaseline='alphabetic';y+=74}
+  const n=g.players.length,room=H-110-y,RH=Math.min(124,Math.floor((room-12*(n-1))/n));
+  for(let i=0;i<n;i++){const p=g.players[i],win=p.pid===g.winner;tile(48,y,W-96,RH,win);const TW=Math.round(RH*1.5)-16;await pic(cmds[i],56,y+8,TW,RH-16);
+    const tx=56+TW+24;let rw=0;if(win){x.font=F(700,26);const w=x.measureText('Winner').width+36;rw=w+16;pcTile(x,T,W-68-w,y+RH/2-24,w,48,20,T.pop,T.pop);x.fillStyle=T.popInk;x.fillText('Winner',W-50-w,y+RH/2+9)}
+    const mw=W-68-tx-rw;x.fillStyle=T.ink;const nm=pname(p.pid);pcFit(x,nm,mw,{w:700,size:Math.min(38,Math.round(RH*.34)),f:T.body});x.fillText(nm,tx,y+RH*.46);
+    const dl=p.deck||'Deck not recorded';x.fillStyle=T.mid;pcFit(x,dl,mw,{w:500,size:Math.min(27,Math.round(RH*.25)),f:T.body});x.fillText(dl,tx,y+RH*.78);y+=RH+12}
+  end();return c}
 /* one month of your games, and how it compares with the month before */
 function monthStats(ym){const gs=myGames().filter(g=>String(g.date).startsWith(ym));const me=g=>g.players.find(p=>p.pid==='me')||{};const dec=gs.filter(g=>g.winner),w=dec.filter(g=>g.winner==='me');
   const dk={};gs.forEach(g=>{const k=me(g).deck||'';if(!k)return;const o=dk[k]=dk[k]||{n:0,w:0};o.n++;if(g.winner==='me')o.w++});
@@ -4785,22 +4868,22 @@ function monthStats(ym){const gs=myGames().filter(g=>String(g.date).startsWith(y
   const top=o=>Object.entries(o).sort((a,b)=>(b[1].n||b[1])-(a[1].n||a[1]))[0]||null;return{n:gs.length,w:w.length,d:dec.length,rate:dec.length?w.length/dec.length:null,deck:top(dk),nem:top(nem),how:top(how)}}
 const ymPrev=ym=>{const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-2,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const ymName=ym=>{const [y,m]=ym.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})};
-async function recapMonthRender(ym){const W=1080,H=1350,HH=600;const a=monthStats(ym),b=monthStats(ymPrev(ym));const dd=a.deck?S.decks.find(d=>d.name===a.deck[0]):null;
-  const {c,x,chip,tile,legal}=await rcBase(W,H,dd&&dd.cmd[0],HH);const title=ymName(ym);x.fillStyle='#fff';pcFit(x,title,W-96,{w:800,size:104,f:'Inter, system-ui, sans-serif'});x.fillText(title,48,HH-40);
-  x.font=RCF(500,32);x.fillStyle='#ffffffb3';x.fillText(pcMe()+'’s month in Commander',48,HH+20);
-  let y=HH+60;const tw=(W-96-32)/3;const dl=(v,p,u)=>p==null||v==null?'':v===p?'Same as last month':(v>p?'+':'−')+Math.abs(Math.round((v-p)*(u||1)))+(u?' points':'')+' on last month';
-  [[String(a.n),'Games',dl(a.n,b.n)],[String(a.w),'Wins',dl(a.w,b.w)],[a.rate==null?'–':Math.round(a.rate*100)+'%','Win rate',a.rate!=null&&b.rate!=null?dl(a.rate,b.rate,100):'']].forEach(([v,l,d2],i)=>{const X=48+i*(tw+16);tile(X,y,tw,190);x.fillStyle=i===2?'#d9b46a':'#fff';x.font=RCF(700,64);x.fillText(v,X+28,y+86);x.fillStyle='#ffffff80';x.font=RCF(600,22);x.fillText(l,X+28,y+124);if(d2){x.fillStyle='#ffffffb3';pcFit(x,d2,tw-56,{w:500,size:20,f:'Inter, system-ui, sans-serif'});x.fillText(d2,X+28,y+162)}});
-  y+=214;const row=async(ic,lab,val,sub,cmd)=>{tile(48,y,W-96,112);let tx=80;const cc=cmd?card(cmd):null;const im=cc?await pcImg(img(cc,'art_crop')):null;
-    if(im){x.save();pcRound(x,56,y+8,138,96,16);x.clip();rcCover(x,im,56,y+8,138,96);x.restore();tx=56+138+24}else if(icDraw(x,ic,72,y+36,40,'#d9b46a'))tx=136;
-    x.fillStyle='#ffffff80';x.font=RCF(600,22);x.fillText(lab,tx,y+40);x.fillStyle='#fff';pcFit(x,val,W-48-28-tx,{w:700,size:34,f:'Inter, system-ui, sans-serif'});x.fillText(val,tx,y+80);if(sub){x.fillStyle='#ffffff8c';x.font=RCF(500,24);x.textAlign='right';x.fillText(sub,W-48-28,y+80);x.textAlign='left'}y+=124};
+async function recapMonthRender(ym){const W=1080,H=1350,HH=462;const a=monthStats(ym),b=monthStats(ymPrev(ym));const dd=a.deck?S.decks.find(d=>d.name===a.deck[0]):null;
+  const{c,x,T,F,title,tile,pic,end}=await rcBase(W,H,dd&&dd.cmd[0],HH);title(ymName(ym));
+  x.font=F(500,31);x.fillStyle=T.mid;x.fillText(pcMe()+'’s month in Commander',48,HH+166);
+  let y=HH+194;const tw=(W-96-32)/3;const dl=(v,p,u)=>p==null||v==null?'':v===p?'Same as last month':(v>p?'+':'−')+Math.abs(Math.round((v-p)*(u||1)))+(u?' points':'')+' on last month';
+  [[String(a.n),'Games',dl(a.n,b.n)],[String(a.w),'Wins',dl(a.w,b.w)],[a.rate==null?'–':Math.round(a.rate*100)+'%','Win rate',a.rate!=null&&b.rate!=null?dl(a.rate,b.rate,100):'']].forEach(([v,l,d2],i)=>{const X=48+i*(tw+16);tile(X,y,tw,190);x.fillStyle=i===2?T.pop:T.ink;x.font=`${T.leaf?400:700} 70px ${T.disp}`;x.fillText(v,X+26,y+84);x.fillStyle=T.mid;x.font=F(600,25);x.fillText(l,X+27,y+124);if(d2){pcFit(x,d2,tw-54,{w:500,size:21,f:T.body});x.fillText(d2,X+27,y+160)}});
+  y+=206;const row=async(ic,lab,val,sub,cmd)=>{tile(48,y,W-96,114);let tx=80;if(cmd&&await pic(cmd,56,y+8,148,98))tx=56+148+24;else if(icDraw(x,ic,72,y+37,40,T.pop))tx=136;
+    let sw=0;if(sub){x.fillStyle=T.mid;x.font=F(500,24);sw=x.measureText(sub).width+20;x.textAlign='right';x.fillText(sub,W-76,y+82);x.textAlign='left'}
+    x.fillStyle=T.mid;x.font=F(600,23);x.fillText(lab,tx,y+42);x.fillStyle=T.ink;pcFit(x,val,W-76-tx-sw,{w:700,size:35,f:T.body});x.fillText(val,tx,y+82);y+=126};
   if(a.deck)await row('cards','Most played deck',a.deck[0],a.deck[1].n+' game'+(a.deck[1].n===1?'':'s')+(a.deck[1].w?', '+a.deck[1].w+' won':''),dd&&dd.cmd[0]);
   if(a.nem)await row('sword','Nemesis',pname(a.nem[0]),'won '+a.nem[1]+' of your games','');
   if(a.how){const w0=WINHOW.find(z=>z[0]===a.how[0]);await row(w0?w0[1]:'trophy','How you won most',howLbl(a.how[0]),a.how[1]+' win'+(a.how[1]===1?'':'s'),'')}
-  if(!a.n){x.fillStyle='#ffffffb3';x.font=RCF(500,32);x.fillText('No games logged this month yet.',48,y+40)}
-  x.fillStyle='#ffffff99';x.font=RCF(600,22);x.textAlign='right';x.fillText('Logged with Bolt the Bird',W-48,H-72);x.textAlign='left';legal();return c}
-async function recapSheet(kind,arg,title){UI.rc={kind,arg};sheet(title,`<div class="pcprev"><img id="rcImg" alt="Recap picture"></div>${kind==='month'?`<div class="chips">${[0,1,2].map(i=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return`<button class="chip ${arg===ym?'on':''}" data-act="rcMonth" data-k="${ym}">${ymName(ym).split(' ')[0]}</button>`}).join('')}</div>`:''}<p class="muted small" style="margin:0">${kind==='month'?'Your games this month next to last month. ':''}Share it with your group chat, or save it to your photos.</p>`,
+  if(!a.n){x.fillStyle=T.mid;x.font=F(500,31);x.fillText('No games logged this month yet.',48,y+40)}
+  end();return c}
+async function recapSheet(kind,arg,title){UI.rc={kind,arg};sheet(title,`<div class="pcprev"><img id="rcImg" data-s="${pcStyle(PC().style||'auto')}" alt="Recap picture"></div>${kind==='game'&&UI.newB&&UI.newB.id===arg&&UI.newB.L.length?`<label style="margin-top:0">New badge${UI.newB.L.length===1?'':'s'}</label><div class="bdgs">${UI.newB.L.map(pcBadgeChip).join('')}</div>`:''}${kind==='month'?`<div class="chips">${[0,1,2].map(i=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return`<button class="chip ${arg===ym?'on':''}" data-act="rcMonth" data-k="${ym}">${ymName(ym).split(' ')[0]}</button>`}).join('')}</div>`:''}<p class="muted small" style="margin:0">${kind==='month'?'Your games this month next to last month. ':''}Share it with your group chat, or save it to your photos.</p>`,
   `<div class="row"><button class="grow" data-act="rcSave">Save image</button><button class="pri grow" data-act="rcShare">Share</button></div>`);
-  try{const c=kind==='month'?await recapMonthRender(arg):await recapRender(S.games.find(g=>g.id===arg));UI.rcCanvas=c;const e=$('#rcImg');if(e)e.src=c.toDataURL('image/jpeg',.85)}catch(e){toast('Could not draw the recap: '+e.message)}}
+  try{const c=kind==='month'?await recapMonthRender(arg):await recapRender(S.games.find(g=>g.id===arg));UI.rcCanvas=c;const e=$('#rcImg');if(e)pcPut(e,c,pcStyle(PC().style||'auto'))}catch(e){toast('Could not draw the recap: '+e.message)}}
 const rcBlob=()=>new Promise(r=>UI.rcCanvas?UI.rcCanvas.toBlob(r,'image/png'):r(null));
 Object.assign(A,{
   rcGame(e){recapSheet('game',e.dataset.id,'Game recap')},
@@ -4819,37 +4902,45 @@ function pcTitleUI(pc){const t=UI.pcTry||pc.title||{};const earned=pcBadges().fi
    ${sel('pre','pcPre','Before your name',[['Free',TITLES.pre.free,0],[sup,TITLES.pre.sup,lock]])}
    ${sel('suf','pcSuf','Epithet',[['Free',TITLES.suf.free,0],['From badges you earned',earned,0],[sup,TITLES.suf.sup,lock]])}
    ${UI.pcTry?`<div class="secbox" style="padding:10px 12px;display:flex;gap:8px;align-items:center"><span class="grow small"><b>Previewing a supporter title.</b> <span class="muted">They unlock with the supporter tier. Saving or sharing uses your current title.</span></span><button class="sm" data-act="pcTryOff">Stop preview</button></div>`:''}`}
-function pcBadgeUI(pc){const B=pcBadges();const got=B.filter(b=>b.got),next=B.filter(b=>!b.got);const on=id=>(pc.badges||[]).includes(id);
+function pcBadgeUI(pc){const B=pcBadges();const got=pcBest(B),next=pcNextB(B);const on=id=>(pc.badges||[]).some(x=>pcFam(x)===pcFam(id));
   return`<label>Badges on your card</label>
-   ${got.length?`<p class="muted small" style="margin:0">${got.length} earned. Pick up to 3 to show. With none picked, your best ones show.</p><div class="chips">${got.map(b=>`<button class="chip ${on(b.id)?'on':''}" data-act="pcBadge" data-id="${esc(b.id)}" title="${esc(b.desc)}">${ico(b.ic)}${esc(b.name)}</button>`).join('')}</div>
-   <div class="list">${pcSw('showBadges','Show badges','On the card, under your stats',pc.showBadges!==false)}</div>`:'<p class="muted small" style="margin:0">Log games to earn badges.</p>'}
-   <details class="how"><summary>Badges to earn (${next.length})</summary><div class="list" style="margin-top:4px">${next.map(b=>`<div class="item" style="cursor:default"><span class="name">${ico(b.ic)}<b>${esc(b.name)}</b><br><span class="muted small">${esc(b.desc)}${b.prog?' · '+esc(b.prog):''}</span></span></div>`).join('')}</div>
+   ${got.length?`<p class="muted small" style="margin:0">${got.length} earned. Pick up to 3. With none picked, your rarest show.</p><div class="chips">${got.map(b=>`<button class="chip ${on(b.id)?'on':''}" data-act="pcBadge" data-id="${esc(b.id)}" aria-pressed="${on(b.id)}" title="${esc(b.desc)}">${ico(b.ic)}${esc(b.name)}</button>`).join('')}</div>`:'<p class="muted small" style="margin:0">Log games to earn badges.</p>'}
+   <div class="list">${got.length?pcSw('showBadges','Show badges','On the card, under your stats',pc.showBadges!==false):''}${pcSw('bnote','Tell me about new badges','When a game you save earns one',pc.bnote!==false)}</div>
+   <details class="how"><summary>Badges to earn (${next.length})</summary><div class="list" style="margin-top:4px">${next.map(pcBadgeRow).join('')}</div>
    <p class="muted small" style="margin:6px 0 0">Commanders count as few people play when they're outside EDHREC's top ${RARE_RANK.toLocaleString()} cards (from Scryfall). Games count when you're in them; your deck's commander comes from the deck name you logged.</p></details>`}
 /* an on/off row: what it is and what it adds */
 const pcSw=(k,l,sub,on)=>`<button class="item pctog" data-act="pcTog" data-k="${k}" aria-pressed="${!!on}"><span class="name"><b>${esc(l)}</b><br><span class="muted small">${esc(sub)}</span></span><span class="sw ${on?'on':''}" aria-hidden="true"></span></button>`;
-async function pcSheet(){const pc=PC();if(pc.showBadges===undefined)pc.showBadges=true;await ensureEr([...new Set(S.decks.flatMap(d=>d.cmd))]);const decks=S.decks.filter(d=>d.cmd.length);const cmdOpts=[...new Set(decks.flatMap(d=>d.cmd))];
+function pcSheet(){const pc=PC();if(pc.showBadges===undefined)pc.showBadges=true;if(pcErNeed().length&&!UI.pcEr){UI.pcEr=1;ensureEr(pcErNeed()).then(()=>{if($('#pcImg')&&UI.pcTab==='title')pcSheet()})}const decks=S.decks.filter(d=>d.cmd.length);const cmdOpts=[...new Set([...(pc.cmd?[pc.cmd]:[]),...decks.flatMap(d=>d.cmd)])];const P=pc.pos||{},pv=k=>P[k]==null?{x:50,y:20}[k]:Math.round(P[k]*100);
   const tab=UI.pcTab||'look';const shared=S.share&&S.fcode;
   const meN=(S.players.find(p=>p.id==='me')||{}).name;
-  const look=`<label for="pcNm" style="margin-top:0">Name on your card</label><input id="pcNm" value="${esc(meN&&meN!=='Me'?meN:'')}" placeholder="Your name" autocomplete="given-name" enterkeyhint="done"><p class="muted small" style="margin:0">It's also how you show up in games and on the life counter.</p>
-   <label>Picture</label><div class="chips">${[['photo','Photo'],['cmd','Commander art'],['initials','Initials']].map(([k,l])=>`<button class="chip ${pc.pic===k?'on':''}" data-act="pcPic" data-k="${k}">${l}</button>`).join('')}</div>
+  const look=`<label style="margin-top:0">Style</label><div class="chips">${PCS.map(([k,l])=>`<button class="chip ${(pc.style||'auto')===k?'on':''}" data-act="pcSty" data-k="${k}" aria-pressed="${(pc.style||'auto')===k}">${l}</button>`).join('')}</div><p class="muted small" style="margin:0">Bird is a clear morning, Bolt is the storm, Night is plain and dark. Match my look follows the look you picked in Setup.</p>
+   <label for="pcNm">Name on your card</label><input id="pcNm" value="${esc(meN&&meN!=='Me'?meN:'')}" placeholder="Your name" autocomplete="given-name" enterkeyhint="done"><p class="muted small" style="margin:0">It's also how you show up in games and on the life counter.</p>
+   <label>Picture</label><div class="chips">${[['photo','Photo'],['cmd','Card art'],['initials','Initials']].map(([k,l])=>`<button class="chip ${pc.pic===k?'on':''}" data-act="pcPic" data-k="${k}">${l}</button>`).join('')}</div>
    ${pc.pic==='photo'?`<div class="row"><button data-act="pcPhoto">${pc.photo?'Change photo':'Choose photo'}</button><input type="file" id="pcFile" accept="image/*" hidden></div>`:''}
-   ${pc.pic==='cmd'?`<select id="pcCmd" aria-label="Commander for your picture">${cmdOpts.map(n=>`<option ${pc.cmd===n?'selected':''}>${esc(n)}</option>`).join('')||'<option value="">Add a deck with a commander first</option>'}</select>`:''}
-   <label>Colors</label><p class="muted small" style="margin:0">Used for the stripe, highlights and the symbols in the corner. Auto picks them from the decks you play most.</p>
+   ${pc.pic==='cmd'?`<select id="pcCmd" aria-label="Card for your picture">${cmdOpts.map(n=>`<option ${pc.cmd===n?'selected':''}>${esc(n)}</option>`).join('')||'<option value="">Add a deck, or find a card below</option>'}</select>
+    <div class="row"><input id="pcAny" class="grow" placeholder="Or any card, like Birds of Paradise" aria-label="Any card's art" autocomplete="off" enterkeyhint="search"><button data-act="pcAny">Use its art</button></div>`:''}
+   ${pc.pic==='cmd'&&pc.cmd||pc.pic==='photo'&&pc.photo?`<label>Move the picture</label><div class="pcmv">${[['x','Left and right',0,100,pv('x')],['y','Up and down',0,100,pv('y')],['z','Zoom',100,300,Math.round((P.z||1)*100)]].map(([k,l,a,b,v])=>`<span class="small">${l}</span><input type="range" data-pcmv="${k}" min="${a}" max="${b}" value="${v}" aria-label="${l}">`).join('')}</div>${pc.pos?'<button class="ghost sm" data-act="pcPosReset" style="align-self:flex-start">Put it back</button>':''}`:''}
+   <label>Colors</label><p class="muted small" style="margin:0">Used for the line under your picture, highlights and the symbols in the corner. Auto picks them from the decks you play most.</p>
    <div class="chips">${'WUBRG'.split('').map(k=>`<button class="chip ${(pc.colors||[]).includes(k)?'on':''}" data-act="pcCol" data-k="${k}" aria-pressed="${(pc.colors||[]).includes(k)}"><span class="pip ${k}" style="margin-right:6px;vertical-align:-3px">${k}</span>${{W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'}[k]}</button>`).join('')}<button class="chip ${pc.colors&&pc.colors.length?'':'on'}" data-act="pcColAuto">Auto</button></div>`;
-  const show=`<div class="list">${pcSw('stats','Stats','Games, wins and win rate',pc.stats)}${pcSw('decks','Decks','Up to three, with their records',pc.decks)}${pcSw('trade','Trade list',(o=>o.h||o.w?`Trading ${o.h} · looking for ${o.w}`:'How many cards you trade and want. Add them in Collection → Trade')({h:trN(trHaves().map(n=>[n,trHave(n)])),w:trN(trWants().map(n=>[n,TR().want[n]]))}),pc.trade!==false)}${pcSw('qr','QR code',shared?'Scanning it adds you as a friend':'Scanning it opens the app. Turn on sharing in Play → Friends → Your code to make it add you as a friend',pc.qr)}</div>
+  const show=`<div class="list">${pcSw('stats','Stats','Three numbers about you',pc.stats)}${pcSw('decks','Decks','Up to three, with their records',pc.decks)}${pcSw('trade','Trade list',(o=>o.h||o.w?`Trading ${o.h} · looking for ${o.w}`:'How many cards you trade and want. Add them in Collection → Trade')({h:trN(trHaves().map(n=>[n,trHave(n)])),w:trN(trWants().map(n=>[n,TR().want[n]]))}),pc.trade!==false)}${pcSw('qr','QR code',shared?'Scanning it adds you as a friend':'Scanning it opens the app. Turn on sharing in Play → Friends → Your code to make it add you as a friend',pc.qr)}</div>
+   ${pc.stats?`<label>Which stats</label><p class="muted small" style="margin:0">Pick up to 3. With none picked, it shows ${S.games.length?'games, wins and win rate':'your decks and cards until you save a game'}.</p><div class="chips">${pcTiles().map(([id,l,v])=>`<button class="chip ${(pc.sts||[]).includes(id)?'on':''}" data-act="pcStat" data-id="${id}" aria-pressed="${(pc.sts||[]).includes(id)}">${esc(l)} <b class="num" style="margin-left:4px">${esc(v)}</b></button>`).join('')}</div>`:''}
    ${pc.decks&&decks.length>1?`<label>Which decks</label><p class="muted small" style="margin:0">Pick up to 3. With none picked, your most played show.</p><div class="chips">${decks.map(d=>`<button class="chip ${(pc.pick||[]).includes(d.id)?'on':''}" data-act="pcDeck" data-id="${d.id}">${esc(d.name)}</button>`).join('')}</div>`:''}
    <label for="pcStore">Home store (optional)</label><input id="pcStore" list="pcStores" value="${esc(pc.store||'')}" placeholder="e.g. Dragon's Lair Games" autocomplete="off"><datalist id="pcStores"></datalist>
    ${GKEY?`<div class="row"><button class="grow" data-act="gFind">${ico('search')}Find on Google</button></div><div id="gRes"></div>`:''}
    ${pc.storeAddr?`<p class="muted small" style="margin:0">${ico('mappin')}${esc(pc.storeAddr)} <span style="opacity:.7">(confirmed on Google)</span></p>`:''}
    ${pc.store?`<div class="list">${pcSw('listed','List me on my store\'s page','Players who set the same store can find you'+(shared?'':' (needs sharing on)'),pc.listed!==false)}</div>${CL.user?`<button class="ghost small" data-act="storeOpen">See who plays at ${esc(pc.store)} ›</button>`:''}`:''}`;
   const tabs=[['look','Look'],['title','Title & badges'],['show','What it shows']];
-  sheet('Your player card',`<div class="pcprev"><img id="pcImg" alt="Your player card" ${UI.pcLast?`src="${UI.pcLast}"`:''}></div>
+  sheet('Your player card',`<div class="pcprev"><img id="pcImg" data-s="${pcStyle(pc.style||'auto')}" alt="Your player card" ${UI.pcLast?`src="${UI.pcLast}"`:''}></div>
    <div class="chips pctabs" role="tablist">${tabs.map(([k,l])=>`<button class="chip ${tab===k?'on':''}" role="tab" aria-selected="${tab===k}" data-act="pcTab" data-k="${k}">${l}</button>`).join('')}</div>
    ${tab==='look'?look:tab==='title'?pcTitleUI(pc)+pcBadgeUI(pc):show}`,
    `<div class="row"><button class="grow" data-act="pcSave">Save image</button><button class="pri grow" data-act="pcShare">Share</button></div>`);pcDraw();
   if(tab==='show')storeList().then(l=>{const dl=$('#pcStores');if(dl)dl.innerHTML=l.map(x=>`<option value="${esc(x.name)}">${esc(x.addr||'')}</option>`).join('')})}
-async function pcDraw(){const el=$('#pcImg');if(!el)return;const t=UI.pcT=Date.now();try{const c=await pcRender();if(UI.pcT!==t)return;UI.pcCanvas=c;UI.pcLast=c.toDataURL('image/jpeg',.85);const e2=$('#pcImg');if(e2)e2.src=UI.pcLast;const e3=$('#pcTab');if(e3)e3.src=UI.pcLast}catch(e){toast('Could not draw the card: '+e.message)}}
-const pcBlob=()=>new Promise(r=>UI.pcCanvas?UI.pcCanvas.toBlob(r,'image/png'):r(null));
+async function pcDraw(){if(!$('#pcImg'))return;const t=UI.pcT={};UI.pcBack=false;UI.pcJob=(async()=>{try{const c=await pcRender();if(UI.pcT!==t)return;UI.pcCanvas=c;const st=pcStyle(PC().style||'auto');['#pcImg','#pcTab'].forEach(q=>{const e=$(q);if(e){pcPut(e,c,st);UI.pcLast=e.src}});
+    const ex=UI.pcEx||{};document.querySelectorAll('[data-pcmv]').forEach(r=>{if(r.dataset.pcmv!=='z')r.disabled=!(ex[r.dataset.pcmv]>4)})}catch(e){toast('Could not draw the card: '+e.message)}})();return UI.pcJob}
+/* the picture to save or share: what's on screen, but never with a title you're only trying out */
+async function pcBlob(){if(UI.pcTry){UI.pcTry=null;if($('#pcImg'))pcSheet();else await pcDrawTab()}await UI.pcJob;return UI.pcCanvas?new Promise(r=>UI.pcCanvas.toBlob(r,'image/png')):null}
+/* a badge this game just earned, for the recap */
+const pcNewB=was=>PC().bnote===false?[]:pcBadges().filter(b=>b.got&&!was.has(b.id));
 Object.assign(A,{
   collMore(){sheet('Collection',`<div class="list"><button class="item" data-act="tradeOpen"><span class="name"><b>Trade</b><br><span class="muted small">Your trade list, wants and trades with friends</span></span><span class="muted">›</span></button><button class="item" data-act="collImport"><span class="name"><b>Import</b><br><span class="muted small">An Excel file, a scanner app's CSV or a pasted list</span></span><span class="muted">›</span></button><button class="item" data-act="collExport"><span class="name"><b>Export</b><br><span class="muted small">Your collection as an Excel file, CSV or simple list</span></span><span class="muted">›</span></button></div>`)},
 });
@@ -4862,26 +4953,34 @@ document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.matches)retur
   document.addEventListener('touchend',end);document.addEventListener('touchcancel',end)})();
 Object.assign(A,{
   pcOpen(){pcSheet()},
-  playerOpen(e){openPlayer(e.dataset.id)},pcPic(e){PC().pic=e.dataset.k;if(e.dataset.k==='cmd'&&!PC().cmd){const d=S.decks.find(d=>d.cmd.length);if(d)PC().cmd=d.cmd[0]}save();pcSheet()},
-  pcTog(e){const k=e.dataset.k;const pc=PC();if(k==='listed'||k==='showBadges'||k==='trade')pc[k]=pc[k]===false;else pc[k]=!pc[k];save();pcSheet();if(k==='listed')storePublish()},
+  playerOpen(e){openPlayer(e.dataset.id)},pcPic(e){PC().pic=e.dataset.k;if(e.dataset.k==='cmd'&&!PC().cmd){const d=S.decks.find(d=>d.cmd.length);if(d)PC().cmd=d.cmd[0]}delete PC().pos;save();pcSheet()},
+  pcSty(e){PC().style=e.dataset.k;save();pcSheet()},
+  pcPosReset(){delete PC().pos;save();pcSheet()},
+  pcAllB(){UI.pcAllB=true;rerender()},
+  pcStat(e){const pc=PC(),id=e.dataset.id,ok=pcTiles().map(t=>t[0]);pc.sts=(pc.sts||[]).filter(x=>ok.includes(x));if(pc.sts.includes(id))pc.sts=pc.sts.filter(x=>x!==id);else{if(pc.sts.length>=3){toast('Up to 3. Tap one to take it off first');return}pc.sts.push(id)}save();pcSheet()},
+  async pcAny(){const i=$('#pcAny'),q=i&&i.value.trim();if(!q){toast('Type a card name first');if(i)i.focus();return}let c=null;try{const r=await sf('/cards/named?fuzzy='+encodeURIComponent(q));if(r&&r.name)c=slim(r)}catch(e){}
+    if(!c||!c.img){toast('No card found with that name. Check the spelling, or your connection');return}const pc=PC();pc.cmd=c.n;delete pc.pos;save();pcSheet()},
+  pcTog(e){const k=e.dataset.k;const pc=PC();if(k==='listed'||k==='showBadges'||k==='trade'||k==='bnote')pc[k]=pc[k]===false;else pc[k]=!pc[k];save();pcSheet();if(k==='listed')storePublish()},
   pcTab(e){UI.pcTab=e.dataset.k;pcSheet();const b=$('#sheet .body');if(b)b.scrollTop=0},
   pcTitle(e){const pc=PC();const k=e.dataset.k,v=e.dataset.v;if(e.dataset.lock){UI.pcTry={...(pc.title||{}),[k]:v};pcSheet();return}UI.pcTry=null;pc.title={...(pc.title||{}),[k]:v};save();pcSheet()},
   pcTryOff(){UI.pcTry=null;pcSheet()},
-  pcBadge(e){const pc=PC();pc.badges=pc.badges||[];const id=e.dataset.id;if(pc.badges.includes(id))pc.badges=pc.badges.filter(x=>x!==id);else{if(pc.badges.length>=3){toast('Up to 3 badges');return}pc.badges.push(id)}save();pcSheet()},
-  pcDeck(e){const pc=PC();pc.pick=pc.pick||[];const id=e.dataset.id;if(pc.pick.includes(id))pc.pick=pc.pick.filter(x=>x!==id);else{if(pc.pick.length>=3){toast('Up to 3 decks');return}pc.pick.push(id)}save();pcSheet()},
+  pcBadge(e){const pc=PC(),f=pcFam(e.dataset.id),id=e.dataset.id,have=new Set(pcBest(pcBadges()).map(b=>pcFam(b.id)));pc.badges=(pc.badges||[]).filter(x=>have.has(pcFam(x)));if(pc.badges.some(x=>pcFam(x)===f))pc.badges=pc.badges.filter(x=>pcFam(x)!==f);else{if(pc.badges.length>=3){toast('Up to 3. Tap one to take it off first');return}pc.badges.push(id)}save();pcSheet()},
+  pcDeck(e){const pc=PC();pc.pick=(pc.pick||[]).filter(id=>S.decks.some(d=>d.id===id&&d.cmd.length));const id=e.dataset.id;if(pc.pick.includes(id))pc.pick=pc.pick.filter(x=>x!==id);else{if(pc.pick.length>=3){toast('Up to 3. Tap one to take it off first');return}pc.pick.push(id)}save();pcSheet()},
   pcPhoto(){$('#pcFile').click()},
-  async pcSave(){if(UI.pcTry){UI.pcTry=null;await pcSheet();await new Promise(r=>setTimeout(r,400))}const b=await pcBlob();if(!b)return;const r=await saveBlob(b,'player-card.png','My player card');if(r==='downloaded')toast('Saved')},
-  async pcShare(){if(UI.pcTry){UI.pcTry=null;await pcSheet();await new Promise(r=>setTimeout(r,400))}const b=await pcBlob();if(!b)return;const f=new File([b],'player-card.png',{type:'image/png'});
+  async pcSave(){const b=await pcBlob();if(!b)return;const r=await saveBlob(b,'player-card.png','My player card');if(r==='downloaded')toast('Saved')},
+  async pcShare(){const b=await pcBlob();if(!b)return;const f=new File([b],'player-card.png',{type:'image/png'});
     try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My player card',text:'Add me on Bolt the Bird'});return}}catch(err){if(err&&err.name==='AbortError')return}
     await saveBlob(b,'player-card.png','My player card');toast('Saved. Post it from your photos')}
 });
+document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||!t.dataset.pcmv)return;const pc=PC();pc.pos=pc.pos||{};pc.pos[t.dataset.pcmv]=+t.value/100;/* one drawing at a time while the slider moves */if(UI.pcMv)return;UI.pcMv=1;pcDraw().finally(()=>{UI.pcMv=0;})});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target&&ev.target.id==='pcAny'){ev.preventDefault();A.pcAny()}});
 document.addEventListener('change',async ev=>{const t=ev.target;
   if(t.id==='pcNm'){const me=S.players.find(p=>p.id==='me');const v=t.value.trim();if(me&&v&&v!==me.name){me.name=v;save();pcDraw()}}
-  if(t.id==='pcFile'&&t.files&&t.files[0]){const im=await pcImg(URL.createObjectURL(t.files[0]));if(!im){toast('Could not open that picture');return}const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=360;
-    c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,360,360);PC().photo=c.toDataURL('image/jpeg',.82);PC().pic='photo';save();pcSheet()}
-  if(t.id==='pcCmd'){PC().cmd=t.value;save();pcDraw()}
+  if(t.id==='pcFile'&&t.files&&t.files[0]){const u=URL.createObjectURL(t.files[0]),im=await pcImg(u);URL.revokeObjectURL(u);if(!im){toast('Could not open that picture. Try a JPEG or PNG');return}/* kept whole, so it can be moved and zoomed */const k=Math.min(1,800/im.width,1000/im.height),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);const pc=PC();pc.photo=c.toDataURL('image/jpeg',.8);pc.pic='photo';delete pc.pos;save();pcSheet()}
+  if(t.id==='pcCmd'){PC().cmd=t.value;delete PC().pos;save();pcSheet()}
+  if(t.dataset&&t.dataset.pcmv){save();pcSheet()}
   if(t.id==='pcPre'||t.id==='pcSuf'){const pc=PC();const k=t.dataset.k;let v=t.value;if(v.startsWith('L|')){UI.pcTry={...(pc.title||{}),[k]:v.slice(2)};pcSheet();return}UI.pcTry=null;pc.title={...(pc.title||{}),[k]:v};save();pcSheet()}
-  if(t.id==='pcPow'||t.id==='pcTou'){const clean=v=>(v||'').trim().replace(/[^0-9*+\-X]/gi,'').slice(0,3)||'0';const pc=PC();const cur=pcData().pt;const p=t.id==='pcPow'?clean(t.value):cur[0],q=t.id==='pcTou'?clean(t.value):cur[1];pc.pt=[p,q];save();setTimeout(pcSheet,0)}
   if(t.id==='pcStore'){const pc=PC();let v=t.value.trim();if(v===pc.store)return;const L=STORES.list||[];const hit=L.find(x=>x.name===v&&x.pid)||L.find(x=>storeSlug(x.name)===storeSlug(v)&&x.pid)||L.find(x=>storeSlug(x.name)===storeSlug(v));
     pc.store=hit?hit.name:v;storeSetPlace(pc,hit&&hit.pid?hit:null);save();setTimeout(pcSheet,0)}});
 /* ---- Trading: cards you'd trade away (part of your collection), cards you want, and a trade calculator.
@@ -5085,11 +5184,10 @@ Object.assign(A,{
   storeAdd(e){addFriendSheet(e.dataset.code)},
   async storeCard(e){const code=e.dataset.code;sheet('Player card','<div class="empty">Loading…</div>');let c=null;try{c=await friendFetch(code)}catch(err){}
     if(!c){sheet('Player card','<div class="empty">That player stopped sharing.</div>');return}
-    sheet(c.name+"'s player card",`<div style="text-align:center"><img id="stPc" alt="Player card" style="width:min(100%,380px);border-radius:14px;aspect-ratio:1080/1350;background:#2a0b0d"></div>`,`<button data-act="storeOpen">Back to the store</button>`);
+    sheet(c.name+"'s player card",`<div style="text-align:center">${pcFlipBtn('stPc','Player card',380)}</div>`,`<button data-act="storeOpen">Back to the store</button>`);
     pcShow(friendPc(c.pc?c:{...c,pc:{pic:'initials',decks:true,stats:false,deckList:(c.decks||[]).slice(0,3).map(d=>({name:d.name,cmd:d.cmd}))}},code),'stPc')},
   pcCol(e){const pc=PC();const k=e.dataset.k;const c=new Set(pc.colors||[]);c.has(k)?c.delete(k):c.add(k);pc.colors=WUBRG.split('').filter(q=>c.has(q));if(!pc.colors.length)delete pc.colors;save();pcSheet()},
   pcColAuto(){delete PC().colors;save();pcSheet()},
-  pcPtAuto(){delete PC().pt;save();pcSheet()},
   pcListed(){const pc=PC();pc.listed=pc.listed===false;save();pcSheet()}
 });
 /* ================= deck tester ================= */

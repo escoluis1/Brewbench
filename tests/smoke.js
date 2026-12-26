@@ -1421,6 +1421,38 @@ check('Turn one: Bird and Bolt sides, its own switches, and nothing left behind 
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('Player card: styles, the back, badges, stats, moving the picture, a new-badge note, and all of it reaching friends', async () => {
+  const { p, errs, close } = await open({ look: 'T' });
+  const r = await p.evaluate(async () => { const o = {}; const q = x => document.querySelector(x), hit = x => q(x).click(); const wait = async f => { for (let i = 0; i < 100 && !f(); i++) await new Promise(r => setTimeout(r, 50)); return !!f() };
+    sf = async (path) => path.startsWith('/cards/named') ? { name: 'Test Bird', artist: 'Somebody', image_uris: { normal: 'https://cards.scryfall.io/normal/front/a/b/x.jpg' } } : { data: [] };
+    const dk = S.decks[0].name, game = (i, w) => ({ id: 'g' + i, date: '2026-10-' + String(i + 1).padStart(2, '0'), players: [{ pid: 'me', deck: dk }, { pid: 'x', deck: '' }], winner: w ? 'me' : 'x', turns: 9 });
+    S.players.push({ id: 'x', name: 'Xavi', decks: [] }); S.games = [...Array(9)].map((_, i) => game(i, i < 4)); S.pcard = { pic: 'initials', decks: true, stats: true, qr: true, store: '', pick: ['gone', 'gone2', 'gone3'], title: { pre: 'Captain', suf: 'the Topdecker' } };
+    // the QR code is made in the app; this one was read back by a QR reader
+    const m = qrMake('https://escoluis1.github.io/Brewbench/#friend=ABCD23'); let h = 0; for (let y = 0; y < m.n; y++) for (let x = 0; x < m.n; x++) h = (h * 31 + m.dark(y, x)) >>> 0; o.qr = [m.n, h];
+    UI.ptab = 'card'; location.hash = 'play'; route(); o.front = await wait(() => /^data/.test(q('#pcTab').src)); const a = q('#pcTab').src; hit('[data-k=pcTab]'); o.back = await wait(() => q('#pcTab').src !== a) && UI.pcBack; hit('[data-k=pcTab]'); await wait(() => !UI.pcBack);
+    o.style = []; for (const s of ['bird', 'bolt', 'night']) { PC().style = s; const c = await pcRender(); o.style.push([c.width, c.height, pcStyle(PC().style)]) } PC().style = 'auto'; S.tnSide = 'bolt'; o.auto = [pcStyle('auto')]; S.look = 'plain'; o.auto.push(pcStyle('auto')); S.look = 'T';
+    hit('[data-act=pcOpen]'); hit('[data-act=pcSty][data-k=bird]'); o.sty = PC().style; hit('[data-act=pcPic][data-k=cmd]'); q('#pcAny').value = 'test bird'; await A.pcAny(); o.any = [PC().cmd, allCardNames().has('Test Bird')];
+    const z = q('[data-pcmv=z]'); z.value = 180; z.dispatchEvent(new Event('input', { bubbles: true })); o.zoom = PC().pos.z; z.dispatchEvent(new Event('change', { bubbles: true })); hit('[data-act=pcPosReset]'); o.reset = !PC().pos;
+    hit('[data-act=pcTab][data-k=show]'); o.def = pcData().sts.map(x => x[1]); hit('[data-act=pcStat][data-id=streak]'); hit('[data-act=pcStat][data-id=pals]'); o.sts = pcData().sts; hit(`[data-act=pcTog][data-k=stats]`); o.noSts = pcData().sts; hit(`[data-act=pcTog][data-k=stats]`);
+    S.decks.push({ ...JSON.parse(JSON.stringify(S.decks[0])), id: 'd2', name: 'Second' }); pcSheet(); hit('[data-act=pcDeck][data-id=d2]'); o.pick = PC().pick;
+    // saving the tenth game earns a badge, and the recap says so
+    const g9 = S.games.slice(); RES = { players: [{ pid: 'me', deck: dk }, { pid: 'x', deck: '' }], bracket: 3, how: [], done() {} }; sheet('x', '<input id="gWin" value="me"><input id="gDate" value="2026-10-20"><input id="gTurns" value="8"><input id="gNotes" value="">'); A.resSave();
+    o.recap = [sheet.last, /New badge/i.test(q('#sheet').innerText), UI.newB.L.map(b => b.name).includes('Regular')]; o.rc = await wait(() => /^data/.test(q('#rcImg').src)); PC().bnote = false; o.quiet = pcNewB(new Set()).length; PC().bnote = true;
+    // a picked badge stays when it grows
+    PC().badges = ['g10']; S.games = [...Array(50)].map((_, i) => game(i % 28, false)); o.grown = pcData().badges.map(b => b.name); S.games = g9; PC().badges = []; const got = pcBest(pcBadges()).length;
+    // friends get the same card; a database that refuses the new parts still gets the old ones
+    PC().style = 'bolt'; const put = []; let strict = false; CL.user = { uid: 'u1' }; CL.fb = { D: {}, fs: { doc: (...a) => a.slice(1).join('/'), deleteDoc: async () => { }, setDoc: async (d, c) => { if (strict && c.pc && 'style' in c.pc) throw { code: 'permission-denied' }; put.push([d, JSON.parse(JSON.stringify(c))]) }, getDoc: async () => ({ exists: () => false }) } };
+    S.share = true; S.fcode = 'ABCD23'; await friendPublish(true); const c = put[0][1]; o.pub = [put[0][0], c.pc.style, c.pc.pre, c.pc.suf, c.pc.badges.length === Math.min(3, got), c.pc.sts.length]; const f = await pcRender(friendPc(c, 'ABCD23')); o.friend = f.width;
+    put.length = 0; strict = true; await friendPublish(true); o.old = [put[0][0], 'style' in put[0][1].pc, S.fcode]; strict = false;
+    // an old card without any of it still draws, and a photo that isn't a photo is dropped
+    const old = friendPc({ name: 'Old', pc: { pic: 'photo', photo: 'https://example.com/x.png', stats: true, decks: true, st: { games: 2, wins: 1, dec: 2, dk: {} }, deckList: [{ name: 'A', cmd: ["Muad'Dib"] }], pt: ['1', '2'] } }, 'ZZZZ22'); o.oldCard = [old.photo, (await pcRender(old)).height];
+    S.players.push({ id: 'fr', name: 'Old', decks: [], friend: { code: 'ZZZZ22', uid: 'u2', pc: old, pname: 'Old' } }); A.frPcView({ dataset: { id: 'fr' } }); o.view = await wait(() => /^data/.test(q('#frPcBig').src)); const s1 = q('#frPcBig').src; hit('[data-k=frPcBig]'); o.flip = await wait(() => q('#frPcBig').src !== s1);
+    CL.user = null; CL.fb = null; return o });
+  assert.deepStrictEqual(r, { qr: [33, 523923516], front: true, back: true, style: [[1080, 1350, 'bird'], [1080, 1350, 'bolt'], [1080, 1350, 'night']], auto: ['bolt', 'night'], sty: 'bird', any: ['Test Bird', true], zoom: 1.8, reset: true, def: ['Games', 'Wins', 'Win rate'], sts: [['4', 'Wins in a row'], ['1', 'People played']], noSts: [], pick: ['d2'],
+    recap: ['Game saved', true, true], rc: true, quiet: 0, grown: ['Veteran'], pub: ['profiles/ABCD23', 'bolt', 'Captain', 'the Topdecker', true, 2], friend: 1080, old: ['profiles/ABCD23', false, 'ABCD23'], oldCard: ['', 1350], view: true, flip: true });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 // SHARD=2/4 runs the second quarter of the checks, so several can run at the same time
 const [shard, shards] = (process.env.SHARD || '1/1').split('/').map(Number);
 (async () => {
