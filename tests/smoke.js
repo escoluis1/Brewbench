@@ -1472,6 +1472,23 @@ check('Get the app: steps on iPhone, Install elsewhere, and a friend code that r
   const d = await open({ desk: true }); assert.strictEqual(await d.p.evaluate(() => { A.instOpen(); return !!document.querySelector('link[rel=manifest]') && document.querySelector('#instQr').width > 100 && !document.querySelector('.instb') }), true); assert.deepStrictEqual(d.errs, []); await d.close();
 });
 
+check('Retro frame and Arcane: every color has its own material, text stands out, and looks swap cleanly', async () => {
+  const { p, errs, close } = await open({ look: 'R' });
+  const r = await p.evaluate(async () => { const o = {}; const root = document.documentElement, has = c => root.classList.contains(c), hit = q => document.querySelector(q).click(), css = (e, k) => getComputedStyle(e).getPropertyValue(k).trim();
+    const lum = h => { const m = h.slice(1).match(/../g).map(x => { x = parseInt(x, 16) / 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4 }); return .2126 * m[0] + .7152 * m[1] + .0722 * m[2] }, cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05) }, tok = k => css(root, k);
+    const pic = async u => { const i = new Image(); i.src = u.replace(/^url\(["']?|["']?\)$/g, ''); try { await i.decode(); return i.naturalWidth > 50 } catch (e) { return false } };
+    location.hash = 'setup'; route(); const tex = new Set(); o.low = []; o.pics = [];
+    for (const c of ['W', 'U', 'B', 'R', 'G']) { hit(`[data-act=look][data-v=${c}]`); tex.add(tok('--tex')); o.pics.push(await pic(tok('--tex'))); if (!has('retro') || has('arcane') || root.dataset.c !== c) o.low.push(c + ' class');
+      for (const [a, b] of [['--f-ink', '--frame'], ['--f-muted', '--frame'], ['--f-accent', '--frame'], ['--f-warn', '--frame'], ['--f-ok', '--frame'], ['--b-ink', '--surface'], ['--b-muted', '--surface'], ['--b-warn', '--surface'], ['--b-accent-ink', '--b-accent']]) if (cr(tok(a), tok(b)) < 4.5) o.low.push(`${c} ${a} ${cr(tok(a), tok(b)).toFixed(2)}`) }
+    o.tex = tex.size; hit('[data-act=oldTog]'); o.old = [has('oldtext'), !!document.querySelector('#gf-goudy')]; hit('[data-act=oldTog]'); hit('[data-act=driftTog]'); o.still = has('drift'); hit('[data-act=driftTog]');
+    hit('[data-act=lookKind][data-v=A]'); o.arc = [has('arcane'), has('retro'), has('drift'), !!document.querySelector('#gf-arc'), await pic(tok('--plq'))]; for (const [a, b] of [['--ink', '--surface'], ['--muted', '--surface'], ['--muted', '--bg'], ['--accent-ink', '--accent'], ['--warn', '--surface'], ['--danger', '--surface']]) if (cr(tok(a), tok(b)) < 4.5) o.low.push('A ' + a);
+    UI.deck = S.decks[0].id; location.hash = 'deck'; route(); const box = document.querySelector('.sec'); o.plate = css(box, 'border-image-source').startsWith('url'); hit('.vtabs .chip:nth-child(2)'); location.hash = 'setup'; route();
+    hit('[data-act=lookKind][data-v=frame]'); o.back = [has('retro'), root.dataset.c]; location.hash = 'deck'; route(); const st = document.querySelector('button.stat'); o.stat = css(st, 'color') !== css(document.querySelector('.top h1'), 'color'); location.hash = 'setup'; route();
+    o.others = ['T', 'plain', 'work'].map(k => { hit(`[data-act=lookKind][data-v="${k}"]`); return has('retro') || has('arcane') || has('drift') }); return o });
+  assert.deepStrictEqual(r, { low: [], pics: [true, true, true, true, true], tex: 5, old: [true, true], still: false, arc: [true, false, true, true, true], plate: true, back: [true, 'G'], stat: true, others: [false, false, false] });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 // SHARD=2/4 runs the second quarter of the checks, so several can run at the same time
 const [shard, shards] = (process.env.SHARD || '1/1').split('/').map(Number);
 (async () => {
