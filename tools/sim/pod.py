@@ -1,5 +1,6 @@
 """Turns the text the app copies (Simulate, "Copy pod and answers") into Forge decks and the strategy notes its AI reads.
-usage: python3 pod.py pod.txt outdir      writes one .dck per deck and notes.txt"""
+usage: python3 pod.py pod.txt outdir      writes one .dck per deck and notes.txt
+A deck marked "Instead of" is a changed list: it gets its own .dck and takes the other deck's seat in half of the games."""
 import os, re, sys
 
 STOP = "Rest in Peace;Leyline of the Void;Grafdigger's Cage;Torpor Orb;Cursed Totem;Blood Moon;Authority of the Consuls;Blind Obedience;Ghostly Prison;Propaganda;Damping Sphere;Night of Souls' Betrayal"
@@ -55,12 +56,16 @@ def notes(d, key):
 
 
 if __name__ == '__main__':
-    out = sys.argv[2]; os.makedirs(out, exist_ok=True); N = []
-    for d in parse(open(sys.argv[1], encoding='utf8').read()):
-        key = re.sub(r'[^A-Za-z0-9]', '', d['name']) or 'Deck'
+    out = sys.argv[2]; os.makedirs(out, exist_ok=True); N = []; used = set()
+    text = open(sys.argv[1], encoding='utf8').read(); q = re.search(r'(?m)^Question: (.+)$', text.split('\n=== ')[0])
+    if q: print('Question:', q[1])
+    for d in parse(text):
+        key = base = re.sub(r'[^A-Za-z0-9]', '', d['name']) or 'Deck'; i = 2
+        while key.lower() in used: key = f'{base}{i}'; i += 1
+        used.add(key.lower()); of = d['a'].pop('Instead of', '')
         cmd = split(d['a'].get('Commander', ''))
         with open(os.path.join(out, key + '.dck'), 'w') as f:
             f.write(f'[metadata]\nName={key}\n[Commander]\n' + ''.join(f'1 {c}\n' for c in cmd) + '[Main]\n' + ''.join(f'{q} {c}\n' for q, c in d['cards']))
         N += notes(d, key) + ['']
-        print(key, '|', ' + '.join(cmd), '|', sum(q for q, _ in d['cards']) + len(cmd), 'cards |', len(d['a']) - 1, 'answers')
+        print(key, '|', ' + '.join(cmd), '|', sum(q for q, _ in d['cards']) + len(cmd), 'cards |', len(d['a']) - 1, 'answers' + (f' | plays instead of {of} in half of the games' if of else ''))
     open(os.path.join(out, 'notes.txt'), 'w').write('\n'.join(N))

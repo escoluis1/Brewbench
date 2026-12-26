@@ -1333,7 +1333,7 @@ check('Simulate: pick a pod, answer questions, copy it out and paste results in'
     const d2 = JSON.parse(JSON.stringify(S.decks[0])); d2.id = 'd2'; d2.name = 'Second'; d2.cmd = ['Liesa, Shroud of Dusk']; S.decks.push(d2);
     // Packages lives on the Decks screen now, and its old address still works
     location.hash = 'decks'; route(); o.tabs = [...document.querySelectorAll('#tabs a')].map(a => a.textContent.trim()); hit('[data-act=pkgOpen]'); location.hash = 'packages'; route(); o.pkg = [document.querySelector('h1').textContent, document.querySelector('#tabs a.on').textContent.trim()];
-    location.hash = 'simulate'; route(); o.empty = !!document.querySelector('.empty') && !document.querySelector('[data-act=smCopy]');
+    location.hash = 'simulate'; route(); hit('[data-act=smTab][data-v=pod]'); o.empty = !!document.querySelector('.empty') && !document.querySelector('[data-act=smCopy]');
     hit('[data-act=smPodPick]'); hit('#sheet [data-id=mf]'); hit('#sheet [data-id=d2]'); hit('#sheet [data-act=smDone]'); o.pod = S.simPod.join();
     // the questions
     hit('main [data-act=smQ][data-id=mf]'); const type = (q, v) => { const e = sh().querySelector(q); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })) }; type('[data-sm=part]', 'Payoffs');
@@ -1351,6 +1351,63 @@ check('Simulate: pick a pod, answer questions, copy it out and paste results in'
     hit('[data-act=smDelAsk]'); o.del = [S.simRes.length]; hit('#sheet [data-act=smDel]'); o.del.push(S.simRes.length); return o });
   assert.deepStrictEqual(r, { tabs: ['Decks', 'Simulate', 'Collection', 'Play', 'Setup'], pkg: ['Packages', 'Decks'], empty: true, pod: 'mf,d2', find: 'Opt', noBasics: true, count: '6 of 9 questions answered · 26 of 100 cards', text: [true, true, true, true, true, true, 3], gone: true, bad: [true, 0],
     res: [1, 'High200,Low <b>20', 'Scry\nfirst', 'asap', 'Arcane Signet', 'cmd', 0], why: [true, true, true, 2, 0], del: [1, 0] });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('Simulate one deck: a run on this device, its report, comparisons and switches', async () => {
+  const { p, errs, close } = await open();
+  await p.evaluate(() => { const d = S.decks[0]; const mk = (n, t, mc, o, x) => { CARDS[n] = { n, t, mc, cmc: (mc.match(/\d+/) || [0])[0] * 1 + (mc.match(/[WUBRG]/g) || []).length, o: o || '', ci: [], pm: [], img: '', p: 0, ...x } };
+    mk('Test Bear', 'Creature — Bear', '{1}{R}', '', { pw: '2', pt: '2/2' }); mk('Test Giant', 'Creature — Giant', '{4}{R}{R}', '', { pw: '6', pt: '6/6' }); mk('Test Moon', 'Creature — Spirit', '{W}', ''); mk('Test Tutor', 'Sorcery', '{1}{G}', 'Search your library for a creature card, reveal it, put it into your hand, then shuffle.');
+    ['Mountain', 'Forest', 'Island'].forEach((n, i) => mk(n, 'Basic Land — ' + n, '', '', { pm: ['RGU'[i]] }));
+    d.cards = [...'abcdefghijkl'].map((x, i) => { const n = 'Bear ' + x; mk(n, 'Creature — Bear', '{1}{R}', '', { pw: '2', pt: '2/2' }); return { n, q: 1, s: 'u' } }).concat([{ n: 'Test Giant', q: 1, s: 'u' }, { n: 'Test Moon', q: 1, s: 'u' }, { n: 'Test Tutor', q: 1, s: 'u' }, { n: 'Mountain', q: 12, s: 'u' }, { n: 'Forest', q: 8, s: 'u' }, { n: 'Island', q: 5, s: 'u' }, { n: 'Test Bear', q: 1, s: 'm' }]);
+    S.simS = 500; location.hash = 'simulate'; route(); window.hit = (q, r = document) => r.querySelector(q).click() });
+  const idle = () => p.waitForFunction(() => !SMJ);
+  const r = await p.evaluate(() => { const o = {}; const d = S.decks[0]; const run = (x, n, list) => { const w = smWatch(x, n, 's', list); w.to = n; return dmgSim(x, 0, w) };
+    const a = run(d, 300), b = run(d, 300); o.same = smAvg(a.one) === smAvg(b.one) && a.done === 300;
+    // white can't be made here, so the white card never comes out, unless colors are switched off
+    const c = x => x.cards['Test Moon'].cast; o.moon = c(a); S.simCol = false; o.moonOff = c(run(d, 300)) > 0; S.simCol = true;
+    // your answers: a commander you cast late, a card held back, a tutor that finds the setup
+    const t = f => { const x = JSON.parse(JSON.stringify(d)); x.simA = { parts: [], seek: {}, ...f }; return run(x, 300) }; o.late = Math.min(...t({ cmd: 'late' }).cmd) >= 7 && Math.min(...a.cmd) < 7;
+    const set = t({ parts: [{ name: 'Big', cards: ['Test Giant'] }] }), no = (() => { const x = JSON.parse(JSON.stringify(d)); x.simA = { parts: [{ name: 'Big', cards: ['Test Giant'] }], seek: {} }; x.cards.find(k => k.n === 'Test Tutor').n = 'Test Moon'; return run(x, 300) })(); o.tutor = smBy(set.set, 10) > smBy(no.set, 10) + .05;
+    o.hold = t({ hold: [{ n: 'Test Giant', w: 'kill' }], cmd: 'rare' }).cards['Test Giant'].cast < a.cards['Test Giant'].cast;
+    S.simAns = false; o.ansOff = Math.min(...t({ cmd: 'late' }).cmd) < 7; S.simAns = true;
+    // more lands, fewer games short on them; a swap keeps the deck's size and leaves the deck alone
+    o.lands = run(d, 300, smLandList(4)).why.screw < run(d, 300, smLandList(-4)).why.screw; const n0 = total(d), w = smWith(d, ['Test Moon', 'Mountain'], ['Test Bear', 'Forest']); o.with = [total(w) === n0, total(d) === n0, w.cards.some(x => x.n === 'Test Moon'), w.cards.filter(x => x.n === 'Mountain').reduce((x, y) => x + y.q, 0)];
+    // the Damage clock in Stats is untouched by all this
+    const k = dmgSim(d); o.clock = k.games === 400 && dmgSim(d) === k; hit('[data-act=smRun]'); return o });
+  assert.deepStrictEqual(r, { same: true, moon: 0, moonOff: true, late: true, tutor: true, hold: true, ansOff: true, lands: true, with: [true, true, false, 11], clock: true });
+  await idle();
+  const u = await p.evaluate(() => { const o = {}; const q = x => document.querySelector(x); o.tiles = document.querySelectorAll('.smtiles .stat').length > 2; o.color = /Test Moon/.test(q('.smout').innerText); o.tip = !!q('.smtip'); hit('[data-act=smOpt][data-k=simTips]'); o.noTip = !q('.smtip'); hit('[data-act=smOpt][data-k=simTips]'); o.kept = S.decks[0].simR.length;
+    const c = q('.smch').getBoundingClientRect(); q('.smch').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: c.right - 5, clientY: c.top + 40 })); o.read = /By turn 12/.test(q('.smread').textContent);
+    S.decks[0].cards[0].q = 1; S.decks[0].cards.pop(); S.decks[0].cards.push({ n: 'Test Bear', q: 1, s: 'm' }); rerender(); o.fresh = /changed since this run/.test(q('.smout').innerText); S.decks[0].cards.find(x => x.n === 'Mountain').q++; rerender(); o.old = /changed since this run/.test(q('.smout').innerText); S.decks[0].cards.find(x => x.n === 'Mountain').q--;
+    hit('[data-act=smSwap]'); o.wait = q('[data-act=smSwGo]').disabled; hit('[data-act=smSwPick][data-k=out]'); hit('#smL [data-n="Test Moon"]'); hit('[data-act=smSwPick][data-k=inn]'); hit('#smL [data-n="Test Bear"]'); hit('[data-act=smSwGo]'); return o });
+  assert.deepStrictEqual(u, { tiles: true, color: true, tip: true, noTip: true, kept: 1, read: true, fresh: false, old: true, wait: true });
+  await idle();
+  const v = await p.evaluate(() => { const o = {}; const d = S.decks[0]; o.cmp = document.querySelectorAll('.smcmp tbody tr').length > 2; const n = total(d); hit('[data-act=smApply]'); const at = x => (d.cards.find(c => c.n === x) || {}).s; o.applied = [at('Test Bear') !== 'm', at('Test Moon'), total(d) === n]; hit('#toast button'); const e = S.decks[0]; o.undone = [e.cards.find(c => c.n === 'Test Bear').s, total(e) === n];
+    const d2 = JSON.parse(JSON.stringify(d)); d2.id = 'd2'; d2.name = 'Second'; S.decks.push(d2); rerender(); hit('[data-act=smRank]'); return o });
+  assert.deepStrictEqual(v, { cmp: true, applied: [true, 'm', true], undone: ['m', true] }); await idle();
+  assert.strictEqual(await p.evaluate(() => { const n = document.querySelectorAll('.smcmp tbody tr').length; closeSheet(); hit('[data-act=smLands]'); return n }), 2); await idle();
+  assert.strictEqual(await p.evaluate(() => { const n = document.querySelectorAll('.smcmp tbody tr').length; closeSheet(); hit('[data-act=smMaybe]'); hit('#smL [data-n="Test Giant"]'); return n }), 9); await idle();
+  assert.strictEqual(await p.evaluate(() => document.querySelectorAll('[data-act=smMbTry]').length), 1);
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('Simulate pod: a friend\'s deck, testing a change, and what changed since the results', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => { const o = {}; const q = x => document.querySelector(x), hit = x => q(x).click(); let copied = ''; copyNow = x => { copied = x; return true }; const d2 = JSON.parse(JSON.stringify(S.decks[0])); d2.id = 'd2'; d2.name = 'Second'; S.decks.push(d2);
+    S.simPod = ['mf', 'd2']; S.simTab = 'pod'; location.hash = 'simulate'; route(); const names = main(S.decks[0]).map(c => c.n);
+    hit('[data-act=smGuest]'); q('#smGn').value = "Ana's <b>deck"; q('#smGt').value = names.map(n => '1 ' + n).join('\n'); if (names.length < 20) q('#smGt').value += '\n' + [...Array(20)].map((_, i) => '1 Nope ' + i).join('\n'); sf = async () => ({ data: [] }); await A.smGuestGo(q('[data-act=smGuestGo]')); o.asks = !q('#smE').hidden; q('#smGc').value = S.decks[0].cmd[0]; await A.smGuestGo(q('[data-act=smGuestGo]'));
+    const g = S.simG[0]; o.guest = [S.simPod.length, g.guest, S.decks.length, allCardNames().has(g.cards[0].n), document.querySelectorAll('main .list b b').length];
+    // testing a change needs one to test, then sends both lists
+    hit('[data-act=smQn][data-v=ab]'); hit('[data-act=smCopy]'); o.none = copied; const out = names.find(n => !isBasic(n) && !pureLand(n)); S.simTry = { id: 'mf', out: [out], inn: ['Opt2'] }; rerender(); hit('[data-act=smCopy]'); const b = copied.split('=== ');
+    o.ab = [b.length, /Question: Does Desert slinger \(changed\) win more than Desert slinger\?/.test(b[0]), /\nInstead of: Desert slinger\n/.test(b[4]), b[4].includes('1 Opt2'), b[4].includes('1 ' + out + '\n')];
+    const paste = c => { hit('[data-act=smPaste]'); q('#smT').value = JSON.stringify(c); hit('#sheet [data-act=smPasteGo]') }; const deck = (n, w, x) => ({ n, w, why: ['x'], lost: [], ...x });
+    paste({ btb: 'sim', id: 'a', date: '2026-12-20', games: 200, decks: [deck('Desert slinger', 20), deck('Second', 90), deck("Ana's <b>deck", 90)] });
+    paste({ btb: 'sim', id: 'b', date: '2026-12-26', games: 200, decks: [deck('Desertslinger', 20, { g: 100, turn: 9 }), deck('DesertSlinger (changed)', 60, { g: 100, of: 'desert slinger' }), deck('Second', 60), deck("Ana's <b>deck", 60)] });
+    const R = S.simRes[0]; o.link = [R.decks.map(x => x.n).join(), R.decks.find(x => x.n === 'Desert slinger').id, /wins more/.test(q('.smres').innerText), /33%/.test(q('.smres > p:last-child').innerText)];
+    S.decks[0].cards = S.decks[0].cards.filter(c => c.n !== out); rerender(); o.changed = /1 card changed since/.test(q('.smres').innerText); const i = R.decks.findIndex(x => x.id === 'mf'); hit(`.smres .smrow[data-i="${i}"]`); const t = q('#sheet').innerText; o.why = [t.includes('Out:') && t.includes(frontOf(out)), /Same table on/.test(t), /turn 9/.test(t)]; o.share = /Desert slinger: 20%/.test(smShareText(R)); closeSheet();
+    hit(`[data-act=smQ][data-id="${g.id}"]`); hit('[data-act=smGuestEd]'); hit('[data-act=smGuestDel]'); o.del = [S.simG.length, S.simPod.length]; hit('#toast button'); o.back = [S.simG.length, S.simPod.length]; return o });
+  assert.deepStrictEqual(r, { asks: true, guest: [3, 1, 2, true, 0], none: '', ab: [5, true, true, true, false], link: ["Desert slinger (changed),Second,Ana's <b>deck,Desert slinger", 'mf', true, true], changed: true, why: [true, true, true], share: true, del: [0, 2], back: [1, 3] });
   assert.deepStrictEqual(errs, []); await close();
 });
 
