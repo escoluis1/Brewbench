@@ -436,7 +436,7 @@ check('partial or broken backups never break the app', async () => {
     const { p, errs, close } = await open();
     const r = await p.evaluate(async txt => {
       A.importOpen(); $('#imp').value = txt; await A.importGo(); const bad = [];
-      for (const h of ['decks', 'deck', 'collection', 'play', 'trade', 'setup', 'packages']) { try { UI.deck = (S.decks[0] || {}).id; location.hash = h; route() } catch (e) { bad.push(h + ': ' + e.message) } }
+      for (const h of ['decks', 'deck', 'simulate', 'collection', 'play', 'trade', 'setup', 'packages']) { try { UI.deck = (S.decks[0] || {}).id; location.hash = h; route() } catch (e) { bad.push(h + ': ' + e.message) } }
       return { bad, decks: S.decks.map(d => d.name) };
     }, txt);
     assert.deepStrictEqual(r.bad, [], txt);
@@ -892,7 +892,7 @@ check('phone sideways: every screen fits in every look, with the tabs on the lef
       // scanner: the frame has the left half to itself
       navigator.mediaDevices.getUserMedia = () => new Promise(() => {}); scOpen('coll'); ['Plains', 'Mountain', 'Forest'].forEach(n => scFound(n)); await w(30); const f = box($('.sc-bar')); bad('scanner frame', inside($('.sc-bar')) && f.right < innerWidth / 2 && !['#scT', '.sc-list', '.sc-res', '#scTop button'].some(q => hit(f, box($(q)))) && inside($('#scT'))); scClose();
       // pages: tabs down the left side, nothing under them, nothing too wide
-      for (const h of ['decks', 'deck', 'packages', 'collection', 'play', 'setup', 'trade']) { location.hash = h; route(); await w(10); const nav = box($('nav.tabs')); bad(h + ' tabs', nav.left === 0 && nav.width < 130 && [...document.querySelectorAll('nav.tabs a')].every(inside)); bad(h + ' beside the tabs', box($('#app .wrap')).left >= nav.right - 1); bad(h + ' width', document.documentElement.scrollWidth <= innerWidth) }
+      for (const h of ['decks', 'deck', 'packages', 'simulate', 'collection', 'play', 'setup', 'trade']) { location.hash = h; route(); await w(10); const nav = box($('nav.tabs')); bad(h + ' tabs', nav.left === 0 && nav.width < 130 && [...document.querySelectorAll('nav.tabs a')].every(inside)); bad(h + ' beside the tabs', box($('#app .wrap')).left >= nav.right - 1); bad(h + ' width', document.documentElement.scrollWidth <= innerWidth) }
       location.hash = 'deck'; route(); cardSheet('Lightning Bolt'); await w(260); bad('card pop-up', [...document.querySelectorAll('#sheet .sheet,#sheet header button')].every(inside)); closeSheet(); return out.bad;
     });
     assert.deepStrictEqual([...new Set(r)], [], at + [...new Set(r)].join(', ')); assert.deepStrictEqual(errs, []); await close();
@@ -1324,6 +1324,33 @@ check('tester: what others may pay for, choices with a limit and counters split 
     fresh(); lib('Shivan Dragon', 'Forest'); play('Beseech the Mirror'); await w(3); await pk(/Shivan/); o.beseech = [at('hand'), (T.q || []).length]; return o;
   }, IP);
   assert.deepStrictEqual(r, { sylvan: ['Forest,Shivan Dragon', 'Serra Angel,Island', 36], sylvanKeep: [3, 32], sylvanBack: ['Forest', 3, 40], tithe: [true, 4, 2, 0], titheSays: 'Smothering Tithe: made two Treasure tokens', peek: true, rhysticSays: true, rhystic: 1, colossus: ['Cultivator Colossus,Forest*,Island*', 'Shivan Dragon', 2], reaver: [false, true, 'Colossal Grave-Reaver,Shivan Dragon', 'Soul Warden,Forest,Serra Angel'], brass: [true, 'Ancient Brass Dragon*,Shivan Dragon,Soul Warden', 'Serra Angel'], ardenn: true, gearhulk: '7/7,5/5,5/5', beseech: ['Shivan Dragon', 1] });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('Simulate: pick a pod, answer questions, copy it out and paste results in', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(() => { const o = {}; const sh = () => document.querySelector('#sheet'); const hit = (q, root = document) => root.querySelector(q).click(); let copied = ''; copyNow = x => { copied = x; return true };
+    const d2 = JSON.parse(JSON.stringify(S.decks[0])); d2.id = 'd2'; d2.name = 'Second'; d2.cmd = ['Liesa, Shroud of Dusk']; S.decks.push(d2);
+    // Packages lives on the Decks screen now, and its old address still works
+    location.hash = 'decks'; route(); o.tabs = [...document.querySelectorAll('#tabs a')].map(a => a.textContent.trim()); hit('[data-act=pkgOpen]'); location.hash = 'packages'; route(); o.pkg = [document.querySelector('h1').textContent, document.querySelector('#tabs a.on').textContent.trim()];
+    location.hash = 'simulate'; route(); o.empty = !!document.querySelector('.empty') && !document.querySelector('[data-act=smCopy]');
+    hit('[data-act=smPodPick]'); hit('#sheet [data-id=mf]'); hit('#sheet [data-id=d2]'); hit('#sheet [data-act=smDone]'); o.pod = S.simPod.join();
+    // the questions
+    hit('main [data-act=smQ][data-id=mf]'); const type = (q, v) => { const e = sh().querySelector(q); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })) }; type('[data-sm=part]', 'Payoffs');
+    const pick = (k, ...n) => { hit(`#sheet [data-act=smPick][data-k="${k}"]`); n.forEach(x => [...sh().querySelectorAll('.smp')].find(b => b.dataset.n === x).click()); hit('#sheet [data-act=smBack]') };
+    pick('parts.0', 'Firebrand Archer', 'Lotus Cobra'); hit('#sheet [data-act=smPart]'); pick('parts.1', 'Cultivate'); pick('keep', 'Arcane Signet'); pick('hold', 'Lightning Bolt', 'Opt'); pick('hold', 'Opt'); type('[data-sm=wait]', 'kill');
+    hit('#sheet [data-k=cmd][data-v=ready]'); hit('#sheet [data-k=mull][data-v="0"]'); type('[data-sm=turn]', '7'); type('[data-sm=note]', 'Scry\nfirst'); hit('#sheet [data-act=smPick][data-k=alt]'); type('#smF', 'opt'); o.find = [...sh().querySelectorAll('.smp')].filter(b => !b.hidden).map(b => b.dataset.n).join(); o.noBasics = !sh().querySelector('[data-n=Island]'); hit('#sheet [data-act=smBack]'); hit('#sheet [data-act=smDone]');
+    o.count = document.querySelector('main [data-id=mf] .muted').textContent; hit('[data-act=smCopy]'); const mine = copied.split('=== ')[1]; o.text = [/^Desert slinger\nCommander: Muad'Dib, Prophet Foretold\n/.test(mine), /Winning setup: Payoffs = Firebrand Archer; Lotus Cobra \| Group 2 = Cultivate\n/.test(mine), /Mulligan: Not for this\n/.test(mine), /Hold back: Lightning Bolt = It can knock someone out\n/.test(mine), /Easy to get wrong: Scry first\n/.test(mine), /\n8 Island\n/.test(mine), copied.split('=== ').length];
+    // a card that leaves the deck stops counting
+    S.decks[0].cards = S.decks[0].cards.filter(c => c.n !== 'Cultivate'); o.gone = !/Group 2/.test(smText());
+    // results: a broken code changes nothing, a good one is cleaned up, added once, and only fills in unanswered decks
+    const paste = x => { hit('[data-act=smPaste]'); document.querySelector('#smT').value = x; hit('#sheet [data-act=smPasteGo]') }; paste('{"btb":"sim"'); o.bad = [!document.querySelector('#smE').hidden, (S.simRes || []).length]; closeSheet();
+    const code = JSON.stringify({ btb: 'sim', id: 'r1', date: '2026-12-26', games: 200, note: 'x', decks: [{ n: 'Low <b>', w: 20, low: 1, setup: 9, why: ['One'], lost: ['<img src=x>'] }, { n: 'High', w: 900 }], answers: [{ c: "Muad'Dib, Prophet Foretold", a: { note: 'overwrite' } }, { c: 'Liesa, Shroud of Dusk', a: { cmd: 'asap', keep: ['Arcane Signet', 5], hold: [{ n: 'Opt', w: 'nope' }] } }] });
+    paste('here you go ' + code + ' thanks'); paste(code); o.res = [S.simRes.length, S.simRes[0].decks.map(x => x.n + x.w).join(), S.decks[0].simA.note, d2.simA.cmd, d2.simA.keep.join(), d2.simA.hold[0].w, document.querySelectorAll('main img, main .smrow b b').length];
+    [...document.querySelectorAll('.smrow')][1].click(); o.why = [/10%/.test(sh().innerText), /Hard for the AI/.test(sh().innerText), /9 of 200/.test(sh().innerText), sh().querySelectorAll('li').length, sh().querySelectorAll('.body img').length]; closeSheet();
+    hit('[data-act=smDelAsk]'); o.del = [S.simRes.length]; hit('#sheet [data-act=smDel]'); o.del.push(S.simRes.length); return o });
+  assert.deepStrictEqual(r, { tabs: ['Decks', 'Simulate', 'Collection', 'Play', 'Setup'], pkg: ['Packages', 'Decks'], empty: true, pod: 'mf,d2', find: 'Opt', noBasics: true, count: '6 of 9 questions answered · 26 of 100 cards', text: [true, true, true, true, true, true, 3], gone: true, bad: [true, 0],
+    res: [1, 'High200,Low <b>20', 'Scry\nfirst', 'asap', 'Arcane Signet', 'cmd', 0], why: [true, true, true, 2, 0], del: [1, 0] });
   assert.deepStrictEqual(errs, []); await close();
 });
 

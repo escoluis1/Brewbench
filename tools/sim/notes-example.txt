@@ -1,0 +1,34 @@
+[Liesa]
+cmdfirst=turn>=0
+holdx=8
+first=Sol Ring;Arcane Signet@turn<=4;Charcoal Diamond@turn<=4;Fellwar Stone@turn<=4;Jet Medallion@turn<=4;Marble Diamond@turn<=4;Mind Stone@turn<=4;Orzhov Signet@turn<=4;Talisman of Hierarchy@turn<=4;Lotho, Corrupt Shirriff@turn<=4
+[Hazezon]
+cmdfirst=casts<=2|nomaker
+landtype=Desert
+fillyard=1
+parts=Exploration;Azusa, Lost but Seeking;Icetill Explorer;Oracle of Mul Daya;Dryad of the Ilysian Grove;Zell Dincht;Exploration Broodship/Purphoros, God of the Forge;Impact Tremors;Warleader's Call;Jetmir, Nexus of Revels/Annie Joins Up;Traveling Chocobo;Parallel Lives;Elesh Norn, Mother of Machines;Ancient Greenwarden
+makers=Scute Swarm;Mole Man, Moloid Master;Springheart Nantuko;Field of the Dead;Goblin Trenches
+payoffs=Purphoros, God of the Forge;Impact Tremors;Warleader's Call
+outlets=Zuran Orb;Sylvan Safekeeper
+recycle=Zuran Orb;Sylvan Safekeeper;Goblin Trenches;Ramunap Ruins
+spend=Goblin Trenches@payoff,lands>=6
+tokens=Skullclamp;Baylen, the Haymaker
+stoppers=Rest in Peace;Leyline of the Void;Grafdigger's Cage;Torpor Orb;Cursed Totem;Blood Moon;Authority of the Consuls;Blind Obedience;Ghostly Prison;Propaganda;Damping Sphere;Night of Souls' Betrayal
+mass=Splendid Reclamation;Aftermath Analyst;Scapeshift
+tutor=Haywire Mite@stopped;Craterhoof Behemoth@creatures>=7;Skullclamp@turn<=5;parts;Azusa, Lost but Seeking@plays<=1;Icetill Explorer@plays<=1;Dryad of the Ilysian Grove@plays<=1;Purphoros, God of the Forge;Jetmir, Nexus of Revels@creatures>=6;Annie Joins Up;Elesh Norn, Mother of Machines;Parallel Lives;Craterhoof Behemoth@creatures>=5;Baylen, the Haymaker;Scute Swarm;Field of the Dead@lands>=6;type:Desert
+first=Exploration;Skullclamp;Azusa, Lost but Seeking;Dryad of the Ilysian Grove;Oracle of Mul Daya;Exploration Broodship;Icetill Explorer;Zell Dincht;Lotus Cobra;Scute Swarm;Purphoros, God of the Forge;Impact Tremors;Warleader's Call;Spelunking;Will Riker, First in the Field;Augur of Autumn;Zuran Orb;Sylvan Safekeeper;Goblin Trenches@turn>=4;Mole Man, Moloid Master;Aftermath Analyst;Dune Chanter;Splendid Reclamation@commander;Annie Joins Up;Traveling Chocobo;Parallel Lives;Elesh Norn, Mother of Machines;Ancient Greenwarden;Eladamri's Call@missing,turn>=3;Enlightened Tutor;Chord of Calling@missing,mana>=5;Nature's Rhythm@missing,mana>=5;Finale of Devastation@missing,mana>=5;Craterhoof Behemoth@creatures>=5
+hold=Hazezon, Shaper of Sand@chain>=2|returnready|turn>=5,chain>=1|returnready|turn>=6;Craterhoof Behemoth@creatures>=5;Scapeshift@commander,lands>=5;Splendid Reclamation@commander|landyard>=5,landyard>=3;Finale of Devastation@mana>=5
+holdab=Aftermath Analyst@commander|landyard>=5,landyard>=3;Scavenger Grounds@turn<=0
+use=Scapeshift;Beast Within;Sylvan Library;Sylvan Safekeeper
+[Longshot]
+cmdfirst=turn>=0
+keep=3:Arcane Signet;Fellwar Stone;Coldsteel Heart;Fire Diamond;Fractured Powerstone;Liquimetal Torque;Prismatic Lens;Ruby Medallion;Thought Vessel;Sol Ring
+setup=Lightning Greaves;Swiftfoot Boots;Fiery Emancipation;Torbran, Thane of Red Fell;Ojer Axonil, Deepest Might;Fiery Inscription;Virtue of Courage;Artist's Talent
+tutor=Sensei's Divining Top;Fiery Emancipation@commander;Virtue of Courage;Mana Geyser
+first=Arcane Signet@turn<=4;Fellwar Stone@turn<=4;Coldsteel Heart@turn<=4;Fire Diamond@turn<=4;Fractured Powerstone@turn<=4;Liquimetal Torque@turn<=4;Prismatic Lens@turn<=4;Ruby Medallion@turn<=4;Thought Vessel@turn<=4;Sol Ring;Lightning Greaves@commander;Swiftfoot Boots@commander;Fiery Emancipation@commander;Virtue of Courage@commander;Torbran, Thane of Red Fell@commander
+hold=Fiery Emancipation@commander|turn>=8;Torbran, Thane of Red Fell@commander|turn>=7;Ojer Axonil, Deepest Might@commander|turn>=7;Virtue of Courage@commander|turn>=8;Mana Geyser@commander,spells>=4,turn>=5;Jeska's Will@commander,turn>=4;Reckless Impulse@commander|turn>=7,setup|mana>=6;Wrenn's Resolve@commander|turn>=7,setup|mana>=6;Glimpse the Impossible@commander|turn>=7,setup|mana>=6;Act on Impulse@commander|turn>=7,mana>=5;Rob the Archives@commander|turn>=7,setup|mana>=6
+use=Act on Impulse
+[UrDragon]
+tutor=Ketria Triome@turn<=1;Jetmir's Garden@turn<=1
+keep=3:Farseek;Nature's Lore;Three Visits;Bloom Tender;Birds of Paradise;Arcane Signet;Fellwar Stone;Orb of Dragonkind;Sol Ring;Herd Heirloom;Fanatic of Rhonas
+first=Birds of Paradise@turn<=5;Farseek@turn<=5;Nature's Lore@turn<=5;Three Visits@turn<=5;Bloom Tender@turn<=5;Arcane Signet@turn<=5;Fellwar Stone@turn<=5;Orb of Dragonkind@turn<=5;Sol Ring;Herd Heirloom@turn<=4;Fanatic of Rhonas@turn<=4;type:Dragon

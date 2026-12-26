@@ -1,0 +1,693 @@
+diff --git a/forge-ai/src/main/java/forge/ai/AiController.java b/forge-ai/src/main/java/forge/ai/AiController.java
+index 04b2eb28..71fef33c 100644
+--- a/forge-ai/src/main/java/forge/ai/AiController.java
++++ b/forge-ai/src/main/java/forge/ai/AiController.java
+@@ -521,7 +521,8 @@ public class AiController {
+     private CardCollection filterLandsToPlay(CardCollection landList) {
+         final CardCollectionView hand = player.getCardsIn(ZoneType.Hand);
+         CardCollection nonLandList = CardLists.filter(hand, CardPredicates.NON_LANDS);
+-        if (landList.size() == 1 && nonLandList.size() < 3) {
++        final boolean paidPerLand = DeckNotes.get("landtype", player) != null; // never too many lands for this deck
++        if (landList.size() == 1 && nonLandList.size() < 3 && !paidPerLand) {
+             CardCollectionView cardsInPlay = player.getCardsIn(ZoneType.Battlefield);
+             CardCollection landsInPlay = CardLists.filter(cardsInPlay, CardPredicates.LANDS);
+             CardCollection allCards = new CardCollection(player.getCardsIn(ZoneType.Graveyard));
+@@ -569,7 +570,7 @@ public class AiController {
+             lands = CardLists.filter(lands, CardPredicates.LANDS);
+             int maxCmcInHand = Aggregates.max(hand1, Card::getCMC);
+ 
+-            if (lands.size() >= Math.max(maxCmcInHand, 6)) {
++            if (lands.size() >= Math.max(maxCmcInHand, 6) && !paidPerLand) {
+                 // don't play MDFC land if other side is spell and enough lands are available
+                 if (!c.isLand() || (c.isModal() && !c.getState(CardStateName.Backside).getType().isLand())) {
+                     return false;
+@@ -1059,6 +1060,10 @@ public class AiController {
+     private AiPlayDecision canPlayAndPayForFace(final SpellAbility sa) {
+         final Card host = sa.getHostCard();
+ 
++        if (DeckNotes.mustHold(player, sa)) {
++            return AiPlayDecision.AnotherTime; // the deck's owner keeps this card for later
++        }
++
+         // the source's own {T}/{Q} first: the API AI below answers CantPlayAi for a tapped or sick tapper, and that is
+         // not "can't afford" to the discovery of the rollouts (a Samite Healer used again and again)
+         if (!ComputerUtilCost.canPaySourceStateCost(sa, player)) {
+@@ -1069,6 +1074,14 @@ public class AiController {
+             return AiPlayDecision.NeedsToPlayCriteriaNotMet;
+         }
+ 
++        if (DeckNotes.cycle(player, sa)) {
++            return ComputerUtilCost.canPayCost(sa, player, false) ? AiPlayDecision.WillPlay : AiPlayDecision.CantAfford;
++        }
++        if (!sa.usesTargeting() && DeckNotes.recycle(player, sa)) {
++            // sacrifice a land to play it again from the graveyard
++            return ComputerUtilCost.canPayCost(sa, player, false) ? AiPlayDecision.WillPlay : AiPlayDecision.CantAfford;
++        }
++
+         // this is the "heaviest" check, which also sets up targets, defines X, etc.
+         AiPlayDecision canPlay = canPlaySa(sa);
+ 
+@@ -1407,6 +1420,15 @@ public class AiController {
+ 
+     public CardCollection getCardsToDiscard(final int min, final int max, final CardCollection validCards, final SpellAbility sa) {
+         if (validCards.size() > min) {
++            final CardCollection fuel = DeckNotes.discards(player, validCards, min);
++            if (!fuel.isEmpty()) {
++                if (fuel.size() < min) {
++                    final CardCollection rest = new CardCollection(validCards);
++                    rest.removeAll(fuel);
++                    fuel.addAll(chooseCardsToDiscard(min - fuel.size(), min - fuel.size(), rest, sa));
++                }
++                return fuel;
++            }
+             // the High Tide loop keeps its Stroke of Genius, High Tide, untap spells and counterspells
+             final CardCollection tideSafe = LoopRunner.withoutTideKeys(player, validCards);
+             if (tideSafe.size() >= min && tideSafe.size() < validCards.size()) {
+@@ -2136,6 +2158,15 @@ public class AiController {
+             return null; // nothing to do before the first main phase
+         }
+ 
++        final SpellAbility landStep = DeckNotes.landStep(player);
++        if (landStep != null && !isFailedCast(landStep)) {
++            return singleSpellAbilityList(landStep); // sacrifice a land that comes straight back
++        }
++        final SpellAbility tokenStep = DeckNotes.tokenStep(player);
++        if (tokenStep != null && !isFailedCast(tokenStep)) {
++            return singleSpellAbilityList(tokenStep); // small tokens are cards
++        }
++
+         if (usesFullSimulation()) {
+             return singleSpellAbilityList(simPicker.chooseSpellAbilityToPlay(null));
+         }
+@@ -2172,7 +2203,8 @@ public class AiController {
+         }
+ 
+         CardCollection landsWannaPlay = ComputerUtilAbility.getAvailableLandsToPlay(game, player);
+-        if (landsWannaPlay != null && !landsWannaPlay.isEmpty() && flatMonteCarloActive()) {
++        if (landsWannaPlay != null && !landsWannaPlay.isEmpty() && (flatMonteCarloActive()
++                || DeckNotes.get("landtype", player) != null && player.getCardsIn(ZoneType.Battlefield).anyMatch(Card::isCommander))) {
+             // landfall: a landfall permanent the lands in play already pay for is cast first, so the land triggers it.
+             // Only a payoff the AI wants to cast goes first: the land is never held for a spell it is needed to cast
+             final List<SpellAbility> payoffs = LandfallGuard.payoffsFirst(player);
+@@ -2184,6 +2216,33 @@ public class AiController {
+                 }
+             }
+         }
++        if (landsWannaPlay != null && !landsWannaPlay.isEmpty() && ComputerUtilAbility.note("landtype", player) != null) {
++            // strategy note: the commander pays off on a land type (Deserts), so cast it before the land drop if it's
++            // affordable, keep that type back until it's out, and play that type first once it is
++            final String type = ComputerUtilAbility.note("landtype", player);
++            final boolean out = player.getCardsIn(ZoneType.Battlefield).anyMatch(Card::isCommander);
++            final boolean other = DeckNotes.otherMaker(player); // another card pays for every land: nothing to wait for
++            if (!out) {
++                final List<SpellAbility> cmd = new ArrayList<>();
++                for (final Card c : player.getCardsIn(ZoneType.Command)) {
++                    if (c.isCommander()) {
++                        for (final SpellAbility sa : c.getAllPossibleAbilities(player, true)) {
++                            if (sa.isSpell()) { cmd.add(sa); }
++                        }
++                    }
++                }
++                final SpellAbility first = cmd.isEmpty() ? null : chooseSpellAbilityToPlayFromList(cmd, false);
++                if (first != null) {
++                    return singleSpellAbilityList(first);
++                }
++            }
++            final CardCollection pick = CardLists.filter(landsWannaPlay, l -> l.getType().hasSubtype(type) == (out || other));
++            if (!pick.isEmpty()) {
++                landsWannaPlay = pick;
++            } else if (!out && !other && DeckNotes.saveLands(player)) {
++                landsWannaPlay = null;
++            }
++        }
+         if (landsWannaPlay != null) {
+             landsWannaPlay = filterLandsToPlay(landsWannaPlay);
+             if (landsWannaPlay != null && landsWannaPlay.size() > 1) {
+@@ -2608,7 +2667,7 @@ public class AiController {
+                 return true;
+             }
+             final Card h = spellAbility.getHostCard();
+-            return h != null && ((ComputerUtilCard.isCardRemAIDeck(h) && !flatMc
++            return h != null && ((ComputerUtilCard.isCardRemAIDeck(h) && !flatMc && !DeckNotes.mayUse(player, h)
+                     && !("Scapeshift".equals(h.getName()) && RampPlan.valakutAccessible(player) && RampPlan.scapeshiftLethal(player)))
+                     || ("Scapeshift".equals(h.getName()) && RampPlan.scapeshiftMustWait(player))
+                     || (ComboAssembly.deadOnArrival(player, spellAbility) && vetoed(spellAbility, "dead-on-arrival"))
+diff --git a/forge-ai/src/main/java/forge/ai/ComputerUtil.java b/forge-ai/src/main/java/forge/ai/ComputerUtil.java
+index c318fc0e..5246b467 100644
+--- a/forge-ai/src/main/java/forge/ai/ComputerUtil.java
++++ b/forge-ai/src/main/java/forge/ai/ComputerUtil.java
+@@ -608,6 +608,9 @@ public class ComputerUtil {
+ 
+     public static CardCollection chooseSacrificeType(final Player ai, String type, final SpellAbility ability, final Card target, final boolean effect, final int amount, final CardCollectionView exclude) {
+         final Card source = ability.getHostCard();
++        if (amount == 1 && DeckNotes.recycle(ai, ability)) {
++            return new CardCollection(DeckNotes.recyclable(ai));
++        }
+         boolean differentNames = false;
+         if (type.contains("+WithDifferentNames")) {
+             differentNames = true;
+@@ -995,6 +998,10 @@ public class ComputerUtil {
+             max = Math.min(max, RampPlan.scapeshiftLandsToSacrifice(ai));
+         }
+ 
++        if ("Scapeshift".equals(host.getName()) && DeckNotes.typeInLibrary(ai) >= 0) {
++            max = Math.min(max, DeckNotes.typeInLibrary(ai));
++        }
++
+         if (exceptSelf && max < remaining.size()) {
+             removedSelf = remaining.remove(host);
+         }
+@@ -1393,6 +1400,10 @@ public class ComputerUtil {
+         final Card card = sa.getHostCard();
+         final CardState cardState = card.isFaceDown() ? card.getState(CardStateName.Original) : card.getCurrentState();
+ 
++        if (DeckNotes.priority(ai, sa) > 0) {
++            return true; // the deck's owner casts this first: waiting for the second main phase lets other spells take its mana
++        }
++
+         if (card.hasSVar("PlayMain1")) {
+             if (card.getSVar("PlayMain1").equals("ALWAYS") || sa.getPayCosts().hasNoManaCost()) {
+                 return true;
+diff --git a/forge-ai/src/main/java/forge/ai/ComputerUtilAbility.java b/forge-ai/src/main/java/forge/ai/ComputerUtilAbility.java
+index 4808c582..ed94c23d 100644
+--- a/forge-ai/src/main/java/forge/ai/ComputerUtilAbility.java
++++ b/forge-ai/src/main/java/forge/ai/ComputerUtilAbility.java
+@@ -46,6 +46,11 @@ import forge.util.ComparatorUtil;
+ import forge.util.IterableUtil;
+ 
+ public class ComputerUtilAbility {
++    /** a strategy note given to one deck on the command line, or null */
++    public static String note(final String key, final Player ai) {
++        return DeckNotes.get(key, ai);
++    }
++
+     public static CardCollection getAvailableLandsToPlay(final Game game, final Player player) {
+         if (!game.getStack().isEmpty() || !game.getPhaseHandler().getPhase().isMain()) {
+             return null;
+@@ -696,11 +701,12 @@ public class ComputerUtilAbility {
+             }
+ 
+             if (source != null) {
++                p += DeckNotes.priority(ai, sa); // the order the deck's owner asked for
+                 // puts creatures in front of spells
+                 if (source.isCreature()) {
+                     p += 1;
+                 }
+-                if (ComputerUtilCard.isCardRemAIDeck(sa.getOriginalHost() != null ? sa.getOriginalHost() : source)) {
++                if (ComputerUtilCard.isCardRemAIDeck(sa.getOriginalHost() != null ? sa.getOriginalHost() : source) && !DeckNotes.mayUse(ai, source)) {
+                     p -= 10;
+                 }
+                 if (source.hasSVar("AIPriorityModifier")) {
+diff --git a/forge-ai/src/main/java/forge/ai/DeckNotes.java b/forge-ai/src/main/java/forge/ai/DeckNotes.java
+new file mode 100644
+index 00000000..ae8d1252
+--- /dev/null
++++ b/forge-ai/src/main/java/forge/ai/DeckNotes.java
+@@ -0,0 +1,356 @@
++package forge.ai;
++
++import java.nio.file.Files;
++import java.nio.file.Paths;
++import java.util.HashMap;
++import java.util.Map;
++import java.util.WeakHashMap;
++
++import forge.game.card.Card;
++import forge.game.card.CardCollection;
++import forge.game.card.CardCollectionView;
++import forge.game.card.CardLists;
++import forge.game.card.CardPredicates;
++import forge.game.player.Player;
++import forge.game.spellability.SpellAbility;
++import forge.game.zone.ZoneType;
++
++/**
++ * Strategy notes a deck's owner gives the AI, read from the file named by -Dnotes. One [deck name] block per deck:
++ *   cmdfirst=1            the commander is cast before anything else
++ *   landtype=Desert       lands of this type wait for the commander, then go first
++ *   holdx=8               X life-loss spells wait until they take this much or kill
++ *   tutor=A@cond;B;type:Desert   what searches take, first match wins (cards already in hand or in play are skipped)
++ *   hold=A@cond;B@cond    these cards are cast only while the condition is true
++ *   first=A@cond;B        these cards are cast before others
++ *   use=A;B               cards the engine marks as unusable for its AI, that it may cast anyway
++ *   keep=N:A;B;C          mulligans up to N times for one of these cards (hands need 2 to 5 lands)
++ *   setup=A;B             cards that count as "setup" in conditions
++ * Conditions, joined by commas: commander, setup, turn/mana/lands/creatures/hand/spells/yard with >= or <=, or "a|b" for either.
++ */
++public final class DeckNotes {
++    private static final Map<String, Map<String, String>> NOTES = new HashMap<>();
++    private static final Map<Player, Integer> MULLS = new WeakHashMap<>();
++    static {
++        final String f = System.getProperty("notes");
++        if (f != null) {
++            try {
++                Map<String, String> cur = null;
++                for (final String raw : Files.readAllLines(Paths.get(f))) {
++                    final String l = raw.trim();
++                    if (l.isEmpty() || l.startsWith("#")) { continue; }
++                    if (l.startsWith("[")) {
++                        cur = new HashMap<>();
++                        NOTES.put(l.substring(1, l.length() - 1), cur);
++                    } else {
++                        final int i = l.indexOf('=');
++                        cur.put(l.substring(0, i), l.substring(i + 1));
++                    }
++                }
++            } catch (final Exception e) {
++                throw new IllegalStateException("Strategy notes could not be read: " + f, e);
++            }
++        }
++    }
++
++    private DeckNotes() { }
++
++    public static String get(final String key, final Player ai) {
++        final Map<String, String> m = NOTES.get(ai.getName().substring(ai.getName().indexOf('-') + 1));
++        return m == null ? null : m.get(key);
++    }
++
++    /** null: the card is not in the list. Otherwise whether its condition is true now. */
++    private static Boolean listed(final String key, final Player ai, final String name) { return listed(key, ai, name, null); }
++    private static Boolean listed(final String key, final Player ai, final String name, final Card c) {
++        final String v = get(key, ai);
++        if (v == null) { return null; }
++        for (final String e : v.split(";")) {
++            final int at = e.indexOf('@');
++            final String n = (at < 0 ? e : e.substring(0, at)).trim();
++            if (n.equals(name) || c != null && n.startsWith("type:") && c.getType().hasSubtype(n.substring(5))) {
++                return at < 0 || test(e.substring(at + 1), ai);
++            }
++        }
++        return null;
++    }
++
++    static boolean test(final String cond, final Player ai) {
++        for (final String and : cond.split(",")) {
++            boolean ok = false;
++            for (final String or : and.split("\\|")) { ok |= one(or.trim(), ai); }
++            if (!ok) { return false; }
++        }
++        return true;
++    }
++
++    private static boolean one(final String c, final Player ai) {
++        final CardCollectionView bf = ai.getCardsIn(ZoneType.Battlefield);
++        if (c.equals("commander")) { return bf.anyMatch(Card::isCommander); }
++        if (c.equals("maker")) { return otherMaker(ai) || bf.anyMatch(Card::isCommander); }
++        if (c.equals("nomaker")) { return !otherMaker(ai) && !bf.anyMatch(Card::isCommander); }
++        if (c.equals("payoff")) { return bf.anyMatch(x -> Boolean.TRUE.equals(listed("payoffs", ai, x.getName()))); }
++        if (c.equals("missing")) { return !missing(ai).isEmpty(); }
++        if (c.equals("returnready")) { return returnReady(ai); }
++        if (c.equals("stopped")) { // an opponent's artifact or enchantment from the owner's list is in the way
++            return ai.getOpponents().getCardsIn(ZoneType.Battlefield).anyMatch(x -> Boolean.TRUE.equals(listed("stoppers", ai, x.getName())));
++        }
++        if (c.equals("setup")) { return bf.anyMatch(x -> Boolean.TRUE.equals(listed("setup", ai, x.getName()))); }
++        final boolean ge = c.contains(">=");
++        final String[] p = c.split(ge ? ">=" : "<=");
++        final int n = Integer.parseInt(p[1].trim());
++        final int v;
++        switch (p[0].trim()) {
++            case "turn": v = ai.getTurn(); break;
++            case "casts": v = ai.getCommanders().stream().mapToInt(ai::getCommanderCast).sum(); break;
++            case "mana": v = ComputerUtilMana.getAvailableManaEstimate(ai, true); break;
++            case "lands": v = ai.getLandsInPlay().size(); break;
++            case "creatures": v = ai.getCreaturesInPlay().size(); break;
++            case "hand": v = ai.getCardsIn(ZoneType.Hand).size(); break;
++            case "spells": v = CardLists.count(ai.getCardsIn(ZoneType.Hand), x -> !x.isLand() && !x.isCreature()); break;
++            case "yard": v = CardLists.count(ai.getCardsIn(ZoneType.Graveyard), x -> x.isInstant() || x.isSorcery()); break;
++            case "typeyard": v = typed(ai, ai.getCardsIn(ZoneType.Graveyard)).size(); break;
++            case "plays": v = ai.getMaxLandPlaysInfinite() ? 99 : ai.getMaxLandPlays(); break;
++            case "chain": v = chain(ai); break;
++            case "landyard": v = CardLists.count(ai.getCardsIn(ZoneType.Graveyard), CardPredicates.LANDS); break;
++            default: throw new IllegalArgumentException("Unknown condition in the strategy notes: " + c);
++        }
++        return ge ? v >= n : v <= n;
++    }
++
++    static CardCollection typed(final Player ai, final CardCollectionView from) {
++        final String t = get("landtype", ai);
++        return CardLists.filter(from, x -> t != null && x.isLand() && x.getType().hasSubtype(t));
++    }
++
++    static int drops(final Player ai) {
++        return ai.getMaxLandPlaysInfinite() ? 99 : ai.getMaxLandPlays() - ai.getLandsPlayedThisTurn();
++    }
++
++    private static boolean freeOutlet(final Player ai) {
++        return ai.getCardsIn(ZoneType.Battlefield).anyMatch(x -> Boolean.TRUE.equals(listed("outlets", ai, x.getName())));
++    }
++
++    /** how many lands of the deck's type could be played this turn if the commander were out: from the hand, from the
++     *  graveyard, and the ones in play when something can sacrifice them for free */
++    static int chain(final Player ai) {
++        int have = typed(ai, ai.getCardsIn(ZoneType.Graveyard, ZoneType.Hand)).size();
++        if (freeOutlet(ai)) { have += typed(ai, ai.getLandsInPlay()).size(); }
++        return Math.min(have, drops(ai));
++    }
++
++    /** mass=A;B: with the commander paid for, a card that returns or fetches many lands at once can still be used this turn */
++    private static boolean returnReady(final Player ai) {
++        if (ComputerUtilMana.getAvailableManaEstimate(ai, true) < 7) { return false; }
++        for (final Card c : ai.getCardsIn(ZoneType.Hand, ZoneType.Battlefield)) {
++            if (!Boolean.TRUE.equals(listed("mass", ai, c.getName()))) { continue; }
++            if (c.isInZone(ZoneType.Battlefield) != c.isCreature()) { continue; }
++            if (c.getName().equals("Scapeshift") ? typeInLibrary(ai) >= 3 : typed(ai, ai.getCardsIn(ZoneType.Graveyard)).size() >= 3) { return true; }
++        }
++        return false;
++    }
++
++    /** the deck wants lands of its type in the graveyard, once it has a few lands to work with */
++    static boolean toGraveyard(final Player ai, final Card c) {
++        final String t = get("landtype", ai);
++        return t != null && get("fillyard", ai) != null && c.isLand() && c.getType().hasSubtype(t) && ai.getLandsInPlay().size() >= 3;
++    }
++
++    /** discards: lands of the type first, they are as good in the graveyard */
++    static CardCollection discards(final Player ai, final CardCollectionView from, final int min) {
++        final CardCollection r = new CardCollection();
++        for (final Card c : from) { if (r.size() < min && toGraveyard(ai, c)) { r.add(c); } }
++        return r;
++    }
++
++    /** cycling a land of the type: a card now, and the land is played from the graveyard later */
++    static boolean cycle(final Player ai, final SpellAbility sa) {
++        if (!sa.isCycling() || sa.getHostCard() == null || !toGraveyard(ai, sa.getHostCard())) { return false; }
++        final forge.game.phase.PhaseHandler ph = ai.getGame().getPhaseHandler();
++        if (!ph.isPlayerTurn(ai) || !ph.getPhase().isMain() || !ai.getGame().getStack().isEmpty()) { return false; }
++        return test("commander", ai) || ph.is(forge.game.phase.PhaseType.MAIN2)
++                && (ai.getLandsInPlay().size() >= 4 || CardLists.count(ai.getCardsIn(ZoneType.Hand), CardPredicates.LANDS) >= 2);
++    }
++
++    /** the commander is not out and the turn has extra land drops to come: keep the lands of the type for the big turn */
++    static boolean saveLands(final Player ai) {
++        return get("fillyard", ai) != null && ai.getLandsInPlay().size() >= 5 && ai.getMaxLandPlays() >= 2 && ai.getTurn() < 8;
++    }
++
++    /** the next sacrifice in a land chain, or null: also in response to the deck's own mass return */
++    static SpellAbility landStep(final Player ai) {
++        if (get("recycle", ai) == null) { return null; }
++        for (final Card c : ai.getCardsIn(ZoneType.Battlefield)) {
++            if (!Boolean.TRUE.equals(listed("recycle", ai, c.getName()))) { continue; }
++            for (final SpellAbility sa : c.getAllPossibleAbilities(ai, true)) {
++                sa.setActivatingPlayer(ai);
++                if (sa.isManaAbility() || sa.isSpell() || !sa.isActivatedAbility() || !recycle(ai, sa)) { continue; }
++                if (sa.usesTargeting()) {
++                    sa.resetTargets();
++                    final CardCollection t = CardLists.filter(ai.getCreaturesInPlay(), sa::canTarget);
++                    if (t.isEmpty()) { continue; }
++                    sa.getTargets().add(ComputerUtilCard.getBestCreatureAI(t));
++                }
++                if (ComputerUtilCost.canPayCost(sa, ai, false)) { return sa; }
++            }
++        }
++        return null;
++    }
++
++    /** tokens=A;B: small creature tokens are spent as cards: Skullclamp on a 1/1, Baylen tapping them before they untap */
++    static SpellAbility tokenStep(final Player ai) {
++        if (get("tokens", ai) == null || !ai.getGame().getStack().isEmpty() || ai.getCardsIn(ZoneType.Library).size() < 12) { return null; }
++        final forge.game.phase.PhaseHandler ph = ai.getGame().getPhaseHandler();
++        final boolean mine = ph.isPlayerTurn(ai) && ph.getPhase().isMain() && ai.getCardsIn(ZoneType.Hand).size() <= 6;
++        final boolean before = !ph.isPlayerTurn(ai) && ph.isPlayerNextTurn(ai) && ph.is(forge.game.phase.PhaseType.END_OF_TURN);
++        if (!mine && !before) { return null; }
++        for (final Card c : ai.getCardsIn(ZoneType.Battlefield)) {
++            if (!Boolean.TRUE.equals(listed("tokens", ai, c.getName()))) { continue; }
++            for (final SpellAbility sa : c.getAllPossibleAbilities(ai, true)) {
++                sa.setActivatingPlayer(ai);
++                if (sa.isManaAbility() || sa.isSpell() || !sa.isActivatedAbility()) { continue; }
++                if (sa.isEquip() && mine) {
++                    sa.resetTargets();
++                    final CardCollection t = CardLists.filter(ai.getCreaturesInPlay(), x -> x.isToken() && x.getNetToughness() == 1
++                            && x.getNetPower() <= 2 && sa.canTarget(x));
++                    if (t.isEmpty()) { continue; }
++                    sa.getTargets().add(t.getFirst());
++                } else if (!(before && sa.getApi() == forge.game.ability.ApiType.Draw && !sa.usesTargeting())) {
++                    continue;
++                }
++                if (ComputerUtilCost.canPayCost(sa, ai, false)) { return sa; }
++            }
++        }
++        return null;
++    }
++
++    /** parts=A;B/C;D/E;F: the groups of the winning setup with nothing on the battlefield yet, in the owner's order */
++    private static java.util.List<java.util.List<String>> missing(final Player ai) {
++        final java.util.List<java.util.List<String>> r = new java.util.ArrayList<>();
++        final String v = get("parts", ai);
++        if (v == null) { return r; }
++        for (final String g : v.split("/")) {
++            final java.util.List<String> names = java.util.Arrays.asList(g.split(";"));
++            if (!ai.getCardsIn(ZoneType.Battlefield).anyMatch(x -> names.contains(x.getName()))) { r.add(names); }
++        }
++        return r;
++    }
++
++    private static boolean massOnStack(final Player ai) {
++        for (final forge.game.spellability.SpellAbilityStackInstance si : ai.getGame().getStack()) {
++            final SpellAbility s = si.getSpellAbility();
++            if (ai.equals(s.getActivatingPlayer()) && !s.isTrigger() && !s.getHostCard().getName().equals("Scapeshift")
++                    && Boolean.TRUE.equals(listed("mass", ai, s.getHostCard().getName()))) { return true; }
++        }
++        return false;
++    }
++
++    /** the owner says to keep this spell for later */
++    public static boolean mustHold(final Player ai, final SpellAbility sa) {
++        if (sa.getHostCard() == null) { return false; }
++        if (sa.isEquip() && Boolean.TRUE.equals(listed("tokens", ai, sa.getHostCard().getName())) && ai.getCreaturesInPlay().anyMatch(Card::isToken)) {
++            return true; // tokenStep puts it on the token
++        }
++        if (!sa.isSpell() && !sa.isTrigger() && !sa.isManaAbility() && !sa.isLandAbility()
++                && Boolean.FALSE.equals(listed("holdab", ai, sa.getHostCard().getName()))) { return true; }
++        return sa.isSpell() && Boolean.FALSE.equals(listed("hold", ai, sa.getHostCard().getName()));
++    }
++
++    public static boolean mayUse(final Player ai, final Card c) {
++        return Boolean.TRUE.equals(listed("use", ai, c.getName()));
++    }
++
++    public static int priority(final Player ai, final SpellAbility sa) {
++        final Card c = sa.getHostCard();
++        if (!sa.isSpell()) { return 0; }
++        if (c.isCommander() && c.isInZone(ZoneType.Command)) { return get("cmdfirst", ai) != null && test(get("cmdfirst", ai), ai) ? 40 : 0; }
++        if (missing(ai).stream().anyMatch(g -> g.contains(c.getName()))) { return 35; }
++        return Boolean.TRUE.equals(listed("first", ai, c.getName(), c)) ? 30 : 0;
++    }
++
++    /** the card a search should take, or null for no opinion */
++    public static Card tutor(final Player ai, final CardCollection from) {
++        final String v = get("tutor", ai);
++        if (v == null) { return null; }
++        for (final String e : v.split(";")) {
++            final int at = e.indexOf('@');
++            final String n = (at < 0 ? e : e.substring(0, at)).trim();
++            if (at >= 0 && !test(e.substring(at + 1), ai)) { continue; }
++            if (n.equals("parts")) { // a part of the setup that is neither in play nor in hand
++                for (final java.util.List<String> g : missing(ai)) {
++                    if (ai.getCardsIn(ZoneType.Hand).anyMatch(x -> g.contains(x.getName()))) { continue; }
++                    for (final String w : g) {
++                        final CardCollection t = CardLists.filter(from, CardPredicates.nameEquals(w));
++                        if (!t.isEmpty()) { return t.getFirst(); }
++                    }
++                }
++                continue;
++            }
++            if (n.startsWith("type:")) {
++                final CardCollection t = CardLists.filter(from, x -> x.getType().hasSubtype(n.substring(5)));
++                if (!t.isEmpty()) { return ComputerUtilCard.getBestLandAI(t); }
++                continue;
++            }
++            if (ai.getCardsIn(ZoneType.Hand, ZoneType.Battlefield).anyMatch(CardPredicates.nameEquals(n))) { continue; }
++            final CardCollection t = CardLists.filter(from, CardPredicates.nameEquals(n));
++            if (!t.isEmpty()) { return t.getFirst(); }
++        }
++        return null;
++    }
++
++    public static Card wantedInHand(final Player ai, final CardCollectionView hand) {
++        final String v = get("keep", ai);
++        if (v == null) { return null; }
++        final java.util.List<String> want = java.util.Arrays.asList(v.substring(v.indexOf(':') + 1).split(";"));
++        final CardCollection h = CardLists.filter(hand, c -> want.contains(c.getName()));
++        return h.isEmpty() ? null : h.getFirst();
++    }
++
++    /** the owner would send this hand back: it lacks the early play the deck needs */
++    public static boolean mulligan(final Player ai) {
++        final String v = get("keep", ai);
++        if (v == null) { return false; }
++        final int i = v.indexOf(':');
++        final int done = MULLS.getOrDefault(ai, 0);
++        if (done >= Integer.parseInt(v.substring(0, i))) { return false; }
++        final CardCollectionView hand = ai.getCardsIn(ZoneType.Hand);
++        final int lands = CardLists.count(hand, CardPredicates.LANDS);
++        final java.util.List<String> want = java.util.Arrays.asList(v.substring(i + 1).split(";"));
++        if (lands >= 2 && lands <= 5 && hand.anyMatch(c -> want.contains(c.getName()))) { return false; }
++        MULLS.put(ai, done + 1);
++        return true;
++    }
++
++    /** a card other than the commander that pays for lands entering is on the battlefield (makers=A;B) */
++    public static boolean otherMaker(final Player ai) {
++        return ai.getCardsIn(ZoneType.Battlefield).anyMatch(x -> Boolean.TRUE.equals(listed("makers", ai, x.getName())));
++    }
++
++    /** a tapped land of the deck's type that can be played again from the graveyard, or null */
++    static Card recyclable(final Player ai) {
++        final String t = get("landtype", ai);
++        final boolean mass = t != null && massOnStack(ai);
++        final CardCollection l = CardLists.filter(ai.getLandsInPlay(), x -> t != null && (mass || x.isTapped()) && x.getType().hasSubtype(t));
++        return l.isEmpty() ? null : l.getFirst();
++    }
++
++    /** recycle=A: with a land drop left and no land to play, give a tapped land to this card's ability, then replay it */
++    public static boolean recycle(final Player ai, final SpellAbility sa) {
++        if (sa.isSpell() || sa.isTrigger() || get("recycle", ai) == null || sa.getHostCard() == null
++                || !Boolean.TRUE.equals(listed("recycle", ai, sa.getHostCard().getName()))) { return false; }
++        final forge.game.phase.PhaseHandler ph = ai.getGame().getPhaseHandler();
++        if (test("commander", ai) && massOnStack(ai)) { return recyclable(ai) != null; } // they all come back when it resolves
++        if (!ph.isPlayerTurn(ai) || !ph.getPhase().isMain() || !ai.getGame().getStack().isEmpty() || !test("commander", ai)) { return false; }
++        // spend=A@cond: also worth it without a replay (Goblin Trenches with damage for every creature that enters)
++        if (recyclable(ai) != null && Boolean.TRUE.equals(listed("spend", ai, sa.getHostCard().getName()))) { return true; }
++        if (ai.getLandsPlayedThisTurn() >= ai.getMaxLandPlays() && !ai.getMaxLandPlaysInfinite() || recyclable(ai) == null) { return false; }
++        final CardCollection have = ComputerUtilAbility.getAvailableLandsToPlay(ai.getGame(), ai);
++        return have == null || have.isEmpty();
++    }
++
++    /** Scapeshift for a deck that is paid per land of one type: as many as the library still has of it. */
++    public static int typeInLibrary(final Player ai) {
++        final String t = get("landtype", ai);
++        return t == null ? -1 : CardLists.count(ai.getCardsIn(ZoneType.Library), x -> x.getType().hasSubtype(t));
++    }
++}
+diff --git a/forge-ai/src/main/java/forge/ai/PlayerControllerAi.java b/forge-ai/src/main/java/forge/ai/PlayerControllerAi.java
+index b74e748f..50dc4fae 100644
+--- a/forge-ai/src/main/java/forge/ai/PlayerControllerAi.java
++++ b/forge-ai/src/main/java/forge/ai/PlayerControllerAi.java
+@@ -640,7 +640,7 @@ public class PlayerControllerAi extends PlayerController {
+             toTop.addAll(topN);
+         } else {
+             for (Card c : topN) {
+-                if (ComputerUtil.scryWillMoveCardToBottomOfLibrary(player, c)) {
++                if (DeckNotes.toGraveyard(player, c) || ComputerUtil.scryWillMoveCardToBottomOfLibrary(player, c)) {
+                     toGraveyard.add(c);
+                 } else {
+                     toTop.add(c);
+@@ -911,6 +911,9 @@ public class PlayerControllerAi extends PlayerController {
+ 
+     @Override
+     public boolean mulliganKeepHand(Player firstPlayer, int cardsToReturn)  {
++        if (cardsToReturn <= 1 && DeckNotes.mulligan(player)) {
++            return false;
++        }
+         if (isBasicLandDeckVariant()) {
+             return true; // Momir Basic / MoJhoSto: the deck is all basic lands and the avatar does the work, there is nothing to mulligan for
+         }
+@@ -952,8 +955,10 @@ public class PlayerControllerAi extends PlayerController {
+     CardCollection classicMulliganBottomCards(final CardCollectionView hand, final int cardsToReturn) {
+         // TODO This is better than it was before, but still suboptimal (but fast).
+         // Maybe score a bunch of hands based on projected hand size and return the "duds"
+-        final int numLandsDesired = (player.getStartingHandSize() - cardsToReturn) / 2;
++        final Card wanted = DeckNotes.wantedInHand(player, hand); // the early play the hand was kept for
++        final int numLandsDesired = Math.max(wanted == null ? 0 : 3, (player.getStartingHandSize() - cardsToReturn) / 2);
+         final CardCollection remaining = new CardCollection(hand);
++        remaining.remove(wanted);
+         final CardCollection toReturn = new CardCollection();
+         for (int i = 0; i < cardsToReturn; i++) {
+             remaining.removeAll(toReturn);
+diff --git a/forge-ai/src/main/java/forge/ai/ability/ChangeZoneAi.java b/forge-ai/src/main/java/forge/ai/ability/ChangeZoneAi.java
+index cdd843ca..38fb3dcb 100644
+--- a/forge-ai/src/main/java/forge/ai/ability/ChangeZoneAi.java
++++ b/forge-ai/src/main/java/forge/ai/ability/ChangeZoneAi.java
+@@ -2130,6 +2130,13 @@ public class ChangeZoneAi extends SpellAbilityAi {
+         if (destination == null) {
+             return fetchList.isEmpty() ? null : ComputerUtilCard.getBestAI(fetchList);
+         }
++        if (player == decider && (ZoneType.Hand.equals(destination) || ZoneType.Battlefield.equals(destination) || ZoneType.Library.equals(destination))
++                && origin.contains(ZoneType.Library)) {
++            final Card noted = forge.ai.DeckNotes.tutor(decider, fetchList);
++            if (noted != null) {
++                return noted; // what the deck's owner searches for
++            }
++        }
+         final Card goblin = GoblinPlan.fetch(decider, sa, fetchList);
+         if (goblin != null) {
+             return goblin; // Boggart Harbinger for Conspicuous Snoop: Kiki-Jiki, then Sling-Gang Lieutenant
+diff --git a/forge-ai/src/main/java/forge/ai/ability/LifeLoseAi.java b/forge-ai/src/main/java/forge/ai/ability/LifeLoseAi.java
+index 6a2492e4..31c4be9b 100644
+--- a/forge-ai/src/main/java/forge/ai/ability/LifeLoseAi.java
++++ b/forge-ai/src/main/java/forge/ai/ability/LifeLoseAi.java
+@@ -21,6 +21,12 @@ import forge.game.spellability.SpellAbility;
+ import forge.util.collect.FCollectionView;
+ 
+ public class LifeLoseAi extends SpellAbilityAi {
++    /** strategy note for one deck: holdx=N keeps X life-loss spells until they take N life or kill someone. */
++    public static int holdX(final Player ai) {
++        final String n = forge.ai.DeckNotes.get("holdx", ai);
++        return n == null ? 0 : Integer.parseInt(n);
++    }
++
+ 
+     /**
+      * An amount that is the toughness, power or mana value of what the cost sacrifices (Catapult Captain) is 0 until the
+@@ -135,8 +141,17 @@ public class LifeLoseAi extends SpellAbilityAi {
+         if (amountStr.equals("X") && sa.getSVar(amountStr).equals("Count$xPaid")) {
+             amount = ComputerUtilCost.setMaxXValue(sa, ai, sa.isTrigger());
+         } else {
++            if (holdX(ai) > 0 && sa.isSpell() && "Count$xPaid".equals(sa.getSVar("X"))) {
++                ComputerUtilCost.setMaxXValue(sa, ai, sa.isTrigger());
++            }
+             amount = AbilityUtils.calculateAmount(source, amountStr, sa);
+         }
++        if (holdX(ai) > 0 && sa.isSpell() && "Count$xPaid".equals(sa.getSVar("X")) && amount < holdX(ai) && ai.getLife() > 10) {
++            final int amt = amount;
++            if (!getPlayers(ai, sa).anyMatch(p -> p.isOpponentOf(ai) && p.getLife() <= amt)) {
++                return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
++            }
++        }
+         if (amount <= 0) {
+             amount = sacrificedAmount(ai, sa, amountStr);
+         }
+diff --git a/forge-ai/src/main/java/forge/ai/ability/RepeatAi.java b/forge-ai/src/main/java/forge/ai/ability/RepeatAi.java
+index 4d3943b0..a24dd28d 100644
+--- a/forge-ai/src/main/java/forge/ai/ability/RepeatAi.java
++++ b/forge-ai/src/main/java/forge/ai/ability/RepeatAi.java
+@@ -36,6 +36,9 @@ public class RepeatAi extends SpellAbilityAi {
+             if (max <= 0) {
+                 return new AiAbilityDecision(0, AiPlayDecision.CantAffordX);
+             }
++            if (max < LifeLoseAi.holdX(ai) && ai.getLife() > 10) {
++                return new AiAbilityDecision(0, AiPlayDecision.CantAffordX);
++            }
+             return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
+         }
+         return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
+diff --git a/forge-ai/src/main/java/forge/ai/ability/SacrificeAi.java b/forge-ai/src/main/java/forge/ai/ability/SacrificeAi.java
+index 16486aaa..a51c87f9 100644
+--- a/forge-ai/src/main/java/forge/ai/ability/SacrificeAi.java
++++ b/forge-ai/src/main/java/forge/ai/ability/SacrificeAi.java
+@@ -30,6 +30,10 @@ public class SacrificeAi extends SpellAbilityAi {
+ 
+     @Override
+     protected AiAbilityDecision canPlay(Player ai, SpellAbility sa) {
++        if ("Scapeshift".equals(sa.getHostCard().getName()) && forge.ai.DeckNotes.mayUse(ai, sa.getHostCard())) {
++            return forge.ai.DeckNotes.typeInLibrary(ai) >= 3 ? new AiAbilityDecision(100, AiPlayDecision.WillPlay)
++                    : new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
++        }
+         return sacrificeTgtAI(ai, sa, false);
+     }
+ 
+diff --git a/forge-gui-desktop/src/main/java/forge/view/SimulateMatch.java b/forge-gui-desktop/src/main/java/forge/view/SimulateMatch.java
+index 6dcb10c4..22172920 100644
+--- a/forge-gui-desktop/src/main/java/forge/view/SimulateMatch.java
++++ b/forge-gui-desktop/src/main/java/forge/view/SimulateMatch.java
+@@ -211,7 +211,8 @@ public class SimulateMatch {
+             }
+         } else {
+             for (int iGame = 0; iGame < nGames; iGame++) {
+-                simulateSingleMatch(mc, iGame, outputGamelog);
++                Collections.shuffle(pp); // seats and the starting player are random every game
++                simulateSingleMatch(new Match(rules, pp, "Test"), iGame, outputGamelog);
+             }
+         }
+ 

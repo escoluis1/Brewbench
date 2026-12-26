@@ -1,0 +1,8 @@
+#!/bin/bash
+# usage: run.sh <games> <seed> <extra flags...> -- decks in order
+G=$1; SEED=$2; shift 2; EX=(); while [ "$1" != "--" ]; do EX+=("$1"); shift; done; shift
+unset _JAVA_OPTIONS
+: "${FORGE:?set FORGE to the forge folder}" "${POD:?set POD to the folder with the decks and notes.txt}"
+cd "$FORGE/forge-gui-desktop"
+CP="target/classes:../forge-gui/target/classes:../forge-ai/target/classes:../forge-game/target/classes:../forge-core/target/classes:$(cat "$FORGE/cp.txt")"
+exec xvfb-run -a java -Xss16m ${JX--Dnotes=$POD/notes.txt} -XX:+UseSerialGC -Xmx${MEM:-2800m} -Dio.netty.tryReflectionSetAccessible=true -Dfile.encoding=UTF-8 --add-opens java.desktop/java.beans=ALL-UNNAMED --add-opens java.desktop/javax.swing.border=ALL-UNNAMED --add-opens java.desktop/javax.swing.event=ALL-UNNAMED --add-opens java.desktop/sun.swing=ALL-UNNAMED --add-opens java.desktop/java.awt.image=ALL-UNNAMED --add-opens java.desktop/java.awt.color=ALL-UNNAMED --add-opens java.desktop/sun.awt.image=ALL-UNNAMED --add-opens java.desktop/javax.swing=ALL-UNNAMED --add-opens java.desktop/java.awt=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED --add-opens java.base/java.text=ALL-UNNAMED --add-opens java.desktop/java.awt.font=ALL-UNNAMED --add-opens java.base/jdk.internal.misc=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.math=ALL-UNNAMED --add-opens java.base/java.util.concurrent=ALL-UNNAMED --add-opens java.base/java.net=ALL-UNNAMED -cp "$CP" forge.view.Main sim -D "$POD" -d "$@" -n $G -s $SEED -f Commander "${EX[@]}"

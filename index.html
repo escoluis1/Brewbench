@@ -601,6 +601,15 @@ html.desk .list.dkl{display:grid;grid-template-columns:repeat(auto-fill,minmax(3
 html.desk .list.dkl>.item{border:1px solid var(--line);border-radius:var(--r-box);background:var(--surface);min-height:72px}
 :root.bolt.desk .list.dkl>.item{border:2px solid var(--rim);border-radius:3px;box-shadow:0 0 0 1px var(--edge),inset 1px 1px 3px #0000004d}
 :root.bolt.desk[data-c="A"] .list.dkl>.item{background:color-mix(in srgb,#1b2655 86%,transparent);border:1px solid #3b4c96;box-shadow:0 0 0 1px #0006,0 6px 22px #0007,inset 0 1px 0 #ffffff12}
+/* Simulate */
+.pkgbtn{display:block;margin:4px auto}.smres{display:flex;flex-direction:column;gap:12px;padding:12px}
+#app .smres button.smrow{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;text-align:left;border:0!important;background:none!important;box-shadow:none!important;padding:4px 0;min-height:44px}
+.smt{display:flex;justify-content:space-between;gap:10px}.smbar{position:relative;display:block;height:10px;background:var(--sunk);border-radius:var(--r-pill)}.smbar i{display:block;height:100%;background:var(--accent);border-radius:inherit}.smbar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
+.smlow{color:var(--warn)}.smul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.smq{display:flex;flex-direction:column;gap:8px;padding:12px}.smq h3{margin:0}.smg{display:flex;flex-direction:column;gap:6px}.smg+.smg{border-top:1px solid var(--line);padding-top:10px}
+.smc{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--sunk)}.smh{display:flex;align-items:center;gap:8px}.smh select{width:auto;max-width:58%}
+.smp[hidden]{display:none}.smk{flex:none;width:24px;color:var(--accent)}:root.work .smk .ico{display:inline-block!important}
+html.desk #app[data-v=simulate] .wrap{max-width:860px}
 /* packages in two columns */
 .pkgcols,.pkgg{display:contents}
 html.desk .pkgcols{display:block;columns:2 380px;column-gap:16px}
@@ -988,8 +997,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.113.1';
+const VERSION='5.114.0';
 const NEWS=[
+ ['5.114.0','Dec 26',['New Simulate tab: see how up to four of your decks do against each other over hundreds of games, and why each one wins or loses.','Tap a deck in your pod to answer nine questions about how it plays: the cards it needs in play to win, when you cast your commander, what a good opening hand has, what you search for and what you hold back. You can skip any of them.','The games aren\'t played on your phone. Copy pod and answers puts your decks and answers on the clipboard to paste into a chat with Claude, and Paste results adds the results code you get back.','Results show each deck\'s win rate next to an even share, and say when a deck was too hard for the AI to play for the number to mean much.','Packages moved: they\'re now a button at the bottom of the Decks screen.']],
  ['5.113.1','Dec 24',['In the deck tester, Smothering Tithe asks how many cards weren\'t paid for and makes that many Treasures. Rhystic Study, Mystic Remora, Esper Sentinel and Wandering Archaic have a button on the card to press when someone doesn\'t pay.','Sylvan Library lets you put both cards back, or pay 4 or 8 life to keep them. Beseech the Mirror searches, and Cultivator Colossus keeps going for as long as you have lands to put down.','Ancient Brass Dragon, Colossal Grave-Reaver, Lively Dirge, Verdurous Gearhulk, Ardenn and Codsworth do what they say too.','When more than one thing is waiting above your hand, part of the next one shows, so you know there\'s more.']],
  ['5.113.0','Dec 24',['Opponents\' turns count in the deck tester. Between your turns each of them has an upkeep, draws a card and has an end step, so Sheoldred, Nekusar, Underworld Dreams, Koma and Tendershoot Dryad do what they would at a real table, and a wheel makes everyone draw. There\'s a switch for it in the tester\'s settings.','Spells that repeat work: Primal Surge, Ad Nauseam and Tainted Pact. So do Scroll Rack, Fact or Fiction, Plumb the Forbidden, Twinflame, Saw in Half and Approach of the Second Sun.','Snapcaster Mage and Past in Flames give flashback for the turn, Emry and Conduit of Worlds cast from your graveyard, and Mirage Mirror and Shifting Woodland go back to themselves when the turn ends.','Counters move the way they should with The Ozolith, Resourceful Defense and Deepglow Skate. A flying counter gives flying, and the same goes for the other ability counters.','Cards with a limit that changes now check it, like Kodama of the East Tree, Loot, Alesha and Buster Sword. Chapters with names, like on the Final Fantasy summons, are read too.','An older message no longer covers the buttons of a pop-up in the tester.']],
  ['5.112.3','Dec 24',['Behind the scenes: one of the app\'s own checks was corrected.']],
@@ -1653,14 +1663,14 @@ try{matchMedia('(orientation:landscape)').addEventListener('change',()=>{sideChe
 function applyLook(){applyDevice();const w=S.look==='work';const b=S.look!=='plain'&&!w;{const fk=w?'none':b?'old':'plain';needFonts(fk);try{localStorage.setItem('bb.fonts',fk)}catch(e){}}const r=document.documentElement;r.classList.toggle('work',w);if(w){if(!UI.realTitle)UI.realTitle=document.title;document.title='Inventory.xlsx'}else if(UI.realTitle){document.title=UI.realTitle;UI.realTitle=''}{const fi=document.querySelector('link[rel=icon]');if(fi)fi.href=w?"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23217346'/%3E%3Cpath d='M3 4h10M3 8h10M3 12h10M8 4v8' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E":'icon-256.png'}r.classList.toggle('bolt',b);r.classList.toggle('drift',b&&S.drift!==false);r.classList.toggle('oldtext',b&&!!S.oldText);r.dataset.c=LOOKS[S.look]?S.look:S.look==='A'?'A':'R';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=w?'#217346':b?getComputedStyle(r).getPropertyValue('--theme').trim()||'#5e1a1e':'#12181a'}
 const LOOKS={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'};
 const lookKind=()=>S.look==='plain'?'plain':S.look==='work'?'work':S.look==='A'?'A':'frame';
-function route(){if(!S)return;if(!DSNAP._i){DSNAP={_i:1};for(const d of S.decks)DSNAP[d.id]=snapOf(d)}applyLook();if(UI.sel&&(location.hash!=='#deck'||UI.selDeck!==UI.deck))selEnd(true);const h=location.hash.slice(1)||'decks';const v=['decks','deck','packages','collection','play','setup','trade'].includes(h)?h:'decks';
+function route(){if(!S)return;if(!DSNAP._i){DSNAP={_i:1};for(const d of S.decks)DSNAP[d.id]=snapOf(d)}applyLook();if(UI.sel&&(location.hash!=='#deck'||UI.selDeck!==UI.deck))selEnd(true);const h=location.hash.slice(1)||'decks';const v=['decks','deck','packages','simulate','collection','play','setup','trade'].includes(h)?h:'decks';
   if(v==='deck'&&!deck()){location.hash='decks';return}
-  $('#tabs').innerHTML=[['decks','Decks'],['packages','Packages'],['collection','Collection'],['play','Play'],['setup','Setup']].map(([k,l])=>{const on=v===k||(v==='deck'&&k==='decks')||(v==='trade'&&k==='collection');return`<a href="#${k}" class="${on?'on':''}"${on?' aria-current="page"':''}><span class="tw" aria-hidden="true"><svg viewBox="0 0 24 24">${TABIC[k]}</svg></span><b>${l}</b></a>`}).join('');
-  $('#app').dataset.v=v;({decks:vDecks,deck:vDeck,packages:vPkgs,collection:vColl,play:vPlay,setup:vSetup,trade:vTrade})[v]();}
+  $('#tabs').innerHTML=[['decks','Decks'],['simulate','Simulate'],['collection','Collection'],['play','Play'],['setup','Setup']].map(([k,l])=>{const on=v===k||((v==='deck'||v==='packages')&&k==='decks')||(v==='trade'&&k==='collection');return`<a href="#${k}" class="${on?'on':''}"${on?' aria-current="page"':''}><span class="tw" aria-hidden="true"><svg viewBox="0 0 24 24">${TABIC[k]}</svg></span><b>${l}</b></a>`}).join('');
+  $('#app').dataset.v=v;({decks:vDecks,deck:vDeck,packages:vPkgs,simulate:vSim,collection:vColl,play:vPlay,setup:vSetup,trade:vTrade})[v]();}
 const rerender=()=>route();
 /* line icons for the tab bar; they take the tab's color in every look */
 const TABIC={decks:'<rect x="8.5" y="3" width="11" height="15" rx="2"/><path d="M5.5 6.5v11.5a3 3 0 0 0 3 3h7.5"/>',
-  packages:'<path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
+  simulate:'<path d="M4 20.5h16M7 17v-4.5M12 17V5M17 17V9.5"/>',
   collection:'<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 12h17"/>',
   play:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.4"/><circle cx="15" cy="9" r="1.4"/><circle cx="9" cy="15" r="1.4"/><circle cx="15" cy="15" r="1.4"/>',
   setup:'<path d="M4 7.5h9M17.5 7.5H20M4 16.5h2.5M11 16.5h9"/><circle cx="15.2" cy="7.5" r="2.3"/><circle cx="8.8" cy="16.5" r="2.3"/>'};
@@ -1686,7 +1696,7 @@ function vDecks(){
      <span class="dkart">${d.cmd.length?d.cmd.slice(0,2).map(n=>{const im=dImg(d,n,'art_crop');return im?`<img src="${esc(im)}" alt="" loading="lazy">`:`<i>${esc(n[0])}</i>`}).join(''):'<i>?</i>'}</span>
      <span class="name" style="min-width:0"><b>${esc(d.name)}</b><br><span class="muted small dkc">${esc((d.cmd.length>1?d.cmd.map(shortCmd):d.cmd.map(n=>n.split(' // ')[0])).join(' + ')||'No commander yet')}</span>
       <span class="dkm">${WUBRG.length?`<span class="pips">${WUBRG.map(c=>`<span class="pip ${c}">${c}</span>`).join('')}</span>`:d.cmd.length?'<span class="pips"><span class="pip">C</span></span>':''}${(S.deckTab||'all')==='all'&&dStatus(d)==='draft'?'<span class="pill plain">'+ico('edit')+'In progress</span>':''}${br?`<span class="pill plain">B${br} ${BRACKETS[br]}</span>`:''}${(d.vars||[]).length?`<span class="pill plain">${d.vars.length+1} versions${d.av?' · '+esc(vName(d,d.av)):''}</span>`:''}<span class="small muted num">${total(d)}/100${st.gs.length?` · ${st.gs.length} game${st.gs.length===1?'':'s'} · ${st.w}W`:''}</span></span></span>
-     </button><button data-act="deckActs" data-id="${d.id}" aria-label="Options for ${esc(d.name)}" style="font-weight:700;letter-spacing:.1em">⋯</button></div>`}).join('')}</div>`:'')+(S.decks.length?'':`<div class="empty">No decks yet. Tap <b>New deck</b>, pick your commander, then choose the themes it is built around.</div>`))+((S.trash||[]).length?`<button class="ghost small" style="margin:8px auto;display:block" data-act="trashOpen">${ico('trash')}Recently deleted (${S.trash.length})</button>`:''));
+     </button><button data-act="deckActs" data-id="${d.id}" aria-label="Options for ${esc(d.name)}" style="font-weight:700;letter-spacing:.1em">⋯</button></div>`}).join('')}</div>`:'')+(S.decks.length?'':`<div class="empty">No decks yet. Tap <b>New deck</b>, pick your commander, then choose the themes it is built around.</div>`))+`<button class="pkgbtn" data-act="pkgOpen">${ico('box')}Packages</button>`+((S.trash||[]).length?`<button class="ghost small" style="margin:8px auto;display:block" data-act="trashOpen">${ico('trash')}Recently deleted (${S.trash.length})</button>`:''));
 }
 
 /* themes that can be added to a deck as sections: [name, target, Scryfall search, pattern that suggests it from the commander's text] */
@@ -2446,7 +2456,7 @@ function secHtml(d,s){
 const pkgGroups=()=>{const m=new Map();S.packages.forEach(p=>{const g=(p.group||'').trim();if(!m.has(g))m.set(g,[]);m.get(g).push(p)});
   return[...m.entries()].map(([g,ps])=>[g,ps.slice().sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}))]).sort((a,b)=>!a[0]-!b[0]||a[0].localeCompare(b[0]))};
 function vPkgs(){
-  page('<h1>Packages</h1>','<button data-act="finderNew" data-view="1">'+ico('findtext')+'Card finder</button><button class="pri" data-act="newPkg" aria-label="New package">'+ico('plus')+'New<span class="wideonly"> package</span></button>',`
+  page('<button class="ghost" data-act="goDecks" aria-label="Back to Decks">‹</button><h1>Packages</h1>','<button data-act="finderNew" data-view="1">'+ico('findtext')+'Card finder</button><button class="pri" data-act="newPkg" aria-label="New package">'+ico('plus')+'New<span class="wideonly"> package</span></button>',`
    <p class="muted small" style="margin:0">A package is a group of cards you can drop into any deck section with <b>Fill</b>. Scryfall packages run a saved search in your commander's colors. Custom packages are your own picks.</p>
    ${S.packages.length?'<div class="pkgcols">'+pkgGroups().map(([g,ps])=>`<div class="pkgg">${g?`<h2>${esc(g)}</h2>`:pkgGroups().length>1?'<h2>Other</h2>':''}<div class="list">${ps.map(p=>`<button class="item" data-act="editPkg" data-id="${p.id}"><span class="name" style="white-space:normal"><b>${esc(p.name)}</b><br><span class="muted small">${p.type==='scryfall'?'Scryfall · '+pkgSay(p):'Custom · '+p.cards.length+' card'+(p.cards.length===1?'':'s')}</span>${p.type!=='scryfall'&&p.cards.length?`<span class="pkch">${p.cards.slice(0,5).map(n=>`<span class="chip">${esc(n)}</span>`).join('')}${p.cards.length>5?`<span class="muted small">+${p.cards.length-5} more</span>`:''}</span>`:''}</span><span class="muted">›</span></button>`).join('')}</div></div>`).join('')+'</div>':'<div class="empty">No packages yet.</div>'}`);
 }
@@ -7229,6 +7239,111 @@ function unZoom(){const v=window.visualViewport;if(!v||v.scale<=1.01)return;cons
 function fitVV(){unZoom();const v=window.visualViewport;if(!v)return;const r=document.documentElement.style;r.setProperty('--vh',v.height+'px');r.setProperty('--vt',v.offsetTop+'px')}
 try{if(window.visualViewport){visualViewport.addEventListener('scroll',fitVV);fitVV()}}catch(e){}
 try{if(window.visualViewport)visualViewport.addEventListener('resize',()=>{fitVV();const open=visualViewport.height<window.innerHeight*.8;document.body.classList.toggle('kb',open&&isField(document.activeElement));if(open)setTimeout(()=>keepInView(document.activeElement),30);if(!open)window.scrollTo(window.scrollX,window.scrollY)})}catch(e){}
+/* ---- Simulate: questions about each deck, a pod to copy out, and results pasted back in. The games are played outside the app ----
+   d.simA: a deck's answers. S.simPod: the chosen decks. S.simN: games to ask for. S.simRes: results, newest first */
+const SM_CMD=[['asap','As soon as I can'],['ready','When I can use them right away'],['late','Late, to finish'],['rare','Rarely']];
+const SM_MULL=[[0,'Not for this'],[1,'Once'],[2,'To six cards'],[3,'To five cards']];
+const SM_WAIT=[['cmd','My commander is out'],['mana','I have enough mana'],['team','I have enough creatures'],['setup','My setup is in play'],['kill','It can knock someone out']];
+const SM_GR=['e.g. Land drops','e.g. Finishers','e.g. Multipliers','e.g. Protection'];
+const smDeck=id=>S.decks.find(d=>d.id===id);
+const smAns=d=>{const a=d.simA=d.simA&&typeof d.simA==='object'?d.simA:{};if(!Array.isArray(a.parts))a.parts=[];a.seek=a.seek||{};return a};
+/* cards that have left the deck stop counting, but come back if the card does */
+const smIn=(d,l)=>(Array.isArray(l)?l:[]).filter(n=>inDeck(d,n));
+const smSay=a=>[a.parts.some(p=>p.cards.length),a.cmd,(a.keep||[]).length,(a.first||[]).length,['early','late','stuck'].some(k=>(a.seek[k]||[]).length),(a.hold||[]).length,(a.alt||[]).length,a.turn||a.stops,a.note];
+const smDone=d=>smSay(smAns(d)).filter(Boolean).length;
+const smPod=()=>(S.simPod||[]).filter(smDeck).slice(0,4);
+/* the list a question keeps its cards in: "keep", "seek.early", "parts.0" */
+function smList(d,k){const a=smAns(d);const[p,q]=k.split('.');if(p==='parts')return(a.parts[+q]=a.parts[+q]||{name:'',cards:[]}).cards;if(p==='seek')return a.seek[q]=a.seek[q]||[];return a[p]=a[p]||[]}
+function vSim(){const pod=smPod();const N=S.simN||200;const res=S.simRes||[];
+  page('<h1>Simulate</h1>','<button data-act="smPaste">'+ico('paste')+'Paste results</button>',`
+   <p class="muted small" style="margin:0">See how your decks do against each other over hundreds of games, and why they win or lose. The games aren't played on this device: copy your pod, paste it into your chat with Claude, then paste the results code back here.</p>
+   <h2>Your pod</h2>
+   ${pod.length?`<div class="list">${pod.map(id=>{const d=smDeck(id);const k=smDone(d),t=total(d);return`<button class="item" data-act="smQ" data-id="${esc(id)}"><span class="name" style="white-space:normal"><b>${esc(d.name)}</b><br><span class="muted small">${k?k+' of 9 questions answered':'No questions answered yet'}${t!==100?` · ${t} of 100 cards`:''}</span></span><span class="muted">›</span></button>`}).join('')}</div>`:'<div class="empty">Choose the decks that sit at the table, up to four.</div>'}
+   <div class="row wrapf"><button class="grow" data-act="smPodPick">${ico('layers')}${pod.length?'Change decks':'Choose decks'}</button></div>
+   ${pod.length?`<p class="muted small" style="margin:0">Tap a deck to answer its questions. The first one matters most, and you can skip any of them.</p>
+   <div class="row wrapf"><span class="small grow">Games to play</span><span class="chips">${[100,200,400].map(v=>`<button class="chip ${N===v?'on':''}" aria-pressed="${N===v}" data-act="smN" data-v="${v}">${v}</button>`).join('')}</span></div>
+   <button class="pri" data-act="smCopy">${ico('copy')}Copy pod and answers</button>`:''}
+   <h2>Results</h2>
+   ${res.length?res.map(smResHtml).join(''):'<div class="empty">No results yet. When you have a results code, tap <b>Paste results</b>.</div>'}`)}
+const smPct=(w,n)=>n?Math.round(100*w/n):0;
+const smErr=(w,n)=>{const p=n?w/n:0;return n?Math.max(1,Math.round(196*Math.sqrt(p*(1-p)/n))):0};
+const smDate=s=>{const d=new Date(s+'T12:00:00');return isNaN(d)?s:d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})};
+function smResHtml(r){const even=100/r.decks.length;
+  return`<section class="secbox smres"><div class="row"><b class="grow">${esc(smDate(r.date))} · ${r.games} games</b><button class="sm" data-act="smDelAsk" data-id="${esc(r.id)}" aria-label="Delete these results">Delete</button></div>
+   ${r.decks.map((x,i)=>{const p=smPct(x.w,r.games);return`<button class="smrow" data-act="smWhy" data-id="${esc(r.id)}" data-i="${i}"><span class="smt"><b>${esc(x.n)}</b><b class="num">${p}%</b></span><span class="smbar"><i style="width:${Math.min(100,p)}%"></i><u style="left:${even}%"></u></span>${x.low?'<span class="small smlow">Hard for the AI to play</span>':''}</button>`}).join('')}
+   <p class="muted small" style="margin:0">The mark is an even share, ${Math.round(even)}%. Tap a deck to see why it won or lost.</p></section>`}
+function smWhy(r,i){const x=r.decks[i];const li=l=>`<ul class="smul">${l.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+  sheet(x.n,`<div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="stat"><b class="num">${smPct(x.w,r.games)}%</b><span>Win rate, give or take ${smErr(x.w,r.games)}</span></div><div class="stat"><b class="num">${x.w} of ${r.games}</b><span>Games won</span></div></div>
+   ${x.low?`<p class="secbox smlow" style="margin:0"><b>Hard for the AI to play.</b> It rarely pulled off this deck's plan, so the win rate says more about the AI than the deck.</p>`:''}
+   ${x.setup!=null?`<p style="margin:0">The winning setup was in play by turn 8 in <b>${x.setup} of ${r.games}</b> games.</p>`:''}
+   ${x.why.length?'<h3>Why it won</h3>'+li(x.why):''}${x.lost.length?'<h3>Why it lost</h3>'+li(x.lost):''}
+   ${r.note?`<p class="muted small" style="margin:0">${esc(r.note)}</p>`:''}`)}
+/* the questions */
+function smQOpen(id,st){const d=smDeck(id);if(!d)return;UI.smD=id;const a=smAns(d);
+  const chips=(k,none)=>{const l=smIn(d,smList(d,k));return`<div class="chips">${l.map(n=>`<span class="chip smc">${esc(frontOf(n))}</span>`).join('')}<button class="chip" data-act="smPick" data-k="${k}">${ico(l.length?'edit':'plus')}${l.length?'Change':none||'Choose cards'}</button></div>`};
+  const opts=(k,list,cur)=>`<div class="chips">${list.map(([v,l])=>`<button class="chip ${cur===v?'on':''}" aria-pressed="${cur===v}" data-act="smSet" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const q=(n,t,sub,body)=>`<section class="secbox smq"><h3>${n}. ${t}</h3>${sub?`<p class="muted small" style="margin:0">${sub}</p>`:''}${body}</section>`;
+  if(!a.parts.length)a.parts.push({name:'',cards:[]});const hold=(a.hold||[]).filter(h=>h&&inDeck(d,h.n));
+  sheet('Questions: '+d.name,
+   q(1,'What does your deck need in play to win?','Put the cards in groups. One card from each group should be enough.',a.parts.map((p,i)=>`<div class="smg"><input data-sm="part" data-i="${i}" value="${esc(p.name)}" placeholder="${SM_GR[i]||'Group name'}" aria-label="Name of group ${i+1}" autocomplete="off">${chips('parts.'+i)}</div>`).join('')+(a.parts.length<4?`<div><button class="sm" data-act="smPart">+ Another group</button></div>`:''))
+   +q(2,'When do you cast your commander?','',opts('cmd',SM_CMD,a.cmd))
+   +q(3,'What does an opening hand need?','Any one of these cards is enough to keep the hand.',chips('keep')+`<p class="small" style="margin:4px 0 0">How far would you mulligan for it?</p>`+opts('mull',SM_MULL,a.mull))
+   +q(4,'What do you want to play in the first three turns?','Pick them in the order you want them.',chips('first'))
+   +q(5,'What do you search for?','For decks with cards that search the library.',[['early','Early in the game'],['late','Later'],['stuck','When something is stopping you']].map(([k,l])=>`<div class="smg"><b class="small">${l}</b>${chips('seek.'+k)}</div>`).join(''))
+   +q(6,'Which cards do you hold back, and until when?','',hold.map(h=>`<div class="smh"><span class="grow">${esc(frontOf(h.n))}</span><select data-sm="wait" data-n="${esc(h.n)}" aria-label="Hold ${esc(h.n)} until">${SM_WAIT.map(([v,l])=>`<option value="${v}"${h.w===v?' selected':''}>${l}</option>`).join('')}</select></div>`).join('')+`<div class="chips"><button class="chip" data-act="smPick" data-k="hold">${ico(hold.length?'edit':'plus')}${hold.length?'Change':'Choose cards'}</button></div>`)
+   +q(7,'If your commander keeps getting removed, what else can win?','',chips('alt'))
+   +q(8,'What turn do you usually win, and what stops you?','This checks whether the results are believable.',`<select data-sm="turn" aria-label="Turn you usually win"><option value="">Choose a turn</option>${[3,4,5,6,7,8,9,10,11,12].map(v=>`<option value="${v}"${+a.turn===v?' selected':''}>Turn ${v}${v===12?' or later':''}</option>`).join('')}</select><input data-sm="stops" value="${esc(a.stops||'')}" placeholder="e.g. Board wipes, losing my commander" aria-label="What stops you" autocomplete="off">`)
+   +q(9,'What would someone borrowing this deck get wrong?','In your own words.',`<textarea data-sm="note" style="min-height:96px" aria-label="What someone borrowing this deck would get wrong">${esc(a.note||'')}</textarea>`)
+   ,'<button class="pri" style="width:100%" data-act="smDone">Done</button>');
+  if(st!=null){const b=$('#sheet .body');if(b)b.scrollTop=st}}
+const SM_PT={keep:'What an opening hand needs',first:'First three turns',hold:'Cards to hold back',alt:'What else can win','seek.early':'Search for early','seek.late':'Search for later','seek.stuck':'Search for when stopped'};
+function smPickOpen(k){const d=smDeck(UI.smD);if(!d)return;UI.smK=k;const at=smPicked(d,k);const rows=[...new Set(main(d).map(c=>c.n))].filter(n=>!isBasic(n)).sort((a,b)=>pureLand(a)-pureLand(b)||frontOf(a).localeCompare(frontOf(b)));
+  sheet(SM_PT[k]||'Cards in this group',`<input type="search" id="smF" placeholder="Find a card in this deck" aria-label="Find a card in this deck" autocomplete="off"><div class="list" id="smL">${rows.map(n=>`<button class="item smp" data-act="smTog" data-n="${esc(n)}" aria-pressed="${at.includes(n)}"><span class="name">${esc(n)}</span><span class="smk">${at.includes(n)?ico('check'):''}</span></button>`).join('')}</div>`,`<button class="pri" style="width:100%" data-act="smBack">Done${at.length?' · '+at.length+' chosen':''}</button>`)}
+const smPicked=(d,k)=>{const l=smList(d,k);return smIn(d,k==='hold'?l.map(h=>h.n):l)};
+/* what gets copied: plain text, so it can be read and checked before it's sent */
+function smText(){const pod=smPod().map(smDeck);const j=l=>l.map(n=>n).join('; ');
+  return['Bolt the Bird pod: '+(S.simN||200)+' games','Simulate these decks with the answers below and send back a results code.','',...pod.flatMap(d=>{const a=smAns(d);const L=k=>smPicked(d,k);const out=['=== '+d.name,'Commander: '+j(d.cmd)];if(d.bracket)out.push('Bracket: '+d.bracket);
+    const say=(k,v)=>{if(v)out.push(k+': '+String(v).replace(/\s+/g,' ').trim())};
+    say('Winning setup',a.parts.map((p,i)=>{const l=smIn(d,p.cards);return l.length?(p.name.trim()||'Group '+(i+1))+' = '+j(l):''}).filter(Boolean).join(' | '));
+    say('Cast commander',(SM_CMD.find(x=>x[0]===a.cmd)||[])[1]);say('Opening hand needs',j(L('keep')));if(L('keep').length)say('Mulligan',(SM_MULL.find(x=>x[0]===a.mull)||[])[1]);
+    say('First three turns',j(L('first')));say('Search early',j(L('seek.early')));say('Search later',j(L('seek.late')));say('Search when stopped',j(L('seek.stuck')));
+    say('Hold back',(a.hold||[]).filter(h=>inDeck(d,h.n)).map(h=>h.n+' = '+(SM_WAIT.find(x=>x[0]===h.w)||SM_WAIT[0])[1]).join('; '));say('What else can win',j(L('alt')));say('Usually wins on turn',a.turn);say('What stops it',a.stops);say('Easy to get wrong',a.note);
+    out.push('Cards:',...main(d).map(c=>c.q+' '+c.n),'');return out})].join('\n')}
+/* a results code is JSON; everything in it is checked and cut to size before it's kept */
+function smRead(txt){const i=txt.indexOf('{'),k=txt.lastIndexOf('}');if(i<0||k<i)return null;let j;try{j=JSON.parse(txt.slice(i,k+1))}catch(e){return null}
+  if(!j||j.btb!=='sim')return null;const s=(v,n)=>String(v??'').slice(0,n);const L=(l,n,m)=>(Array.isArray(l)?l:[]).filter(x=>typeof x==='string').slice(0,n).map(x=>s(x,m));const num=v=>Math.max(0,Math.floor(+v)||0);
+  const games=num(j.games);const decks=(Array.isArray(j.decks)?j.decks:[]).filter(x=>x&&x.n).slice(0,6).map(x=>({n:s(x.n,80),w:Math.min(games,num(x.w)),why:L(x.why,6,240),lost:L(x.lost,6,240),low:x.low?1:0,...(x.setup!=null?{setup:Math.min(games,num(x.setup))}:{})})).sort((a,b)=>b.w-a.w);
+  const res=games&&decks.length>1?{id:s(j.id||uid(),40),date:s(j.date,10),games,note:s(j.note,300),decks}:null;
+  const ans=(Array.isArray(j.answers)?j.answers:[]).filter(x=>x&&x.c&&x.a&&typeof x.a==='object').slice(0,8).map(({c,a})=>({c:s(c,120),a:{parts:(Array.isArray(a.parts)?a.parts:[]).filter(Boolean).slice(0,4).map(p=>({name:s(p.name,40),cards:L(p.cards,40,120)})),cmd:SM_CMD.some(x=>x[0]===a.cmd)?a.cmd:'',keep:L(a.keep,40,120),mull:SM_MULL.some(x=>x[0]===a.mull)?a.mull:undefined,first:L(a.first,40,120),seek:{early:L((a.seek||{}).early,20,120),late:L((a.seek||{}).late,20,120),stuck:L((a.seek||{}).stuck,20,120)},hold:(Array.isArray(a.hold)?a.hold:[]).filter(h=>h&&h.n).slice(0,30).map(h=>({n:s(h.n,120),w:SM_WAIT.some(x=>x[0]===h.w)?h.w:'cmd'})),alt:L(a.alt,20,120),turn:num(a.turn)||'',stops:s(a.stops,200),note:s(a.note,1000)}}));
+  return res||ans.length?{res,ans}:null}
+Object.assign(A,{
+  pkgOpen(){location.hash='packages'},goDecks(){location.hash='decks'},
+  smPodPick(){const pod=smPod();const ds=S.decks.filter(d=>dStatus(d)!=='retired'||pod.includes(d.id));sheet('Choose up to four decks',ds.length?`<div class="list">${ds.map(d=>`<button class="item smp" data-act="smPodTog" data-id="${esc(d.id)}" aria-pressed="${pod.includes(d.id)}"><span class="name" style="white-space:normal"><b>${esc(d.name)}</b><br><span class="muted small">${esc(d.cmd.map(frontOf).join(' + ')||'No commander yet')} · ${total(d)} of 100 cards</span></span><span class="smk">${pod.includes(d.id)?ico('check'):''}</span></button>`).join('')}</div>`:'<div class="empty">You have no decks yet. Make or import one on the Decks tab first.</div>','<button class="pri" style="width:100%" data-act="smDone">Done</button>')},
+  smPodTog(e){const pod=smPod();const id=e.dataset.id;if(pod.includes(id))S.simPod=pod.filter(x=>x!==id);else if(pod.length>=4){toast('Four decks is a full table. Take one out first.');return}else S.simPod=[...pod,id];save();A.smPodPick()},
+  smN(e){S.simN=+e.dataset.v;save();rerender()},
+  smQ(e){smQOpen(e.dataset.id,0)},
+  smDone(){closeSheet();rerender()},
+  smPart(){const d=smDeck(UI.smD);if(!d)return;const a=smAns(d);if(a.parts.length<4)a.parts.push({name:'',cards:[]});save();smQOpen(d.id)},
+  smSet(e){const d=smDeck(UI.smD);if(!d)return;const a=smAns(d);const k=e.dataset.k;const v=k==='mull'?+e.dataset.v:e.dataset.v;if(a[k]===v)delete a[k];else a[k]=v;save();smQOpen(d.id)},
+  smPick(e){const b=$('#sheet .body');UI.smSt=b?b.scrollTop:0;smPickOpen(e.dataset.k)},
+  smTog(e){const d=smDeck(UI.smD);if(!d)return;const n=e.dataset.n,k=UI.smK;const l=smList(d,k);const at=k==='hold'?l.findIndex(h=>h.n===n):l.indexOf(n);if(at>=0)l.splice(at,1);else l.push(k==='hold'?{n,w:'cmd'}:n);save();
+    const on=at<0;e.setAttribute('aria-pressed',on);$('.smk',e).innerHTML=on?ico('check'):'';const c=smPicked(d,k).length;const b=$('#sheet [data-act=smBack]');if(b)b.textContent='Done'+(c?' · '+c+' chosen':'')},
+  smBack(){smQOpen(UI.smD,UI.smSt||0)},
+  smCopy(){const pod=smPod();if(pod.length<2){toast('Choose at least two decks first');return}const none=pod.map(smDeck).filter(d=>!d.cmd.length);if(none.length){toast(none[0].name+' needs a commander first');return}copyNow(smText());toast('Copied. Paste it into your chat with Claude.')},
+  smPaste(){sheet('Paste results',`<p class="muted small" style="margin:0">Paste the whole results code. It adds the results here, and fills in the questions for decks you haven't answered yet.</p><textarea id="smT" aria-label="Results code" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p id="smE" class="small" role="alert" style="margin:0;color:var(--warn)" hidden></p><button class="pri" data-act="smPasteGo">Add results</button>`)},
+  smPasteGo(){const r=smRead($('#smT').value);if(!r){const e=$('#smE');e.hidden=false;e.textContent='That isn\'t a complete results code. Copy all of it, from the first { to the last }, and paste it again.';return}
+    if(r.res)S.simRes=[r.res,...(S.simRes||[]).filter(x=>x.id!==r.res.id)].slice(0,20);
+    const got=[];r.ans.forEach(({c,a})=>S.decks.forEach(d=>{if(got.includes(d.id)||!d.cmd.some(n=>n===c||frontOf(n)===frontOf(c))||smDone(d))return;d.simA=JSON.parse(JSON.stringify(a));got.push(d.id)}));
+    if(got.length&&!smPod().length&&got.length<=4)S.simPod=got;save();closeSheet();rerender();toast((r.res?'Results added.':'')+(got.length?` Filled in the questions for ${got.length} deck${got.length===1?'':'s'}.`:r.res?'':'Those decks already have answers, so nothing changed.'))},
+  smWhy(e){const r=(S.simRes||[]).find(x=>x.id===e.dataset.id);if(r)smWhy(r,+e.dataset.i)},
+  smDelAsk(e){confirmSheet('Delete these results','Your decks and answers stay.','smDel" data-id="'+esc(e.dataset.id),'Delete results')},
+  smDel(e){S.simRes=(S.simRes||[]).filter(x=>x.id!==e.dataset.id);save();closeSheet();rerender();toast('Results deleted')}
+});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target&&ev.target.id==='smF')ev.target.blur()});
+document.addEventListener('input',ev=>{const t=ev.target;if(!t)return;
+  if(t.id==='smF'){const q=t.value.trim().toLowerCase();document.querySelectorAll('#smL .smp').forEach(b=>{b.hidden=!!q&&!b.dataset.n.toLowerCase().includes(q)});return}
+  const k=t.dataset&&t.dataset.sm;const d=k&&smDeck(UI.smD);if(!d)return;const a=smAns(d);
+  if(k==='part'){if(a.parts[+t.dataset.i])a.parts[+t.dataset.i].name=t.value}else if(k==='wait'){const h=(a.hold||[]).find(x=>x.n===t.dataset.n);if(h)h.w=t.value}else a[k]=t.value;save()});
 load().then(()=>{if(/#friend=/i.test(location.hash))setTimeout(()=>window.dispatchEvent(new HashChangeEvent('hashchange')),600);route();hydrate();tResume();if(S.cloudUser){CL.state='loading';fbLoad().catch(e=>{CL.state='error';CL.err=cloudErr({code:'unavailable'});cloudRefresh()})}try{if(hasData()&&navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}});
 </script>
 </body>
