@@ -1,0 +1,16 @@
+{
+  "name": "Bolt the Bird",
+  "short_name": "Bolt the Bird",
+  "description": "Commander decks, collection and games",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#161b28",
+  "theme_color": "#161b28",
+  "icons": [
+    { "src": "app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1453,6 +1453,25 @@ check('Player card: styles, the back, badges, stats, moving the picture, a new-b
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('Get the app: steps on iPhone, Install elsewhere, and a friend code that reaches the new icon', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => { const o = {}; const q = x => document.querySelector(x), hit = x => q(x).click(); const wait = async f => { for (let i = 0; i < 60 && !f(); i++) await new Promise(r => setTimeout(r, 50)); return !!f() }; fbLoad = async () => { throw new Error('offline') };
+    o.man = !!q('link[rel=manifest]'); location.hash = 'decks'; route(); hit('.instb [data-act=instOpen]'); o.steps = [sheet.last, document.querySelectorAll('.inst li').length, /already have decks here/.test(q('#sheet').innerText)]; closeSheet();
+    hit('[data-act=instNo]'); o.gone = !q('.instb') && !('instNo' in JSON.parse(cloudPayload())); location.hash = 'setup'; route(); o.setup = !!q('[data-act=instOpen]');
+    history.replaceState(null, '', location.pathname + '#friend=ABCD23'); window.dispatchEvent(new HashChangeEvent('hashchange')); o.link = await wait(() => sheet.last === 'Add your friend' && q('.inst')) && [location.search, location.hash, q('#sheet').innerText.includes('ABCD23')];
+    hit('[data-act=fpHere]'); o.here = await wait(() => sheet.last === 'Player ABCD23' && q('[data-act=fpAdd]')); closeSheet(); sheet.last = '';
+    // the browser has opened it already; the home screen app hasn't, does it once and tidies the address
+    frFromUrl(); await new Promise(r => setTimeout(r, 750)); o.again = sheet.last; Object.defineProperty(navigator, 'standalone', { value: true, configurable: true }); history.replaceState(null, '', location.pathname + '?friend=ABCD23#setup'); homeStart(); o.start = location.hash; frFromUrl(); o.home = await wait(() => q('[data-act=fpAdd]')) && [sheet.last, location.search]; closeSheet();
+    rerender(); o.noBox = !q('[data-act=instOpen]'); location.hash = 'setup'; route(); o.noRow = !q('[data-act=instOpen]'); Object.defineProperty(navigator, 'standalone', { value: false, configurable: true });
+    // Android, then a browser that offers to install
+    IOS = false; Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile Safari/537.36', configurable: true }); S.instNo = 0; instSheet(); o.and = /home screen/i.test(q('.inst').innerText) && !/already have/.test(q('#sheet').innerText); closeSheet(); let asked = 0; const ev = new Event('beforeinstallprompt', { cancelable: true }); ev.prompt = () => asked++; ev.userChoice = Promise.resolve({}); window.dispatchEvent(ev); location.hash = 'decks'; route();
+    o.btn = q('.instb [data-act=instOpen]').textContent; hit('.instb [data-act=instOpen]'); o.asked = [asked, ev.defaultPrevented]; return o });
+  assert.deepStrictEqual(r, { man: false, steps: ['Get the app', 3, true], gone: true, setup: true, link: ['?friend=ABCD23', '#decks', true], here: true, again: '', start: '#decks', home: ['Player ABCD23', ''], noBox: true, noRow: true, and: true, btn: 'Install', asked: [1, true] });
+  const m = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'app.webmanifest'), 'utf8')); assert.ok(m.icons.every(i => require('fs').existsSync(require('path').join(__dirname, '..', i.src))) && m.icons.some(i => i.sizes === '192x192'));
+  assert.deepStrictEqual(errs, []); await close();
+  const d = await open({ desk: true }); assert.strictEqual(await d.p.evaluate(() => { A.instOpen(); return !!document.querySelector('link[rel=manifest]') && document.querySelector('#instQr').width > 100 && !document.querySelector('.instb') }), true); assert.deepStrictEqual(d.errs, []); await d.close();
+});
+
 // SHARD=2/4 runs the second quarter of the checks, so several can run at the same time
 const [shard, shards] = (process.env.SHARD || '1/1').split('/').map(Number);
 (async () => {
