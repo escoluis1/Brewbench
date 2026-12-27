@@ -674,6 +674,30 @@ check('QA: commanders, pasted answers, fill, imports and delete questions', asyn
   assert.ok(r.news); assert.ok(r.dim); assert.deepStrictEqual(r.early, [1, 9]); assert.deepStrictEqual(errs, []); await close();
 });
 
+check('pasting a deck list: a basic on every line counts each time, and the clipboard button says what to do', async () => {
+  const { p, errs, close } = await open({ look: 'plain' });
+  // a whole list the way some sites copy it: every basic on its own line
+  const list = ["1 Muad'Dib, Prophet Foretold", ...Array.from({ length: 45 }, (x, i) => '1 Test Card ' + String.fromCharCode(65 + i % 26) + (i > 25 ? 'x' : '')), ...Array(7).fill('1 Mountain'), ...Array(2).fill('1 Forest'), '1 Island', '1 Island'].join('\n');
+  const r = await p.evaluate(async list => {
+    const o = {}, d = deck(), w = ms => new Promise(res => setTimeout(res, ms)), mk = (n, t) => CARDS[n] = CARDS[n] || { n, t, mc: '', cmc: 0, o: '', ci: [], img: '', p: 0, lg: 'legal' };
+    window.sf = async () => ({ data: [] }); mk('Forest', 'Basic Land — Forest'); parseList(list).forEach(x => mk(x.n, 'Artifact'));
+    const count = () => ['Mountain', 'Forest', 'Island'].map(n => d.cards.filter(c => c.n === n).reduce((a, c) => a + c.q, 0)).join(), paste = async t => { A.pasteOpen({ dataset: { sid: 'u' } }); $('#pasteT').value = t; await A.pasteGo({ dataset: { sid: 'u' } }); await w(30) };
+    d.cards = []; await paste(list); o.first = [count(), d.cards.reduce((a, c) => a + c.q, 0)]; o.says = $('#sheet').innerText.includes('Added 56 to') && $('#sheet').innerText.includes('7 Mountain');
+    await paste(list); o.again = count(); await paste('1 Mountain\n1 Mountain\n2 Forest'); o.few = count(); closeSheet();
+    d.cards = []; await importList(list, 'deck'); await w(30); o.imp = count(); await importList(list, 'deck'); await w(30); o.impAgain = count(); closeSheet(); return o;
+  }, list);
+  assert.deepStrictEqual(r, { first: ['7,2,2', 56], says: true, again: '7,2,2', few: '9,4,2', imp: '7,2,2', impAgain: '7,2,2' });
+  // the clipboard button: it works, it waits for the phone's own Paste button, and it says what to do when it can't
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await p.evaluate(async () => { closeSheet(); await navigator.clipboard.writeText('1 Mountain\n1 Mountain\n'); A.pasteOpen({ dataset: { sid: 'u' } }) });
+  const say = () => p.evaluate(() => [$('#pasteT').value, $('#pasteSay').innerText]), press = () => p.click('#sheet [data-act=pasteClip]');
+  await press(); await p.waitForTimeout(150); const c = { ok: await say() };
+  await p.evaluate(() => { $('#pasteT').value = 'mine'; navigator.clipboard.readText = () => new Promise((a, b) => { window.__no = b }) }); await press(); await p.waitForTimeout(500); c.wait = (await say())[1];
+  await p.evaluate(() => window.__no(new Error('no'))); await p.waitForTimeout(50); c.no = await say();
+  assert.deepStrictEqual(c.ok, ['1 Mountain\n1 Mountain\n', 'Pasted 2 lines.']); assert.match(c.wait, /tap the small Paste button/); assert.strictEqual(c.no[0], 'mine', 'what you typed stays'); assert.match(c.no[1], /Press and hold inside the box/);
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 check('QA: life counter panels stay clear of the turn button, tester land sides', async () => {
   for (const look of ['R', 'plain']) {
     const { p, errs, close } = await open({ look });
