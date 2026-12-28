@@ -1047,8 +1047,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.120.0';
+const VERSION='5.120.1';
 const NEWS=[
+ ['5.120.1','Dec 28',['Simulate and the Damage clock now know when a card makes itself cheaper. The Great Henge costs less with a big creature out, Earthquake Dragon with Dragons out, and Ghalta, affinity, domain and cards that are free with your commander out work too. Before, they waited for their full printed cost.','Discounts for one kind of card count as well: Dragonlord\'s Servant, The Ur-Dragon, Goreclaw, Herald\'s Horn, the Monuments and more.','Simulate\'s card lists show what you really paid, like "costs 9, about 4.2 when cast". Discounts that depend on your opponents or on a target still count as full price, and so do convoke and delve.']],
  ['5.120.0','Dec 28',['The scanner has a speed option. Tap Options in the scanner and pick Careful, Normal or Fast. Fast is for big stacks: it looks again right away and leaves unclear printings in To finish.','Cards are recognized more easily when they\'re tilted, off center, under glare or blurry, and they can be upside down.','You don\'t have to wait between cards anymore. The printing is looked up in the background, so it isn\'t lost when the next card comes quickly or you tap Done.','Automatic printings are right more often, and the list shows the set of each card you scanned.','Undo no longer adds the same card straight back while it\'s still in view, and two copies of a card in a row are easier to scan. Show all now really pauses scanning.','The frame flashes green when a card is added. Options also has the beep, adding cards right away and moving the frame, and a Light button shows up if your phone lets the app use its light.','Marking a scanned card as foil sticks to that copy, also when you own other printings.']],
  ['5.119.1','Dec 26',['Pasting a list with the same basic on several lines, like 1 Mountain seven times, now adds all of them. Pasting or importing the whole deck again (50 cards or more) doesn\'t double your basics.','Paste from clipboard tells you what\'s happening: when your phone shows its own small Paste button to tap, how many lines came in, and what to do if the clipboard can\'t be read.']],
  ['5.119.0','Dec 26',['Retro frame, redone: the whole screen is an old card now, with a black border and parchment text boxes. Each color is made of its own material: cracked rock with a glow in it for red, water for blue, leaves for green, smoke for black and marble for white.','Each deck section has a type line like a real card, commander art sits in a beveled art window, the main buttons are black with gold letters, and the open tab at the bottom is a mana symbol.','Arcane, redone: a star chart. The five colors turn slowly behind the page as planets, with allies next to each other and enemies joined by a star. Boxes are engraved plates, the moon goes through its phases under each title, and a section fills up like a moon on its orbit.','Brass buttons do something and pale moonlight shows what\'s selected in Arcane. Both looks have new lettering, and text is easier to read against the background.','Your frame color and switches stay as you set them.']],
@@ -7111,7 +7112,7 @@ function dmgEff(s){let m;
 /* creature tokens: how many, power, type words, colors, haste, double strike, infect, and whether they enter attacking */
 const DMGCOLW=['white','blue','black','red','green'];
 function dmgTok(s){const m=s.match(/create (a|an|one|two|three|four|five|six|\d+) (tapped and attacking |tapped )?(\d+)\/(\d+) ([a-z ,'-]*?)creature tokens?([^.]*)/);if(!m)return null;const rest=m[6]||'',desc=m[5]||'';
-  return{c:dmgN(m[1])*(/for each opponent/.test(rest)?3:1),pw:+m[3],tl:'token creature '+desc.trim(),col:DMGCOLW.filter(w=>new RegExp('\\b'+w+'\\b').test(desc)).map(w=>DMGC[w]),
+  return{c:dmgN(m[1])*(/for each opponent/.test(rest)?3:1),pw:+m[3],tg:+m[4],fly:/\bflying\b/.test(rest),tl:'token creature '+desc.trim(),col:DMGCOLW.filter(w=>new RegExp('\\b'+w+'\\b').test(desc)).map(w=>DMGC[w]),
     hs:/\bhaste\b/.test(rest)||/(?:they|it) gains? haste/.test(s),ds:/double strike/.test(rest),inf:/\binfect\b/.test(rest),atk:/attacking/.test(m[2]||'')}}
 /* +1/+1 counters: how many, and on what (~ itself, each of your creatures, one target, or the creature that triggered it) */
 function dmgCtr(s){const m=s.match(/put (a|an|one|two|three|four|five|\d+) \+1\/\+1 counters? on (~|each (other )?([a-z ]*?)creatures? you control|(?:up to one |another )?target creature(?: you control)?|that creature|it)\b/);if(!m)return null;
@@ -7122,7 +7123,7 @@ const dmgWOk=(w,y)=>!w||w.split(' ').every(x=>!x||x==='attacking'||x==='other'||
 /* which spells a "whenever you cast …" trigger, a cost reducer or top-of-library play counts; null when it hangs on something the play-out can't follow */
 function dmgSpellF(w){const alts=w.split(/ spells and (?:cast )?| spells or /);if(alts.length>1){const fs=alts.map(a=>dmgSpellF(a.replace(/\bspells?\b/,'')));return fs.every(Boolean)?y=>fs.some(f=>f(y)):null}
   w=' '+w.replace(/\b(?:an?|your)\b/g,' ').replace(/\s+/g,' ').trim()+' ';const t=[];
-  w=w.replace(/ (?:instant (?:and|or) sorcery|instant|sorcery|noncreature|creature|artifact|enchantment|planeswalker|legendary|historic|multicolored|colorless|white|blue|black|red|green) /g,x=>{t.push(x.trim());return ' '});
+  w=w.replace(/ (?:instant (?:and|or) sorcery|instant|sorcery|noncreature|creature|artifact|enchantment|planeswalker|legendary|historic|multicolored|colorless|white|blue|black|red|green)(?= )/g,x=>{t.push(x.trim());return ''});
   if(w.trim())return null;
   return y=>t.every(k=>k==='noncreature'?!y.cre:k==='instant or sorcery'||k==='instant and sorcery'?y.spell:k==='instant'?/instant/.test(y.tl):k==='sorcery'?/sorcery/.test(y.tl):k==='historic'?/artifact|legendary|saga/.test(y.tl):k==='multicolored'?y.col.length>1:k==='colorless'?!y.col.length:DMGC[k]?y.col.includes(DMGC[k]):new RegExp('\\b'+k+'\\b').test(y.tl))}
 /* land ramp: lands put onto the battlefield (and into your hand) by a spell, an enters ability or a sacrifice ability; Scapeshift-style swaps */
@@ -7138,6 +7139,41 @@ function dmgTop(s){const m=s.match(/you may (play|cast) ([^.]*?) from the top of
   const w=m?m[2]:'cards';const L=pt||/\blands?\b/.test(w)||m[1]==='play'&&/\bcards?\b/.test(w);const ci=w.lastIndexOf('cast ');const sp=pt||/\bcards?\b/.test(w)?'spells':ci>=0?w.slice(ci+5):/spells$/.test(w)?w:'';
   const f=sp?dmgSpellF(sp.replace(/\bspells$/,'')):null;if(!L&&!f)return null;
   return{k:'top',L,f,cond:/delirium|four or more card types/.test(s)?'del':/as long as you've cast a spell this turn/.test(s)?'cast':/as long as|if you control|during your turn,? if/.test(s)?'half':'',free:/rather than pay (?:its|their) mana cost/.test(s)?1:0,nh:0}}
+/* cards that make themselves cheaper ("this spell costs {X} less to cast", affinity, undaunted) or free ("if you control a commander").
+   Each phrase becomes a function of G, what's in play during a play-out. Phrases about opponents or targets give nothing, so those stay at full price.
+   dmgKind: which permanents or cards a phrase means. dmgSet: the ones in play it counts. dmgCnt: a number. dmgIf: a condition */
+function dmgKind(w){const alt=(/, (?:and|or) /.test(w)?w.replace(/, (?:and |or )?/g,' or '):w.replace(/,/g,' ')).split(/ and\/or | or | and /).map(a=>{const F=[];for(const x of a.split(/\s+/)){if(!x||/^(?:an?|cards?|other|another|permanents?|spells?)$/.test(x))continue;
+      if(!/^[a-z'-]+$/.test(x)||/^(?:attacking|tapped|untapped|target|different|types?|your|opponents?'?|each|that|with|this|way|named|modified|among|counters?)$/.test(x))return null;
+      const no=/^non-?(?=[a-z])/.test(x),b=x.replace(/^non-?/,'');if(b==='tokens'||b==='token'){F.push(p=>!!p.y.tokn!==no);continue}if(b==='commander'||b==='commanders'){F.push(p=>!!p.cmd!==no);continue}
+      if(b==='colorless'||b==='multicolored'){F.push(p=>(b==='colorless'?!p.y.col.length:p.y.col.length>1)!==no);continue}
+      if(DMGC[b]){F.push(p=>p.y.col.includes(DMGC[b])!==no);continue}
+      const re=b==='historic'?/\b(?:artifact|legendary|saga)\b/:/^outlaws?$/.test(b)?/\b(?:assassin|mercenary|pirate|rogue|warlock)\b/:new RegExp('\\b(?:'+[b,DMGPL[b],b.replace(/ies$/,'y'),b.replace(/e?s$/,''),b.replace(/s$/,'')].filter(Boolean).map(dmgEsc).join('|')+')\\b');F.push(p=>re.test(p.y.tl)!==no)}
+    return p=>F.every(f=>f(p))});return alt.every(Boolean)?p=>alt.some(f=>f(p)):null}
+function dmgSet(s){if(/opponent|player|defending/.test(s))return null;if(/^(?:attacking creatures?(?: you control)?|creatures? that attacked this turn)$/.test(s))return G=>G.bf.filter(G.atk);
+  const F=[];s=s.replace(/ with power (\d+) or greater/,(_,n)=>{F.push((p,G)=>G.pow(p)>=+n);return''}).replace(/ with mana value (\d+) or greater/,(_,n)=>{F.push(p=>p.y.cost>=+n);return''}).replace(/ with (?:a|one or more) \+1\/\+1 counters? on (?:it|them)/,()=>{F.push(p=>p.ctr>0);return''}).replace(/ with flying/,()=>{F.push(p=>p.y.fly);return''}).replace(/ (?:you control|on the battlefield)$/,'');
+  const k=dmgKind(s);return k?G=>G.perms().filter(p=>k(p)&&F.every(f=>f(p,G))):null}
+function dmgCnt(s){let m;s=s.replace(/ total in all graveyards$/,' in your graveyard');
+  if(/^card types? among cards in your graveyard$/.test(s))return G=>G.gyk();
+  if(/^basic land types? among lands you control$/.test(s))return G=>G.dom();
+  if(/^(?:other )?spells? (?:you've )?cast this turn$/.test(s))return G=>G.casts();
+  if(/^opponents? you have$/.test(s))return()=>3;if(/^cards? you've drawn this turn$/.test(s))return G=>G.draws();if(/^1 life your opponents have lost this turn$/.test(s))return G=>G.lost();
+  if(/^creatures? in your party$/.test(s))return G=>['cleric','rogue','warrior','wizard'].filter(t=>G.bf.some(p=>p.y.cre&&p.y.tl.includes(t))).length;
+  if(m=s.match(/^(different mana values? among )?(.*?)cards? (?:you own in exile and )?in your graveyard$/)){const k=dmgKind(m[2]);return k?G=>{const l=G.gy().filter(y=>k({y}));return m[1]?new Set(l.map(y=>y.cost)).size:l.length}:null}
+  const f=dmgSet(s);return f?G=>f(G).length:null}
+function dmgWhereX(s){let m;if(m=s.match(/^your devotion to (white|blue|black|red|green)$/))return G=>G.dev(DMGC[m[1]]);if(/^the total amount of noncombat damage dealt to your opponents this turn$/.test(s))return G=>G.nc();if(m=s.match(/^the (greatest|total) (power|toughness|mana value) (?:among|of) (.+ you control(?: with [^.]+)?)$/)){const f=dmgSet(m[3]);if(!f)return null;const v=m[2]==='mana value'?(p=>p.y.cost):m[2]==='power'?((p,G)=>G.pow(p)):((p,G)=>G.pow(p)-(p.y.pow||0)+(p.y.tou||0));
+    return G=>f(G).reduce((a,p)=>{const x=Math.max(0,v(p,G)||0);return m[1]==='total'?a+x:Math.max(a,x)},0)}
+  return(m=s.match(/^the number of (.+)$/))?dmgCnt(m[1]):null}
+function dmgIf(s){let m;const all=s.split(/ and (?=an? )/);
+  if(/^(?:it's )?(?:during )?your turn$/.test(s))return()=>true;if(/^you've cast another spell this turn$/.test(s))return G=>G.casts()>0;
+  if(m=s.match(/^you've drawn (\w+) or more cards this turn$/))return G=>G.draws()>=dmgN(m[1]);
+  if(m=s.match(/^(?:there are|you have|you control) (\w+) or more (.+)$/)){const f=dmgCnt(m[2]);return f&&(G=>f(G)>=dmgN(m[1]))}
+  if(m=all[0].match(/^you control an? (.+)$/)){const F=[m[1],...all.slice(1).map(x=>x.replace(/^an? /,''))].map(dmgSet);return F.every(Boolean)?G=>F.every(f=>f(G).length):null}
+  return null}
+function dmgLess(o){const L=[],free=[];for(let l of o.split('\n')){l=l.trim().replace(/^[^—.]{1,40} — (?=if |~ costs |as long as |during )/,'');let m,f,g;
+    if(m=l.match(/^(?:if (.+?), |(during your turn), )?~ costs \{(\d+|x)\} less to cast(?: (?:if|as long as) ([^.]+?)| for each ([^.]+?)| (during your turn))?(?:, where x is ([^.]+))?\./)){const c=m[1]||m[4],i=c?dmgIf(c):()=>true;f=m[3]==='x'?m[7]?dmgWhereX(m[7]):null:()=>+m[3];g=m[5]?dmgCnt(m[5]):()=>1;if(i&&f&&g)L.push(G=>i(G)?f(G)*g(G):0)}
+    else if((m=l.match(/^if (.+?), you may cast ~ without paying its mana cost/))||(m=l.match(/^you may cast ~ without paying its mana cost if (.+?)\./))){if(f=dmgIf(m[1]))free.push(f)}
+    else for(const k of l.split(/, ?/)){if((m=k.match(/^affinity for ([a-z ]+)$/))&&(f=dmgSet(m[1]+' you control')))L.push(G=>f(G).length);else if(k==='undaunted')L.push(()=>3)}}
+  return L.length||free.length?{n:G=>L.reduce((a,f)=>a+f(G),0),free:free.length?G=>free.some(f=>f(G)):null}:null}
 function dmgCard(n){const c=card(n);const f=(c.fx&&c.fx[0])||c;const raw=(f.o!=null?f.o:c.o)||'';const tl0=(f.t||c.t||'').split(' // ')[0];const key=raw+'|'+tl0+'|'+(f.mc||c.mc||'');
   if(DMC[n]&&DMC[n].k===key)return DMC[n].r;
   const nm=(f.n||n).split(' // ')[0].toLowerCase();const short=nm.split(',')[0];
@@ -7147,7 +7183,7 @@ function dmgCard(n){const c=card(n);const f=(c.fx&&c.fx[0])||c;const raw=(f.o!=n
   sy.forEach(x=>{const k=x.slice(1,-1);if(/^\d+$/.test(k)){gen+=+k;cost+=+k}else if(k==='X')xN++;else cost++});if(!sy.length)cost=Math.round(c.cmc||0);
   const r={tl,col:[...new Set(mc.match(/[WUBRG]/g)||[])],cost,gen,xN,cre:/\bcreature\b/.test(tl),spell:/\b(instant|sorcery)\b/.test(tl),land:/\bland\b/.test(tl),pw:/\bplaneswalker\b/.test(tl),etap:/~ enters tapped/.test(o),
     ds:/(?:^|\n|, )double strike\b/.test(o),noAtk:/(?:^|\n|, )defender\b|~ can't attack/.test(o),inf:/(?:^|\n|, )infect\b/.test(o),toxic:+((o.match(/(?:^|\n|, )toxic (\d+)/)||[])[1]||0),win:/you win the game/.test(o),toks:null,ctrs:null,ctr0:(m0=>m0?dmgN(m0[1]):0)(o.match(/~ enters with (a|an|one|two|three|four|five|\d+) \+1\/\+1 counters?/)),
-    pow:parseInt((f.pt||'').split('/')[0])||0,haste:/(?:^|\n|, )haste\b/.test(o),parts:[],burn:[],draws:0,disc:0,lv:{}};
+    pow:parseInt((f.pt||'').split('/')[0])||0,tou:parseInt((f.pt||'').split('/')[1])||0,fly:/(?:^|\n|, )flying\b/.test(o),self:dmgLess(o),haste:/(?:^|\n|, )haste\b/.test(o),parts:[],burn:[],draws:0,disc:0,lv:{}};
   const lines=[];o.split('\n').forEach(l=>{l=l.trim();if(!l)return;if(/^•/.test(l)&&lines.length)lines[lines.length-1]+=' '+l;else lines.push(l)});
   r.storm=lines.includes('storm');
   const drawOf=s=>{if(/discard[^.]*\. if you do, draw|you may draw[^.]*\. if you do, discard/.test(s))return 0;const m=s.match(/\bdraws? (a|an|one|two|three|x|\d+) (?:additional )?cards?/);return m?(m[1]==='x'?1:dmgN(m[1])):0};
@@ -7200,7 +7236,9 @@ function dmgCard(n){const c=card(n);const f=(c.fx&&c.fx[0])||c;const raw=(f.o!=n
       r.parts.push({lv,k:'amp',nc:/would deal noncombat/.test(s)?1:0,add:m[2]?dmgN(m[2]):0,mul:m[3]==='triple'?3:m[3]?2:1,c:m[1]?DMGC[m[1].trim()]:''});continue}
     if(m=s.match(/^if (?:an?(?:other)? )?(red |blue |black |white |green )?source you control would deal an amount of (?:noncombat )?damage less than ~'s power to an opponent/)){r.parts.push({lv,k:'amp',nc:/noncombat/.test(s)?1:0,floor:r.pow,add:0,mul:1,c:m[1]?DMGC[m[1].trim()]:''});continue}
     if(m=s.match(/^spells you cast from anywhere other than your hand cost \{(\d+)\} less to cast/)){r.parts.push({lv,k:'red',n:+m[1],f:()=>true,nh:1});continue}
-    if(m=s.match(/^(the first )?([a-z ]*?)spells? (?:you cast )?(?:each turn )?costs? \{(\d+)\} less to cast/)){const fq=dmgSpellF(m[2]);if(fq)r.parts.push({lv,k:'red',n:+m[3],f:fq,once:m[1]?1:0});continue}
+    if(m=s.match(/^(?:during your turn, |(as long as ~ is in the command zone or on the battlefield, ))?(the first |other )?([a-z, ]*?)spells?((?: you cast| each turn| during each of your turns| with (?:power|mana value) \d+ or greater| with flying| of the chosen type)*) costs? \{(\d+)\} less to cast(?: for each ([^.]+))?/)){
+      const kd=dmgSpellF(m[3])?null:dmgKind(m[3]),fq=dmgSpellF(m[3])||kd&&(y=>kd({y})),w=m[4],pw=(w.match(/power (\d+)/)||[])[1],mv=(w.match(/value (\d+)/)||[])[1],fl=/flying/.test(w);
+      if(fq)r.parts.push({lv,k:'red',n:+m[5],f:pw||mv||fl?y=>fq(y)&&(!pw||y.cre&&y.pow>=+pw)&&(!mv||y.cost>=+mv)&&(!fl||y.fly):fq,once:m[2]==='the first '?1:0,oth:m[2]==='other '?1:0,cz:m[1]?1:0,ch:/chosen/.test(w)?/choose a creature type/.test(o)?'c':'t':'',per:m[6]?dmgCnt(m[6]):null});continue}
     if(m=s.match(/you may play (an|one|two|three) additional lands? on each of your turns/)){r.parts.push({lv,k:'xland',n:dmgN(m[1])});continue}
     if(/^when ~ enters/.test(s)||r.spell){if(/put (?:a|up to (?:one|two)) land cards? from your hand onto the battlefield/.test(s))r.putLand=1;const t2=treOf(s);if(t2)r.tre=(r.tre||0)+t2}
     if(r.spell){if(/^(?:flashback|jump-start|retrace|buyback|kicker|multikicker|storm|cycling|replicate|cascade)\b/.test(s))continue;
@@ -7246,6 +7284,8 @@ function dmgSim(d,games,X){const XW=X;/* X is also a spell's X further down */co
       :y.parts.some(p=>p.e||p.k==='amp')?'eng':y.parts.length||y.per||y.grow?'util':'other';
     return info[n]=y};
   [...cards,...cmds].forEach(I);
+  /* "the chosen type": the creature type, or card type, most of the deck's cards have */
+  const CHS={};const CHT=k=>CHS[k]||(CHS[k]=(()=>{const c={};[...cards,...cmds].forEach(n=>{const y=info[n];if(y.land)return;for(const w of k==='c'?(y.cre?(y.tl.split('—')[1]||'').trim().split(/\s+/):[]):y.ty.filter(x=>!/kindred|tribal|battle/.test(x)))if(w)c[w]=(c[w]||0)+1});return dmgEsc((Object.entries(c).sort((a,b)=>b[1]-a[1])[0]||['none'])[0])})());
   const fake={cre:true,spell:false,tl:'creature',col:[]};const anyCre=Object.values(info).some(y=>y.parts.some(q=>q.k==='trig'&&q.e&&(q.on==='cast'&&q.f(fake)||q.on==='sec'||q.on==='first')));
   const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rng()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
   const isL=n=>info[n].cls==='land';
@@ -7254,18 +7294,18 @@ function dmgSim(d,games,X){const XW=X;/* X is also a spell's X further down */co
   const COLS='WUBRG',mk=l=>l.reduce((a,c)=>COLS.includes(c)?a|1<<COLS.indexOf(c):a,0);const PIP={};const pipOf=n=>PIP[n]||(PIP[n]=((card(n).mc||'').split(' // ')[0].match(/\{[^}]+\}/g)||[]).map(s=>/[\dP]/.test(s)?0:mk([...s])).filter(Boolean));
   for(let g=X?X.from:0;g<(X?X.to:games);g++){if(X){rng=pcRng(X.seed+'#'+g);for(let i=0;i<4;i++)rng();X.start(g)}
     const lib=shuffle(X&&X.list?X.list(cards,g):cards.slice());let hand=lib.splice(0,7);if(X)hand=X.mull(lib,hand,shuffle,isL);else{const lc=hand.filter(isL).length;if(lc<2||lc>5){lib.push(...hand);shuffle(lib);hand=lib.splice(0,7)}}
-    const poi=[0,0,0],cmdD={};cmds.forEach(n=>cmdD[n]=[0,0,0]);let atkNow=null,nTok=0;
+    const poi=[0,0,0],cmdD={};cmds.forEach(n=>cmdD[n]=[0,0,0]);let atkNow=null,nTok=0,ncT=0,lostT=0;
     const opp=[40,40,40],bf=[],lands=[],gy=[],gyc={};let cz=cmds.slice();let turn=0,win=0,spent=0,casts=0,draws=0,lfT=0,drops=0,gyk=0;const used=new Set();
     /* what's on the battlefield, indexed by what it does; rebuilt only when the battlefield or a Class level changes */
     let B=null;const ix=()=>{if(B)return B;B={t:{},amp:[],red:[],top:[],act:[],pw:[],anth:[],xland:0,untap:0,gyland:0,nh:0,lf:0,hasteAll:0};
       for(const p of bf)for(const q of p.y.parts){if(q.lv>p.lv)continue;if(q.k==='trig'){(B.t[q.on]=B.t[q.on]||[]).push([p,q]);if(q.on==='land'&&q.e)B.lf=1}
-        else if(q.k==='xland')B.xland+=q.n;else if(q.k==='hasteAll')B.hasteAll=1;else if(q.k==='untap')B.untap=1;else if(q.k==='gyland')B.gyland=1;else if(B[q.k]){if(q.k==='pw'&&B.pw.some(z=>z[0]===p))continue;B[q.k].push([p,q]);if(q.k==='top'&&q.nh)B.nh=1}}return B};
+        else if(q.k==='xland')B.xland+=q.n;else if(q.k==='hasteAll')B.hasteAll=1;else if(q.k==='untap')B.untap=1;else if(q.k==='gyland')B.gyland=1;else if(B[q.k]){if(q.k==='pw'&&B.pw.some(z=>z[0]===p))continue;B[q.k].push([p,q]);if(q.k==='top'&&q.nh)B.nh=1}}for(const n of cz)for(const q of info[n].parts)if(q.cz&&q.k==='red')B.red.push([{id:n,n,y:info[n]},q]);return B};
     const T0=[];const tr=k=>ix().t[k]||T0;
     const gyAdd=n=>{gy.push(n);for(const t of info[n].ty)if(!gyc[t]++){gyc[t]=1;gyk++}};const gyDel=i=>{const n=gy.splice(i,1)[0];for(const t of info[n].ty)if(!--gyc[t])gyk--;return n};
     const amp=(a,y,cb)=>{if(!(a>0))return 0;let fl=0,mu=1,ad=0;for(const[,q]of ix().amp)if((!cb||!q.nc)&&(!q.c||y.col.includes(q.c))){if(q.floor)fl=Math.max(fl,q.floor);mu*=q.mul;ad+=q.add}return Math.max(a,fl)*mu+ad};
     const deal=(y,a,e,tag,lim)=>{if(!(a>0)||win)return 0;let tot=0;const hit=i=>{const v=e.loss?a:amp(a,y);tot+=Math.max(0,Math.min(v,opp[i]));opp[i]-=v};
       if(e.each&&!lim){for(let i=0;i<3;i++)if(opp[i]>0)hit(i)}else{const order=[0,1,2].filter(i=>opp[i]>0).sort((i,j)=>opp[j]-opp[i]);if(e.each)order.slice(0,lim).forEach(hit);else if(order.length)hit(order[0])}
-      if(tot){SRC[y.n]=(SRC[y.n]||0)+tot;if(turn>=6&&turn<=8){if(tag==='land')lfD+=tot;else if(tag==='cast')spD+=tot}}
+      if(tot){lostT+=tot;if(!e.loss)ncT+=tot;SRC[y.n]=(SRC[y.n]||0)+tot;if(turn>=6&&turn<=8){if(tag==='land')lfD+=tot;else if(tag==='cast')spD+=tot}}
       if(opp.every(v=>v<=0))win=turn;return tot};
     const xval=xs=>xs.dev?bf.reduce((a,p)=>a+(((card(p.n).mc||'').split(' // ')[0].match(/\{[^}]+\}/g)||[]).filter(s=>s.includes(xs.dev)).length),0)
       :xs.hand?hand.length:xs.gyIS?gy.filter(n=>info[n].spell).length:xs.gy?gy.length:xs.casts?casts:xs.cnt==='land'?lands.length:bf.filter(p=>new RegExp('\\b'+xs.cnt+'\\b').test(p.y.tl)).length+(xs.cnt==='permanent'?lands.length:0);
@@ -7281,13 +7321,13 @@ function dmgSim(d,games,X){const XW=X;/* X is also a spell's X further down */co
       let best=null,bs=-1;for(const z of bf){if(!z.y.cre||z.y.noAtk)continue;const sc=(canAtk(z)?1000:0)+(z.y.pow||0)+z.ctr;if(sc>bs){bs=sc;best=z}}if(best)best.ctr+=c.n};
     /* creature tokens join the battlefield (at most 60 a game); ones that enter attacking join this combat */
     const makeTok=(p,tk)=>{const sn=(p.y&&p.y.src)||p.n;const k=sn+'|'+tk.pw+'|'+tk.tl+'|'+tk.hs;
-      const ty=TOKY[k]||(TOKY[k]={n:sn+' token',src:sn,tl:tk.tl,cre:true,pow:tk.pw,haste:tk.hs,ds:tk.ds,inf:tk.inf,toxic:0,parts:[],col:tk.col,tokn:1,burn:[],lv:{},cost:0,cls:'other',ty:[]});
+      const ty=TOKY[k]||(TOKY[k]={n:sn+' token',src:sn,tl:tk.tl,cre:true,pow:tk.pw,tou:tk.tg,fly:tk.fly,haste:tk.hs,ds:tk.ds,inf:tk.inf,toxic:0,parts:[],col:tk.col,tokn:1,burn:[],lv:{},cost:0,cls:'other',ty:[]});
       for(let i=0;i<tk.c&&nTok<60;i++){nTok++;enter(ty.n,ty);if(tk.atk&&atkNow)atkNow.push(bf[bf.length-1])}};
     const drawN=k=>{for(let i=0;i<k;i++){const x=lib.shift();if(x==null)return;hand.push(x);draws++;if(X)X.saw(x,turn);
       for(const[p,q]of tr('draw'))fire(p,q,{},'draw');if(draws===2)for(const[p,q]of tr('draw2'))fire(p,q,{},'draw')}};
     const drawF=x=>{if(x>0)drawN(Math.floor(x)+(rng()<x-Math.floor(x)?1:0))};
     /* the card you'd give up first: a spare land, else the most expensive card */
-    const worst=()=>{const nl=hand.filter(isL).length;let bi=-1,bs=-1;hand.forEach((n,i)=>{const y=info[n];const sc=y.cls==='land'?(nl>1||drops<1?100:5):y.cost+(y.cls==='react'||y.cls==='wipe'?5:0);if(sc>bs){bs=sc;bi=i}});return bi};
+    const worst=()=>{const nl=hand.filter(isL).length;let bi=-1,bs=-1;hand.forEach((n,i)=>{const y=info[n];const sc=y.cls==='land'?(nl>1||drops<1?100:5):(y.self?costN(y,0,'h'):y.cost)+(y.cls==='react'||y.cls==='wipe'?5:0);if(sc>bs){bs=sc;bi=i}});return bi};
     const discard=k=>{for(let i=0;i<k&&hand.length;i++)gyAdd(hand.splice(worst(),1)[0])};
     const tapNow=m=>!ix().untap&&(m.tap===1||m.tap==='slow'&&lands.length<2||!!(m.tap&&m.tap.check&&!lands.some(l=>l.types.some(t=>m.tap.check.includes(t.toLowerCase())))));
     const findLand=(types,basic)=>{let bi=-1,bs=-1;for(let i=0;i<lib.length;i++){const m=info[lib[i]].ms;if(!m||m.k!=='land'||m.mdfc||m.fetch)continue;
@@ -7316,16 +7356,19 @@ function dmgSim(d,games,X){const XW=X;/* X is also a spell's X further down */co
     const putLand=()=>{const i=hand.findIndex(isL);if(i<0)return;const n=hand.splice(i,1)[0];const m=info[n].ms;if(m.fetch)fetchIn(n,m);else landIn(n,tapNow(m))};
     const colOk=n=>{if(!X||S.simCol===false)return true;const P=pipOf(n);if(!P.length)return true;const src=[];for(const l of lands)if(l.ready<=turn)src.push([mk((info[l.n].ms||{}).c||[]),1]);for(const p of bf)if(p.y.ms&&p.y.ms.k==='rock'&&p.rdy<=turn)src.push([mk(p.y.ms.c||[]),p.y.ms.amt||1]);
       const all=P.reduce((a,b)=>a|b,0);for(let s2=1;s2<=all;s2++){if((s2&all)!==s2)continue;let k=0;for(const m of P)if((m&s2)===m)k++;if(!k)continue;let a=0;for(const[m,q]of src)if(m&s2)a+=q;if(a<k)return false}return true};
-    const red=(y,src,once)=>{let r=0;const R=ix().red;for(let i=0;i<R.length;i++){const p=R[i][0],q=R[i][1];if(!q.f(y)||q.nh&&src==='h')continue;if(q.once){const k=p.id+'|'+q.n;if(used.has(k))continue;if(once)once.push(k)}r+=q.n}return r};
-    const costN=(y,X,src,once)=>{if(src==='top'&&ix().top.some(z=>z[1].free)){const tp=topNow();if(tp&&tp.free)return 0}const g=y.gen+(y.xN||0)*(X||0);return y.cost+(y.xN||0)*(X||0)+(y.burn.length&&y.burn[0].extra||0)-Math.min(red(y,src,once),g)};
-    const maxX=(y,src)=>{const A=mana();for(let X=Math.floor((A-y.cost+red(y,src))/Math.max(1,y.xN||1));X>=0;X--)if(costN(y,X,src)<=A)return X;return -1};
+    const red=(y,src,once)=>{let r=0;const R=ix().red;for(let i=0;i<R.length;i++){const p=R[i][0],q=R[i][1];if(!q.f(y)||q.nh&&src==='h'||q.oth&&p.y===y||q.ch&&!new RegExp('\\b'+CHT(q.ch)+'\\b').test(y.tl))continue;if(q.once){const k=p.id+'|'+q.n;if(used.has(k))continue;if(once)once.push(k)}r+=q.n*(q.per?q.per(G):1)}return r};
+    /* what cards that make themselves cheaper look at (dmgLess) */
+    const LANDY={tl:'land',col:[],cost:0,pow:0};const G={bf,perms:()=>[...bf,...lands.map(l=>({y:info[l.n].land?info[l.n]:LANDY,ctr:0}))],gy:()=>gy.map(n=>info[n]),gyk:()=>gyk,casts:()=>casts,draws:()=>draws,nc:()=>ncT,lost:()=>lostT,dev:c=>xval({dev:c}),pow:p=>powOf(p),atk:p=>canAtk(p),
+      dom:()=>['plains','island','swamp','mountain','forest'].filter(b=>lands.some(l=>l.types.some(t=>t.toLowerCase()===b))).length};
+    const costN=(y,X,src,once)=>{if(src==='top'&&ix().top.some(z=>z[1].free)){const tp=topNow();if(tp&&tp.free)return 0}if(y.self&&y.self.free&&y.self.free(G))return 0;const g=y.gen+(y.xN||0)*(X||0);return y.cost+(y.xN||0)*(X||0)+(y.burn.length&&y.burn[0].extra||0)-Math.min(red(y,src,once)+(y.self?y.self.n(G):0),g)};
+    const maxX=(y,src)=>{const A=mana();for(let X=Math.floor((A-y.cost+red(y,src)+(y.self?y.self.n(G):0))/Math.max(1,y.xN||1));X>=0;X--)if(costN(y,X,src)<=A)return X;return -1};
     const leave=p=>{bf.splice(bf.indexOf(p),1);B=null;gyAdd(p.n)};
     const enter=(n,y)=>{const p={n,y,id:++pid,t:turn,lv:1,acc:0,unt:0,ctr:y.ctr0||0,cmd:!y.tokn&&cmds.includes(n),half:rng()<.5,rdy:y.ms&&y.ms.k==='rock'&&(y.cre&&!y.haste||y.etap)?turn+1:turn};bf.push(p);B=null;
       for(const[o2,q]of tr('etb'))if(q.f(y)&&(o2!==p||q.self))fire(o2,q,{y,p},'etb');
       for(const q of y.parts)if(q.lv<=1&&q.k==='trig'&&q.on==='self')fire(p,q,{y},'etb');
       for(const q of y.parts)if(q.lv<=1&&q.k==='xland')drops+=q.n;if(y.once)drawF(y.once);if(y.tre)spent-=y.tre;if(y.putLand)putLand();
       if(y.ramp&&y.ramp.etb){if(!y.ramp.act){doRamp(y.ramp);if(y.cre)leave(p)}else p.pend=y.ramp}};
-    const cast=(n,y,X,src)=>{const once=[];if(XW)XW.cast(n,src,turn);spent+=costN(y,X,src,once);once.forEach(k=>used.add(k));casts++;if(turn>=6&&turn<=8&&(anyCre||!y.cre))spN++;
+    const cast=(n,y,X,src)=>{const once=[],paid=costN(y,X,src,once);if(XW)XW.cast(n,src,turn,paid);spent+=paid;once.forEach(k=>used.add(k));casts++;if(turn>=6&&turn<=8&&(anyCre||!y.cre))spN++;
       if(src==='c')cz=cz.filter(z=>z!==n);else if(src==='top')lib.shift();else hand.splice(hand.indexOf(n),1);if(y.disc&&!y.draws)discard(y.disc);
       for(const[p,q]of tr('cast'))if(q.f(y)){fire(p,q,{y},'cast');if(q.un)p.unt++}
       if(casts===1)for(const[p,q]of tr('first'))fire(p,q,{y},'cast');if(casts===2)for(const[p,q]of tr('sec'))fire(p,q,{y},'cast');
@@ -7337,7 +7380,7 @@ function dmgSim(d,games,X){const XW=X;/* X is also a spell's X further down */co
       else enter(n,y);
       if(XW&&!win){const z=XW.tutor(n,lib,hand,turn,lands.length);if(z){lib.splice(lib.indexOf(z.n),1);if(z.bf){XW.cast(z.n,'t',turn);enter(z.n,info[z.n])}else hand.push(z.n)}}};
     let EARLY=false;const early=()=>EARLY;
-    const pri=(y,src)=>src==='c'?95:y.ramp&&y.ramp.shift?(ix().lf&&lands.length>=5?79:-1):y.cls==='ramp'?(early()?90:30):y.cls==='eng'?80:y.cls==='util'?60:y.cls==='burn'?50:y.cls==='other'?(COMB&&(y.cre&&(y.pow>0||y.ctr0>0)&&!y.noAtk||y.toks)?58:40):-1;
+    const pri=(y,src)=>src==='c'?95:y.ramp&&y.ramp.shift?(ix().lf&&lands.length>=5?79:-1):y.cls==='ramp'?(early()?90:y.self&&y.parts.length?62:30):y.cls==='eng'?80:y.cls==='util'?60:y.cls==='burn'?50:y.cls==='other'?(COMB&&(y.cre&&(y.pow>0||y.ctr0>0)&&!y.noAtk||y.toks)?58:40):-1;
     /* combat: everything that can attack does, and nobody blocks. Summoning sickness and haste count; damage goes where it finishes someone off,
        else at the opponent closest to dead. Commander damage (21) and poison (10) kill too. */
     const powOf=p=>{let v=(p.y.pow||0)+(p.ctr||0);for(const[s2,q]of ix().anth)if((s2!==p||!q.other)&&(!q.tok||p.y.tokn)&&dmgWOk(q.w,p.y))v+=q.n;return v};
@@ -7356,19 +7399,19 @@ function dmgSim(d,games,X){const XW=X;/* X is also a spell's X further down */co
       for(const a of hits){for(const[p,q]of tr('cd'))if(q.f(a.y)&&(p!==a||q.self))fire(p,q,{y:a.y,p:a},'cd');for(const[p,q]of tr('cdSelf'))if(p===a)fire(p,q,{y:a.y,p:a},'cd');if(win)return}};
     /* a combo from EDHREC wins the turn its last pieces can come out: the rest are already on the battlefield, and these are in hand (or the command zone) with the mana to cast them */
     const comboWin=()=>{if(!CBL.length||win)return;const key=n=>frontOf(n).toLowerCase();const onB=new Set(bf.filter(p=>!p.y.tokn).map(p=>key(p.n)));
-      for(const cb of CBL){let need=0,ok=true;for(const x of cb.cards){const k=key(x);if(onB.has(k))continue;const n=hand.find(h=>key(h)===k)||cz.find(h=>key(h)===k);if(!n||!colOk(n)){ok=false;break}need+=costN(info[n],0,'h')}
+      for(const cb of CBL){let need=0,ok=true;for(const x of cb.cards){const k=key(x);if(onB.has(k))continue;const n=hand.find(h=>key(h)===k)||cz.find(h=>key(h)===k);const c=n?costN(info[n],0,'h'):0;if(!n||c&&!colOk(n)){ok=false;break}need+=c}
         if(ok&&need<=mana()){win=turn;opp.fill(0);cmbN++;const nm=cb.cards.map(x=>frontOf(x)).join(' + ');CW[nm]=(CW[nm]||0)+1;return}}};
     const xPlan=(y,src)=>{const X=maxX(y,src);if(X<1)return null;const sim=opp.slice();for(const e of y.burn){const a=amt(e,{X});const v=e.loss?a:amp(a,y);
         const ord=[0,1,2].filter(i=>sim[i]>0).sort((i,j)=>sim[j]-sim[i]);for(let k=0;k<(e.rep||1);k++)(e.each?ord.slice(0,e.upx?X:3):ord.slice(0,1)).forEach(i=>sim[i]-=v)}
       const tot=opp.reduce((a,v,i)=>a+Math.max(0,v)-Math.max(0,sim[i]),0);return{X,tot,lethal:sim.every(v=>v<=0)}};
     const ST=X&&{cap,bf:()=>bf};
-    for(turn=1;turn<=T&&!win;turn++){spent=0;casts=0;draws=0;lfT=0;used.clear();bf.forEach(p=>{p.unt=0;p.half=rng()<.5});
+    for(turn=1;turn<=T&&!win;turn++){spent=0;casts=0;draws=0;lfT=0;ncT=lostT=0;used.clear();bf.forEach(p=>{p.unt=0;p.half=rng()<.5});
       for(const[p,q]of tr('upk'))if(p.t<turn)fire(p,q,{},'upk');for(const[p,q]of tr('upkAll'))if(p.t<turn&&!(q.e&&q.e.that))fire(p,q,{},'upk');
       if(turn>1||onD)drawN(1);
       for(const p of bf){const y=p.y;if(y.per&&turn>p.t+(y.dl||0)){p.acc+=y.per;while(p.acc>=1){p.acc--;drawN(1)}}if(y.grow&&turn>p.t)drawN(Math.min(4,turn-p.t))}
       drops=1+ix().xland;let react=0;
       for(let guard=0;guard<150&&!win;guard++){if(drops>0&&playLand()){drops--;continue}const A=mana();EARLY=turn<=4||A+spent<5;let best=null,bp=-1,bc=99;
-        const consider=(n,y,src,p0,c0)=>{const c=c0!=null?c0:costN(y,0,src);if(c>A)return;let pr=p0!=null?p0:pri(y,src);const own=XW&&(src==='h'||src==='top'||src==='c');if(own&&p0==null)pr=XW.pri(n,y,src,pr,turn,ST);if(pr<0)return;if(own&&!(src==='top'&&c===0)&&!colOk(n)){XW.noCol(n,turn);return}if(src==='top')pr+=3;if(pr>bp||pr===bp&&c<bc){best={n,y,src};bp=pr;bc=c}};
+        const consider=(n,y,src,p0,c0)=>{const c=c0!=null?c0:costN(y,0,src);if(c>A)return;let pr=p0!=null?p0:pri(y,src);const own=XW&&(src==='h'||src==='top'||src==='c');if(own&&p0==null)pr=XW.pri(n,y,src,pr,turn,ST);if(pr<0)return;if(own&&!(c===0&&(src==='top'||c0==null))&&!colOk(n)){XW.noCol(n,turn);return}if(src==='top')pr+=3;if(pr>bp||pr===bp&&c<bc){best={n,y,src};bp=pr;bc=c}};
         const look=(n,src)=>{const y=info[n];if(y.cls==='land')return;if(y.spell&&CBS.has(frontOf(n).toLowerCase()))return;if(y.cls==='xburn'){const pl=xPlan(y,src);if(pl&&pl.lethal)consider(n,y,src,100,0);return}if(y.disc&&!y.draws&&hand.length<=y.disc+(src==='h'?1:0))return;consider(n,y,src)};
         if(!ix().nh){const seen=new Set();for(const n of hand)if(!seen.has(n)){seen.add(n);look(n,'h')}}
         const tp=topNow();if(tp&&tp.S)look(tp.n,'top');
@@ -7384,7 +7427,7 @@ function dmgSim(d,games,X){const XW=X;/* X is also a spell's X further down */co
       for(const[p,q]of ix().act){if(win)break;if(q.tap){if(p.y.cre&&p.t===turn&&!p.y.haste)continue;for(let k=0;k<1+p.unt&&mana()>=q.mana;k++){spent+=q.mana;fire(p,q,{},'act')}}
         else if(q.mana>0)for(let k=0;k<20&&mana()>=q.mana&&!win;k++){spent+=q.mana;fire(p,q,{},'act')}}
       if(!win&&!react){const rs=(ix().nh?[]:hand).filter(n=>info[n].cls==='react').map(n=>({n,c:costN(info[n],0,'h'),src:'h'}));const tp=topNow();if(tp&&tp.S&&info[tp.n].cls==='react')rs.push({n:tp.n,c:costN(info[tp.n],0,'top'),src:'top'});
-        const ok=rs.filter(z=>z.c<=mana()&&colOk(z.n)).sort((a,b)=>a.c-b.c);if(ok.length){react=1;cast(ok[0].n,info[ok[0].n],0,ok[0].src)}}
+        const ok=rs.filter(z=>z.c<=mana()&&(z.c===0||colOk(z.n))).sort((a,b)=>a.c-b.c);if(ok.length){react=1;cast(ok[0].n,info[ok[0].n],0,ok[0].src)}}
       for(const[p,q]of tr('end'))fire(p,q,{},'end');for(const[p,q]of tr('endAll'))if(!(q.e&&q.e.that))fire(p,q,{},'end');
       if(bf.some(p=>p.y.discEnd)){for(const n of hand)gyAdd(n);hand=[]}
       for(const k of ['opd','upkAll','endAll','upkOpp'])for(const[p,q]of tr(k))if(q.e){if(k==='opd'||q.e.that)deal(p.y,amt(q.e,{}),{...q.e,each:1},'opp');else for(let j=0;j<3;j++)deal(p.y,amt(q.e,{}),q.e,'opp')}
@@ -7417,7 +7460,7 @@ function dmgRow(d){if(!main(d).length)return null;const r=dmgSim(d);if(r.pieces.
    <details class="how"><summary>How this is worked out</summary><p class="muted small">The app plays your deck out ${r.games} times ${d.oddsDraw!==false?'on the draw':'on the play'} for up to ${r.T} turns, against three opponents at 40 life who do nothing. Every game is a fresh shuffle, so it follows what you'd really draw and when you'd have the mana. Each turn it plays a land (plus any extra land drops), with the same free mulligan as Color balance. It casts your commander as soon as it can and ramp in the early turns, then damage pieces, creatures and other permanents, burn and other spells, cheapest first. X spells like Crackle with Power wait until they're lethal or worth 15 damage. Removal and counterspells go out at most once a turn, just for their spell-cast triggers, and board wipes stay in hand.</p>
    ${r.COMB?`<p class="muted small">Combat: every creature that can attack does, and nobody blocks. A creature can't attack the turn it comes out unless it has haste or something gives your creatures haste. Damage goes where it finishes an opponent, else at the one closest to dead. It counts power, double strike, anthems like "creatures you control get +1/+1", creature tokens your cards make (and ones that enter attacking), attack and combat damage triggers, commander damage (21 kills) and infect and toxic (10 poison kills). Amplifiers like Torbran add to combat damage too, unless they say noncombat. +1/+1 counters count too: ones a creature enters with, and ones your triggers and spells put on it (one target goes on your biggest attacker). Not counted: equipment, Auras, proliferate, pump until end of turn and vehicles.</p>`:''}
    ${r.CMB?`<p class="muted small">Combo wins: ${r.nCombos?`a combo from EDHREC's list for your commander (${r.nCombos} in this deck) wins the turn its last pieces can come out, with the mana to cast them.`:`none of EDHREC's combos for your commander are in this deck${(combosIn(d)==null)?' (or the list hasn\'t loaded yet)':''}.`}</p>`:''}
-   <p class="muted small">Pingers and burn: landfall, spell-cast, creature-enters, draw, upkeep and end-step triggers, tap and loyalty abilities, burn and life loss (burn at one target hits the opponent with the most life), and amplifiers like Torbran or Fiery Emancipation. A fetch land counts as two lands entering. It also follows playing from the top of your library, lands from your graveyard, cost reducers, Treasures and extra land drops. Other draw pieces add cards at their Card velocity rating once they're out. Not counted: copies and death triggers.</p>
+   <p class="muted small">Pingers and burn: landfall, spell-cast, creature-enters, draw, upkeep and end-step triggers, tap and loyalty abilities, burn and life loss (burn at one target hits the opponent with the most life), and amplifiers like Torbran or Fiery Emancipation. A fetch land counts as two lands entering. It also follows playing from the top of your library, lands from your graveyard, cost reducers, cards that make themselves cheaper (like The Great Henge, or affinity), Treasures and extra land drops. Other draw pieces add cards at their Card velocity rating once they're out. Not counted: copies and death triggers.</p>
    <p class="muted small">Damage pieces in this deck (${r.pieces.length}): ${r.pieces.length?nm(r.pieces):'none'}.${r.skip.length?` Damage it can't follow: ${nm(r.skip)}.`:''}${r.wins.length?` Win-the-game cards it can't follow: ${nm(r.wins)}.`:''}</p></details>`;
   return{tier,cls,sub,body}}
 Object.assign(A,{comboOpen(e){comboSheet(+e.dataset.i)}});
@@ -7557,7 +7600,7 @@ function smPlan(d){const a=S.simAns===false?{parts:[],seek:{}}:smAns(d);const se
 /* the watcher: dmgSim calls it as a game goes, and it adds everything up in A */
 function smWatch(d,n,seed,list){const P=smPlan(d),f=()=>new Float32Array(n).fill(SMX);
   const A={n,P,done:0,cmd:f(),set:f(),one:f(),win:f(),use:new Float32Array(n),l4:new Float32Array(n),T:[...Array(SMT+1)].map(()=>({n:0,l:0,c:0,u:0})),why:{screw:0,flood:0,color:0,mull:0},mull:[0,0,0,0],grp:P.groups.map(()=>0),cards:{}};
-  let g=0,have,seen,cast,sit,col,colT,use,cap,first5,gT,nL,nC;const LD={};const land=x=>x in LD?LD[x]:LD[x]=pureLand(x);const C=x=>A.cards[x]||(A.cards[x]={seen:0,cast:0,sit:0,col:0,e:0,s:0,s2:0});
+  let g=0,have,seen,cast,sit,col,colT,use,cap,first5,gT,nL,nC;const LD={};const land=x=>x in LD?LD[x]:LD[x]=pureLand(x);const C=x=>A.cards[x]||(A.cards[x]={seen:0,cast:0,paid:0,pn:0,sit:0,col:0,e:0,s:0,s2:0});
   const got=()=>P.groups.length>0&&gT.every(Boolean);const mark=(x,t)=>{have.add(x);P.groups.forEach((q,i)=>{if(!gT[i]&&q.s.has(x))gT[i]=t})};
   const ok={cmd:(t,st)=>A.cmd[g]<SMX||t>=8||!d.cmd.length,mana:(t,st)=>st.cap()>=7,team:(t,st)=>st.bf().filter(p=>p.y.cre).length>=5,setup:t=>got()||t>=9,kill:t=>(A.cmd[g]<SMX||!d.cmd.length)&&t>=5};
   const X={from:0,to:0,seed,A,list,
@@ -7574,7 +7617,7 @@ function smWatch(d,n,seed,list){const P=smPlan(d),f=()=>new Float32Array(n).fill
       const i=t<=3?P.first.indexOf(x):-1;if(i>=0)return 98-i*.01;
       if(P.groups.some((q,j)=>!gT[j]&&q.s.has(x)))return Math.max(pr,82);return pr},
     noCol(x,t){col.add(x+'|'+t);colT[t]=1},
-    cast(x,src,t){if(src==='c'){if(A.cmd[g]===SMX)A.cmd[g]=t}else cast.add(x);mark(x,t)},
+    cast(x,src,t,paid){if(paid!=null&&src!=='c'){const c=C(x);c.paid+=paid;c.pn++}if(src==='c'){if(A.cmd[g]===SMX)A.cmd[g]=t}else cast.add(x);mark(x,t)},
     tutor(x,lib,hand,t,lands){const z=smTutor(x);if(!z)return null;const fit=c=>lib.includes(c)&&z.f(frontOf(card(c).t||''))&&(!z.mx||mvNum(c)<=(z.mx==='x'?lands:+z.mx));
       const want=[...(t<=5?P.early:[]),...P.groups.flatMap((q,i)=>gT[i]||hand.some(c=>q.s.has(c))?[]:[...q.s]),...P.late].find(c=>!have.has(c)&&!hand.includes(c)&&fit(c));return want?{n:want,bf:z.bf&&!pureLand(want)}:null},
     turn(o){const t=o.turn,q=A.T[t];o.lands.forEach(l=>{if(!have.has(l.n))mark(l.n,t)});const u=Math.max(0,Math.min(o.spent,o.cap));q.n++;q.l+=o.lands.length;q.c+=o.cap;q.u+=u;if(t<=6){use+=u;cap=o.cap}
@@ -7644,7 +7687,7 @@ function smTips(s,A){const d=s.d,n=A.n,h=smHas(d,A),L=[];const add=(k,t,x,act,lb
   if(l4>.45||A.why.screw/n>.24)add('!','You run short on lands',`${pctS(l4)} of games had fewer than four lands on turn 4. You run ${lands}.`,'smLands','Check land counts');
   else if(A.why.flood/n>.16)add('!','You draw too many lands',`In ${pctS(A.why.flood/n)} of games more than half of the cards you drew by turn 7 were lands. You run ${lands}.`,'smLands','Check land counts');
   if(A.why.color/n>.12){const w=Object.entries(A.cards).filter(([,c])=>c.seen>n*.05).sort((a,b)=>b[1].col/b[1].seen-a[1].col/a[1].seen).slice(0,3).map(x=>frontOf(x[0]));add('!','Colors hold you back',`In ${pctS(A.why.color/n)} of games a card sat in hand for a color you didn't have. Hardest to cast: ${esc(w.join(', '))}.`,s.real.guest?'':'smStats','See color balance')}
-  if(h.cmd){const mv=Math.min(...d.cmd.map(mvNum)),t=smMed(A.cmd),w=A.P.cmd;if((!w||w==='asap')&&t){if(t>mv+1)add('!','Your commander is slow',`It costs ${mv} and usually comes out on turn ${t}. More cheap ramp or lands would help.`,'smSwap','Try a change');else if(t<mv)add('+','Your ramp works',`Your commander costs ${mv} and usually comes out on turn ${t}.`)}}
+  if(h.cmd){const mv=Math.min(...d.cmd.map(mvNum)),t=smMed(A.cmd),w=A.P.cmd;if((!w||w==='asap')&&t){if(t>mv+1)add('!','Your commander is slow',`It costs ${mv} and usually comes out on turn ${t}. More cheap ramp or lands would help.`,'smSwap','Try a change');else if(t<mv&&!d.cmd.some(n=>dmgCard(n).self))add('+','Your ramp works',`Your commander costs ${mv} and usually comes out on turn ${t}.`)}}
   if(h.set){const p=smBy(A.set,8);if(p<.3){const i=A.grp.indexOf(Math.min(...A.grp));add('!','Your winning setup rarely comes together',`It was in play by turn 8 in ${pctS(p)} of games.${A.grp.length>1?` The part missing most is ${esc(A.P.groups[i].n)}, found in ${pctS(A.grp[i]/n)}.`:''} Another card that does the same job, or a tutor, would help.`,'smSwap','Try a change')}else if(p>=.6)add('+','Your setup comes together',`It was in play by turn 8 in ${pctS(p)} of games.`)}
   else if(!s.real.guest)add('i','Tell the app how this deck wins','Name the cards it needs in play, and runs show how often and how fast they come together.','smQ1','Answer the first question');
   const said=+smAns(s.real).turn;if(said&&h.dmg){const t=smMed(A.win)||SMT+1;if(t>said+2)add('i','The app may be missing part of your plan',`You said you usually win around turn ${said}, but here ${smMed(A.win)?'half of games end by turn '+t:'most games go past turn '+SMT}. Compare changes with each other rather than trusting the exact turn.`)}
@@ -7660,12 +7703,14 @@ function smChart(d,A){const h=smHas(d,A);const L=[h.cmd&&['Commander out','--s1'
 function smChartAt(svg,t){t=Math.max(1,Math.min(SMT,t));UI.smCt=t;const C=UI.smC||[];const x=38+(t-1)*(312/(SMT-1));const l=svg.querySelector('#smX');l.setAttribute('x1',x);l.setAttribute('x2',x);l.setAttribute('visibility','visible');svg.querySelectorAll('circle').forEach((c,i)=>{c.setAttribute('cx',x);c.setAttribute('cy',150-C[i][2][t-1]*136);c.setAttribute('visibility','visible')});
   svg.parentElement.querySelector('.smread').innerHTML=`By turn ${t}: `+C.map(([n,c,v])=>`<span class="smkey"><i style="background:var(${c})"></i><b class="num">${pctS(v[t-1])}</b> ${n.toLowerCase()}</span>`).join(' ')}
 function smCardsHtml(d,A){const n=A.n,h=smHas(d,A);const all=Object.entries(A.cards).filter(([x,c])=>c.seen>=n*.06&&!pureLand(x));let out='';
+  /* the printed cost, and what it came to on average when discounts made it cheaper */
+  const cst=(x,c)=>{const a=c.pn?c.paid/c.pn:mvNum(x);return'costs '+mvNum(x)+(a<mvNum(x)-.25&&!/\{X\}/.test(card(x).mc||'')?`, about ${a.toFixed(1).replace('.0','')} when cast`:'')};
   const row=(x,sub,v)=>`<button class="item" data-act="peek" data-n="${esc(x)}"><span class="name" style="white-space:normal">${esc(frontOf(x))}<br><span class="muted small">${sub}</span></span><span class="num">${v}</span></button>`;
   if(h.dmg){let S0=0,S2=0;for(const v of A.one){S0+=v;S2+=v*v}
-    const f=all.filter(([,c])=>c.e>=30&&n-c.e>=30).map(([x,c])=>{const m1=c.s/c.e,m0=(S0-c.s)/(n-c.e),v1=c.s2/c.e-m1*m1,v0=(S2-c.s2)/(n-c.e)-m0*m0;return{x,g:m0-m1,z:(m0-m1)/Math.sqrt(v1/c.e+v0/(n-c.e)+1e-9)}}).filter(o=>o.z>2.8&&o.g>=.25).sort((a,b)=>b.g-a.g).slice(0,6);
-    if(f.length)out+=`<h3>Cards that speed you up</h3><p class="muted small" style="margin:0">Games where you drew these by turn 6 got to 40 damage sooner.</p><div class="list">${f.map(o=>row(o.x,'costs '+mvNum(o.x),o.g.toFixed(1)+' turns sooner')).join('')}</div>`}
+    const f=all.filter(([,c])=>c.e>=30&&n-c.e>=30).map(([x,c])=>{const m1=c.s/c.e,m0=(S0-c.s)/(n-c.e),v1=c.s2/c.e-m1*m1,v0=(S2-c.s2)/(n-c.e)-m0*m0;return{x,c,g:m0-m1,z:(m0-m1)/Math.sqrt(v1/c.e+v0/(n-c.e)+1e-9)}}).filter(o=>o.z>2.8&&o.g>=.25).sort((a,b)=>b.g-a.g).slice(0,6);
+    if(f.length)out+=`<h3>Cards that speed you up</h3><p class="muted small" style="margin:0">Games where you drew these by turn 6 got to 40 damage sooner.</p><div class="list">${f.map(o=>row(o.x,cst(o.x,o.c),o.g.toFixed(1)+' turns sooner')).join('')}</div>`}
   const st=all.map(([x,c])=>({x,c,s:c.sit/c.seen})).filter(o=>o.s>=2.2).sort((a,b)=>b.s-a.s).slice(0,6);
-  if(st.length)out+=`<h3>Cards that sit in your hand</h3><p class="muted small" style="margin:0">Turns they waited, over the first eight. Removal and board wipes are left out.</p><div class="list">${st.map(({x,c,s})=>row(x,[A.P.hold.has(x)?'you hold it back':c.col>c.seen*.8?'waits for its colors':'costs '+mvNum(x),'cast in '+pctS(c.cast/c.seen)+' of the time'].join(' · '),s.toFixed(1)+' turns')).join('')}</div>`;
+  if(st.length)out+=`<h3>Cards that sit in your hand</h3><p class="muted small" style="margin:0">Turns they waited, over the first eight. Removal and board wipes are left out.</p><div class="list">${st.map(({x,c,s})=>row(x,[A.P.hold.has(x)?'you hold it back':c.col>c.seen*.8?'waits for its colors':cst(x,c),'cast in '+pctS(c.cast/c.seen)+' of the time'].join(' · '),s.toFixed(1)+' turns')).join('')}</div>`;
   return out}
 const smLast=(o,A,h)=>{const r=[];const f=(l,a,b,low,u)=>{if(a==null||b==null)return;const g=b-a;r.push(`<tr><td>${l}</td><td class="num">${u(a)}</td><td class="num"><b>${u(b)}</b></td></tr>`)};const t=v=>v.toFixed(1),p=v=>pctS(v);if(h.cmd)f('Commander out, average turn',o.cmd,smAvg(A.cmd),1,t);if(h.dmg)f('40 damage, average turn',o.one,smAvg(A.one),1,t);if(h.set)f('Setup by turn 8',o.set,smBy(A.set,8),0,p);f('Mana used',o.use,smUse(A),0,p);f('Fewer than four lands on turn 4',o.l4,smAvg(A.l4),1,p);
   return`<div class="tblwrap"><table class="odds"><thead><tr><th></th><th>Then</th><th>Now</th></tr></thead><tbody>${r.join('')}</tbody></table></div>`};

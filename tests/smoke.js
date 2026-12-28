@@ -1459,6 +1459,31 @@ check('Simulate one deck: a run on this device, its report, comparisons and swit
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('Simulate: cards that make themselves cheaper, tribal discounts and free spells', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(() => { const o = {}; const d = S.decks[0]; const mk = (n, t, mc, tx, pt) => { CARDS[n] = { n, t, mc, cmc: (mc.match(/\d+/) || [0])[0] * 1 + (mc.match(/[WUBRG]/g) || []).length, o: tx || '', ci: [], pm: [], img: '', p: 0, ...(pt ? { pw: pt.split('/')[0], pt } : {}) } };
+    mk('Forest', 'Basic Land — Forest', '', ''); CARDS.Forest.pm = ['G']; mk('Boss', 'Legendary Creature — Elf', '{G}', '', '1/1'); mk('Big Bear', 'Creature — Bear', '{2}{G}', '', '6/6'); mk('Small Dragon', 'Creature — Dragon', '{2}{G}', '', '2/2');
+    mk('The Great Henge', 'Legendary Artifact', '{7}{G}{G}', 'This spell costs {X} less to cast, where X is the greatest power among creatures you control.\n{T}: Add {G}{G}. You gain 2 life.\nWhenever a nontoken creature you control enters, put a +1/+1 counter on it and draw a card.');
+    mk('Earthquake Dragon', 'Creature — Elemental Dragon', '{14}{G}', 'This spell costs {X} less to cast, where X is the total mana value of Dragons you control.\nFlying, trample', '10/10');
+    mk('Free Swat', 'Instant', '{2}{G}', 'If you control a commander, you may cast this spell without paying its mana cost.\nDestroy target artifact.');
+    const run = (L, n = 300) => { d.cmd = ['Boss']; d.cards = L.map(([n, q]) => ({ n, q, s: 'u' })); const w = smWatch(d, n, 's'), c = w.cast, pay = {}; w.to = n; w.cast = (x, s, t, v) => { (pay[x] = pay[x] || new Set()).add(v); c(x, s, t, v) }; const A = dmgSim(d, 0, w); return { A, pay: x => [...pay[x] || []].sort((a, b) => a - b), html: smCardsHtml(d, A) } };
+    // 6 power out: 9 becomes 3. Every 3-mana Dragon takes 3 more off, down to the {G}
+    const a = run([['Forest', 38], ['Big Bear', 25], ['The Great Henge', 1]]); o.henge = a.pay('The Great Henge').filter(v => v !== 8 && v !== 9);
+    const b = run([['Forest', 38], ['Small Dragon', 25], ['Earthquake Dragon', 4], ['Free Swat', 3]]); o.quake = b.pay('Earthquake Dragon').every(v => [1, 3, 6, 9, 12, 15].includes(v)) && b.pay('Earthquake Dragon')[0] === 1; o.swat = b.pay('Free Swat')[0]; o.says = /costs 15, about [\d.]+ when cast/.test(b.html);
+    // what other wordings read as, against a made-up game
+    const y = (tl, x = {}) => ({ y: { tl, col: [], cost: 3, pow: 2, tou: 4, cre: /creature/.test(tl), ...x }, ctr: 0 }), bf = [y('artifact creature — myr'), y('legendary creature — wizard', { fly: true }), y('enchantment')], lands = [y('artifact land', { cost: 0 }), y('basic land — forest', { cost: 0 })];
+    const G = { bf, perms: () => [...bf, ...lands], gy: () => [y('creature').y, y('instant').y, y('sorcery').y], gyk: () => 4, dom: () => 3, casts: () => 1, draws: () => 2, pow: p => p.y.pow, atk: p => p.y.cre, dev: () => 5 };
+    o.less = ['affinity for artifacts', 'undaunted', '~ costs {1} less to cast for each instant and sorcery card in your graveyard.', '~ costs {x} less to cast, where x is the total power of creatures you control.', '~ costs {x} less to cast, where x is the total mana value of noncreature enchantments you control.', 'domain — ~ costs {2} less to cast for each basic land type among lands you control.', '~ costs {1} less to cast if you control a creature with flying.', '~ costs {3} less to cast if you control three or more wizards.', '~ costs {x} less to cast, where x is the total toughness of creatures you control.', 'delirium — ~ costs {2} less to cast if there are four or more card types among cards in your graveyard.'].map(l => dmgLess(l).n(G));
+    o.full = ['~ costs {3} less to cast if it targets a tapped creature.', '~ costs {x} less to cast, where x is the greatest number of artifacts an opponent controls.', 'spells you cast cost {1} less to cast.'].map(dmgLess);
+    // discounts for one kind of card
+    const red = (n, tx, c) => { mk(n, 'Artifact', '{2}', tx); return dmgCard(n).parts.filter(q => q.k === 'red').map(q => [q.n, !!q.f(c.y), q.cz, q.ch])[0] }, drg = y('creature — dragon', { pow: 5, col: ['R'] }), elf = y('creature — elf', { col: ['G'] });
+    o.red = [red('R1', 'Dragon spells you cast cost {1} less to cast.', drg), red('R2', 'Dragon spells you cast cost {1} less to cast.', elf), red('R3', 'Creature spells you cast with power 4 or greater cost {2} less to cast.', drg), red('R4', 'Creature spells you cast with power 4 or greater cost {2} less to cast.', elf), red('R5', 'Red creature spells you cast cost {1} less to cast.', drg), red('R6', 'As this artifact enters, choose a creature type.\nCreature spells you cast of the chosen type cost {1} less to cast.', elf), red('R7', 'Eminence — As long as R7 is in the command zone or on the battlefield, other Dragon spells you cast cost {1} less to cast.', drg)];
+    return o });
+  assert.deepStrictEqual(r, { henge: [3], quake: true, swat: 0, says: true, less: [2, 3, 2, 4, 3, 6, 1, 0, 8, 2], full: [null, null, null],
+    red: [[1, true, 0, ''], [1, false, 0, ''], [2, true, 0, ''], [2, false, 0, ''], [1, true, 0, ''], [1, true, 0, 'c'], [1, true, 1, '']] });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 check('Simulate pod: a friend\'s deck, testing a change, and what changed since the results', async () => {
   const { p, errs, close } = await open();
   const r = await p.evaluate(async () => { const o = {}; const q = x => document.querySelector(x), hit = x => q(x).click(); let copied = ''; copyNow = x => { copied = x; return true }; const d2 = JSON.parse(JSON.stringify(S.decks[0])); d2.id = 'd2'; d2.name = 'Second'; S.decks.push(d2);
