@@ -959,7 +959,7 @@ check('phone sideways: every screen fits in every look, with the tabs on the lef
       // scanner: the frame has the left half to itself
       navigator.mediaDevices.getUserMedia = () => new Promise(() => {}); scOpen('coll'); ['Plains', 'Mountain', 'Forest'].forEach(n => scFound(n)); await w(30); const f = box($('.sc-bar')); bad('scanner frame', inside($('.sc-bar')) && f.right < innerWidth / 2 && !['#scT', '.sc-list', '.sc-res', '#scTop button'].some(q => hit(f, box($(q)))) && inside($('#scT'))); scClose();
       // pages: tabs down the left side, nothing under them, nothing too wide
-      for (const h of ['decks', 'deck', 'packages', 'simulate', 'collection', 'play', 'setup', 'trade']) { location.hash = h; route(); await w(10); const nav = box($('nav.tabs')); bad(h + ' tabs', nav.left === 0 && nav.width < 130 && [...document.querySelectorAll('nav.tabs a')].every(inside)); bad(h + ' beside the tabs', box($('#app .wrap')).left >= nav.right - 1); bad(h + ' width', document.documentElement.scrollWidth <= innerWidth) }
+      for (const h of ['decks', 'deck', 'packages', 'research', 'simulate', 'collection', 'play', 'setup', 'trade']) { location.hash = h; route(); await w(10); const nav = box($('nav.tabs')); bad(h + ' tabs', nav.left === 0 && nav.width < 130 && [...document.querySelectorAll('nav.tabs a')].every(inside)); bad(h + ' beside the tabs', box($('#app .wrap')).left >= nav.right - 1); bad(h + ' width', document.documentElement.scrollWidth <= innerWidth) }
       location.hash = 'deck'; route(); cardSheet('Lightning Bolt'); await w(260); bad('card pop-up', [...document.querySelectorAll('#sheet .sheet,#sheet header button')].every(inside)); closeSheet(); return out.bad;
     });
     assert.deepStrictEqual([...new Set(r)], [], at + [...new Set(r)].join(', ')); assert.deepStrictEqual(errs, []); await close();
@@ -1416,7 +1416,7 @@ check('Simulate: pick a pod, answer questions, copy it out and paste results in'
     paste('here you go ' + code + ' thanks'); paste(code); o.res = [S.simRes.length, S.simRes[0].decks.map(x => x.n + x.w).join(), S.decks[0].simA.note, d2.simA.cmd, d2.simA.keep.join(), d2.simA.hold[0].w, document.querySelectorAll('main img, main .smrow b b').length];
     [...document.querySelectorAll('.smrow')][1].click(); o.why = [/10%/.test(sh().innerText), /Hard for the AI/.test(sh().innerText), /9 of 200/.test(sh().innerText), sh().querySelectorAll('li').length, sh().querySelectorAll('.body img').length]; closeSheet();
     hit('[data-act=smDelAsk]'); o.del = [S.simRes.length]; hit('#sheet [data-act=smDel]'); o.del.push(S.simRes.length); return o });
-  assert.deepStrictEqual(r, { tabs: ['Decks', 'Simulate', 'Collection', 'Play', 'Setup'], pkg: ['Packages', 'Decks'], empty: true, pod: 'mf,d2', find: 'Opt', noBasics: true, count: '6 of 9 questions answered · 26 of 100 cards', text: [true, true, true, true, true, true, 3], gone: true, bad: [true, 0],
+  assert.deepStrictEqual(r, { tabs: ['Decks', 'Research', 'Simulate', 'Collection', 'Play', 'Setup'], pkg: ['Packages', 'Decks'], empty: true, pod: 'mf,d2', find: 'Opt', noBasics: true, count: '6 of 9 questions answered · 26 of 100 cards', text: [true, true, true, true, true, true, 3], gone: true, bad: [true, 0],
     res: [1, 'High200,Low <b>20', 'Scry\nfirst', 'asap', 'Arcane Signet', 'cmd', 0], why: [true, true, true, 2, 0], del: [1, 0] });
   assert.deepStrictEqual(errs, []); await close();
 });
@@ -1627,6 +1627,67 @@ check('Retro frame and Arcane: every color has its own material, text stands out
     o.others = ['T', 'plain', 'work'].map(k => { hit(`[data-act=lookKind][data-v="${k}"]`); return has('retro') || has('arcane') || has('drift') }); return o });
   assert.deepStrictEqual(r, { low: [], pics: [true, true, true, true, true], tex: 5, old: [true, true], still: false, arc: [true, false, true, true, true], plate: true, back: [true, 'G'], stat: true, others: [false, false, false] });
   assert.deepStrictEqual(errs, []); await close();
+});
+
+// fakes Scryfall and EDHREC for the Research tab: names, text and tags for a handful of cards, and one new set
+const researchData = p => p.evaluate(() => { const C = window.RC = {}; const mk = (n, t, mc, cmc, o, ci, x = {}) => { C[n] = { name: n, type_line: t, mana_cost: mc, cmc, oracle_text: o, color_identity: ci, prices: { usd: String(x.p || 1) }, legalities: { commander: x.lg || 'legal' }, edhrec_rank: x.er || 500, tag: x.tag || '', set: x.set || 'old' } };
+  mk('Lightning Bolt', 'Instant', '{R}', 1, 'Lightning Bolt deals 3 damage to any target.', ['R'], { er: 5, tag: 'removal' }); mk('Bolt Bend', 'Instant', '{3}{R}', 4, 'Change the target.', ['R'], { er: 90 }); mk('Counterspell', 'Instant', '{U}{U}', 2, 'Counter target spell.', ['U'], { er: 9, tag: 'counterspell' });
+  mk('Swords to Plowshares', 'Instant', '{W}', 1, 'Exile target creature.', ['W'], { er: 2, tag: 'removal' }); mk('Balance of Bolts', 'Sorcery', '{R}', 1, 'x', ['R'], { lg: 'banned' }); mk('Krenko, Mob Boss', 'Legendary Creature — Goblin Warrior', '{2}{R}{R}', 4, 'Create tokens.', ['R'], { er: 40 });
+  mk('Storm Student', 'Creature — Human Wizard', '{U}', 1, 'Magecraft', ['U'], { set: 'new', tag: 'spell' }); mk('White Knightling', 'Creature — Human Knight', '{W}', 1, 'First strike', ['W'], { set: 'new', tag: 'spell' }); mk('Plain Bear', 'Creature — Bear', '{1}{G}', 2, '', ['G'], { set: 'new' });
+  window.RQ = []; window.sf = async (path, body) => { if (path === '/sets') return { data: [{ code: 'nxt', name: 'Next Set', set_type: 'expansion', released_at: '2999-01-01', card_count: 5 }, { code: 'new', name: 'New Set', set_type: 'expansion', released_at: '2026-01-01', card_count: 3 }, { code: 'nec', name: 'New Set Commander', set_type: 'commander', released_at: '2026-01-01', card_count: 3, parent_set_code: 'new' }, { code: 'tnew', name: 'Tokens', set_type: 'token', released_at: '2026-01-01', card_count: 3, parent_set_code: 'new' }] };
+    if (body) return { data: body.identifiers.map(i => C[i.name]).filter(Boolean) }; if (path.startsWith('/cards/named')) return /bollt/.test(path) ? C['Lightning Bolt'] : {};
+    const u = new URL('https://x' + path), q = u.searchParams.get('q'); RQ.push(q); let L = Object.values(C); const nm = [...q.matchAll(/name:"([^"]+)"/g)].map(m => m[1]), id = (q.match(/id<=(\w+)/) || [])[1], tx = (q.match(/fo:"([^"]+)"/) || [])[1], tg = (q.match(/otag:([\w-]+)/) || [])[1], ex = [...q.matchAll(/!"([^"]+)"/g)].map(m => m[1]);
+    if (/magecraft/.test(q)) L = L.filter(c => c.tag === 'spell'); else if (tg) L = L.filter(c => c.tag === tg); if (/e:new/.test(q)) L = L.filter(c => c.set === 'new'); if (/e:nxt/.test(q)) L = []; if (ex.length) L = L.filter(c => ex.includes(c.name));
+    L = L.filter(c => nm.every(w => c.name.toLowerCase().includes(w)) && (!tx || c.oracle_text.toLowerCase().includes(tx)) && (!id || c.color_identity.every(k => id.includes(k))) && (/t:instant/.test(q) && !/otag|magecraft/.test(q) ? /Instant/.test(c.type_line) : true)).sort((a, b) => a.edhrec_rank - b.edhrec_rank); return { data: L, total_cards: L.length, has_more: false } };
+  edhFetch = async (slug, kind) => kind === 'cards' ? { container: { json_dict: { card: { num_decks: 500, potential_decks: 1000 }, cardlists: [{ tag: 'topcommanders', header: 'Top Commanders', cardviews: [{ name: 'Krenko, Mob Boss', num_decks: 300, potential_decks: 1000 }, { name: 'Bolt Lord', num_decks: 200, potential_decks: 250 }] }] } } }
+    : { container: { json_dict: { cardlists: [{ header: 'Top Cards', cardviews: [{ name: 'Lightning Bolt', num_decks: 80, potential_decks: 100, synergy: .1 }, { name: 'Counterspell', num_decks: 40, potential_decks: 100, synergy: .2 }] }] } } };
+  for (const k in EDH) delete EDH[k]; ['Lightning Bolt', 'Opt'].forEach(n => deck().cards.splice(deck().cards.findIndex(c => c.n === n), 1)); location.hash = 'research'; route() });
+
+check('Research: card of the day, search, filters and adding cards to a deck, favorites, wants and the collection', async () => {
+  const { p, errs, close } = await open(); await researchData(p); await p.waitForSelector('#rsDay .rsw .item');
+  const r = await p.evaluate(async () => { const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s), names = () => [...document.querySelectorAll('#fcRes .res .info')].map(e => e.dataset.n), hit = s => q(s).click(), pick = (id, v) => { const e = q(id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })) }, d = deck();
+    const type = async t => { const e = q('#fcQ'); e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); await w(460) };
+    o.day = [S.cotd.day === rsToday(), q('#rsDay .rsw .num:last-child').textContent, new Set(Array.from({ length: 2100 }, (_, i) => rsSpot(20000 + i))).size, allCardNames().has(S.cotd.n)]; hit('[data-act=rsDayTog]'); o.off = !q('#rsDay'); hit('[data-act=rsDayTog]');
+    // names only in the deck's colors, banned cards marked, typos and rules text found
+    await type('bolt'); o.name = names(); o.ban = q('#fcRes .pill.warn').textContent; /* EDHREC's numbers join a moment later */ await w(400); o.pct = /80% of decks/.test(q('#fcRes .res').textContent); await type('bollt'); o.typo = [names()[0], /Closest/.test(q('#fcRes p').textContent)]; await type('counter target'); o.text = names();
+    await type('bolt'); hit('#fcRes [data-act=fcAdd][data-n="Lightning Bolt"]'); const c = () => d.cards.find(x => x.n === 'Lightning Bolt'); o.add = [c().s, q('#fcRes [data-act=fcAdd][data-n="Lightning Bolt"]').textContent]; hit('#fcRes [data-act=fcAdd][data-n="Lightning Bolt"]'); o.rem = !c(); hit('[data-act=toastUndo]'); o.undo = !!c() && q('#fcRes [data-act=fcAdd][data-n="Lightning Bolt"]').textContent;
+    pick('#fcSec', 'm'); hit('#fcRes [data-act=fcAdd][data-n="Bolt Bend"]'); o.maybe = d.cards.find(x => x.n === 'Bolt Bend').s;
+    hit('#fcRes [data-act=fcFav][data-n="Bolt Bend"]'); o.fav = [isFav('Bolt Bend'), q('#fcRes [data-act=fcFav][data-n="Bolt Bend"]').getAttribute('aria-pressed')];
+    pick('#fcToSel', 'want'); await w(30); hit('#fcRes [data-act=fcAdd][data-n="Bolt Bend"]'); o.want = TR().want['Bolt Bend']; pick('#fcToSel', 'coll'); await w(30); hit('#fcRes [data-act=fcAdd][data-n="Bolt Bend"]'); hit('#fcRes [data-act=fcAdd][data-n="Bolt Bend"]'); o.own = owned('Bolt Bend'); hit('[data-act=toastUndo]'); o.ownUndo = owned('Bolt Bend');
+    pick('#fcLookSel', 'own'); await w(60); o.mine = names(); pick('#fcLookSel', 'fav'); await w(60); o.favs = names(); o.log = S.fcLog.length > 0;
+    // the card pop-up adds to any deck, and warns about colors
+    hit('[data-act=fcHome]'); pick('#fcToSel', 'd:' + d.id); await type('swords'); o.none = names(); hit('#fcRes [data-act=fcDk]'); await w(60); hit('#fcRes [data-act=fcCard]'); hit('#sheet [data-act=fcDk1]'); o.warn = /isn't in this deck's colors/.test(q('#toast').textContent) && inDeck(d, 'Swords to Plowshares'); closeSheet();
+    hit('[data-act=fcHome]'); hit('#fcRes [data-act=fcRole][data-k=counter]'); await w(520); o.role = names(); pick('#fcLookSel', 'edh'); await w(80); o.edh = names(); A.fcClear(); await w(60); o.edhAll = names();
+    A.fcFilters(); const n = RQ.length; hit('#sheet [data-act=fcMv][data-k="2"]'); await w(520); o.mv = [names(), RQ.length === n, q('#fcN').textContent]; closeSheet();
+    // who plays a card
+    await rsWhere('Lightning Bolt'); o.who = [...document.querySelectorAll('#sheet .item .name')].map(e => e.firstChild.textContent); hit('#sheet [data-act=rsBy][data-k=p]'); await w(20); o.share = q('#sheet .item .name').firstChild.textContent; closeSheet();
+    await A.rsOpen({ dataset: { n: 'Krenko, Mob Boss' } }); hit('#sheet [data-act=fcLead]'); o.lead = UI.nd.cmd; closeSheet(); similarSheet('Lightning Bolt', 'tag'); await w(80); o.ctx = R.ctx.k; closeSheet(); return o });
+  assert.deepStrictEqual(r, { day: [true, '30%', 2100, true], off: true, name: ['Lightning Bolt', 'Bolt Bend', 'Balance of Bolts'], ban: 'Banned', pct: true, typo: ['Lightning Bolt', true], text: ['Counterspell'], add: ['u', '✓'], rem: true, undo: '✓', maybe: 'm', fav: [true, 'true'], want: 1, own: 2, ownUndo: 1, mine: ['Bolt Bend'], favs: ['Bolt Bend'], log: true, none: [], warn: true, role: ['Counterspell'], edh: ['Counterspell'], edhAll: ['Lightning Bolt', 'Counterspell'], mv: [['Counterspell'], true, 'Show 1 card'], who: ['Krenko, Mob Boss', 'Bolt Lord'], share: 'Bolt Lord', lead: ['Krenko, Mob Boss'], ctx: 'fc' });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('Research: a price limit keeps the prices of cards you have, and EDHREC off or offline still works', async () => {
+  const { p, errs, close } = await open(); await researchData(p); await p.waitForSelector('#rsDay .rsw .item');
+  const r = await p.evaluate(async () => { const o = {}, w = ms => new Promise(r => setTimeout(r, ms)); CARDS['Lightning Bolt'].p = 9; UI.fcF = { ...fcNew(), cap: 3, txt: 'lightning' }; UI.fc = null; route(); await w(80); o.p = [CARDS['Lightning Bolt'].p, UI.fc.cards[0].p];
+    S.noEdh = true; A.fcHome(); o.noWho = !document.querySelector('[data-act=rsAsk][data-k=where]'); S.noEdh = false; sf = async () => { throw new Error('Could not reach Scryfall. Check your connection.') }; UI.fcF = { ...fcNew(), txt: 'bolt' }; UI.fc = null; route(); await w(60); o.err = !!document.querySelector('#fcRes [data-act=fcAgain]'); S.coll = { 'Lightning Bolt': 1 }; UI.fcF.look = 'own'; await fcRun(0); o.off = document.querySelectorAll('#fcRes .res').length; return o });
+  assert.deepStrictEqual(r, { p: [9, 1], noWho: true, err: true, off: 1 }); assert.deepStrictEqual(errs, []); await close();
+});
+
+check('Research: Examine a set shows the cards that fit each deck, and why', async () => {
+  const { p, errs, close } = await open(); await researchData(p); await p.waitForSelector('#rsDay .rsw .item');
+  const r = await p.evaluate(async () => { const o = {}, d = deck(), hit = s => document.querySelector(s).click(), done = async () => { for (let i = 0; i < 100; i++) { await new Promise(r => setTimeout(r, 30)); if (UI.rsx && !UI.rsx.busy) return } }; d.themes = [{ name: 'Spellslinger', q: SPELLQ, ok: 1 }];
+    hit('[data-act=rsSet]'); await done(); o.set = [UI.rsx.set.n, UI.rsx.set.c]; o.sets = RSETS.map(x => [x.n, x.up]); const me = UI.rsx.out.find(x => x.id === d.id); o.fit = me.L.map(x => x.n); o.why = me.L[0].why.includes('Spellslinger'); o.shown = document.querySelectorAll('#rsOut .res').length;
+    hit('#rsOut [data-act=rsPut]'); o.maybe = [d.cards.find(c => c.n === 'Storm Student').s, document.querySelector('#rsOut [data-act=rsPut]').textContent]; hit('#rsOut [data-act=rsPut]'); hit('[data-act=rsTo][data-k=d]'); hit('#rsOut [data-act=rsPut]'); o.deck = d.cards.find(c => c.n === 'Storm Student').s;
+    hit('[data-act=rsWhole]'); await new Promise(r => setTimeout(r, 80)); o.whole = UI.fc.cards.map(c => c.n).sort(); o.back = !UI.rsx; return o });
+  assert.deepStrictEqual(r, { set: ['New Set', ['new', 'nec']], sets: [['Next Set', true], ['New Set', false]], fit: ['Storm Student'], why: true, shown: 1, maybe: ['m', '✓'], deck: 'u', whole: ['Plain Bear', 'Storm Student', 'White Knightling'], back: true });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('Research fits the screen in every look, with six tabs', async () => {
+  for (const [look, desk, wd] of [['plain'], ['R'], ['W'], ['A'], ['T'], ['work'], ['R', true], ['T', false, 390], ['plain', false, 375]]) { const { p, errs, close } = await open({ look, desk }); if (!desk) await p.setViewportSize({ width: wd || 320, height: 568 }); await researchData(p); await p.waitForSelector('#rsDay .rsw .item');
+    const r = await p.evaluate(async () => { const bad = [], w = ms => new Promise(r => setTimeout(r, ms)), wide = n => { if (document.documentElement.scrollWidth > innerWidth) bad.push(n + ' is too wide') }; await document.fonts.ready; wide('start'); document.querySelectorAll('nav.tabs a').forEach(a => { const g = document.createRange(); g.selectNodeContents(a.querySelector('b')); const t = g.getBoundingClientRect(), b = a.getBoundingClientRect(); if (t.left < b.left - 1 || t.right > b.right + 1 || b.right > innerWidth + 1) bad.push('tab ' + a.textContent.trim()) });
+      A.fcRole({ dataset: { k: 'removal' }, closest: () => null }); await w(520); wide('results'); A.fcPics(); wide('pictures'); A.fcPics(); A.rsSet(); await w(200); wide('set'); return bad });
+    assert.deepStrictEqual(r, [], `${look}${desk ? ' on a computer' : ''}: ${r.join(', ')}`); assert.deepStrictEqual(errs, []); await close() }
 });
 
 // SHARD=2/4 runs the second quarter of the checks, so several can run at the same time
