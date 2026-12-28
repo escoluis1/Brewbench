@@ -463,9 +463,9 @@ html.desk .rgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .rtile .fcb{justify-content:space-between}.rtile .fcti{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
 .fcs{display:flex;flex-direction:column;gap:10px}.fcs h2{margin:4px 0 0}.res .pill{font-size:11px;padding:1px 7px}
 .rsd{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;padding:12px;align-items:start}.rsd>.muted{grid-column:1/-1}.rsim{padding:0;min-height:0;border-radius:6px;overflow:hidden;aspect-ratio:488/680;background:var(--sunk,#0002)}.rsim img{display:block;width:100%}.rsb{display:flex;flex-direction:column;gap:6px;min-width:0}.rsb h2{margin:0;line-height:1.15}.rsb p{margin:0}.rsw{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
-.rstl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rstl button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;line-height:1.25;height:100%}html.desk .rstl,:root.side .rstl{grid-template-columns:repeat(5,minmax(0,1fr))}
+.rstl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rstl button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;line-height:1.25;height:100%}html.desk .rstl,:root.side .rstl{grid-template-columns:repeat(4,minmax(0,1fr))}
 html.desk .rsd,:root.side .rsd{grid-template-columns:150px minmax(0,1fr) minmax(0,1.3fr)}html.desk .rsw,:root.side .rsw{grid-column:3}:root.work .rsim{display:none}:root.work .rsd{grid-template-columns:minmax(0,1fr)}:root.work .rsw{grid-column:1}
-.rstl button:first-child{grid-column:1/-1}html.desk .rstl button:first-child,:root.side .rstl button:first-child{grid-column:auto}#rsOut{display:flex;flex-direction:column;gap:16px}.rsdk{display:flex;flex-direction:column;gap:8px}.rsdk h2{margin:0}.res .rsr{display:flex;gap:10px;align-items:center}.rsr img{width:52px;aspect-ratio:488/680;border-radius:4px;flex:none;object-fit:cover}.rsx{display:flex;flex-direction:column;gap:1px;min-width:0;white-space:normal}.rsx b{line-height:1.2}.rsx .rsy{color:var(--ink)}
+.rstl button:first-child{grid-column:1/-1}html.desk .rstl button:first-child,:root.side .rstl button:first-child{grid-column:span 2}:root .rstl.rsth button:first-child{grid-column:auto}#rsOut{display:flex;flex-direction:column;gap:16px}.rsdk{display:flex;flex-direction:column;gap:8px}.rsdk h2{margin:0}.res .rsr{display:flex;gap:10px;align-items:center}.rsr img{width:52px;aspect-ratio:488/680;border-radius:4px;flex:none;object-fit:cover}.rsx{display:flex;flex-direction:column;gap:1px;min-width:0;white-space:normal}.rsx b{line-height:1.2}.rsx .rsy{color:var(--ink)}
 html.desk #app[data-v=research] .wrap{max-width:1000px}
 .item.prt{gap:12px;align-items:center}.item.prt img,.item.prt .noimg{width:72px;aspect-ratio:488/680;border-radius:4px;flex:none;object-fit:cover;box-shadow:0 1px 4px #0005;background:#0002}
 html.desk .item.prt img,html.desk .item.prt .noimg{width:90px}
@@ -1058,8 +1058,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.123.0';
+const VERSION='5.124.0';
 const NEWS=[
+ ['5.124.0','Dec 28',['Research has a new tool, Explore themes. It lists over 40 ways to build a deck, from Tokens to Stax, with what each one is about, plus 25 creature types. You can also type your own.','Open a theme to see commanders for it and cards to start with, in any colors you pick. Add cards with +, see every card of that theme, or make it a Plan theme of one of your decks.','Research also has a Random card button. Pick from any card, commanders, your deck\'s colors or the cards you own. Previous goes back if you skipped a good one.']],
  ['5.123.0','Dec 28',['Similar cards, Commander ideas and Examine a set now use only Scryfall, so the app asks EDHREC for much less.','Similar cards opens on cards that do the same job. If a card has no clear job, it opens on cards of the same kind instead. The Most similar tab, which was EDHREC\'s list, is gone.','Commander ideas reads what each commander cares about from its text. From your cards counts the cards you own for that plan, Like yours finds commanders with the same themes as your decks, and Popular shows often played commanders instead of EDHREC\'s top list of the week.','Examine a set no longer shows how many decks play a card with your commander. A deck without themes now gets them from its commander\'s text, so it still gets ideas.']],
  ['5.122.1','Dec 28',['The app remembers what EDHREC answers for a week instead of asking again every time you open it. Commanders and cards you looked at recently load faster, and what EDHREC said about them still shows when EDHREC can\'t be reached.','Want today\'s numbers? Setup has a Clear button under Use EDHREC. Turning EDHREC off also deletes the saved answers.']],
  ['5.122.0','Dec 28',['New Research tab. It opens with a card of the day and the commanders that play it most, with how many decks run it. You can turn the card of the day off at the bottom of the page.','Find any Magic card without opening a deck first: type a name or a word from its text, or tap what you need, like Ramp, Removal or Token makers. Filters cover card type, creature type, colors, mana value, price and what you own.','Pick where + puts cards: any deck, your favorites, your wants, your collection or a package. For decks, Sort it for me files each card into the section it fits, or you choose the section yourself.','The star next to every card keeps it in Favorite cards. You can look only through your favorites, your own cards, or what EDHREC says other decks with your commander play.','Examine a set: pick a set, or start with the newest one, and the app goes through it deck by deck. It shows the cards that fit and why, and + puts them in the deck or its Maybeboard. Sets that aren\'t out yet work too.','More tools: Find an effect (like “when a creature dies, draw a card”), Similar cards, Who plays it (the commanders that use a card most) and Commander ideas.','Tap a card for its picture and text, which of your decks have it, or to start a new deck with it as the commander.']],
@@ -4644,7 +4645,7 @@ Object.assign(A,{
 const FCR=[['ramp','Ramp',RAMPQ],['draw','Card draw',DRAWQ],['removal','Removal','otag:removal'],['wipe','Board wipes','otag:sweeper'],['counter','Counterspells','otag:counterspell'],['prot','Protection',PROT],['tutor','Tutors',TUTQ],['tokens','Token makers',TOKQ],['recur','Recursion','otag:recursion'],['rock','Mana rocks','otag:mana-rock'],['dork','Mana creatures','otag:mana-dork'],['sac','Sacrifice outlets','otag:sacrifice-outlet'],['blink','Blink','otag:flicker'],['hate','Graveyard hate','otag:graveyard-hate'],['fin','Finishers',WINQ]];
 const FCT=[['creature','Creature'],['instant','Instant'],['sorcery','Sorcery'],['artifact','Artifact'],['enchantment','Enchantment'],['planeswalker','Planeswalker'],['land','Land'],['cmd','Can be a commander']];
 const FCS=[['edh','Most played'],['new','Newest first'],['plo','Price low–high'],['phi','Price high–low'],['mv','Mana value'],['name','Name A–Z']];
-const fcNew=()=>({txt:'',by:'name',look:'all',roles:[],ty:'',sub:'',ci:[],ex:false,dk:true,mv:[],cap:0,own:'',set:null,sort:'edh'});
+const fcNew=()=>({txt:'',by:'name',look:'all',roles:[],ty:'',sub:'',ci:[],ex:false,dk:true,mv:[],cap:0,own:'',set:null,th:null,sort:'edh'});
 const FC=()=>UI.fcF=UI.fcF||fcNew();
 /* where + puts a card: a deck (sid 'auto' files it into the section it fits), Favorite cards, wants, the collection or a package */
 function fcTo(){const t=S.fcTo||{};if(t.k==='deck'){const d=S.decks.find(x=>x.id===t.id);if(d)return{k:'deck',d,sid:t.sid==='u'||t.sid==='m'||secOf(d,t.sid)?t.sid:'auto'}}
@@ -4658,7 +4659,7 @@ const fcSyn=t=>/[:<>=]|^!|(^|\s)-\w|"/.test(t);
 const fcWords=t=>nkey(t).replace(/["\\,]/g,' ').replace(/\s\/\/\s/g,' ').split(/\s+/).filter(Boolean);
 /* the deck whose colors limit the search, if any */
 const fcCol=F=>{const d=fcDeck();return F.dk&&!F.ci.length&&F.ty!=='cmd'&&d&&d.cmd.length?d:null};
-const fcOn=F=>F.roles.length+(F.ty?1:0)+(F.sub?1:0)+(F.ci.length?1:0)+(F.mv.length?1:0)+(F.cap?1:0)+(F.set?1:0)+(F.own&&F.look!=='own'?1:0);
+const fcOn=F=>F.roles.length+(F.ty?1:0)+(F.sub?1:0)+(F.ci.length?1:0)+(F.mv.length?1:0)+(F.cap?1:0)+(F.set?1:0)+(F.th?1:0)+(F.own&&F.look!=='own'?1:0);
 const fcBlank=F=>F.look==='all'&&!fcOn(F)&&F.txt.trim().length<2&&F.sort==='edh';
 function fcQuery(F,by){const q=[];const t=F.txt.trim();by=by||F.by;let legal='f:commander';
   if(t.length>=2){if(fcSyn(t)){q.push('('+t.replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"')+')');if(/\b(f|format|legal|banned|restricted):/i.test(t))legal=''}
@@ -4666,7 +4667,7 @@ function fcQuery(F,by){const q=[];const t=F.txt.trim();by=by||F.by;let legal='f:
     /* looking a card up by name also finds banned ones, marked as banned */
     else{fcWords(t).forEach(w=>q.push('name:"'+w+'"'));legal='(legal:commander or banned:commander)'}}
   F.roles.forEach(k=>{const r=FCR.find(x=>x[0]===k);if(r)q.push(r[2][0]==='('||!r[2].includes(' ')?r[2]:'('+r[2]+')')});
-  if(F.ty)q.push(F.ty==='cmd'?'is:commander':'t:'+F.ty);fcWords(F.sub).forEach(w=>q.push('t:"'+w+'"'));
+  if(F.th)q.push('('+F.th.q+')');if(F.ty)q.push(F.ty==='cmd'?'is:commander':'t:'+F.ty);fcWords(F.sub).forEach(w=>q.push('t:"'+w+'"'));
   if(F.mv.length)q.push('('+F.mv.map(v=>v===7?'mv>=7':'mv='+v).join(' or ')+')');if(F.cap)q.push('usd<='+F.cap);
   /* a set may not be out yet, and its cards only become legal on release day */if(F.set){q.push(rsSetQ(F.set));legal='-t:basic'}
   const d=fcCol(F);if(d)q.push('id<='+(ident(d).join('')||'c'));else if(F.ci.length)q.push(F.ci[0]==='C'?'id:c':'id'+(F.ex?'=':'<=')+F.ci.join(''));
@@ -4690,7 +4691,7 @@ async function fcEdh(again){const d=fcDeck();const k=d?d.cmd.join('|'):'';if(!k|
 const rsRetry=k=>{if(EDH[k]&&EDH[k].fail&&!EDH[k].off)delete EDH[k]};
 const fcRemember=()=>{const F=FC();if(fcBlank(F))return;const k=fcSay(F);S.fcLog=[{k,F:JSON.parse(JSON.stringify(F))},...(S.fcLog||[]).filter(x=>x.k!==k)].slice(0,8);save(false)};
 /* a search in a few words, for the chips under Recent searches */
-function fcSay(F){const t=F.txt.trim();return[t.length>=2?'“'+t+'”'+(F.by==='text'&&!fcSyn(t)?' in text':''):'',...F.roles.map(k=>(FCR.find(x=>x[0]===k)||[])[1]),F.ty?(FCT.find(x=>x[0]===F.ty)||[])[1]:'',F.sub,F.ci.length?(F.ci[0]==='C'?'Colorless':F.ci.join('')+(F.ex?' only':'')):'',F.mv.length?'Mana value '+F.mv.map(v=>v===7?'7+':v).join(', '):'',F.cap?'Up to $'+F.cap:'',F.set?F.set.n:'',F.look==='own'||F.own==='y'?'Cards I own':F.own==='n'?'Cards I don\'t own':'',F.look==='fav'?'Favorites':F.look==='edh'?'EDHREC picks':'',F.sort==='edh'?'':(FCS.find(x=>x[0]===F.sort)||[])[1]].filter(Boolean).join(' · ')}
+function fcSay(F){const t=F.txt.trim();return[t.length>=2?'“'+t+'”'+(F.by==='text'&&!fcSyn(t)?' in text':''):'',F.th?F.th.n:'',...F.roles.map(k=>(FCR.find(x=>x[0]===k)||[])[1]),F.ty?(FCT.find(x=>x[0]===F.ty)||[])[1]:'',F.sub,F.ci.length?(F.ci[0]==='C'?'Colorless':F.ci.join('')+(F.ex?' only':'')):'',F.mv.length?'Mana value '+F.mv.map(v=>v===7?'7+':v).join(', '):'',F.cap?'Up to $'+F.cap:'',F.set?F.set.n:'',F.look==='own'||F.own==='y'?'Cards I own':F.own==='n'?'Cards I don\'t own':'',F.look==='fav'?'Favorites':F.look==='edh'?'EDHREC picks':'',F.sort==='edh'?'':(FCS.find(x=>x[0]===F.sort)||[])[1]].filter(Boolean).join(' · ')}
 async function fcRun(wait){clearTimeout(UI.fcTm);const id=UI.fcN=(UI.fcN||0)+1;const F=FC();if(fcBlank(F)){UI.fc=null;fcDraw();return}
   const me=UI.fc={cards:[],busy:true,err:'',note:'',total:0,more:false,pg:1,vis:60};const live=()=>UI.fcN===id;fcDraw();if(wait)await new Promise(r=>UI.fcTm=setTimeout(r,wait));if(!live())return;
   const t=F.txt.trim(),plain=t.length>=2&&!fcSyn(t);
@@ -4711,12 +4712,13 @@ async function fcPool(F,me,live,plain,t){let names;
   if(!L.length&&plain&&F.by==='name'){L=all.filter(c=>fcFits(c,F,'text'));if(L.length)me.note='No card here has that in its name. These say it in their text or type.'}
   const prog=(i,n)=>{if(!live())return;me.msg='Asking Scryfall what these cards do… '+Math.round(i/n*100)+'%';fcDraw()};
   for(const k of F.roles){if(!L.length)break;const q=(FCR.find(x=>x[0]===k)||[])[2];const hit=await ownedMatch(q,L.map(c=>c.n),prog);if(!live())return;L=L.filter(c=>hit.has(c.n))}
+  if(F.th&&L.length){const hit=await ownedMatch(F.th.q,L.map(c=>c.n),prog);if(!live())return;L=L.filter(c=>hit.has(c.n))}
   if(L.length&&t.length>=2&&!plain){const hit=await ownedMatch(t,L.map(c=>c.n),prog);delete OWNQ[t];ownqSave();if(!live())return;L=L.filter(c=>hit.has(c.n))}
   if(F.sort==='new'&&F.look==='own'){const at=S.addedAt||{};L.sort((a,b)=>(at[b.n]||0)-(at[a.n]||0))}else if(F.sort==='new'&&F.look==='fav')L.reverse();else fcSort(L,F);
   if(F.set&&L.length){const hit=await ownedMatch(rsSetQ(F.set),L.map(c=>c.n),prog);if(!live())return;L=L.filter(c=>hit.has(c.n))}
   me.cards=L;me.total=L.length}
 /* ---- drawing ---- */
-function vRes(){if(UI.rsx){vSet();return}const F=FC();
+function vRes(){if(UI.rsx){vSet();return}if(UI.rsth){vTheme();return}const F=FC();
   page('<button class="ghost" id="fcHome" data-act="fcHome" aria-label="Back to the start of Research" hidden>‹</button><h1>Research</h1>','',`
    <div class="row"><input id="fcQ" class="grow" type="search" placeholder="Find a card by name or text" value="${esc(F.txt)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Find a card"><button data-act="fcFilters" id="fcFb"></button></div>
    <div id="fcBar"></div><div id="fcTo"></div><div id="fcRes" aria-live="polite"></div>`);
@@ -4726,7 +4728,7 @@ function fcBar(){const el=$('#fcBar');if(!el)return;const F=FC(),d=fcDeck(),t=F.
   $('#fcFb').innerHTML=ico('sliders')+'Filters'+(n?' · '+n:'');$('#fcHome').hidden=bl;$('#fcTo').hidden=bl;el.hidden=bl;if(bl){el.innerHTML='';return}
   const look=[['all','All cards'],['own','Cards I own'],...(d&&d.cmd.length&&!S.noEdh?[['edh','EDHREC picks']]:[]),['fav','Favorites']];
   const off=(k,l)=>`<button class="chip on" data-act="fcOff" data-k="${k}" aria-label="Remove filter: ${esc(l)}">${esc(l)} ✕</button>`;
-  const tags=[...F.roles.map(k=>off('r:'+k,(FCR.find(x=>x[0]===k)||[])[1])),F.ty?off('ty',(FCT.find(x=>x[0]===F.ty)||[])[1]):'',F.sub?off('sub',F.sub):'',F.ci.length?off('ci',F.ci[0]==='C'?'Colorless':(F.ex?'Exactly ':'')+F.ci.join('')):'',F.mv.length?off('mv','Mana value '+F.mv.map(v=>v===7?'7+':v).join(', ')):'',F.cap?off('cap','Up to $'+F.cap):'',F.set?off('set',F.set.n):'',F.own&&F.look!=='own'?off('own',F.own==='y'?'I own it':'I don\'t own it'):''].join('');
+  const tags=[F.th?off('th',F.th.n):'',...F.roles.map(k=>off('r:'+k,(FCR.find(x=>x[0]===k)||[])[1])),F.ty?off('ty',(FCT.find(x=>x[0]===F.ty)||[])[1]):'',F.sub?off('sub',F.sub):'',F.ci.length?off('ci',F.ci[0]==='C'?'Colorless':(F.ex?'Exactly ':'')+F.ci.join('')):'',F.mv.length?off('mv','Mana value '+F.mv.map(v=>v===7?'7+':v).join(', ')):'',F.cap?off('cap','Up to $'+F.cap):'',F.set?off('set',F.set.n):'',F.own&&F.look!=='own'?off('own',F.own==='y'?'I own it':'I don\'t own it'):''].join('');
   el.innerHTML=`${t.length>=2&&!fcSyn(t)?`<div class="chips" role="group" aria-label="Where to look for it">${[['name','In the name'],['text','In the text or type']].map(([k,l])=>`<button class="chip ${F.by===k?'on':''}" data-act="fcBy" data-k="${k}" aria-pressed="${F.by===k}">${l}</button>`).join('')}</div>`:''}
    <div class="row"><select id="fcLookSel" class="grow half" aria-label="Look in">${look.map(([k,l])=>`<option value="${k}" ${F.look===k?'selected':''}>${l}</option>`).join('')}</select><select id="fcSort" class="grow half" aria-label="Sort cards">${FCS.map(([k,l])=>`<option value="${k}" ${F.sort===k?'selected':''}>${k==='edh'&&F.look==='edh'?'Most played':k==='new'&&F.look==='own'?'Newest added':l}</option>`).join('')}</select><button class="noWork" data-act="fcPics" aria-label="${S.resPics?'Show as a list':'Show as pictures'}">${S.resPics?ico('list','solo'):ico('grid','solo')}</button></div>
    ${tags||d&&d.cmd.length&&F.ty!=='cmd'&&!F.ci.length?`<div class="chips">${d&&d.cmd.length&&F.ty!=='cmd'&&!F.ci.length?`<button class="chip ${F.dk?'on':''}" data-act="fcDk" aria-pressed="${F.dk}">${F.dk?'✓ ':''}Only this deck's colors</button>`:''}${tags}${n>1?'<button class="chip" data-act="fcClear">Clear filters</button>':''}</div>`:''}`}
@@ -4738,7 +4740,7 @@ function fcMark(n){const t=fcTo();if(t.k==='deck'){if(t.d.cmd.includes(n))return
   if(t.k==='coll')return owned(n)?{l:'×'+owned(n),on:1}:{l:'+'};if(t.k==='want'){const q=TR().want[n]||0;return q?{l:'×'+q,on:1}:{l:'+'}}
   return(t.k==='fav'?isFav(n):t.p.cards.includes(n))?{l:'✓',on:1}:{l:'+'}}
 const fcBtns=n=>{const m=fcMark(n),f=isFav(n);return`<button class="ghost fcst ${f?'on':''}" data-act="fcFav" data-n="${esc(n)}" aria-pressed="${f}" aria-label="Favorite ${esc(n)}">${ico('star',f?'solo fill':'solo')}</button><button class="add ${m.on?'in':''}" data-act="fcAdd" data-n="${esc(n)}" aria-label="${m.on?'Added':'Add to '+esc(fcToName())}: ${esc(n)}">${m.l}</button>`};
-const fcMarks=()=>{document.querySelectorAll('#fcRes .fcb').forEach(e=>{e.innerHTML=fcBtns(e.dataset.for)});document.querySelectorAll('#app .rsp').forEach(e=>{const d=S.decks.find(x=>x.id===e.dataset.id);if(d)e.innerHTML=rsBtn(d,e.dataset.for)})};
+const fcMarks=()=>{document.querySelectorAll('#app .fcb[data-for]:not(.rsp)').forEach(e=>{e.innerHTML=fcBtns(e.dataset.for)});document.querySelectorAll('#app .rsp').forEach(e=>{const d=S.decks.find(x=>x.id===e.dataset.id);if(d)e.innerHTML=rsBtn(d,e.dataset.for)})};
 const fcPills=c=>(c.gc?'<span class="pill over">Game Changer</span>':'')+(c.lg==='banned'?'<span class="pill warn">Banned</span>':c.lg==='not_legal'?`<span class="pill warn">${FC().set&&FC().set.up||UI.rsx&&UI.rsx.set&&UI.rsx.set.up?'Not out yet':'Not legal'}</span>`:'');
 const fcIn=()=>{const m={};S.decks.forEach(d=>{if(dStatus(d)==='retired')return;new Set([...d.cmd,...d.cards.map(c=>c.n)]).forEach(n=>(m[n]=m[n]||[]).push(d))});return m};
 function fcDraw(){const el=$('#fcRes');if(!el)return;const R0=UI.fc,F=FC();const say=$('#fcN');if(say)say.textContent=!R0||R0.busy?'Show cards':'Show '+R0.total.toLocaleString('en-US')+' card'+(R0.total===1?'':'s');
@@ -4755,7 +4757,7 @@ function fcDraw(){const el=$('#fcRes');if(!el)return;const R0=UI.fc,F=FC();const
 function fcStart(){const d=fcDeck(),edh=d&&d.cmd.length&&!S.noEdh,fav=((favPkg()||{}).cards||[]).length,it=(act,k,ic,t,s)=>`<button class="item" data-act="${act}" data-k="${k}">${ico(ic)}<span class="name" style="white-space:normal"><b>${t}</b><br><span class="muted small">${s}</span></span><span class="muted">›</span></button>`;
   const tl=(act,k,ic,t,s)=>`<button data-act="${act}" data-k="${k}"><b>${ico(ic)}${t}</b><span class="muted small">${s}</span></button>`;
   return`<div class="fcs">${S.cotdNo?'':'<div id="rsDay"></div>'}
-   <h2>Tools</h2><div class="rstl">${tl('rsSet','','sparkle','Examine a set','Go through a new set and see which cards fit your decks')}${tl('fcFinder','','findtext','Find an effect','When a creature dies, draw a card')}${tl('rsAsk','sim','cards','Similar cards','Cards that do the same thing')}${S.noEdh?'':tl('rsAsk','where','trend','Who plays it','Commanders that use a card most')}${tl('ciShow','','crown','Commander ideas','What to build next')}</div>
+   <h2>Tools</h2><div class="rstl">${tl('rsSet','','sparkle','Examine a set','Go through a new set and see which cards fit your decks')}${tl('rsTh','','compass','Explore themes','Ways to build a deck, with commanders and cards for each')}${tl('fcFinder','','findtext','Find an effect','When a creature dies, draw a card')}${tl('rsAsk','sim','cards','Similar cards','Cards that do the same thing')}${S.noEdh?'':tl('rsAsk','where','trend','Who plays it','Commanders that use a card most')}${tl('ciShow','','crown','Commander ideas','What to build next')}${tl('rsRnd','','dice','Random card','See something you wouldn\'t search for')}</div>
    <h2>What do you need?</h2><div class="chips">${FCR.map(([k,l])=>`<button class="chip" data-act="fcRole" data-k="${k}">${l}</button>`).join('')}</div>
    ${(S.fcLog||[]).length?`<div class="row"><h2 class="grow">Recent searches</h2><button class="sm ghost" data-act="fcForget">Clear</button></div><div class="chips">${S.fcLog.map((x,i)=>`<button class="chip" data-act="fcLog" data-i="${i}">${esc(x.k)}</button>`).join('')}</div>`:''}
    <h2>Look around</h2><div class="list">${edh?it('fcLook','edh','trend','EDHREC picks for '+esc(d.cmd.map(shortCmd).join(' + ')),'What other decks with this commander play'):''}${it('fcQuick','new','sparkle','Newest cards',d&&d.cmd.length?'The latest cards in your deck\'s colors':'The latest cards you can play in Commander')}${it('fcQuick','cmd','crown','Commanders','Every card that can lead a deck, most played first')}${it('fcLook','fav','star','Favorite cards',fav?fav+' card'+(fav===1?'':'s')+' you starred':'Star a card and it\'s kept here')}</div>
@@ -4825,7 +4827,8 @@ function fcCard(n){const c=card(n),t=fcTo(),want=TR().want[n]||0,pr=ownImg(n)||c
     return`<div class="item"><span class="name">${esc(d.name)}<br><span class="muted small">${cm?'Commander':e.length?'In '+esc(e.map(k=>nm(k.s)).join(' and ')):off?'Outside its colors':t.d===d&&t.sid!=='auto'?'Goes to '+esc(nm(t.sid)):'Not in this deck'}</span></span>${cm?'':`${e.length&&multiOk(n)?`<button class="sm" data-act="fcLess" data-id="${esc(d.id)}" data-n="${esc(n)}" aria-label="One fewer in ${esc(d.name)}">−</button><b class="num">${cnt(e)}</b>`:''}<button class="sm ${e.length||off?'':'pri'}" data-act="fcDk1" data-id="${esc(d.id)}" data-n="${esc(n)}" aria-label="${e.length&&!multiOk(n)?'Remove from':'Add to'} ${esc(d.name)}">${e.length&&!multiOk(n)?'Remove':e.length?'+':'Add'}</button>`}</div>`};
   const fit=d=>d===cd?0:inDeck(d,n)?1:d.cmd.length&&!(c.ci||[]).every(k=>ident(d).includes(k))?3:2;const D=S.decks.filter(d=>dStatus(d)!=='retired'||d===cd).map((d,i)=>[fit(d),i,d]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(a=>a[2]);
   const rest=D.slice(4);const op=$('#sheet .fcdk')&&$('#sheet .fcdk').open&&sheet.last===n;
-  sheet(n,`${pr?`<div class="cardwrap"><img class="cardimg" alt="${esc(n)}" src="${esc(pr)}"></div>`:''}${flipBtn(c)}
+  const rn=UI.rnd&&UI.rnd.n===n?UI.rnd:null;
+  sheet(n,`${rn?`<div class="chips" role="group" aria-label="Pick from">${rndKinds().map(([k,l])=>`<button class="chip ${rn.k===k?'on':''}" data-act="rsRndGo" data-k="${k}" aria-pressed="${rn.k===k}">${esc(l)}</button>`).join('')}</div>`:''}${pr?`<div class="cardwrap"><img class="cardimg" alt="${esc(n)}" src="${esc(pr)}"></div>`:''}${flipBtn(c)}
    <div class="row wrapf"><b class="grow">${esc(c.t)}</b>${pips(c.mc)}${c.p?`<span class="muted num">${money(c.p)}</span>`:''}</div>
    <div class="row wrapf">${favBtn(n)}<button class="sm chip ${want?'on':''}" data-act="fcWant" data-n="${esc(n)}" aria-pressed="${!!want}">${want?'✓ In your wants':'+ Add to wants'}</button><button class="sm" data-act="simOf" data-n="${esc(n)}">${ico('cards')}Similar cards</button>${S.noEdh?'':`<button class="sm" data-act="rsWhere" data-n="${esc(n)}">${ico('trend')}Who plays it</button>`}${fcPills(c)}</div>
    ${x&&x.pct!=null&&cd?`<p class="muted small" style="margin:0">In ${Math.round(x.pct*100)}% of ${esc(cd.cmd.map(shortCmd).join(' + '))} decks on EDHREC${x.syn!=null?', synergy '+(x.syn>0?'+':'')+Math.round(x.syn*100)+'%':''}.</p>`:''}
@@ -4834,7 +4837,7 @@ function fcCard(n){const c=card(n),t=fcTo(),want=TR().want[n]||0,pr=ownImg(n)||c
    ${fcCan(c)?`<button data-act="fcLead" data-n="${esc(n)}">${ico('crown')}Start a deck with this commander</button>`:''}
    <div class="row"><span class="grow">Copies you own</span><button class="sm" data-act="fcOwnDec" data-n="${esc(n)}" aria-label="Own one fewer" ${owned(n)?'':'disabled'}>−</button><b class="num" style="min-width:22px;text-align:center">${owned(n)}</b><button class="sm" data-act="fcOwnInc" data-n="${esc(n)}" aria-label="Own one more">+</button></div>
    ${pk.length?`<label for="toPkg">Add to one of your packages</label><select id="toPkg" data-n="${esc(n)}"><option value="">Choose a package</option>${pk.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}${p.cards.includes(n)?' (already in)':''}</option>`).join('')}</select>`:''}
-   <a class="btn" href="https://scryfall.com/search?q=${encodeURIComponent('!"'+frontOf(n)+'"')}" target="_blank" rel="noopener">Open on Scryfall ↗</a>`)}
+   <a class="btn" href="https://scryfall.com/search?q=${encodeURIComponent('!"'+frontOf(n)+'"')}" target="_blank" rel="noopener">Open on Scryfall ↗</a>`,rn?`<div class="row">${(rn.h||[]).length?'<button data-act="rsRndPrev">Previous</button>':''}<button class="pri grow" data-act="rsRndGo">Another card</button></div>`:'')}
 /* ---- Examine a set: goes through the cards of one set and shows, deck by deck, the ones that fit and why ----
    UI.rsx is the open page: {set, id: one deck or '' for all, re: reprints too, out: [{id, L}] so far}. RSX keeps each set's cards and which of them match a search. */
 let RSETS=null,RSETSP=null;const RSX={};
@@ -4878,7 +4881,7 @@ function rsShow(){const el=$('#rsOut'),x=UI.rsx;if(!el||!x)return;const none=[];
     return`<div class="rsdk"><h2>${esc(d.name)}</h2>${o.th?'':`<p class="muted small" style="margin:0">This deck has no themes yet, so ${rsCmdTh(d).length?'these were read from its commander: '+esc(rsCmdTh(d).map(t=>t.name).join(', ')):'only its basic sections were checked'}. Pick themes on the deck for better ideas.</p>`}<div class="list">${L.map(r=>row(d,r)).join('')}</div>${o.L.length>L.length?`<button class="sm" data-act="rsMore" data-id="${esc(o.id)}">Show ${o.L.length-L.length} more</button>`:''}</div>`}).join('');
   const n0=!rsDecks().length;el.innerHTML=`${x.err?`<div class="empty">${esc(x.err)}<br><button style="margin-top:10px" data-act="rsAgain">Try again</button></div>`:''}${h}${none.length?`<p class="muted small" style="margin:0">Nothing that fits: ${esc(none.join(', '))}.</p>`:''}
    ${x.busy?`<div class="empty">${esc(x.busy)}</div>`:!x.err&&!h&&!none.length?`<div class="empty">${n0?'You need a deck with a commander first. You can still look through the whole set.':'No new cards are known for this set yet. Turn off Only new cards, or pick another set.'}</div>`:''}`}
-Object.assign(A,{rsSet(){UI.rsx=UI.rsx||{set:null,id:'',re:false,open:{}};scrollTo(0,0);rsRun()},rsAgain(){rsRun()},rsRe(){UI.rsx.re=!UI.rsx.re;rsRun()},rsTo(e){S.rsTo=e.dataset.k;save(false);vSet()},rsMore(e){UI.rsx.open[e.dataset.id]=1;rsShow()},
+Object.assign(A,{rsSet(){UI.rsth=null;UI.rsx=UI.rsx||{set:null,id:'',re:false,open:{}};scrollTo(0,0);rsRun()},rsAgain(){rsRun()},rsRe(){UI.rsx.re=!UI.rsx.re;rsRun()},rsTo(e){S.rsTo=e.dataset.k;save(false);vSet()},rsMore(e){UI.rsx.open[e.dataset.id]=1;rsShow()},
   rsWhole(){const x=UI.rsx;if(!x.set)return;UI.rsx=null;UI.fcF={...fcNew(),dk:false,set:x.set};UI.fc=null;scrollTo(0,0);rerender()},
   rsPut(e){const d=S.decks.find(y=>y.id===e.dataset.id),n=e.dataset.n;if(!d)return;fcDeckAdd(d,n,(S.rsTo||'m')==='m'?'m':'auto');fcSync(n)}});
 Object.assign(A,{
@@ -4894,19 +4897,19 @@ Object.assign(A,{
   fcEx(){const F=FC();F.ex=!F.ex;fcChange()},
   fcMv(e){const F=FC(),v=+e.dataset.k;F.mv=F.mv.includes(v)?F.mv.filter(x=>x!==v):[...F.mv,v].sort((a,b)=>a-b);fcChange()},
   fcCap(e){FC().cap=+e.dataset.k;fcChange()},fcOwn(e){FC().own=e.dataset.k;fcChange()},
-  fcOff(e){const F=FC(),k=e.dataset.k;if(k.startsWith('r:'))F.roles=F.roles.filter(x=>'r:'+x!==k);else if(k==='ci'){F.ci=[];F.ex=false}else if(k==='mv')F.mv=[];else F[k]=k==='cap'?0:k==='set'?null:'';fcChange(0)},
+  fcOff(e){const F=FC(),k=e.dataset.k;if(k.startsWith('r:'))F.roles=F.roles.filter(x=>'r:'+x!==k);else if(k==='ci'){F.ci=[];F.ex=false}else if(k==='mv')F.mv=[];else F[k]=k==='cap'?0:k==='set'||k==='th'?null:'';fcChange(0)},
   fcClear(){const F=FC();UI.fcF={...fcNew(),txt:F.txt,by:F.by,look:F.look,sort:F.sort,dk:F.dk};fcChange(0)},
   fcAgain(){fcRun(0)},
-  fcHome(){UI.rsx=null;UI.fcF={...fcNew(),dk:FC().dk};UI.fcN=(UI.fcN||0)+1;UI.fc=null;scrollTo(0,0);rerender()},
+  fcHome(){const back=FC().th&&UI.thFrom;UI.thFrom=null;if(back&&!UI.rsx&&!UI.rsth){UI.fcF=fcNew();UI.fcN=(UI.fcN||0)+1;UI.fc=null;UI.rsth=back;scrollTo(0,0);rerender();return}UI.rsx=UI.rsth=null;UI.fcF={...fcNew(),dk:FC().dk};UI.fcN=(UI.fcN||0)+1;UI.fc=null;scrollTo(0,0);rerender()},
   rsDayTog(){S.cotdNo=!S.cotdNo;save();fcDraw()},rsAsk(e){rsAsk(e.dataset.k)},rsWhere(e){rsWhere(e.dataset.n)},rsBy(e){rsWhere(e.dataset.n,e.dataset.k)},
-  async rsOpen(e){const n=e.dataset.n;if(!CARDS[n]){try{const r=await byNames([n]);if(!r.cards[0])throw 0;fcCard(r.cards[0].n);return}catch(x){toast('Couldn\'t load '+frontOf(n)+'. Check your connection.');return}}fcCard(n)},
+  async rsOpen(e){UI.rnd=null;const n=e.dataset.n;if(!CARDS[n]){try{const r=await byNames([n]);if(!r.cards[0])throw 0;fcCard(r.cards[0].n);return}catch(x){toast('Couldn\'t load '+frontOf(n)+'. Check your connection.');return}}fcCard(n)},
   async rsGo(e){const i=$('#rsN'),k=e.dataset.k,v=(i&&i.value||'').trim();if(!v){toast('Type a card name');return}const b=$('#sheet [data-act=rsGo]');if(b){b.disabled=true;b.textContent='…'}const n=await scLookup(v);if(i&&!i.isConnected)return;
     if(!n){if(b){b.disabled=false;b.textContent='Go'}toast('No card called '+v+' on Scryfall');return}if(k==='sim')similarSheet(n);else rsWhere(n)},
   fcQuick(e){scrollTo(0,0);const F=UI.fcF={...fcNew(),dk:FC().dk};if(e.dataset.k==='new')F.sort='new';else F.ty='cmd';fcChange(0)},
   fcLog(e){const x=(S.fcLog||[])[+e.dataset.i];if(!x)return;UI.fcF={...fcNew(),...JSON.parse(JSON.stringify(x.F))};UI.fc=null;rerender()},
   fcForget(){S.fcLog=[];save(false);fcDraw()},
   fcFinder(){openFinder({})},
-  fcCard(e){fcRemember();fcCard(e.dataset.n)},fcAdd(e){fcAdd(e.dataset.n)},fcFav(e){fcFav(e.dataset.n)},
+  fcCard(e){fcRemember();UI.rnd=null;fcCard(e.dataset.n)},fcAdd(e){fcAdd(e.dataset.n)},fcFav(e){fcFav(e.dataset.n)},
   fcWant(e){const n=e.dataset.n,w=TR().want;if(w[n]){delete w[n];toast(frontOf(n)+' taken off your wants')}else{w[n]=1;toast(frontOf(n)+' added to your wants')}save();trPub();fcSync(n)},
   fcDk1(e){const d=S.decks.find(x=>x.id===e.dataset.id),n=e.dataset.n,t=fcTo();if(!d)return;fcDeckAdd(d,n,t.d===d?t.sid:'auto');fcSync(n)},
   fcLess(e){const d=S.decks.find(x=>x.id===e.dataset.id),n=e.dataset.n;if(!d)return;const c=d.cards.find(k=>k.n===n);if(!c)return;if(c.q>1)c.q--;else d.cards.splice(d.cards.indexOf(c),1);save();fcSync(n)},
@@ -4918,10 +4921,92 @@ document.addEventListener('input',ev=>{const t=ev.target;if(!t)return;if(t.id===
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target&&(ev.target.id==='fcQ'||ev.target.id==='fcSub'))ev.target.blur();else if(ev.key==='Enter'&&ev.target&&ev.target.id==='rsN'){ev.preventDefault();A.rsGo(ev.target)}});
 document.addEventListener('change',ev=>{const t=ev.target;if(!t)return;if(t.id==='fcLookSel')A.fcLook({dataset:{k:t.value}});else if(t.id==='fcSort'){FC().sort=t.value;fcChange(0)}
   else if(t.id==='fcToSel'){const v=t.value,col=()=>{const d=fcCol(FC());return d?ident(d).join('')||'c':''},was=col(),wd=fcDeck();S.fcTo=v.startsWith('d:')?{k:'deck',id:v.slice(2),sid:'auto'}:v.startsWith('p:')?{k:'pkg',id:v.slice(2)}:{k:v};save(false);
+    if(UI.rsth){fcToDraw();fcMarks();return}
     const F=FC();if(F.look==='edh'&&!(fcDeck()&&fcDeck().cmd.length))F.look='all';fcToDraw();fcBar();if(wd!==fcDeck()){UI.fcPct={};UI.fcPk=''}if(was!==col()||F.look==='edh')fcRun(0);else{fcDraw();fcEdh().then(()=>{if(onFind()&&UI.fc&&!UI.fc.busy)fcDraw()})}}
   else if(t.id==='fcSet'){FC().set=t.value&&(RSETS||[]).find(x=>x.c[0]===t.value)||null;fcChange(0)}
   else if(t.id==='rsSetSel'){const x=(RSETS||[]).find(x=>x.c[0]===t.value);if(x){UI.rsx.set=x;rsRun()}}else if(t.id==='rsFor'){UI.rsx.id=t.value;rsRun()}
   else if(t.id==='fcSec'){const x=fcTo();if(x.k==='deck'){S.fcTo={k:'deck',id:x.d.id,sid:t.value};save(false)}}});
+/* ---- Explore themes: what each way to build a deck is about, commanders for it, cards to start with and which of your decks it suits. All on Scryfall ----
+   UI.rsth is the open page: {t: the theme or null for the list, ci: colors}. A theme is {n, d: what it is, q: every card of it (what a deck's Plan theme searches),
+   k: cards that say most about it, c: commanders that care about it}; without k or c, q does. TXQ overrides broad searches, checked against Scryfall in December 2026. */
+const TXG=[['Creatures and combat',[['Tokens','Fill the table with small creatures'],['+1/+1 Counters','Make your creatures bigger every turn'],['Voltron','Suit up one creature and win with it'],['Attack Triggers','Get something every time you attack'],['Extra Combats','Attack more than once a turn'],['ETB Creatures','Creatures that do something when they enter'],['Blink','Creatures leave and come back, to use them again'],['Copies & Clones','Copy the best things on the table'],['Poison','Ten poison counters and a player is out'],['Vehicles','Let your creatures drive'],['Legends','A deck full of legendary creatures']]],
+  ['Sacrifice and graveyard',[['Aristocrats','Sacrifice your creatures to drain the table'],['Death Triggers','Something happens whenever a creature dies'],['Reanimation','Bring huge creatures back from the graveyard'],['Mill','Empty libraries, yours or theirs'],['Discard','Make players discard, or profit when you do'],['Wheels','Everyone swaps their hand for a new one']]],
+  ['Spells',[['Spellslinger','Rewards for casting instants and sorceries'],['Storm','Cast many spells in one turn'],['Spell Copy','Cast one spell, get it twice'],['X Spells','Pour all your mana into one spell'],['Cascade','Cast a spell and get another one free'],['Free Spells','Play cards without paying for them'],['Extra Turns','Keep taking turns'],['Draw Payoffs','Every card you draw does something'],['Top Deck','Know and use the top of your library']]],
+  ['Artifacts, enchantments and lands',[['Artifacts','Machines that work together'],['Equipment','Weapons and armor for your creatures'],['Treasure','Make Treasures for mana and more'],['Clues','Investigate, then crack Clues for cards'],['Enchantments','Draw and grow by playing enchantments'],['Auras','Enchant your creatures to make them scary'],['Curses','Put curses on the other players'],['Superfriends','A team of planeswalkers'],['Landfall','Every land you play does something'],['Big Mana','Make lots of mana, then spend it all'],['Energy','Save up energy and spend it']]],
+  ['Life and table',[['Lifegain','Gain life and get rewarded for it'],['Drain','Opponents lose life, you gain it'],['Burn','Damage to each opponent'],['Proliferate','Add to every kind of counter'],['Theft','Win with other players\' cards'],['Stax','Slow everyone else down'],['Politics','Votes, goad and deals'],['Dungeons','Explore dungeons for rewards']]]];
+const TXQ={'Tokens':{k:'(o:"tokens you control" or o:"tokens would be created" or o:"tokens instead" or o:/whenever [^.]*, create [^.]*creature token/)'},
+  'Voltron':{k:'((t:equipment or t:aura) o:/(equipped|enchanted) creature gets \\+/ or o:"equipped creatures" or o:"equipment you control")',c:'(o:equipment or o:aura or o:"double strike" or o:equipped)'},
+  'Aristocrats':{k:'(o:/whenever [^.]*creature[^.]* dies, [^.]*(loses|draw|create|add|damage)/ or (t:creature o:/sacrifice (a|another) creature:/))'},
+  'Artifacts':{k:'(o:"artifacts you control" or o:"artifact spell" or o:"artifact you control" or o:"artifact card" or kw:affinity or kw:improvise)',c:1},
+  'Enchantments':{k:'(o:"enchantment spell" or o:"enchantments you control" or o:"enchantment you control" or kw:constellation or kw:eerie)',c:1},
+  'Equipment':{k:'(o:"equipment you control" or o:"equipment card" or o:"equipment spell" or o:"equip abilities" or (t:equipment o:"equipped creature gets"))',c:1},
+  'Auras':{k:'(o:"aura spell" or o:"auras you control" or o:"aura card" or o:"aura you control" or (t:aura o:/enchanted creature gets \\+/))',c:1},
+  'Legends':{k:'(o:"legendary creatures you control" or o:"legendary spell" or o:"another legendary" or o:"legendary permanent" or o:"legendary creature card" or o:"historic spell")',c:1},
+  'Top Deck':{k:'(o:"top card of your library any time" or o:"with the top card of your library revealed" or o:"from the top of your library" or o:"on top of your library")',c:1},
+  'Big Mana':{k:'(o:/tap[^.]* for mana[^.]*add/ or (m:{X} (t:instant or t:sorcery)))'},'Discard':{k:'(o:"whenever you discard" or o:"player discards" or o:"opponent discards" or kw:madness)'}};
+const TXK=['Angel','Cat','Demon','Dinosaur','Dog','Dragon','Eldrazi','Elemental','Elf','Faerie','Goblin','Human','Knight','Merfolk','Ninja','Pirate','Rat','Sliver','Soldier','Spirit','Squirrel','Vampire','Warrior','Wizard','Zombie'];
+const txPl=w=>({mouse:'mice',ox:'oxen',fungus:'fungi'})[w]||(/folk$|eldrazi|samurai|ninja$/.test(w)?w:/(wol|el|dwar)f$/.test(w)?w.slice(0,-1)+'ves':/ch$|sh$|x$|s$/.test(w)?w+'es':/[^aeiou]y$/.test(w)?w.slice(0,-1)+'ies':w+'s');
+/* a creature type as a theme: its cards, and those whose text names it as a whole word (so "itself" isn't an Elf) */
+function txKin(w){const l=w.toLowerCase(),q='o:/\\b('+l+'|'+txPl(l)+')\\b/';const N=l[0].toUpperCase()+l.slice(1);return{n:N+' Kindred',d:N+' cards, and the ones that make them better',q:'t:'+l,k:q,c:q}}
+/* the theme with this name, with q as the search when the app has none of its own */
+function txGet(name,q){const lib=themeLib(name),low=name.trim().toLowerCase(),L=TXG.flatMap(g=>g[1]);const e=L.find(x=>x[0].toLowerCase()===low)||lib&&L.find(x=>x[0]===lib[0]);
+  if(e){const x=TXQ[e[0]]||{};return{n:e[0],d:e[1],q:THEME_Q[e[0].toLowerCase()]||(themeLib(e[0])||[])[2]||q,k:x.k,c:x.c===1?x.k:x.c}}
+  const kin=/^([a-z]+) kindred$/.exec(low)||/^t:([a-z]+)$/.exec(q||'');if(kin)return txKin(kin[1]);if(lib)return{n:lib[0],d:'',q:lib[2]};if(THEME_Q[low]||q)return{n:name.trim(),d:'',q:THEME_Q[low]||q};return null}
+const RTH={};
+const txCol=ci=>ci.length?' id<='+ci.join(''):'';
+async function txLoad(t,ci){const key=t.q+'|'+ci.join('');if(RTH[key])return RTH[key];
+  const a=await fcPage((t.k||t.q)+' f:commander -otag:mana-rock -t:land'+txCol(ci),fcNew(),1);let cards=a.cards;
+  if(cards.length<4)cards=(await fcPage('('+t.q+') f:commander -t:basic'+txCol(ci),fcNew(),1)).cards;
+  const b=await fcPage('is:commander legal:commander -t:background ('+(t.c||t.q)+')'+txCol(ci),fcNew(),1);const G=[[],[],[]];b.cards.forEach(c=>G[(c.ci||[]).length>=3?0:(c.ci||[]).length===2?1:2].push(c.n));
+  return RTH[key]={cards:cards.slice(0,40).map(c=>c.n),cmd:cmdMix(G)}}
+/* themes your decks already have, or that their commanders ask for */
+const txOf=d=>[...new Set([...d.themes.map(t=>t.name),...d.cmd.flatMap(n=>cmdThs(n).filter(t=>t.w>=1).map(t=>t.name))])];
+const txHas=(d,t)=>d.themes.find(x=>{const y=txGet(x.name,x.q);return x.name.toLowerCase()===t.n.toLowerCase()||y&&y.n===t.n});
+function vTheme(){const x=UI.rsth,t=x.t;
+  if(!t){const mine=[...new Set(rsDecks().flatMap(txOf))].map(n=>txGet(n)).filter(Boolean).map(t=>t.n);const seen=[...new Set(mine)].slice(0,10);
+    page('<button class="ghost" data-act="fcHome" aria-label="Back to the start of Research">‹</button><h1>Explore themes</h1>','',`<div class="fcs">
+     <div class="row"><input id="thQ" class="grow" type="search" placeholder="Any theme or creature type" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Any theme or creature type"><button class="pri" data-act="thGo">Go</button></div>
+     ${seen.length?`<h2>In your decks</h2><div class="chips">${seen.map(n=>`<button class="chip" data-act="thOpen" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
+     ${TXG.map(([g,L])=>`<h2>${g}</h2><div class="rstl rsth">${L.map(([n,d])=>`<button data-act="thOpen" data-n="${esc(n)}"><b>${esc(n)}</b><span class="muted small">${esc(d)}</span></button>`).join('')}</div>`).join('')}
+     <h2>Creature types</h2><div class="chips">${TXK.map(n=>`<button class="chip" data-act="thOpen" data-n="${n} Kindred">${n}</button>`).join('')}</div></div>`);return}
+  const d=fcDeck(),id=d&&d.cmd.length?ident(d):null,same=id&&id.join('')===x.ci.join('');
+  page('<button class="ghost" data-act="thBack" aria-label="Back to all themes">‹</button><h1>'+esc(t.n)+'</h1>','',`<div class="fcs">${t.d?`<p style="margin:0">${esc(t.d)}.</p>`:''}
+   <div class="chips" aria-label="Colors">${'WUBRG'.split('').map(k=>`<button class="chip cicol ${x.ci.includes(k)?'on':''}" data-act="thCol" data-k="${k}" aria-pressed="${x.ci.includes(k)}" aria-label="${{W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'}[k]}"><span class="pip ${k}">${k}</span></button>`).join('')}${id&&id.length?`<button class="chip ${same?'on':''}" data-act="thMine" aria-pressed="${!!same}">${esc(d.name)}'s colors</button>`:''}</div>
+   <div id="thOut" class="fcs" aria-live="polite"></div></div>`);thDraw()}
+const thRow=n=>{const c=card(n);return`<div class="res"><button class="info rsr" data-act="fcCard" data-n="${esc(n)}">${c.img?`<img class="noWork" loading="lazy" alt="" src="${esc(img(c,'small'))}">`:''}<span class="rsx"><b>${owned(n)?'<span class="dot own" style="display:inline-block;margin-right:6px" title="You own this"></span>':''}${esc(frontOf(n))}</b><span class="muted small">${esc(frontOf(c.t||''))}${c.p?' · '+money(c.p):''}</span>${fcPills(c)}</span></button><div class="fcb" data-for="${esc(n)}">${fcBtns(n)}</div></div>`};
+function thDraw(){const el=$('#thOut'),x=UI.rsth;if(!el||!x||!x.t)return;const t=x.t,r=x.r;
+  if(x.err){el.innerHTML=`<div class="empty">${esc(x.err)}<br><button style="margin-top:10px" data-act="thAgain">Try again</button></div>`;return}
+  if(!r){el.innerHTML='<div class="empty">Searching Scryfall…</div>';return}
+  const D=rsDecks().map(d=>({d,has:!!txHas(d,t),cm:d.cmd.some(n=>cmdThs(n).some(y=>y.name===t.n))})),near=D.filter(y=>y.has||y.cm),rest=D.filter(y=>!y.has&&!y.cm);
+  const dr=y=>`<div class="item"><span class="name">${esc(y.d.name)}<br><span class="muted small">${y.has?'Already a Plan theme':y.cm?'Its commander cares about this':esc(y.d.cmd.map(shortCmd).join(' + '))}</span></span><button class="sm ${y.has||!y.cm?'':'pri'}" data-act="thDeck" data-id="${esc(y.d.id)}" aria-label="${y.has?'Take the theme off':'Add the theme to'} ${esc(y.d.name)}">${y.has?'Remove':'Add theme'}</button></div>`;
+  const cm=r.cmd.slice(0,x.cm?24:5),cd=r.cards.slice(0,x.cd?40:10);
+  el.innerHTML=`${cm.length?`<h2>Commanders for it</h2><div class="list">${cm.map(n=>{const o=cmdThs(n).filter(y=>y.name!==t.n).slice(0,2).map(y=>y.name),mine=S.decks.find(d=>d.cmd.includes(n)&&dStatus(d)!=='retired');return ciRow(n,mine?'You play it in '+esc(mine.name):o.length?'Also '+esc(o.join(' and ')):esc(ID_NAMES[idKey(card(n).ci)]||''),'fcCard')}).join('')}</div>${r.cmd.length>cm.length?'<button class="sm" data-act="thMore" data-k="cm">More commanders</button>':''}`:''}
+   <h2>Cards to start with</h2>${cd.length?`<div id="fcTo"></div><div class="list">${cd.map(thRow).join('')}</div>${r.cards.length>cd.length?'<button class="sm" data-act="thMore" data-k="cd">Show more</button>':''}`:`<div class="empty">No cards for this theme${x.ci.length?' in these colors':''}.</div>`}
+   <div class="row wrapf"><button class="grow" data-act="thAll">${ico('search')}See every card</button><button class="grow" data-act="rsRnd" data-k="th">${ico('dice')}Random card</button></div>
+   ${D.length?`<h2>Your decks</h2><p class="muted small" style="margin:0">A Plan theme gives the deck suggestions for its Plan section.</p>${near.length?`<div class="list">${near.map(dr).join('')}</div>`:''}${rest.length?`<details class="how" ${x.op?'open':''}><summary>${rest.length} ${near.length?'more ':''}deck${rest.length===1?'':'s'}</summary><div class="list" style="margin-top:6px">${rest.map(dr).join('')}</div></details>`:''}`:''}`;fcToDraw()}
+async function thRun(){const x=UI.rsth;if(!x||!x.t)return;const k=x.tok=(x.tok||0)+1;x.r=null;x.err='';thDraw();try{const r=await txLoad(x.t,x.ci);if(UI.rsth!==x||x.tok!==k)return;x.r=r}catch(e){if(UI.rsth!==x||x.tok!==k)return;x.err=e.message||'Something went wrong. Try again.'}if(onFind())thDraw()}
+function thOpen(t){UI.rsx=null;UI.rsth={t,ci:(UI.rsth||{}).ci||[]};scrollTo(0,0);rerender();thRun()}
+/* ---- Random card: opens in the card pop-up, with a choice of what to pick from ----
+   UI.rnd is {k: what from, n: the card shown, h: the ones before it, t: the theme it started from} */
+const rndKinds=()=>{const d=fcDeck(),t=UI.rnd&&UI.rnd.t;return[...(t?[['th',t.n]]:[]),['any','Any card'],['cmd','Commanders'],...(d&&d.cmd.length?[['dk',d.name+'\'s colors']]:[]),...(Object.keys(S.coll).some(n=>S.coll[n]>0)?[['own','Cards I own']]:[])]};
+async function rndGo(k){const r=UI.rnd;if(!r||r.busy)return;if(k)r.k=k;if(!rndKinds().some(x=>x[0]===r.k))r.k='any';r.busy=true;const b=$('#sheet [data-act=rsRndGo]');if(b){b.disabled=true;b.textContent='Picking…'}else sheet('Random card','<div class="empty">Picking a card…</div>');
+  const d=fcDeck(),q={any:'f:commander -t:basic',cmd:'is:commander legal:commander -t:background',dk:'f:commander -t:basic id<='+(d&&ident(d).join('')||'c'),th:r.t&&'('+r.t.q+') f:commander -t:basic'+txCol(r.ci||[])}[r.k];let n='',err='';
+  try{if(r.k==='own'){const L=Object.keys(S.coll).filter(x=>S.coll[x]>0&&!/^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest)$/.test(x)&&x!==r.n);n=L[Math.floor(Math.random()*L.length)]||'';if(n&&!CARDS[n])await byNames([n]);if(!CARDS[n])n=''}
+    else{const c=await sf('/cards/random?q='+encodeURIComponent(q));if(c&&c.name){if(!CARDS[c.name])slim(c);n=c.name}}}catch(e){err=e.message}
+  r.busy=false;if(UI.rnd!==r||$('#sheet').hidden)return;
+  if(!n){const m=err||'Nothing to pick from here.';if(r.n){toast(m);fcCard(r.n)}else sheet('Random card',`<div class="empty">${esc(m)}<br><button style="margin-top:10px" data-act="rsRndGo">Try again</button></div>`);return}
+  if(r.n)r.h=[...(r.h||[]),r.n].slice(-30);r.n=n;fcCard(n);}
+Object.assign(A,{rsTh(){UI.rsx=null;UI.rsth={t:null,ci:[]};scrollTo(0,0);rerender()},thBack(){UI.rsth={t:null,ci:UI.rsth.ci};scrollTo(0,0);rerender()},thOpen(e){const t=txGet(e.dataset.n);if(t)thOpen(t)},thAgain(){thRun()},
+  async thGo(){const i=$('#thQ'),v=(i&&i.value||'').trim();if(v.length<2){toast('Type a theme, like Landfall or Dragons');return}const kn=txGet(v);if(kn){thOpen(kn);return}const b=$('[data-act=thGo]');if(b){b.disabled=true;b.textContent='…'}
+    const q=await resolveTheme({name:v,q:''}).catch(()=>'');if(!i.isConnected)return;if(b){b.disabled=false;b.textContent='Go'}if(!q){toast(navigator.onLine===false?'You\'re offline. Try again when you\'re connected.':'Nothing found for '+v+'. Try another word, like Goblin or Sacrifice.');return}thOpen(txGet(v[0].toUpperCase()+v.slice(1),q))},
+  thCol(e){const x=UI.rsth,k=e.dataset.k;x.ci=x.ci.includes(k)?x.ci.filter(y=>y!==k):wubrg([...x.ci,k]);vTheme();thRun()},
+  thMine(){const x=UI.rsth,id=ident(fcDeck());x.ci=x.ci.join('')===id.join('')?[]:[...id];vTheme();thRun()},
+  thMore(e){UI.rsth[e.dataset.k]=1;thDraw()},
+  thDeck(e){const x=UI.rsth,t=x.t,d=S.decks.find(y=>y.id===e.dataset.id);if(!d)return;const h=txHas(d,t);x.op=!!($('#thOut details')||{}).open;if(h)d.themes=d.themes.filter(y=>y!==h);else d.themes.push({name:t.n,q:t.q});save();thDraw();toast(h?t.n+' taken off '+d.name:t.n+' is now a Plan theme of '+d.name)},
+  thAll(){const x=UI.rsth;UI.thFrom=x;UI.rsth=null;UI.fcF={...fcNew(),dk:false,ci:[...x.ci],th:{n:x.t.n,q:x.t.q}};UI.fc=null;scrollTo(0,0);rerender()},
+  rsRnd(e){const th=e.dataset.k==='th'&&UI.rsth;UI.rnd={k:th?'th':'any',n:'',h:[],t:th?th.t:null,ci:th?th.ci:[]};rndGo()},
+  rsRndGo(e){rndGo(e.dataset.k)},rsRndPrev(){const r=UI.rnd;if(!r||r.busy||!(r.h||[]).length)return;r.n=r.h.pop();fcCard(r.n)}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target&&ev.target.id==='thQ'){ev.preventDefault();A.thGo()}});
 /* ---- Player card: a shareable image with your picture, decks, record, home store and a QR code ---- */
 const PC=()=>{S.pcard=S.pcard||{pic:'initials',decks:true,stats:true,qr:true,store:'',pick:[]};return S.pcard};
 function pcStats(){const mine=S.games.filter(g=>g.players.some(p=>p.pid==='me'));const dec=mine.filter(g=>g.winner);const wins=dec.filter(g=>g.winner==='me').length;
@@ -5201,9 +5286,11 @@ function cmdThs(n){const c=card(n),o=c.o||'';if(CT_MEMO[n]&&CT_MEMO[n].o===o)ret
   sub.forEach(x=>{if(new RegExp('\\b'+x.replace(/[^A-Za-z-]/g,'')+'(s|es)?\\b').test(own))L.push({name:x+' Kindred',q:'t:'+x.toLowerCase(),w:1.4})});
   THEMES.forEach(t=>{if(t[3]&&!CT_SKIP.has(t[0])&&t[3].test(own))L.push({name:t[0],q:t[2],w:CT_BROAD.has(t[0])&&!(t[0]==='Proliferate'&&/proliferate/i.test(own))||t[0]==='Lifegain'&&!/gains? [^.]*life(?!link)/i.test(own)?.4:1})});
   L.sort((a,b)=>b.w-a.w);CT_MEMO[n]={o,L};return L}
+/* three lists of commanders (three or more colors, two, one or none) mixed into one */
+function cmdMix(G){const out=[],at=[0,0,0];while(G.some((g,i)=>at[i]<g.length))[0,0,1,0,1,2].forEach(i=>{const n=G[i][at[i]++];if(n)out.push(n)});return out}
 async function ciPool(){if(CI.pool)return CI.pool;const G=[];let bad=0;
   for(const q of ['id>=3','id=2','id<=1'])try{const r=await sf('/cards/search?q='+encodeURIComponent('is:commander legal:commander -t:background '+q)+'&order=edhrec&unique=cards');G.push((r.data||[]).map(c=>{if(!CARDS[c.name])slim(c);return c.name}))}catch(e){bad++;G.push([])}
-  const out=[],at=[0,0,0];while(G.some((g,i)=>at[i]<g.length))[0,0,1,0,1,2].forEach(i=>{const n=G[i][at[i]++];if(n)out.push({n,pop:out.length+1})});
+  const out=cmdMix(G).map((n,i)=>({n,pop:i+1}));
   if(out.length&&!bad)CI.pool=out;return out}
 /* 60 of the most played cards for what the commander does, in its colors. Without a clear theme, the most played cards in its colors */
 async function ciPage(n){if(CI.pages[n])return CI.pages[n];const id=idKey(card(n).ci),col=(id==='C'?'id:c':'id<='+id)+' -t:basic legal:commander',ths=cmdThs(n).slice(0,2);
@@ -5213,7 +5300,7 @@ async function ciPage(n){if(CI.pages[n])return CI.pages[n];const id=idKey(card(n
   const own=new Set(Object.keys(S.coll).filter(k=>S.coll[k]>0).map(k=>frontOf(k).toLowerCase()));const have=top.filter(x=>own.has(frontOf(x).toLowerCase()));
   return CI.pages[n]={top,have,miss:top.filter(x=>!have.includes(x)),cost:null,th}}
 const ciOf=p=>`the ${p.top.length} most played ${p.th.length?esc(p.th.join(' and '))+' cards':'cards'} in its colors`;
-const ciRow=(n,why)=>{const c=card(n);const im=img(c,'art_crop');return`<button class="item ciitem" data-act="ciOpen" data-n="${esc(n)}">${im?`<img src="${esc(im)}" alt="" loading="lazy">`:'<span class="ciph"></span>'}<span class="grow"><span class="name">${esc(frontOf(n))}</span> ${ciPips(c.ci)}<br><span class="muted small">${why}</span></span></button>`};
+const ciRow=(n,why,act)=>{const c=card(n);const im=img(c,'art_crop');return`<button class="item ciitem" data-act="${act||'ciOpen'}" data-n="${esc(n)}">${im?`<img src="${esc(im)}" alt="" loading="lazy">`:'<span class="ciph"></span>'}<span class="grow"><span class="name">${esc(frontOf(n))}</span> ${ciPips(c.ci)}<br><span class="muted small">${why}</span></span></button>`};
 function ciShow(tab){tab=tab||UI.ciTab||(Object.keys(S.coll).length>=30?'own':'pop');UI.ciTab=tab;const tok=++CI.tok;const col=UI.ciCol||[];
   sheet('Commander ideas',`<div class="chips eqtabs" role="tablist">${CIW.map(([k,l])=>`<button class="chip ${tab===k?'on':''}" role="tab" aria-selected="${tab===k}" data-act="ciTab" data-k="${k}">${l}</button>`).join('')}</div>
    <div class="chips" aria-label="Colors">${'WUBRG'.split('').map(x=>`<button class="chip cicol ${col.includes(x)?'on':''}" data-act="ciCol" data-k="${x}" aria-pressed="${col.includes(x)}" aria-label="${{W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'}[x]}"><span class="pip ${x}">${x}</span></button>`).join('')}<span class="muted small" style="align-self:center">${col.length?'Only these colors':'Any colors'}</span></div>

@@ -1724,10 +1724,38 @@ check('Similar cards, Commander ideas and Examine a set never ask EDHREC', async
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('Research: Explore themes and Random card', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    const o = { qs: [], asked: 0 }, w = ms => new Promise(r => setTimeout(r, ms)), real = window.fetch; S.cotdNo = true; window.fetch = async (u, x) => { if (/edhrec\.com/.test(String(u))) o.asked++; return real(u, x) };
+    const C = (name, ids, type_line = 'Creature — Goblin', oracle_text = 'x') => ({ name, type_line, color_identity: ids.split('').filter(Boolean), oracle_text, cmc: 2, mana_cost: '{2}', prices: { usd: '1.00' }, legalities: { commander: 'legal' } });
+    const cards = [...Array(15)].map((_, i) => C('Key ' + i, 'R')), cmds = [C('One Lord', 'R', 'Legendary Creature — Goblin', 'Create a 1/1 creature token.'), C('Three Lord', 'BRG', 'Legendary Creature — Goblin')]; let k = 0, fail = false;
+    window.sf = async u => { const q = decodeURIComponent((/[?&]q=([^&]*)/.exec(u) || [])[1] || ''); o.qs.push(q); if (fail) throw new Error('Could not reach Scryfall.'); if (u.startsWith('/cards/random')) return C(/^is:commander/.test(q) ? 'Rand Cmd' : 'Rand ' + (++k), 'R'); if (/zzz/.test(q)) return { data: [] }; const data = /^is:commander/.test(q) ? cmds : cards; return { data, total_cards: data.length } };
+    // every theme in the list has searches short enough for Scryfall
+    o.bad = TXG.flatMap(g => g[1]).filter(([n, d]) => { const t = txGet(n); return !t || t.n !== n || !t.q || !d || [t.q, t.k, t.c].some(q => q && (q.length > 800 || q === 1)) }).map(x => x[0]);
+    o.elf = [txKin('Elf').k, txGet('Dragon Kindred').q, txGet('infect').n, txGet('Goblins', 't:goblin').n];
+    location.hash = 'research'; route(); const hit = s => document.querySelector(s).click(), h1 = () => document.querySelector('h1').textContent, tx = s => document.querySelector(s).innerText;
+    hit('[data-act=rsTh]'); await w(30); o.list = [h1(), document.querySelectorAll('.rsth button').length]; hit('[data-act=thOpen][data-n=Tokens]'); await w(80);
+    o.page = [h1(), [...document.querySelectorAll('#thOut .ciitem .name')].map(x => x.textContent), document.querySelectorAll('#thOut .rsr').length]; hit('[data-act=thMore][data-k=cd]'); o.more = document.querySelectorAll('#thOut .rsr').length;
+    hit('[data-act=thCol][data-k=R]'); await w(60); o.col = o.qs.slice(-2).every(q => /id<=R/.test(q));
+    hit('#thOut [data-act=fcAdd][data-n="Key 0"]'); await w(60); o.add = [deck().cards.some(c => c.n === 'Key 0'), tx('#thOut [data-act=fcAdd][data-n="Key 0"]')];
+    hit('#thOut [data-act=thDeck]'); o.th = [deck().themes.map(t => t.name), /Already a Plan theme/.test(tx('#thOut'))]; hit('#thOut [data-act=thDeck]'); o.off = deck().themes.length;
+    hit('[data-act=rsRnd]'); await w(40); o.rth = [UI.rnd.k, o.qs.at(-1).includes('creature token') && /id<=R/.test(o.qs.at(-1))]; closeSheet();
+    hit('[data-act=thAll]'); await w(80); o.all = [document.querySelector('#fcBar .chip.on[data-act=fcOff]').textContent, o.qs.at(-1).includes('creature token')]; hit('#fcHome'); await w(40); o.back = h1(); hit('[data-act=thBack]'); await w(20);
+    document.querySelector('#thQ').value = 'zzz'; hit('[data-act=thGo]'); await w(80); o.none = [h1(), tx('#toast')]; fail = true; hit('[data-act=thOpen][data-n=Storm]'); await w(40); o.err = tx('#thOut'); fail = false; hit('[data-act=thAgain]'); await w(60); o.again = document.querySelectorAll('#thOut .rsr').length;
+    A.fcHome(); hit('[data-act=rsRnd]'); await w(40); const a = sheet.last; hit('#sheet .pri[data-act=rsRndGo]'); await w(40); const b = sheet.last; hit('#sheet [data-act=rsRndPrev]'); o.rnd = [a !== b, sheet.last === a, !document.querySelector('#sheet [data-act=rsRndPrev]')];
+    hit('#sheet [data-act=rsRndGo][data-k=cmd]'); await w(40); o.cmd = sheet.last; S.coll = { 'Lotus Cobra': 1, Island: 9 }; fcCard(UI.rnd.n); hit('#sheet [data-act=rsRndGo][data-k=own]'); await w(40); o.own = sheet.last; A.fcCard({ dataset: { n: 'Lotus Cobra' } }); o.plain = !document.querySelector('#sheet [data-act=rsRndGo]');
+    closeSheet(); window.fetch = real; return o });
+  assert.deepStrictEqual(r.bad, []); assert.deepStrictEqual(r.elf, ['o:/\\b(elf|elves)\\b/', 't:dragon', 'Poison', 'Goblin Kindred']); assert.deepStrictEqual([r.list[0], r.list[1] >= 40], ['Explore themes', true]);
+  assert.deepStrictEqual(r.page, ['Tokens', ['Three Lord', 'One Lord'], 10]); assert.strictEqual(r.more, 15); assert.ok(r.col, 'colors limit both searches'); assert.deepStrictEqual(r.add, [true, '✓']); assert.deepStrictEqual(r.th, [['Tokens'], true]); assert.strictEqual(r.off, 0);
+  assert.deepStrictEqual(r.rth, ['th', true]); assert.deepStrictEqual(r.all, ['Tokens ✕', true]); assert.strictEqual(r.back, 'Tokens', 'back returns to the theme'); assert.ok(r.none[0] === 'Explore themes' && /Nothing found/.test(r.none[1])); assert.ok(/Try again/.test(r.err)); assert.strictEqual(r.again, 10);
+  assert.deepStrictEqual(r.rnd, [true, true, true]); assert.strictEqual(r.cmd, 'Rand Cmd'); assert.strictEqual(r.own, 'Lotus Cobra'); assert.ok(r.plain, 'a card opened normally has no random buttons'); assert.strictEqual(r.asked, 0); assert.deepStrictEqual(errs, []); await close();
+});
+
 check('Research fits the screen in every look, with six tabs', async () => {
   for (const [look, desk, wd] of [['plain'], ['R'], ['W'], ['A'], ['T'], ['work'], ['R', true], ['T', false, 390], ['plain', false, 375]]) { const { p, errs, close } = await open({ look, desk }); if (!desk) await p.setViewportSize({ width: wd || 320, height: 568 }); await researchData(p); await p.waitForSelector('#rsDay .rsw .item');
     const r = await p.evaluate(async () => { const bad = [], w = ms => new Promise(r => setTimeout(r, ms)), wide = n => { if (document.documentElement.scrollWidth > innerWidth) bad.push(n + ' is too wide') }; await document.fonts.ready; wide('start'); document.querySelectorAll('nav.tabs a').forEach(a => { const g = document.createRange(); g.selectNodeContents(a.querySelector('b')); const t = g.getBoundingClientRect(), b = a.getBoundingClientRect(); if (t.left < b.left - 1 || t.right > b.right + 1 || b.right > innerWidth + 1) bad.push('tab ' + a.textContent.trim()) });
-      A.fcRole({ dataset: { k: 'removal' }, closest: () => null }); await w(520); wide('results'); A.fcPics(); wide('pictures'); A.fcPics(); A.rsSet(); await w(200); wide('set'); return bad });
+      A.fcRole({ dataset: { k: 'removal' }, closest: () => null }); await w(520); wide('results'); A.fcPics(); wide('pictures'); A.fcPics(); A.rsSet(); await w(200); wide('set'); A.rsTh(); wide('themes'); A.thOpen({ dataset: { n: 'Tokens' } }); await w(150); wide('theme'); return bad });
     assert.deepStrictEqual(r, [], `${look}${desk ? ' on a computer' : ''}: ${r.join(', ')}`); assert.deepStrictEqual(errs, []); await close() }
 });
 
