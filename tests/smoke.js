@@ -1683,6 +1683,24 @@ check('Research: Examine a set shows the cards that fit each deck, and why', asy
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('EDHREC answers are kept for a week, and cleared from Setup or when EDHREC is turned off', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    const out = {}, real = window.fetch; delete S.noEdh; let n = 0, up = true, num = 1;
+    window.fetch = async (u, o) => { if (!/json\.edhrec\.com/.test(String(u))) return real(u, o); n++; await new Promise(r => setTimeout(r, 20)); if (!up) throw new Error('down'); if (/none/.test(u)) return { ok: false, status: 403 }; return { ok: true, json: async () => ({ num, container: {} }) } };
+    const get = async s => { const j = await edhFetch(s, 'cards'); return j && j.num }, url = 'https://json.edhrec.com/pages/cards/opt.json';
+    const age = async days => { const c = await caches.open(EDHK); await c.put(url, new Response(JSON.stringify({ num: 1, container: {} }), { headers: { 'x-at': String(Date.now() - days * 864e5) } })) };
+    out.same = [await Promise.all([get('opt'), get('opt')]), n]; num = 2; out.kept = [await get('opt'), n];
+    await age(6.9); out.six = [await get('opt'), n]; await age(7.1); up = false; out.down = [await get('opt'), n]; up = true; out.old = [await get('opt'), n];
+    out.none = [await get('none'), await get('none'), n];
+    location.hash = 'setup'; route(); num = 3; const b = document.querySelector('[data-act=edhNew]'); b.click(); await new Promise(r => setTimeout(r, 100)); out.clear = [await get('opt'), n];
+    const c = await caches.open(EDHK); for (let i = 0; i < 155; i++) await c.put(url + '?' + i, new Response('{}', { headers: { 'x-at': String(Date.now() - i * 1000) } })); await c.put(url + '?old', new Response('{}', { headers: { 'x-at': '5' } })); await edhTrim(c); out.trim = (await c.keys()).length;
+    A.edhTog(); await new Promise(r => setTimeout(r, 100)); out.off = [await caches.has(EDHK), await get('opt'), !!document.querySelector('[data-act=edhNew]'), n]; A.edhTog(); window.fetch = real; return out;
+  });
+  assert.deepStrictEqual(r, { same: [[1, 1], 1], kept: [1, 1], six: [1, 1], down: [1, 2], old: [2, 3], none: [null, null, 5], clear: [3, 6], trim: 150, off: [false, null, false, 6] });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 check('Research fits the screen in every look, with six tabs', async () => {
   for (const [look, desk, wd] of [['plain'], ['R'], ['W'], ['A'], ['T'], ['work'], ['R', true], ['T', false, 390], ['plain', false, 375]]) { const { p, errs, close } = await open({ look, desk }); if (!desk) await p.setViewportSize({ width: wd || 320, height: 568 }); await researchData(p); await p.waitForSelector('#rsDay .rsw .item');
     const r = await p.evaluate(async () => { const bad = [], w = ms => new Promise(r => setTimeout(r, ms)), wide = n => { if (document.documentElement.scrollWidth > innerWidth) bad.push(n + ' is too wide') }; await document.fonts.ready; wide('start'); document.querySelectorAll('nav.tabs a').forEach(a => { const g = document.createRange(); g.selectNodeContents(a.querySelector('b')); const t = g.getBoundingClientRect(), b = a.getBoundingClientRect(); if (t.left < b.left - 1 || t.right > b.right + 1 || b.right > innerWidth + 1) bad.push('tab ' + a.textContent.trim()) });

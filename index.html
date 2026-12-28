@@ -1058,8 +1058,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.122.0';
+const VERSION='5.122.1';
 const NEWS=[
+ ['5.122.1','Dec 28',['The app remembers what EDHREC answers for a week instead of asking again every time you open it. Commanders and cards you looked at recently load faster, and what EDHREC said about them still shows when EDHREC can\'t be reached.','Want today\'s numbers? Setup has a Clear button under Use EDHREC. Turning EDHREC off also deletes the saved answers.']],
  ['5.122.0','Dec 28',['New Research tab. It opens with a card of the day and the commanders that play it most, with how many decks run it. You can turn the card of the day off at the bottom of the page.','Find any Magic card without opening a deck first: type a name or a word from its text, or tap what you need, like Ramp, Removal or Token makers. Filters cover card type, creature type, colors, mana value, price and what you own.','Pick where + puts cards: any deck, your favorites, your wants, your collection or a package. For decks, Sort it for me files each card into the section it fits, or you choose the section yourself.','The star next to every card keeps it in Favorite cards. You can look only through your favorites, your own cards, or what EDHREC says other decks with your commander play.','Examine a set: pick a set, or start with the newest one, and the app goes through it deck by deck. It shows the cards that fit and why, and + puts them in the deck or its Maybeboard. Sets that aren\'t out yet work too.','More tools: Find an effect (like “when a creature dies, draw a card”), Similar cards, Who plays it (the commanders that use a card most) and Commander ideas.','Tap a card for its picture and text, which of your decks have it, or to start a new deck with it as the commander.']],
  ['5.121.0','Dec 28',['Simulate and the Damage clock understand about twice as many card triggers. Triggers they couldn\'t read before now go through the deck tester\'s reader, so both know the same cards. Expect many decks to look faster, especially token, Dragon and sacrifice decks.','Lands count for triggers about them (Hazezon\'s Deserts), Backgrounds like Acolyte of Bahamut work, Dracogenesis makes Dragons free, and rituals like Mana Geyser give mana. Token, counter and damage doublers, extra combats, copies, death, sacrifice, discard and life gain triggers count too.','Treasures you don\'t spend now stay for later turns, and Treasure makers like Ganax and Smothering Tithe no longer count as mana rocks in Simulate or in your mana chances.','Some decks were too fast and are fixed: Tellah only draws when you spent enough mana, "only once each turn" is followed, and Lathliss no longer sets herself off with her own tokens.','Simulate lists the text it still doesn\'t count, card by card, near the bottom of the results.','Deck tester: three-color tokens (Hazezon\'s Sand Warriors) are made for you, Jetmir\'s bigger bonuses apply, and Isshin and Veyran double the right triggers.']],
  ['5.120.1','Dec 28',['Simulate and the Damage clock now know when a card makes itself cheaper. The Great Henge costs less with a big creature out, Earthquake Dragon with Dragons out, and Ghalta, affinity, domain and cards that are free with your commander out work too. Before, they waited for their full printed cost.','Discounts for one kind of card count as well: Dragonlord\'s Servant, The Ur-Dragon, Goreclaw, Herald\'s Horn, the Monuments and more.','Simulate\'s card lists show what you really paid, like "costs 9, about 4.2 when cast". Discounts that depend on your opponents or on a target still count as full price, and so do convoke and delve.']],
@@ -1799,9 +1800,21 @@ const OLDTHQ={Spellslinger:'(t:instant or t:sorcery) mv<=2',Tokens:'o:create o:"
 /* EDHREC theme tags for the commander, when the browser can reach them; null while loading or unavailable */
 const EDH={};
 const edhSlug=names=>names.map(n=>n.split(' // ')[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 -]/g,'').trim().replace(/\s+/g,'-')).join('-');
-async function edhFetch(slug,kind='commanders',hop){if(S.noEdh)return null;const ac=new AbortController();const t=setTimeout(()=>ac.abort(),7000);try{const r=await fetch('https://json.edhrec.com/pages/'+kind+'/'+slug+'.json',{signal:ac.signal});const j=r.ok?await r.json():null;
+/* EDHREC's answers stay on the device for a week, so its site is asked as little as possible. A saved answer also helps when EDHREC can't be reached */
+const EDHK='bb-edh',EDHQ={};let EDHT=0;
+const edhWipe=async()=>{try{await caches.delete(EDHK)}catch(e){}};
+async function edhGet(url){let c=null,old=null,at=0;try{c=await caches.open(EDHK);old=await c.match(url);at=old?+old.headers.get('x-at')||0:0}catch(e){}
+  const kept=async()=>{try{return old?await old.json():null}catch(e){return null}};
+  if(old&&Math.abs(Date.now()-at)<6048e5){const j=await kept();if(j)return j;old=null}
+  const ac=new AbortController();const t=setTimeout(()=>ac.abort(),7000);
+  try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)return kept();const j=await r.json();
+    if(c&&j&&!S.noEdh)try{await c.put(url,new Response(JSON.stringify(j),{headers:{'x-at':String(Date.now())}}));if(!EDHT++)edhTrim(c)}catch(e){}
+    return j}catch(e){return kept()}finally{clearTimeout(t)}}
+/* once per visit: keeps the newest 150 answers, none older than a month */
+async function edhTrim(c){try{const L=[];for(const k of await c.keys()){const m=await c.match(k);L.push([k,m?+m.headers.get('x-at')||0:0])}L.sort((a,b)=>b[1]-a[1]);for(let i=0;i<L.length;i++)if(i>=150||Date.now()-L[i][1]>2592e6)await c.delete(L[i][0])}catch(e){}}
+async function edhFetch(slug,kind='commanders',hop){if(S.noEdh)return null;try{const u='https://json.edhrec.com/pages/'+kind+'/'+slug+'.json';const j=await (EDHQ[u]=EDHQ[u]||edhGet(u).finally(()=>{delete EDHQ[u]}));
   /* split cards and partner pairs can answer with only the address of the real page */
-  const to=j&&!j.container&&!hop&&/^\/?(?:pages\/)?(commanders|cards|combos)\/([^?#]+?)(?:\.json)?\/?$/.exec(j.redirect||'');if(to)return edhFetch(to[2],to[1],1);return j&&j.redirect&&!j.container?null:j}catch(e){return null}finally{clearTimeout(t)}}
+  const to=j&&!j.container&&!hop&&/^\/?(?:pages\/)?(commanders|cards|combos)\/([^?#]+?)(?:\.json)?\/?$/.exec(j.redirect||'');if(to)return edhFetch(to[2],to[1],1);return j&&j.redirect&&!j.container?null:j}catch(e){return null}}
 /* loads EDHREC's page data for the commander: theme tags and recommended card lists. {fail:true} when it cannot be reached */
 async function edhLoad(d){const key=d.cmd.join('|');if(!d.cmd.length||EDH[key]!==undefined)return;if(S.noEdh){EDH[key]={tags:[],lists:[],fail:true,off:true};return}EDH[key]=null;
   let j=await edhFetch(edhSlug(d.cmd));if(!j&&d.cmd.length>1)j=await edhFetch(edhSlug([...d.cmd].reverse()));
@@ -2665,6 +2678,7 @@ function vSetup(){storageInfo().then(o=>{const e=$('#stInfo');if(!e)return;const
    <h2>Deck building</h2>
    <div class="row"><span class="grow">Share cards across sections automatically<br><span class="muted small">When you add a card, it is also counted in any other section whose search it matches.</span></span><button data-act="shareTog" aria-pressed="${S.autoShare!==false}">${S.autoShare!==false?'On':'Off'}</button></div>
    <div class="row"><span class="grow">Use EDHREC<br><span class="muted small">${S.noEdh?'Off. Fill, Autofill and Plan themes use only Scryfall, most played cards first.':'Commander picks and themes in Fill, Autofill and Plan themes. Turn it off to use only Scryfall, most played cards first.'}</span></span><button data-act="edhTog" aria-pressed="${!S.noEdh}">${S.noEdh?'Off':'On'}</button></div>
+   ${S.noEdh?'':`<div class="row"><span class="grow">Saved EDHREC answers<br><span class="muted small">Kept on this device for a week, so EDHREC is asked less often. Clear them to get today's numbers.</span></span><button data-act="edhNew">Clear</button></div>`}
    <h2>Backup and moving devices</h2>
    <p class="muted small" style="margin:0">${CL.user?'Your data is saved on this device and online. A backup file is an extra copy you control.':'Everything is saved on this device only. To move it to another device, sign in above, or export here and import there.'}</p>
    <div class="secbox" style="padding:12px"><b>Last backup: ${ago(S.lastBackup)}</b><br><span class="muted small">${!hasData()?'Nothing to back up yet.':dirty()?'You have changes since then.':'Everything is backed up.'}</span><br><span class="muted small" id="stInfo">Saved in the browser's ${STORE==='large'?'large':'small'} storage.</span></div>
@@ -3493,7 +3507,8 @@ const A={
     if(c.s!==sid){if(sid==='m')maybeIn(c);else if(c.s==='m')maybeOut(d,c,sid);else{c.s=sid;c.x=(c.x||[]).filter(i=>i!==sid);if(sid==='u')delete c.pin;else c.pin=1}save();rerender();
       toast('Moved to '+(sid==='u'?'Unsorted':sid==='m'?'Maybeboard':(secOf(d,sid)||{}).name))}
     cardSheet(c.n)},
-  edhTog(){S.noEdh=!S.noEdh;for(const k in EDH)delete EDH[k];save();rerender();toast(S.noEdh?'EDHREC is off. Suggestions come from Scryfall.':'EDHREC is on')},
+  edhNew(){for(const o of [EDH,EDHSIM,RSW,CI.pages])for(const k in o)delete o[k];CI.pool=null;UI.fcPk='';edhWipe();toast('Done. EDHREC is asked again the next time you need it.')},
+  edhTog(){S.noEdh=!S.noEdh;for(const k in EDH)delete EDH[k];if(S.noEdh)edhWipe();save();rerender();toast(S.noEdh?'EDHREC is off. Suggestions come from Scryfall.':'EDHREC is on')},
   dTab(e){UI.dtab=e.dataset.k;rerender();const t=$('.dsub');if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'})},
   cWant(e){const n=e.dataset.n;const t=TR();if(t.want[n]){delete t.want[n];toast(n+' taken off your wants')}else{t.want[n]=1;toast(n+' added to your wants')}save();cardSheet(n);trPub()},
   trHqD(e){const n=e.dataset.n,t=TR();const v=Math.max(0,Math.min(owned(n),trHave(n)+(+e.dataset.d)));if(v)t.have[n]=v;else delete t.have[n];save();cardSheet(n);trPub()},
@@ -3701,7 +3716,7 @@ const A={
   resetAsk(){confirmSheet('Erase everything','This deletes all your decks, packages, collection, trade lists, games and settings from this device. '+(CL.user?'You\'ll be signed out, and the copy saved online in your account stays: sign in again to get it back.':'Export a backup first if you might want them back.'),'reset','Erase everything')},
   /* signed in, the online copy would come straight back a few seconds after erasing, so sign out first */
   async reset(){if(CL.user&&CL.fb){if((S.changed||0)>(S.syncAt||0))await cloudCheck('leave');try{await CL.fb.auth.signOut(CL.fb.A)}catch(e){toast('Couldn\'t sign out, so nothing was erased. Try again in a moment.');return}}
-    S=blank();norm();CARDS={};UI.deck=null;save();closeSheet();applyLook();rerender();toast('Everything on this device was erased')},
+    edhWipe();S=blank();norm();CARDS={};UI.deck=null;save();closeSheet();applyLook();rerender();toast('Everything on this device was erased')},
   close(){/* a card in the tester that's only half done waits above the hand */if(T&&TRUN){const nm=TRUN.nm,left=TRUN.paid&&tPark();TRUN=null;closeSheet();drawTest();tTidy();if(left)toast(nm+' isn\'t finished. The rest is waiting above your hand.');return}const pickThemes=R&&R.ctx&&R.ctx.k==='cmd'&&deck()&&deck().cmd.length&&!deck().themes.length;closeSheet();rerender();if(pickThemes)themeSheet()},
   scrim(e,ev){if(ev.target===e)A.close()}
 };
