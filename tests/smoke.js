@@ -126,7 +126,7 @@ check('the damage clock reads pingers, burn, amplifiers and Class levels', async
   await seedDmg(p, null);
   const r = await p.evaluate(() => { const c = n => dmgCard(n); const one = (n, k) => c(n).parts.find(q => q.k === k) || null;
     return { snipe: one('Guttersnipe', 'trig'), geo: one('Tunneling Geopede', 'trig').on, conf: c('Fiery Confluence').burn, crackle: c('Crackle with Power').burn[0], xN: c('Crackle with Power').xN,
-      torb: one('Torbran, Thane of Red Fell', 'amp'), talent: c("Artist's Talent").parts.map(q => q.k + q.lv), talentLv: c("Artist's Talent").lv, sheol: one('Sheoldred, the Apocalypse', 'trig'),
+      torb: one('Torbran, Thane of Red Fell', 'amp'), talent: c("Artist's Talent").parts.map(q => q.k + q.lv), talentLv: c("Artist's Talent").lv, sheol: c('Sheoldred, the Apocalypse').parts.find(q => q.on === 'opd'),
       blood: [c('Blood Artist').dmg, c('Blood Artist').skip], bolt: c('Lightning Bolt').burn, thermo: c('Thermo-Alchemist').parts.map(q => q.k + (q.tap ? ':tap' : '') + (q.un ? ':untap' : '')),
       harrow: c('Harrow').ramp, archer: one('Firebrand Archer', 'trig').f({ cre: true, tl: 'creature', col: [] }) }; });
   assert.strictEqual(r.snipe.on, 'cast'); assert.deepStrictEqual(r.snipe.e, { n: 2, each: 1 });
@@ -136,7 +136,7 @@ check('the damage clock reads pingers, burn, amplifiers and Class levels', async
   assert.deepStrictEqual([r.torb.add, r.torb.c], [2, 'R']);
   assert.deepStrictEqual(r.talent, ['red2', 'amp3']); assert.deepStrictEqual(r.talentLv, { 2: 3, 3: 3 });
   assert.deepStrictEqual([r.sheol.on, r.sheol.e.n, r.sheol.e.loss], ['opd', 2, 1]);
-  assert.deepStrictEqual(r.blood, [false, true], 'death triggers are listed as not counted');
+  assert.deepStrictEqual(r.blood, [true, false], 'death triggers are read');
   assert.deepStrictEqual(r.bolt, [{ n: 3, that: 0 }]);
   assert.deepStrictEqual(r.thermo, ['act:tap', 'trig:untap']);
   assert.deepStrictEqual([r.harrow.bf, r.harrow.sac, r.harrow.tap], [2, 1, false]);
@@ -1482,6 +1482,54 @@ check('Simulate: cards that make themselves cheaper, tribal discounts and free s
   assert.deepStrictEqual(r, { henge: [3], quake: true, swat: 0, says: true, less: [2, 3, 2, 4, 3, 6, 1, 0, 8, 2], full: [null, null, null],
     red: [[1, true, 0, ''], [1, false, 0, ''], [2, true, 0, ''], [2, false, 0, ''], [1, true, 0, ''], [1, true, 0, 'c'], [1, true, 1, '']] });
   assert.deepStrictEqual(errs, []); await close();
+});
+
+check('Simulate: card wordings in general, not just single cards', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(() => { const o = {}, d = S.decks[0]; const mk = (n, t, mc, tx, pt, pm) => { CARDS[n] = { n, t, mc, cmc: +(mc.match(/\d+/) || [0])[0] + (mc.match(/[WUBRG]/g) || []).length, o: tx || '', ci: [], pm: pm || [], img: '', p: 0, lg: 'legal', fx: [{ n, mc, t, o: tx || '', pt: pt || '' }] } };
+    const all = ['W', 'U', 'B', 'R', 'G']; mk('Land', 'Basic Land — Forest', '', '', '', all); mk('Sand', 'Land — Desert', '', '{T}: Add {G}.', '', all); mk('Big Dragon', 'Creature — Dragon', '{5}{R}{R}', 'Flying', '5/5'); mk('Small Dragon', 'Creature — Dragon', '{2}{R}', '', '2/2'); mk('Bear', 'Creature — Bear', '{1}{G}', '', '2/2'); mk('Cantrip', 'Sorcery', '{1}', 'You gain 1 life.'); mk('Five', 'Creature — Bear', '{4}{R}', '', '4/4');
+    mk('Ganax, Astral Hunter', 'Legendary Creature — Dragon', '{4}{R}', 'Flying\nWhenever Ganax or another Dragon you control enters, create a Treasure token. (It\'s an artifact with "{T}, Sacrifice this token: Add one mana of any color.")\nChoose a Background (You can have a Background as a second commander.)', '3/4', all);
+    mk('Acolyte of Bahamut', 'Legendary Enchantment — Background', '{1}{G}', 'Commander creatures you own have "The first Dragon spell you cast each turn costs {2} less to cast."');
+    mk('Dracogenesis', 'Enchantment', '{6}{R}{R}', 'You may cast Dragon spells without paying their mana costs.');
+    mk('Hazezon, Shaper of Sand', 'Legendary Creature — Human Warrior', '{R}{G}{W}', 'Desertwalk\nYou may play Desert lands from your graveyard.\nWhenever a Desert you control enters, create two 1/1 red, green, and white Sand Warrior creature tokens.', '3/3');
+    mk('Impact Tremors', 'Enchantment', '{1}{R}', 'Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.'); mk('Parallel Lives', 'Enchantment', '{3}{G}', 'If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.');
+    mk('Tellah, Great Sage', 'Legendary Creature — Human Wizard', '{3}{U}{R}', 'Whenever you cast a noncreature spell, create a 1/1 colorless Hero creature token. If four or more mana was spent to cast that spell, draw two cards. If eight or more mana was spent to cast that spell, sacrifice Tellah and it deals that much damage to each opponent.', '3/3');
+    mk('Dark Ritual', 'Instant', '{B}', 'Add {B}{B}{B}.'); mk('Lathliss, Dragon Queen', 'Legendary Creature — Dragon', '{4}{R}{R}', 'Flying\nWhenever another nontoken Dragon you control enters, create a 5/5 red Dragon creature token with flying.', '6/6');
+    mk('Blood Artist', 'Creature — Vampire', '{1}{B}', 'Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.', '0/1'); mk('Zulaport Cutthroat', 'Creature — Human', '{1}{B}', 'Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.', '1/1'); mk('Goblin Bombardment', 'Enchantment', '{1}{R}', 'Sacrifice a creature: This enchantment deals 1 damage to any target.'); mk('Fodder', 'Sorcery', '{1}{R}', 'Create two 1/1 red Goblin creature tokens.');
+    mk('Craterhoof Behemoth', 'Creature — Beast', '{5}{G}{G}{G}', 'Haste\nWhen this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control.', '5/5'); mk('Aurelia', 'Legendary Creature — Angel', '{2}{R}{W}', 'Flying, vigilance, haste\nWhenever Aurelia attacks for the first time each turn, untap all creatures you control. After this phase, there is an additional combat phase.', '3/4');
+    mk('Valkyrie', 'Creature — Angel', '{1}{W}', 'Flying\nWhenever another Angel you control enters, put a +1/+1 counter on this creature.', '2/3'); mk('Odd One', 'Creature — Bear', '{1}{G}', 'Whenever an opponent casts their third spell each turn, venture into the dungeon.', '2/2'); mk('Sick Bear', 'Creature — Bear', '{1}{G}', 'Whenever this creature attacks, it gets +2/+0 until end of turn.', '2/2');
+    const run = (cmd, L, n = 200) => { d.cmd = cmd; d.cards = L.map(([n, q]) => ({ n, q, s: 'u' })); const w = smWatch(d, n, 's'), c0 = w.cast, t0 = w.turn, s0 = w.saw, e0 = w.end, pay = {}, first = {}; let hurt = 0, saw = 0, by8 = 0; w.to = n; /* damage added up over all twelve turns, so faster is higher even when both decks win */ w.saw = (...a) => { saw++; return s0(...a) }; w.cast = (x, s, t, v) => { (pay[x] = pay[x] || new Set()).add(v); (first[x] = first[x] || []).push(t); c0(x, s, t, v) }; w.turn = z => { hurt += z.dealt; t0(z) }; w.end = x => { if (x) hurt += (12 - x) * 120; if (x && x < 9) by8++; return e0(x) }; dmgSim(d, 0, w); return { by8, hurt: hurt / n, saw: saw / n, pay: x => [...pay[x] || []].sort((a, b) => a - b), first: x => first[x] ? Math.min(...first[x]) : 99, has: x => (first[x] || []).length / n } };
+    // a Background gives its text to the commander: 2 less, for the first Dragon each turn
+    const g = run(['Ganax, Astral Hunter', 'Acolyte of Bahamut'], [['Land', 40], ['Big Dragon', 58]]); o.acolyte = g.pay('Big Dragon'); const g0 = run(['Ganax, Astral Hunter'], [['Land', 40], ['Big Dragon', 59]]); o.noAcolyte = g0.pay('Big Dragon');
+    // Treasures wait: the one Ganax makes for himself helps pay for a 7-drop on turn 6. He isn't a mana rock
+    o.rock = [msimCard('Ganax, Astral Hunter').k, isRampC('Ganax, Astral Hunter'), g0.first('Big Dragon')];
+    o.free = run(['Ganax, Astral Hunter'], [['Land', 45], ['Dracogenesis', 14], ['Big Dragon', 40]]).pay('Big Dragon')[0];
+    const hz = L => run(['Hazezon, Shaper of Sand'], L).hurt; const ds = hz([['Sand', 45], ['Impact Tremors', 54]]), fs = hz([['Land', 45], ['Impact Tremors', 54]]), dbl = hz([['Sand', 36], ['Impact Tremors', 4], ['Parallel Lives', 59]]), one = hz([['Sand', 36], ['Impact Tremors', 4], ['Cantrip', 59]]); o.desert = [ds > fs * 1.8, dbl > one * 1.15];
+    o.tellah = run(['Tellah, Great Sage'], [['Land', 45], ['Cantrip', 54]]).saw < 21;
+    o.ritual = [run(['Five'], [['Land', 40], ['Dark Ritual', 59]]).first('Five'), run(['Five'], [['Land', 40], ['Cantrip', 59]]).first('Five')];
+    const lf = dmgCard('Lathliss, Dragon Queen').parts[0].f; o.lath = lf({ tl: 'creature — dragon', col: [] }) && !lf({ tl: 'token creature red dragon', col: [], tokn: 1 });
+    const ar = x => { const L = c => run(['Zulaport Cutthroat'], [['Land', 40], ['Fodder', 40], [x, 4], [c, 15]]).hurt; return L('Zulaport Cutthroat') }; o.dies = ar('Goblin Bombardment') > ar('Cantrip') + 3;
+    const cr = x => run(['Bear'], [['Land', 42], ['Bear', 40], [x, 17]]).by8; o.hoof = [cr('Craterhoof Behemoth') > cr('Cantrip') + 10, dmgCard('Craterhoof Behemoth').parts[0].pm.t]; o.aurelia = dmgCard('Aurelia').parts.map(q => [q.on, q.xc, q.o1]);
+    o.ctr = dmgCard('Valkyrie').parts.map(q => [q.on, q.ctr.t]); o.atk = dmgCard('Sick Bear').parts.map(q => [q.on, q.pm.t, q.pm.n]);
+    // the same answer with a tester game open or not, and what isn't counted is listed
+    o.miss = dmgCard('Odd One').miss; o.inf = !dmgCard('Bear').inf; run(['Bear'], [['Land', 40], ['Odd One', 1], ['Bear', 58]]); o.html = /Text that isn't counted \(1 card\)/.test(smMissHtml(d)) && /third spell/.test(smMissHtml(d)); return o });
+  assert.deepStrictEqual(r.acolyte.filter(v => v < 7), [5], 'Acolyte takes 2 off'); assert.deepStrictEqual(r.noAcolyte, [7]); assert.deepStrictEqual(r.rock.slice(0, 2), ['once', true]); assert.ok(r.rock[2] <= 6, 'saved Treasures: first Dragon on turn ' + r.rock[2]);
+  assert.strictEqual(r.free, 0); assert.deepStrictEqual(r.desert, [true, true], 'Deserts make Warriors, and doublers double them'); assert.ok(r.tellah, 'cheap spells draw nothing with Tellah'); assert.ok(r.ritual[0] < r.ritual[1], 'rituals bring the commander out sooner: ' + r.ritual);
+  assert.ok(r.lath, 'Lathliss doesn\'t trigger on her own tokens'); assert.ok(r.dies, 'death triggers need a sacrifice outlet'); assert.deepStrictEqual(r.hoof, [true, 'all']); assert.deepStrictEqual(r.aurelia, [['atkSelf', 1, 1]]);
+  assert.deepStrictEqual(r.ctr, [['etb', 'self']]); assert.deepStrictEqual(r.atk, [['atkSelf', 'that', 2]]); assert.strictEqual(r.miss.length, 1); assert.ok(r.inf); assert.ok(r.html);
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('tester: three-color tokens, bonuses that add up, and triggers that happen again', async () => {
+  const { p, errs, close } = await open({ desk: true }); await testerCards(p);
+  const r = await p.evaluate(async () => { const o = {}, w = ms => new Promise(res => setTimeout(res, ms)); const mk = (n, t, mc, tx, pt) => { CARDS[n] = { n, t, mc, cmc: 3, o: tx, ci: [], pm: [], img: '', p: 0, lg: 'legal', fx: [{ n, mc, t, o: tx, pt: pt || '' }] } };
+    mk('Sand', 'Land — Desert', '', '{T}: Add {G}.'); mk('Hazezon, Shaper of Sand', 'Legendary Creature — Human Warrior', '{R}{G}{W}', 'Desertwalk\nWhenever a Desert you control enters, create two 1/1 red, green, and white Sand Warrior creature tokens.', '3/3'); mk('Piker', 'Creature — Goblin', '{1}{R}', '', '2/1');
+    mk('Jetmir, Nexus of Revels', 'Legendary Creature — Cat Demon', '{1}{R}{G}{W}', 'Creatures you control get +1/+0 and have vigilance as long as you control three or more creatures.\nCreatures you control also get +1/+0 and have trample as long as you control six or more creatures.\nCreatures you control also get +1/+0 and have double strike as long as you control nine or more creatures.', '5/4');
+    mk('Rider', 'Creature — Devil', '{2}{R}{R}', 'Haste\nWhenever a creature you control attacks, this creature deals 1 damage to the player or planeswalker it\'s attacking.', '4/3'); mk('Isshin, Two Heavens as One', 'Legendary Creature — Human Samurai', '{R}{W}{B}', 'If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.', '3/4');
+    wipe(); T.turn = 5; put('Hazezon, Shaper of Sand', 'bf'); const c = put('Sand', 'hand'); tDo(() => tMove(c.id, 'bf')); await w(20); o.sand = T.bf.filter(b => b.token).length;
+    wipe(); put('Jetmir, Nexus of Revels', 'bf'); const x = put('Piker', 'bf'); o.jet = [tNow(x)]; put('Piker', 'bf'); o.jet.push(tNow(x)); for (let i = 0; i < 6; i++) put('Piker', 'bf'); TGC = null; o.jet.push(tNow(x));
+    const hit = n => { wipe(); T.turn++; put('Rider', 'bf'); if (n) put('Isshin, Two Heavens as One', 'bf', { sick: T.turn }); const a = T.dmg; A.tAttack(); closeSheet(); return T.dmg - a }; o.again = hit(1) - hit(0); return o });
+  assert.strictEqual(r.sand, 2); assert.deepStrictEqual(r.jet, ['2/1', '3/1', '5/1']); assert.strictEqual(r.again, 1, 'Isshin doubles attack triggers'); assert.deepStrictEqual(errs, []); await close();
 });
 
 check('Simulate pod: a friend\'s deck, testing a change, and what changed since the results', async () => {
