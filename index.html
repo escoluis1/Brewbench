@@ -579,21 +579,22 @@ html.desk .tc.dragging{opacity:.35}
 /* ================= card scanner ================= */
 #scan{position:fixed;inset:0;z-index:16;background:#000;color:#fff;overflow:hidden}
 #scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#scan .sc-bar{position:absolute;left:50%;transform:translateX(-50%);top:13%;width:min(60vw,34vh,360px);aspect-ratio:63/88;border:3px solid #f2d49b;border-radius:14px;box-shadow:0 0 0 100vmax #0009;pointer-events:none}
+#scan .sc-bar{position:absolute;left:50%;transform:translateX(-50%);top:var(--ft);width:var(--fw);aspect-ratio:63/88;border:3px solid #f2d49b;border-radius:14px;box-shadow:0 0 0 100vmax #0009;pointer-events:none}
 #scan .sc-bar.hit{border-color:#7be08a}
 #scan .sc-bar.lock:not(.hit){border-color:#7fc4ff}
-#scan .sc-bar .nz,#scan .sc-bar .sz{position:absolute;border:2px dashed #f2d49bcc;border-radius:6px}
+#scan .sc-bar .nz{position:absolute}
+@keyframes scgot{0%{box-shadow:0 0 0 100vmax #0009,inset 0 0 0 100vmax #7be08a73}100%{box-shadow:0 0 0 100vmax #0009,inset 0 0 0 100vmax #7be08a00}}#scan .sc-bar.got{animation:scgot .35s ease-out}
+@media (prefers-reduced-motion:reduce){#scan .sc-bar.got{animation:none}}
 #scan .sc-bar .nz{left:3%;right:3%;top:2%;height:22%}
-#scan .sc-bar .sz{left:3%;width:56%;top:88%;height:9.5%}
-#scan .sc-bar.hit .nz,#scan .sc-bar.hit .sz{border-color:#7be08acc}
-#scan .sc-tip{position:absolute;left:0;right:0;top:calc(13% + min(60vw,34vh,360px)*88/63 + 8px);text-align:center;font-size:14px;color:#ddd;padding:0 16px;text-shadow:0 1px 3px #000}
+#scan .sc-tip{position:absolute;left:0;right:0;top:calc(var(--ft) + var(--fw)*88/63 + 8px);text-align:center;font-size:14px;color:#ddd;padding:0 16px;text-shadow:0 1px 3px #000}
 #scan .sc-top{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;display:flex;gap:8px;align-items:center;background:linear-gradient(#000c,#0000)}
-#scan .sc-top.deck input{flex-basis:100%;order:5}
-#scan .sc-top.deck>b.grow{flex:1 1 55%}
+/* --ft: how far down the frame starts, --fw: its width; a deck has two rows of buttons above it */
+#scan{--ft:13%;--fw:min(60vw,34vh,360px)}#scan.into{--fw:min(60vw,31vh,360px);--ft:max(13%,calc(env(safe-area-inset-top,0px) + 128px))}
+#scan .sc-top .brk{flex:0 0 100%;height:0}#scan .sc-top.deck>b.grow{flex:1 1 30%}
 #scan .sc-top input{flex:1;min-width:0;background:#ffffffe6;color:#111;border-radius:var(--r-ctl);padding:8px 10px;border:0}
 #scan button{color:#fff;background:#1d262acc;border:1px solid #ffffff40}
 #scan button.go{background:#7a1f22;border-color:#f2d49b}
-#scan .sc-st{position:absolute;left:0;right:0;bottom:calc(87% + 5px);padding:0 14px;line-height:1.2;text-align:center;font-weight:600;text-shadow:0 1px 3px #000}
+#scan .sc-st{position:absolute;left:0;right:0;bottom:calc(100% - var(--ft) + 5px);padding:0 14px;line-height:1.2;text-align:center;font-weight:600;text-shadow:0 1px 3px #000}
 #scan.has-res .sc-tip{display:none}
 body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan .sc-tip,body.kb #scan .sc-list{display:none}
 .pgrid button{aspect-ratio:auto}.pgrid img{height:auto;aspect-ratio:488/680}
@@ -605,7 +606,7 @@ body.kb #scan{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}body.kb #scan 
 #scan .sc-res img{width:58px;border-radius:5px}
 #scan .sc-list{overflow:auto;background:#141b1ef0;border-radius:var(--r-box);flex:1 1 auto;min-height:84px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 /* the scanned list keeps room for a few rows, up to just under the card frame; Show all opens it nearly full screen */
-#scan:has(.sc-list) .sc-bot{max-height:max(36%,250px,calc(87% - min(60vw,34vh,360px)*88/63 - 14px))}
+#scan:has(.sc-list) .sc-bot{max-height:max(36%,250px,calc(100% - var(--ft) - var(--fw)*88/63 - 14px))}
 #scan .sc-res img{width:44px}
 #scan .sc-list .sc-lh{position:sticky;top:0;z-index:1;width:100%;min-height:40px;background:#141b1e;border:0;border-radius:0;text-align:left;color:#fff}
 #scan .sc-list .sc-lh .small{color:#f2d49b;white-space:nowrap}
@@ -1046,8 +1047,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.119.1';
+const VERSION='5.120.0';
 const NEWS=[
+ ['5.120.0','Dec 28',['The scanner has a speed option. Tap Options in the scanner and pick Careful, Normal or Fast. Fast is for big stacks: it looks again right away and leaves unclear printings in To finish.','Cards are recognized more easily when they\'re tilted, off center, under glare or blurry, and they can be upside down.','You don\'t have to wait between cards anymore. The printing is looked up in the background, so it isn\'t lost when the next card comes quickly or you tap Done.','Automatic printings are right more often, and the list shows the set of each card you scanned.','Undo no longer adds the same card straight back while it\'s still in view, and two copies of a card in a row are easier to scan. Show all now really pauses scanning.','The frame flashes green when a card is added. Options also has the beep, adding cards right away and moving the frame, and a Light button shows up if your phone lets the app use its light.','Marking a scanned card as foil sticks to that copy, also when you own other printings.']],
  ['5.119.1','Dec 26',['Pasting a list with the same basic on several lines, like 1 Mountain seven times, now adds all of them. Pasting or importing the whole deck again (50 cards or more) doesn\'t double your basics.','Paste from clipboard tells you what\'s happening: when your phone shows its own small Paste button to tap, how many lines came in, and what to do if the clipboard can\'t be read.']],
  ['5.119.0','Dec 26',['Retro frame, redone: the whole screen is an old card now, with a black border and parchment text boxes. Each color is made of its own material: cracked rock with a glow in it for red, water for blue, leaves for green, smoke for black and marble for white.','Each deck section has a type line like a real card, commander art sits in a beveled art window, the main buttons are black with gold letters, and the open tab at the bottom is a mana symbol.','Arcane, redone: a star chart. The five colors turn slowly behind the page as planets, with allies next to each other and enemies joined by a star. Boxes are engraved plates, the moon goes through its phases under each title, and a section fills up like a moon on its orbit.','Brass buttons do something and pale moonlight shows what\'s selected in Arcane. Both looks have new lettering, and text is easier to read against the background.','Your frame color and switches stay as you set them.']],
  ['5.118.0','Dec 26',['Get the app: Bolt the Bird now shows how to put it on your home screen, step by step for your phone. Android phones and computers can get an Install button.','When a friend scans your QR code with an iPhone, they\'re shown how to add the app first, and the new icon opens right to adding you.','The reminder on Decks only shows in the browser, and the ✕ turns it off for good. The steps stay in Setup, under Get the app.']],
@@ -1444,7 +1446,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
    The card cache is not uploaded (it is fetched again from Scryfall), and a few settings stay on each device. ---- */
 var CL={fb:null,user:null,busy:false,t:null,err:'',state:'off',meta:null,unsub:null};
 const FB_CFG={apiKey:"AIzaSyBuCgDgrk1LpSyp9_HUTKZsiF-DgYgJuUs",authDomain:"bolt-the-bird-a256f.firebaseapp.com",projectId:"bolt-the-bird-a256f",storageBucket:"bolt-the-bird-a256f.firebasestorage.app",messagingSenderId:"1050696850486",appId:"1:1050696850486:web:b86951ba0dad651e160c97"};
-const FBV='10.12.2';const LOCAL_ONLY=['cards','syncAt','lastBackup','snooze','cloudUser','look','tnSide','drift','device','side','scanGuide','scanGuideL','pendFriend','tSz','instNo','frSeen'];
+const FBV='10.12.2';const LOCAL_ONLY=['cards','syncAt','lastBackup','snooze','cloudUser','look','tnSide','drift','device','side','scSpeed','scSound','scanGuide','scanGuideL','pendFriend','tSz','instNo','frSeen'];
 const homeApp=()=>navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 const noGoogle=()=>homeApp()&&/iPhone|iPad|iPod/.test(navigator.userAgent);
 const devName=()=>{const u=navigator.userAgent;return /iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android phone':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows PC':'another device'};
@@ -3778,38 +3780,53 @@ Object.assign(A,{
   gameDel(e){S.games=S.games.filter(g=>g.id!==e.dataset.id);save();closeSheet();rerender();toast('Game deleted')}
 });
 /* ================= card scanner: the camera reads the card name (Tesseract.js, open source), Scryfall's fuzzy name search turns it into a card ================= */
-const SC={to:'coll',alsoColl:false,on:false,stream:null,worker:null,busy:false,timer:null,cand:'',last:'',list:[],auto:true,cache:new Map(),miss:0};
+const SC={to:'coll',alsoColl:false,on:false,stream:null,worker:null,busy:false,timer:null,cand:'',last:'',list:[],jobs:[],job:null,held:null,shot:null,cache:new Map(),miss:0};
 const LSC={};/* two asks at once wait for the same download */
 function loadScript(src){return LSC[src]=LSC[src]||new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=()=>ok();e.onerror=()=>{delete LSC[src];e.remove();no(new Error('Could not load '+src))};document.head.appendChild(e)})}
 async function ocrWorker(){if(SC.worker)return SC.worker;await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
   const w=await Tesseract.createWorker('eng',1);await w.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',- ",preserve_interword_spaces:'1'});SC.worker=w;namesLoad();return w}
 function scStatus(t,hit){const e=$('#scSt');if(e)e.textContent=t;const b=$('#scan .sc-bar');if(b)b.classList.toggle('hit',!!hit)}
-function scBeep(){try{const a=SC.ac||(SC.ac=new (window.AudioContext||window.webkitAudioContext)());const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.06;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.09)}catch(e){}}
+/* phones only let a page make sounds after a tap, so the sound is got ready by the tap that opens the scanner */
+function scSound(){try{const a=SC.ac||(SC.ac=new (window.AudioContext||window.webkitAudioContext)());if(a.state!=='running'&&a.resume)a.resume().catch(()=>{});return a}catch(e){return null}}
+function scFlash(){const b=$('#scan .sc-bar');if(b){b.classList.remove('got');void b.offsetWidth;b.classList.add('got')}}
+function scBeep(){if(S.scSound===false)return;try{const a=scSound();const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.06;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.09)}catch(e){}}
 function scDraw(){const el=$('#scan');if(!SC.on){el.hidden=true;el.innerHTML='';return}el.hidden=false;
-  if(!$('#scV'))el.innerHTML=`<video id="scV" playsinline muted autoplay></video><div class="sc-bar"><div class="nz"></div><div class="sz"></div></div><div class="sc-st" id="scSt">Starting the camera…</div>
-   <div class="sc-tip">Hold the card roughly inside the frame, name near the top. It doesn't need to be exact. For the printing, the set code goes in the bottom box.</div>
+  if(!$('#scV'))el.innerHTML=`<video id="scV" playsinline muted autoplay></video><div class="sc-bar"><div class="nz"></div></div><div class="sc-st" id="scSt" role="status">Starting the camera…</div>
+   <div class="sc-tip">Fill the frame with one card. It can be tilted or upside down.</div>
    <div class="sc-top" id="scTop" style="flex-wrap:wrap"></div><div class="sc-adj" id="scAdj"></div>
-   <div class="sc-bot"><div id="scBot" style="display:contents"></div><div class="sc-man"><input id="scT" type="text" autocomplete="off" autocapitalize="words" placeholder="Type a name, or use iPhone Scan Text" aria-label="Card name" enterkeyhint="search"><button class="sm" data-act="scLook">Find</button><button class="sm" data-act="scLater" title="Save a photo of this card to identify later">Later</button></div><div id="scNote" class="small" style="text-align:center;color:#ccc"></div></div>`;
-  const locV=(($('#scLoc')||{}).value);if(locV!=null)UI.lastLoc=locV;if(!$('#scLoc')||SC.topKey!==SC.to+SC.alsoColl+SC.auto+SC.foil){SC.topKey=SC.to+SC.alsoColl+SC.auto+SC.foil;$('#scTop').classList.toggle('deck',SC.to!=='coll');$('#scTop').innerHTML=`<button class="sm" data-act="scDone">Done</button>${SC.to==='coll'?'':`<b class="grow" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px #000">Into ${esc((scDeck()||{}).name||'deck')}</b><button class="sm" data-act="scColl" aria-pressed="${SC.alsoColl}">${SC.alsoColl?'+ Collection: on':'+ Collection: off'}</button>`}
-     ${SC.to==='coll'||SC.alsoColl?`<input id="scLoc" placeholder="Where are these stored? (optional)" value="${esc(UI.lastLoc||'')}" aria-label="Location for scanned cards">`:''}<button class="sm" data-act="scFoil" aria-pressed="${!!SC.foil}">${SC.foil?'Foil ✓':'Foil'}</button><button class="sm" data-act="scAuto" aria-pressed="${SC.auto}">${SC.auto?'Auto add':'Ask first'}</button><button class="sm" data-act="scGAdj" aria-label="Move or resize the frame">Frame</button>`;scApplyGuide()}
+   <div class="sc-bot"><div id="scBot" style="display:contents"><div id="scRes" style="display:contents"></div><div id="scLst" style="display:contents"></div></div><div class="sc-man"><input id="scT" type="text" autocomplete="off" autocapitalize="words" placeholder="Type a name, or use iPhone Scan Text" aria-label="Card name" enterkeyhint="search"><button class="sm" data-act="scLook">Find</button><button class="sm" data-act="scLater" title="Save a photo of this card to identify later">Later</button></div><div id="scNote" class="small" style="text-align:center;color:#ccc"></div></div>`;
+  const locV=(($('#scLoc')||{}).value);if(locV!=null)UI.lastLoc=locV;const key=SC.to+SC.alsoColl+SC.foil+SC.torch+SC.light;if(!$('#scTop').firstChild||SC.topKey!==key){SC.topKey=key;$('#scTop').classList.toggle('deck',SC.to!=='coll');el.classList.toggle('into',SC.to!=='coll');const opt=`<button class="sm" data-act="scOpt">${ico('sliders')}Options</button>`,deck=SC.to!=='coll';$('#scTop').innerHTML=`<button class="sm" data-act="scDone">Done</button>${deck?`<b class="grow" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px #000">Into ${esc((scDeck()||{}).name||'deck')}</b>${opt}<i class="brk"></i><button class="sm" data-act="scColl" aria-pressed="${SC.alsoColl}">${SC.alsoColl?'+ Collection: on':'+ Collection: off'}</button>`:''}
+     ${!deck||SC.alsoColl?`<input id="scLoc" placeholder="Stored where?" value="${esc(UI.lastLoc||'')}" aria-label="Where are these cards stored? Optional">`:''}<button class="sm" data-act="scFoil" aria-pressed="${!!SC.foil}">${SC.foil?'Foil ✓':'Foil'}</button>${SC.torch?`<button class="sm ${SC.light?'on':''}" data-act="scLight" aria-pressed="${!!SC.light}">Light</button>`:''}${deck?'':opt}`;scApplyGuide()}
   const tot=SC.list.reduce((a,x)=>a+x.q,0);const r=SC.res;el.classList.toggle('has-res',!!(r||SC.list.length));if(!SC.list.length)SC.big=false;el.classList.toggle('big',!!SC.big);
-  const lst=$('#scBot .sc-list'),lsTop=lst?lst.scrollTop:0;
-  $('#scBot').innerHTML=`${r?`<div class="sc-res">${SC.prt&&SC.prt.img?`<img alt="" src="${esc(SC.prt.img.replace('/normal/','/small/'))}">`:card(r).img?`<img alt="" src="${esc(img(card(r),'small'))}">`:''}<div class="grow" style="min-width:0"><b>${esc(r)}</b><div class="small" style="color:#bbb">${SC.resAdded&&!SC.resDup?(SC.prt?`<b style="color:#f2d49b">${esc(SC.prt.s.toUpperCase())} #${esc(SC.prt.cn)}</b> ${esc(SC.prt.sn)}${scFoilOf(r)?' · foil':''} · `:SC.prtState==='reading'?'Reading the set… · ':SC.prtState==='later'?'Printing saved for later · ':''):''}${SC.resDup?'Already in this deck':SC.resAdded?(SC.to==='coll'?'Added · you own '+owned(r):'Added to Unsorted'+(SC.alsoColl?' and your collection':'')):'Found'}</div></div>
+  /* redraw only the part that changed, so pictures and buttons don't flicker with every card */
+  const put=(id,h)=>{const e=$(id);if(e&&e._h!==h){e._h=h;e.innerHTML=h}},lst=$('#scBot .sc-list'),lsTop=lst?lst.scrollTop:0;
+  put('#scRes',`${r?`<div class="sc-res">${SC.prt&&SC.prt.img?`<img alt="" src="${esc(SC.prt.img.replace('/normal/','/small/'))}">`:card(r).img?`<img alt="" src="${esc(img(card(r),'small'))}">`:''}<div class="grow" style="min-width:0"><b>${esc(r)}</b><div class="small" style="color:#bbb">${SC.resAdded&&!SC.resDup?(SC.prt?`<b style="color:#f2d49b">${esc(SC.prt.s.toUpperCase())} #${esc(SC.prt.cn)}</b> ${esc(SC.prt.sn)}${scFoilOf(r)?' · foil':''} · `:SC.prtState==='reading'?'Reading the set… · ':SC.prtState==='later'?'Printing saved for later · ':''):''}${SC.resDup?'Already in this deck':SC.resAdded?(SC.to==='coll'?'Added · you own '+owned(r):'Added to Unsorted'+(SC.alsoColl?' and your collection':'')):'Found'}</div></div>
      ${SC.resAdded&&!SC.resDup&&SC.prtTop&&SC.prtTop.length>1&&SC.prtState!=='reading'?`<div class="sc-top3"><span class="small">${SC.prtState==='auto'?'Not this one? Closest printings:':'Closest printings, tap yours:'}</span><div class="row">${SC.prtTop.map((x,i)=>`<button class="${SC.prt&&SC.prt.s===x.s&&SC.prt.cn===x.cn?'on':''}" data-act="scTopPick" data-i="${i}" aria-label="${esc(x.sn)} ${esc(x.s.toUpperCase())} number ${esc(x.cn)}">${x.img?`<img src="${esc(x.img.replace('/normal/','/small/'))}" alt="">`:''}<span>${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></button>`).join('')}</div></div>`:''}
-     ${SC.resDup?`<button class="sm" data-act="scSkip">OK</button>`:SC.resAdded?`${SC.prtState&&SC.prtState!=='reading'?`<button class="sm" data-act="scPick">${SC.prt?'Change':'Pick now'}</button>`:''}<button class="sm ${scFoilOf(r)?'on':''}" data-act="scResFoil" aria-pressed="${scFoilOf(r)}">${scFoilOf(r)?'✦ Foil ✓':'✦ Foil'}</button>${SC.to==='coll'||isBasic(r)?'<button class="sm" data-act="scMore">+1 more</button>':''}<button class="sm" data-act="scUndo">Undo</button>`:`<button class="sm go" data-act="scAdd">Add</button><button class="sm" data-act="scSkip">Skip</button>`}</div>`:''}
-   ${SC.list.length?`<div class="sc-list"><button class="r sc-lh" data-act="scBig" aria-expanded="${!!SC.big}"><b class="grow">Scanned this time · ${tot}</b><span class="small">${SC.big?'Back to scanning':'Show all'}</span></button>${SC.list.slice().reverse().map(x=>`<div class="r"><span class="grow">${x.q>1?x.q+'× ':''}${esc(x.n)}${x.fq?' <span style="color:#f2d49b">✦'+(x.q>1?x.fq:'')+'</span>':''}</span><button class="sm ${x.last?'on':''}" data-act="scRowFoil" data-n="${esc(x.n)}" aria-pressed="${!!x.last}" aria-label="${x.last?'Last copy not foil':'Last copy foil'}: ${esc(x.n)}">✦</button><button class="sm" data-act="scMinus" data-n="${esc(x.n)}" aria-label="Remove one ${esc(x.n)}">−</button></div>`).join('')}</div>`:''}
-`;const nl=$('#scBot .sc-list');if(nl&&lsTop)nl.scrollTop=lsTop;const note=$('#scNote');if(note)note.textContent=(S.todo||[]).length?S.todo.length+' saved to finish later in Collection → To finish':''}
+     ${SC.resDup?`<button class="sm" data-act="scSkip">OK</button>`:SC.resAdded?`${SC.prtState&&SC.prtState!=='reading'?`<button class="sm" data-act="scPick">${SC.prt?'Change':'Pick now'}</button>`:''}<button class="sm ${scFoilOf(r)?'on':''}" data-act="scResFoil" aria-pressed="${scFoilOf(r)}">${scFoilOf(r)?'✦ Foil ✓':'✦ Foil'}</button>${SC.to==='coll'||isBasic(r)?'<button class="sm" data-act="scMore">+1 more</button>':''}<button class="sm" data-act="scUndo">Undo</button>`:`<button class="sm go" data-act="scAdd">Add</button><button class="sm" data-act="scSkip">Skip</button>`}</div>`:''}`);
+  put('#scLst',`${SC.list.length?`<div class="sc-list"><button class="r sc-lh" data-act="scBig" aria-expanded="${!!SC.big}"><b class="grow">Scanned this time · ${tot}</b><span class="small">${SC.big?'Back to scanning':'Show all'}</span></button>${SC.list.slice().reverse().map(x=>`<div class="r"><span class="grow">${x.q>1?x.q+'× ':''}${esc(x.n)}${x.fq?' <span style="color:#f2d49b">✦'+(x.q>1?x.fq:'')+'</span>':''}${scRowSet(x.n)}</span><button class="sm ${x.last?'on':''}" data-act="scRowFoil" data-n="${esc(x.n)}" aria-pressed="${!!x.last}" aria-label="${x.last?'Last copy not foil':'Last copy foil'}: ${esc(x.n)}">✦</button><button class="sm" data-act="scMinus" data-n="${esc(x.n)}" aria-label="Remove one ${esc(x.n)}">−</button></div>`).join('')}</div>`:''}`);const nl=$('#scBot .sc-list');if(nl&&lsTop)nl.scrollTop=lsTop;const note=$('#scNote');if(note)note.textContent=(S.todo||[]).length?S.todo.length+' saved to finish later in Collection → To finish':''}
+/* the printing of the last scanned copy, or that it's still being looked up */
+const scRowSet=n=>{const J=scJobOf(n);const s=!J?'':J.st==='reading'?'…':J.prt?J.prt.s.toUpperCase()+' #'+J.prt.cn:J.st==='later'?'printing to pick':'';return s?` <span class="small" style="color:#bbb">${esc(s)}</span>`:''};
 const scDeck=()=>SC.to==='coll'?null:S.decks.find(d=>d.id===SC.to);
-async function scOpen(to){if(SC.on)return;const gen=SC.gen=(SC.gen||0)+1;SC.to=to||'coll';SC.topKey='';SC.on=true;SC.list=[];SC.res=null;SC.cand='';SC.last='';closeSheet();scDraw();
+async function scOpen(to){if(SC.on)return;const gen=SC.gen=(SC.gen||0)+1;Object.assign(SC,{to:to||'coll',topKey:'',on:true,list:[],jobs:[],job:null,res:null,resAdded:false,resDup:false,prt:null,prtState:'',prtTop:null,cand:'',last:'',votes:[],held:null,shot:null,hint:null,miss:0,fail:0,fpNoMatch:0,torch:false,light:false});if(S.scSound!==false)scSound();closeSheet();scDraw();
   /* pictures match on their own, so they don't wait for the text reader, and still work when it can't load */
   const ready=()=>{if(SC.on&&SC.gen===gen&&SC.stream&&!SC.res)scStatus('Point at a card')};fpLoad().then(db=>{if(db)ready()});
-  ocrWorker().then(ready).catch(async()=>{const db=await fpLoad();if(!SC.on||SC.gen!==gen)return;if(db)ready();else scStatus('Card reading couldn\'t load. Type names below, or use iPhone Scan Text.')});
-  try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}},audio:false});
+  const reader=()=>{if(SC.on&&SC.gen===gen)ocrWorker().then(ready).catch(async()=>{const db=await fpLoad();if(!SC.on||SC.gen!==gen)return;if(db)ready();else scStatus('Card reading couldn\'t load. Type names below, or use iPhone Scan Text.')})};
+  try{const px=scSp().px,st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:px},height:{ideal:px*9/16}},audio:false});
     /* closed (or reopened) while the camera was still starting: turn this one off */
-    if(!SC.on||SC.gen!==gen){st.getTracks().forEach(t=>t.stop());return}SC.stream=st;
-    const v=$('#scV');v.srcObject=SC.stream;await v.play().catch(()=>{});scStatus(SC.worker||FP.db?'Point at a card':'Getting ready… (the first time takes a moment)');
-    SC.timer=setInterval(scTick,650);SC.fpTimer=setInterval(scFpTick,230)}
-  catch(e){scStatus('The camera is not available. Allow camera access in Settings, or type names below.')}}
+    if(!SC.on||SC.gen!==gen){st.getTracks().forEach(t=>t.stop());return}SC.stream=st;SC.px=px;
+    const v=$('#scV');v.srcObject=SC.stream;reader();await v.play().catch(()=>{});if(!SC.on||SC.gen!==gen)return;scStatus(SC.worker||FP.db?'Point at a card':'Getting ready… (the first time takes a moment)');wake();
+    try{const tr=SC.stream.getVideoTracks()[0],cap=tr&&tr.getCapabilities&&tr.getCapabilities();if(cap&&cap.torch){SC.torch=true;scDraw()}}catch(e){}
+    clearInterval(SC.timer);SC.timer=setInterval(scTick,650);scLoop()}
+  catch(e){if(SC.on&&SC.gen===gen)scStatus('The camera is not available. Allow camera access in Settings, or type names below.');if(!SC.stream)reader()}}
+/* Options: speed, adding right away, sound and the frame */
+function scOptSheet(){const sp=SCSP[S.scSpeed]?S.scSpeed:'normal',on=(k,v,l,s)=>`<div class="row"><span class="grow">${l}<br><span class="muted small">${s}</span></span><button class="sm" data-act="scOptSet" data-k="${k}" aria-pressed="${v}" aria-label="${l}">${v?'On':'Off'}</button></div>`;
+  const say={careful:'Two looks have to agree before a card is added, and a second copy has to wait a little longer. Best for foils, glare and dim light.',normal:'Adds a clear card on the first look. When the picture can\'t tell printings apart, it reads the set code.',fast:'For big stacks. Looks again right away and notices the next card sooner. It skips reading set codes, so more printings wait in To finish.'};
+  sheet('Scanner options',`<div class="tset"><div class="row wrapf"><span class="grow">Speed</span><span class="chips" role="group" aria-label="Scanner speed">${[['careful','Careful'],['normal','Normal'],['fast','Fast']].map(([k,l])=>`<button class="chip ${k===sp?'on':''}" data-act="scSpeed" data-v="${k}" aria-pressed="${k===sp}">${l}</button>`).join('')}</span><span class="muted small" style="flex:1 1 100%">${say[sp]}</span></div>
+   ${on('ask',!S.scAsk,'Add cards right away','Off: each card waits until you tap Add')}${on('sound',S.scSound!==false,'Beep when a card is added','Your phone\'s silent switch can mute it too')}
+   <div class="row"><span class="grow">Frame<br><span class="muted small">Move or resize it, for a stand or a card dropper</span></span><button class="sm" data-act="scGAdj">Move</button></div></div>`,'<button class="pri" data-act="closeSheet">Back to scanning</button>')}
+/* the light goes off when the camera changes size, so put it back */
+function scTrack(c){const tr=SC.stream&&SC.stream.getVideoTracks()[0];return tr&&tr.applyConstraints?tr.applyConstraints(c):Promise.reject(new Error('no camera'))}
+function scSetPx(){const px=scSp().px;if(!SC.stream||SC.px===px)return;SC.px=px;scTrack({width:{ideal:px},height:{ideal:px*9/16}}).then(()=>SC.light&&scTrack({advanced:[{torch:true}]})).catch(()=>{})}
 /* whole-view card search for Auto-fit: separate the card from a plain background and take the biggest card-shaped region */
 function scFindBlob(){const v=$('#scV');if(!v||!v.videoWidth)return null;const vis=scVideoRect(v.getBoundingClientRect());const ax=Math.max(0,vis.x),ay=Math.max(0,vis.y),aw=Math.min(v.videoWidth-ax,vis.w),ah=Math.min(v.videoHeight-ay,vis.h);
   const W=160,H=Math.round(W*ah/aw);const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,ax,ay,aw,ah,0,0,W,H);const d=x.getImageData(0,0,W,H).data;
@@ -3834,7 +3851,7 @@ function scAdjDraw(){const el=$('#scAdj');if(!el)return;el.innerHTML=SC.adj?`<di
 (function(){let drag=null;document.addEventListener('pointerdown',e=>{if(!SC.adj)return;const b=e.target.closest&&e.target.closest('#scan .sc-bar');if(!b)return;e.preventDefault();const g=S[scGK()]||scGuideNow();const sc=$('#scan').getBoundingClientRect();drag={g:{...g},x0:e.clientX,y0:e.clientY,W:sc.width,H:sc.height};b.setPointerCapture&&b.setPointerCapture(e.pointerId)});
   document.addEventListener('pointermove',e=>{if(!drag)return;scGuideSet({x:drag.g.x+(e.clientX-drag.x0)/drag.W,y:drag.g.y+(e.clientY-drag.y0)/drag.H,w:drag.g.w})});
   document.addEventListener('pointerup',()=>{drag=null})})();
-function scClose(){SC.adj=false;SC.big=false;SC.on=false;clearInterval(SC.timer);clearInterval(SC.fpTimer);SC.fpTimer=null;SC.timer=null;if(SC.stream){SC.stream.getTracks().forEach(t=>t.stop());SC.stream=null}scDraw();rerender();
+function scClose(){SC.adj=false;SC.big=false;SC.on=false;clearInterval(SC.timer);clearTimeout(SC.fpTimer);SC.fpTimer=null;SC.timer=null;SC.held=null;SC.shot=null;if(SC.stream){SC.stream.getTracks().forEach(t=>t.stop());SC.stream=null}scDraw();rerender();
   const n=SC.list.reduce((a,x)=>a+x.q,0);const d=scDeck();if(n)toast('Added '+n+' card'+(n===1?'':'s')+(d?' to '+d.name+(SC.alsoColl?' and your collection':'')+'. Tap Sort to file them.':' to your collection'))}
 function scGrab(zone,H){zone=zone||'.nz';H=H||96;const v=$('#scV'),bar=$('#scan .sc-bar '+zone);if(!v||!bar||!v.videoWidth)return null;const vw=v.videoWidth,vh=v.videoHeight,cw=v.clientWidth,ch=v.clientHeight;
   const sc=Math.max(cw/vw,ch/vh),ox=(vw*sc-cw)/2,oy=(vh*sc-ch)/2;const r=bar.getBoundingClientRect(),vr=v.getBoundingClientRect();
@@ -3878,13 +3895,15 @@ function scGrabWide(inv){const v=$('#scV'),bar=$('#scan .sc-bar');if(!v||!bar||!
 /* ---- Card finder: locate the card's edges near the frame, then read just its name line ---- */
 function scVideoRect(r){const v=$('#scV');const vw=v.videoWidth,vh=v.videoHeight,cw=v.clientWidth,ch=v.clientHeight;const sc=Math.max(cw/vw,ch/vh),ox=(vw*sc-cw)/2,oy=(vh*sc-ch)/2;const vr=v.getBoundingClientRect();
   return{x:(r.left-vr.left+ox)/sc,y:(r.top-vr.top+oy)/sc,w:r.width/sc,h:r.height/sc}}
-/* edges: average brightness change across the middle of the search area; the outermost strong change on each side is the card border */
-function scFindCard(full){const v=$('#scV'),bar=$('#scan .sc-bar');if(!v||!bar||!v.videoWidth)return null;const g0=scVideoRect(bar.getBoundingClientRect());
-  let ax=Math.max(0,g0.x-g0.w*.2),ay=Math.max(0,g0.y-g0.h*.14),aw=Math.min(v.videoWidth-ax,g0.w*1.4),ah=Math.min(v.videoHeight-ay,g0.h*1.28);
-  if(full){const vis=scVideoRect($('#scV').getBoundingClientRect());ax=Math.max(0,vis.x);ay=Math.max(0,vis.y);aw=Math.min(v.videoWidth-ax,vis.w);ah=Math.min(v.videoHeight-ay,vis.h)}
-  const W=200,H=Math.round(W*ah/aw);const c=SC.cf||(SC.cf=document.createElement('canvas'));c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,ax,ay,aw,ah,0,0,W,H);
-  const d=x.getImageData(0,0,W,H).data;const g=new Float32Array(W*H);for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=d[i]*.299+d[i+1]*.587+d[i+2]*.114;
-  const col=new Float32Array(W),row=new Float32Array(H);
+/* ---- What the camera sees: one still per look, taken around the frame. Finding the card, matching its picture and keeping a photo all use that still, so the camera is read once ---- */
+function scStill(full){const v=$('#scV'),bar=$('#scan .sc-bar');if(!v||!bar||!v.videoWidth)return null;const g=scVideoRect((full?v:bar).getBoundingClientRect()),mx=full?0:.2,my=full?0:.14;
+  const x0=Math.max(0,g.x-g.w*mx),y0=Math.max(0,g.y-g.h*my),w=Math.min(v.videoWidth,g.x+g.w*(1+mx))-x0,h=Math.min(v.videoHeight,g.y+g.h*(1+my))-y0;if(!(w>40&&h>40))return null;
+  const W=384,H=Math.round(W*h/w/2)*2;const c=SC.st||(SC.st=document.createElement('canvas'));if(c.width!==W||c.height!==H){c.width=W;c.height=H}const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(v,x0,y0,w,h,0,0,W,H);
+  const d=x.getImageData(0,0,W,H).data,W2=W>>1,H2=H>>1,L=new Float32Array(W2*H2);
+  for(let y=0,j=0;y<H2;y++)for(let i=0;i<W2;i++,j++){const a=(y*2*W+i*2)*4,b=a+W*4;L[j]=((d[a]+d[a+4]+d[b]+d[b+4])*.299+(d[a+1]+d[a+5]+d[b+1]+d[b+5])*.587+(d[a+2]+d[a+6]+d[b+2]+d[b+6])*.114)/4}
+  const k=W2/w;return{L,W:W2,H:H2,k,x0,y0,w,h,c,full:!!full,g:{x:(g.x-x0)*k,y:(g.y-y0)*k,w:g.w*k,h:g.h*k}}}
+/* edges: average brightness change across the middle of the still; the outermost strong change on each side is the card border */
+function scEdges(s){const{L:g,W,H}=s,g0=s.g;const col=new Float32Array(W),row=new Float32Array(H);
   for(let y=Math.round(H*.3);y<H*.7;y++)for(let xx=1;xx<W;xx++)col[xx]+=Math.abs(g[y*W+xx]-g[y*W+xx-1]);
   for(let y=1;y<H;y++)for(let xx=Math.round(W*.3);xx<W*.7;xx++)row[y]+=Math.abs(g[y*W+xx]-g[(y-1)*W+xx]);
   const sm=a=>a.map((_,i)=>((a[i-1]||a[i])+a[i]+(a[i+1]||a[i]))/3);const cs=sm(col),rs=sm(row);
@@ -3893,16 +3912,28 @@ function scFindCard(full){const v=$('#scV'),bar=$('#scan .sc-bar');if(!v||!bar||
   const peaks=(a,from,to,m)=>{let mx=0;for(let i=from;i<to;i++)mx=Math.max(mx,a[i]);const out=[];if(mx<1.8*m)return out;
     for(let i=from;i<to;i++)if(a[i]>=mx*.45&&a[i]>=1.8*m&&a[i]>=(a[i-1]||0)&&a[i]>=(a[i+1]||0))out.push(i);return out.sort((p,q)=>a[q]-a[p]).slice(0,4)};
   const Ls=peaks(cs,1,Math.round(W*.4),mc),Rs=peaks(cs,Math.round(W*.6),W-1,mc),Ts=peaks(rs,1,Math.round(H*.4),mr),Bs=peaks(rs,Math.round(H*.6),H-1,mr);
-  const AR=63/88,kh=ah/H,kw=aw/W;let best=null;
-  const tryBox=(l,r,t,b,pen)=>{if(r-l<W*.3||b-t<H*.3)return;const asp=((r-l)*kw)/((b-t)*kh);const err=Math.abs(asp-AR);if(err>.06)return;
-    const sc=err*10+pen-((r-l)/W)*.3;if(!best||sc<best.sc)best={l,r,t,b,sc}};
+  const AR=63/88,all=[];let best=null;const tryBox=(l,r,t,b,pen)=>{if(r-l<W*.3||b-t<H*.3)return;const err=Math.abs((r-l)/(b-t)-AR);if(err>.06)return;const sc=err*10+pen-((r-l)/W)*.3;all.push({l,r,t,b,sc});if(!best||sc<best.sc)best={l,r,t,b,sc}};
   Ls.forEach(l=>Rs.forEach(r=>{Ts.forEach(t=>Bs.forEach(b=>tryBox(l,r,t,b,0)));
     /* one side missing or unclear: work it out from the card shape */
-    const hgt=((r-l)*kw/AR)/kh;Ts.forEach(t=>tryBox(l,r,t,Math.round(t+hgt),.25));Bs.forEach(b=>tryBox(l,r,Math.round(b-hgt),b,.25))}));
-  if(!best)Ts.forEach(t=>Bs.forEach(b=>{const wid=((b-t)*kh*AR)/kw;Ls.forEach(l=>tryBox(l,Math.round(l+wid),t,b,.25));Rs.forEach(r=>tryBox(Math.round(r-wid),r,t,b,.25))}));
-  if(!best)return null;let{l,r,t,b}=best;if(l<0||t<0||r>W||b>H)return null;
-  const k=aw/W;const card={x:ax+l*k,y:ay+t*k,w:(r-l)*k,h:(b-t)*k};const asp=card.w/card.h;
-  if(asp<.62||asp>.82)return null;if(full?(card.w<aw*.12||card.w>aw*.97):(card.w<g0.w*.5||card.w>g0.w*1.4))return null;return card}
+    const hgt=(r-l)/AR;Ts.forEach(t=>tryBox(l,r,t,Math.round(t+hgt),.25));Bs.forEach(b=>tryBox(l,r,Math.round(b-hgt),b,.25))}));
+  if(!best)Ts.forEach(t=>Bs.forEach(b=>{const wid=(b-t)*AR;Ls.forEach(l=>tryBox(l,Math.round(l+wid),t,b,.25));Rs.forEach(r=>tryBox(Math.round(r-wid),r,t,b,.25))}));
+  if(!best)return null;const{l,r,t,b}=best;if(l<0||t<0||r>W||b>H)return null;const w=r-l;if(s.full?w>W*.97:(w<g0.w*.5||w>g0.w*1.4))return null;
+  /* other boxes it could be (the inner frame often looks like the border), for the picture match to try */
+  const alt=[],far=(a,b)=>Math.max(Math.abs(a.l-b.l),Math.abs(a.r-b.r),Math.abs(a.t-b.t),Math.abs(a.b-b.b))>5;all.sort((a,b)=>a.sc-b.sc);for(const a of all){if(alt.length>2)break;if(far(a,best)&&alt.every(b=>far(a,b)))alt.push(a)}
+  return{x:l,y:t,w,h:b-t,alt:alt.map(a=>({x:a.l,y:a.t,w:a.r-a.l,h:a.b-a.t}))}}
+const scToVideo=(s,b)=>({x:s.x0+b.x/s.k,y:s.y0+b.y/s.k,w:b.w/s.k,h:b.h/s.k});
+function scFindCard(full){const s=scStill(full),b=s&&scEdges(s);return b?scToVideo(s,b):null}
+/* where a card lies in a still: middle x and y, width, height, turn, lean, and how much wider the bottom is than the top */
+const scPose=b=>[b.x+b.w/2,b.y+b.h/2,b.w,b.h,0,0,0];
+/* part of the card [left, top, width, height, from 0 to 1], turned upright and flat, from the still or (sharper) straight from the camera */
+function scFlat(s,p,[u,v,w,h],W,sharp){const cv=$('#scV');if(sharp&&!(cv&&cv.videoWidth))return null;const c=document.createElement('canvas');c.width=W;c.height=Math.round(W*h*p[3]/(w*p[2]));const z=c.getContext('2d',{willReadFrequently:true});z.imageSmoothingQuality='high';
+  z.scale(W/(w*p[2]),c.height/(h*p[3]));z.translate(-(u-.5)*p[2],-(v-.5)*p[3]);z.transform(1,0,-p[5]*p[2]/p[3],1,0,0);z.rotate(-p[4]);z.translate(-p[0],-p[1]);
+  if(sharp)z.drawImage(cv,s.x0,s.y0,s.w,s.h,0,0,s.W,s.H);else z.drawImage(s.c,0,0,s.W,s.H);return c}
+/* black on white with full contrast, for reading small print */
+function scInk(c){if(!c)return null;const x=c.getContext('2d',{willReadFrequently:true}),im=x.getImageData(0,0,c.width,c.height),d=im.data,n=c.width*c.height,g=new Uint8ClampedArray(n),hist=new Uint32Array(256);let sum=0,lo=0,hi=255,acc=0;
+  for(let i=0,j=0;j<n;i+=4,j++){const y=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)|0;g[j]=y;sum+=y;hist[y]++}
+  for(let i=0;i<256;i++){acc+=hist[i];if(acc>n*.03){lo=i;break}}acc=0;for(let i=255;i>=0;i--){acc+=hist[i];if(acc>n*.03){hi=i;break}}
+  const inv=sum/n<110,span=Math.max(1,hi-lo);for(let j=0,i=0;j<n;j++,i+=4){let y=(g[j]-lo)*255/span;y=y<0?0:y>255?255:y;d[i]=d[i+1]=d[i+2]=inv?255-y:y}x.putImageData(im,0,0);return c}
 const SC_MODES=['dark','light','plain'];
 function scGrabName(card,mode){const v=$('#scV');const sx=card.x+card.w*.04,sy=card.y+card.h*.022,sw=card.w*.92,sh=card.h*.095;const W=900,H=Math.round(W*sh/sw);
   const c=SC.cn||(SC.cn=document.createElement('canvas'));c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,sx,sy,sw,sh,0,0,W,H);scPrep(x,W,H,mode);return c}
@@ -3916,16 +3947,18 @@ function scPrep(x,W,H,mode){const im=x.getImageData(0,0,W,H),d=im.data;const n=W
       const m=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((y1-y0)*(x1-x0));const dv=mode==='dark'?m-g[y*W+xx]:g[y*W+xx]-m;out[y*W+xx]=dv>14?0:255}}}
   for(let j=0,i=0;j<n;j++,i+=4)d[i]=d[i+1]=d[i+2]=out[j];x.putImageData(im,0,0)}
 /* ---- Printing by picture: compare the card in the camera with small images of each printing of that card ---- */
-const PH=new Map();const PHW=24,PHH=33;
-function phVec(src,sx,sy,sw,sh){const c=document.createElement('canvas');c.width=PHW;c.height=PHH;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
+const PH=new Map();
+function phVec(src,sx,sy,sw,sh,PHW=24,PHH=33){const c=document.createElement('canvas');c.width=PHW;c.height=PHH;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
   x.drawImage(src,sx+sw*.03,sy+sh*.03,sw*.94,sh*.94,0,0,PHW,PHH);const d=x.getImageData(0,0,PHW,PHH).data;const n=PHW*PHH;const v=new Float32Array(n*3);
   for(let ch=0;ch<3;ch++){let m=0,q=0;for(let i=0;i<n;i++)m+=d[i*4+ch];m/=n;for(let i=0;i<n;i++)q+=(d[i*4+ch]-m)**2;const sd=Math.sqrt(q/n)||1;for(let i=0;i<n;i++)v[ch*n+i]=(d[i*4+ch]-m)/sd}return v}
-function phLoad(url){if(PH.has(url))return PH.get(url);const pr=new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{res(phVec(im,0,0,im.naturalWidth,im.naturalHeight))}catch(e){rej(e)}};im.onerror=rej;im.src=url});
-  PH.set(url,pr);pr.catch(()=>PH.delete(url));return pr}
+/* fine: four times the detail, for telling printings of one card apart */
+function phLoad(url,fine){const key=url+(fine?'#fine':'');if(PH.has(key))return PH.get(key);const pr=new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{res(phVec(im,0,0,im.naturalWidth,im.naturalHeight,fine?48:24,fine?66:33))}catch(e){rej(e)}};im.onerror=rej;im.src=url});
+  PH.set(key,pr);pr.catch(()=>PH.delete(key));return pr}
 const phDist=(a,b)=>{let s=0;for(let i=0;i<a.length;i++){const d=a[i]-b[i];s+=d*d}return s/a.length};
-/* the card as it looked when its name was read: used for the printing even if the card has moved since */
-function scKeep(n,card){const v=$('#scV');SC.camVec=null;SC.camImg='';if(!v||!card)return;try{SC.camVec={n,v:phVec(v,card.x,card.y,card.w,card.h)};
-  const c=document.createElement('canvas');c.width=200;c.height=Math.round(200*card.h/card.w);c.getContext('2d').drawImage(v,card.x,card.y,card.w,card.h,0,0,c.width,c.height);SC.camImg=c.toDataURL('image/jpeg',.7)}catch(e){}}
+/* what a scan keeps of the card: a flat, upright photo, the set code line, and what the picture match found. The printing is worked out from this, so the next card can come right away */
+function scShot(n,s,p,m){s=s||scStill();if(!s)return{n,flat:null,sz:[],m:null};p=p||scPose(scEdges(s)||s.g);let flat=null,sz=[];try{flat=scFlat(s,p,[0,0,1,1],240);sz=[scSetLine(s,p)].filter(Boolean)}catch(e){}return{n,flat,sz,szAt:Date.now(),m:m||null}}
+const scSetLine=(s,p)=>{try{return scInk(scFlat(s,p,[.03,.88,.56,.095],850,true))}catch(e){return null}};
+const scPhoto=c=>{try{return c?c.toDataURL('image/jpeg',.7):''}catch(e){return''}};
 /* order a printing grid by how close each printing looks to the photo; marks the closest */
 async function pgridRank(list,vec){if(!vec||list.length<2)return;const got=await Promise.all(list.map((p,i)=>p.img?phLoad(p.img.replace('/normal/','/small/')).then(h=>({i,d:phDist(vec,h)}),()=>null):null));
   const ok=got.filter(Boolean).sort((a,b)=>a.d-b.d);const g=$('#sheet .pgrid');if(!g||!ok.length)return;
@@ -3933,15 +3966,14 @@ async function pgridRank(list,vec){if(!vec||list.length<2)return;const got=await
   const first=g.querySelector(`[data-i="${ok[0].i}"]`);if(first){const tag=document.createElement('span');tag.className='pill ok';tag.style.cssText='position:absolute;top:4px;left:4px';tag.textContent=ok[1]&&ok[0].d<ok[1].d*.8?'Best match':'Closest';first.style.position='relative';first.prepend(tag)}
   const note=$('#sheet .pgridNote');if(note)note.textContent='Closest to your photo first.'}
 const vecFromImg=src=>new Promise(res=>{const im=new Image();im.onload=()=>{try{res(phVec(im,0,0,im.naturalWidth,im.naturalHeight))}catch(e){res(null)}};im.onerror=()=>res(null);im.src=src});
-/* returns a printing only when one is clearly closer than the rest (same-art reprints stay undecided, and the set code read takes over) */
-async function scMatchPrinting(prints){const v=$('#scV');if(!v||!v.videoWidth||prints.length<2)return null;let cam=SC.camVec&&SC.camVec.n===SC.res?SC.camVec.v:null;
-  if(!cam){const card=scFindCard();if(!card)return null;try{cam=phVec(v,card.x,card.y,card.w,card.h)}catch(e){return null}}
-  const list=prints.filter(p=>p.img).slice(0,36);const timer=new Promise(r=>setTimeout(()=>r('late'),2500));
-  const got=await Promise.race([Promise.all(list.map(p=>phLoad(p.img.replace('/normal/','/small/')).then(h=>({p,d:phDist(cam,h)}),()=>null))),timer]);
-  if(got==='late'||!SC.on)return null;const ok=got.filter(Boolean).sort((a,b)=>a.d-b.d);if(!ok.length)return null;const best=ok[0],next=ok[1];
-  /* the closest few, for a one-tap fix; only auto-pick when one is far ahead (same-art reprints usually are not) */
-  SC.prtTop=ok.filter(x=>x.d<1.2).slice(0,3).map(x=>x.p);
-  if(best.d>.9)return null;if(next&&best.d>next.d*.6)return null;return best.p}
+/* the printing by its picture: the flat photo against Scryfall's picture of each. Returns one only when it's clearly closer than the rest (same-art reprints stay undecided, and the set code takes over) */
+async function scMatchPrinting(J,prints){if(!J.flat||prints.length<2)return null;const cam=phVec(J.flat,0,0,J.flat.width,J.flat.height,48,66);
+  const list=prints.filter(p=>p.img).slice(0,J.m?16:36);
+  const got=await Promise.race([Promise.all(list.map(p=>phLoad(p.img.replace('/normal/','/small/'),true).then(h=>({p,d:phDist(cam,h)}),()=>null))),wait(8000)]);
+  if(!got)return null;const ok=got.filter(Boolean).sort((a,b)=>a.d-b.d);if(!ok.length)return null;const best=ok[0],next=ok[1];
+  /* the closest few, for a one-tap fix */
+  J.top=ok.filter(x=>x.d<1.4).slice(0,3).map(x=>x.p);
+  if(best.d>1||(next&&best.d>next.d*.75))return null;return best.p}
 /* ---- When the name read is shaky: take the few names it could be, and let the picture decide ---- */
 function nameTop(text,k){const lines=(text||'').split(/\n+/).map(l=>l.replace(/[^A-Za-z',\- ]+/g,' ').trim()).filter(l=>l.replace(/[^A-Za-z]/g,'').length>=4);const tries=[];
   lines.forEach(l=>{tries.push(l);const w=l.split(/\s+/).filter(Boolean);for(let i=0;i<w.length;i++)for(let j=i+1;j<=Math.min(w.length,i+5);j++){const sp=w.slice(i,j);if(sp.join('').length<4)continue;tries.push(sp.join(' '));if(j-i>1)tries.push(sp.join(''))}});
@@ -3979,60 +4011,103 @@ async function fpLoad(){if(FP.db)return FP.db;if(FP.loading)return FP.loading;FP
     try{const cache=await caches.open('bb-fp');await cache.put(url,new Response(buf.slice(0),{headers:{'x-at':String(Date.now())}}))}catch(e){}}
   const dv=new DataView(buf);if(String.fromCharCode(dv.getUint8(0),dv.getUint8(1),dv.getUint8(2),dv.getUint8(3))!=='BBH1')throw new Error('bad fingerprint file');
   const N=dv.getUint32(4,true),nb=dv.getUint32(12,true);const names=new TextDecoder().decode(new Uint8Array(buf,16,nb)).split('\n');let o=16+nb;
-  const h=new Uint32Array(N*4),ids=new Uint8Array(N*16),nm=new Uint16Array(N);
-  for(let i=0;i<N;i++,o+=36){for(let w=0;w<4;w++)h[i*4+w]=dv.getUint32(o+w*4,false);ids.set(new Uint8Array(buf,o+16,16),i*16);nm[i]=dv.getUint16(o+32,true)}
+  const h=new Int32Array(N*4),ids=new Uint8Array(buf,o),nm=new Uint16Array(N);
+  for(let i=0;i<N;i++,o+=36){for(let w=0;w<4;w++)h[i*4+w]=dv.getUint32(o+w*4,false);nm[i]=dv.getUint16(o+32,true)}
   FP.db={N,names,h,ids,nm};return FP.db}catch(e){FP.err=e.message;FP.loading=null;return null}})();return FP.loading}
-/* same fingerprint as tools/build_hashes.py: 128x128 grey, 4x4 block means, DCT, top-left 8x8 minus corner, above-median bits */
-function fpBits(src,sx,sy,sw,sh,out,at){const c=SC.fpc||(SC.fpc=document.createElement('canvas'));c.width=128;c.height=128;const x=c.getContext('2d',{willReadFrequently:true});
-  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(src,sx,sy,sw,sh,0,0,128,128);const d=x.getImageData(0,0,128,128).data;const g=new Float64Array(1024);
-  for(let y=0;y<128;y++)for(let xx=0;xx<128;xx++){const i=(y*128+xx)*4;g[(y>>2)*32+(xx>>2)]+=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)/16}
-  const t=new Float64Array(8*32);for(let k=0;k<8;k++)for(let n=0;n<32;n++){let s=0;for(let m=0;m<32;m++)s+=FPC[k*32+m]*g[m*32+n];t[k*32+n]=s}
-  const v=[];for(let k=0;k<8;k++)for(let l=0;l<8;l++){let s=0;for(let n=0;n<32;n++)s+=t[k*32+n]*FPC[l*32+n];v.push(s)}v.shift();
-  const md=v.slice().sort((a,b)=>a-b)[31];let w0=0,w1=0;for(let i=0;i<63;i++){if(v[i]>md){if(i<32)w0|=1<<(31-i);else w1|=1<<(31-(i-32))}}out[at]=w0>>>0;out[at+1]=w1>>>0}
-function fpOf(src,r){const f=new Uint32Array(4);fpBits(src,r.x,r.y,r.w,r.h,f,0);fpBits(src,r.x+r.w*.08,r.y+r.h*.11,r.w*.84,r.h*.45,f,2);return f}
+/* ---- Matching the picture. fpPose is the fingerprint of a card lying at a pose in a still; same math as tools/build_hashes.py: 32x32 block means of grey, DCT, top-left 8x8 minus corner, above-median bits, for the whole card and for the art ---- */
+const FPQ=new Float64Array(1024),FPU=new Float64Array(256),FPV=new Float64Array(63),FPS=new Float64Array(63),FPB=new Int32Array(4);
+function fpPose(s,p,out){const{L,W,H}=s,co=Math.cos(p[4]),si=Math.sin(p[4]),mx=W-1,my=H-1,N=64;
+  for(let part=0;part<2;part++){const u0=part?-.42:-.5,uw=(part?.84:1)/N,v0=part?-.39:-.5,vh=(part?.45:1)/N;FPQ.fill(0);
+    for(let b=0;b<N;b++){const v=v0+vh*(b+.5),w=p[2]*(1+p[6]*v),lx=p[5]*p[2]*v,ly=v*p[3],ax=co*w*uw,ay=si*w*uw;let x=p[0]+co*(w*u0+lx)-si*ly+ax/2,y=p[1]+si*(w*u0+lx)+co*ly+ay/2;const q=(b>>1)*32;
+      for(let a=0;a<N;a++,x+=ax,y+=ay){let xi=x|0,yi=y|0;if(xi<0)xi=0;else if(xi>mx)xi=mx;if(yi<0)yi=0;else if(yi>my)yi=my;FPQ[q+(a>>1)]+=L[yi*W+xi]}}
+    for(let k=0;k<8;k++)for(let n=0;n<32;n++){let q=0;for(let m=0;m<32;m++)q+=FPC[k*32+m]*FPQ[m*32+n];FPU[k*32+n]=q}
+    for(let k=0,i=-1;k<8;k++)for(let l=0;l<8;l++,i++){if(i<0)continue;let q=0;for(let n=0;n<32;n++)q+=FPU[k*32+n]*FPC[l*32+n];FPV[i]=q}
+    FPS.set(FPV);FPS.sort();const md=FPS[31];let w0=0,w1=0;for(let i=0;i<32;i++)if(FPV[i]>md)w0|=1<<(31-i);for(let i=32;i<63;i++)if(FPV[i]>md)w1|=1<<(63-i);out[part*2]=w0;out[part*2+1]=w1}
+  return out}
 const pop=x=>{x-=(x>>>1)&0x55555555;x=(x&0x33333333)+((x>>>2)&0x33333333);return(((x+(x>>>4))&0x0F0F0F0F)*0x01010101)>>>24};
-/* closest printings by fingerprint distance (0 = identical, 126 = opposite) */
-function fpSearch(f,k){const db=FP.db;const top=[];let worst=999;for(let i=0;i<db.N;i++){const j=i*4;const d=pop(db.h[j]^f[0])+pop(db.h[j+1]^f[1])+pop(db.h[j+2]^f[2])+pop(db.h[j+3]^f[3]);
-  if(top.length<k||d<worst){top.push({i,d});top.sort((a,b)=>a.d-b.d);if(top.length>k)top.pop();worst=top[top.length-1].d}}
-  return top.map(t=>({...t,n:db.names[db.nm[t.i]],id:fpId(t.i)}))}
-function fpId(i){const b=FP.db.ids.subarray(i*16,i*16+16);const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}
-/* decide: a card name when the best match is close and clearly ahead of any other card; the printing when it is also ahead of that card's other printings */
-const FPT={near:25,gap:6,sure:18,sureGap:10,prtGap:4};
-function fpDecide(card){const v=$('#scV');if(!FP.db||!v||!card)return null;let top=null;
-  /* the found box can be a few percent off (border, sleeve, shadow): try it slightly smaller and bigger, keep the closest match */
-  const tries=[[1,0,0],[.95,0,0],[1.05,0,0],[.9,0,0],[1.1,0,0],[1,.03,0],[1,-.03,0],[1,0,.03],[1,0,-.03]];
-  for(const[s,dx,dy]of tries){if(top&&top[0].d<=FPT.sure-2){const o=top.find(t=>t.n!==top[0].n);if(!o||o.d-top[0].d>=FPT.sureGap)break}const r={w:card.w*s,h:card.h*s};r.x=card.x+(card.w-r.w)/2+card.w*dx;r.y=card.y+(card.h-r.h)/2+card.h*dy;let t;try{t=fpSearch(fpOf(v,r),40)}catch(e){return null}if(t.length&&(!top||t[0].d<top[0].d))top=t}
-  if(!top||!top.length)return null;
-  const b=top[0],other=top.find(t=>t.n!==b.n),same=top.filter(t=>t.n===b.n);const gap=other?other.d-b.d:99;
-  const r={n:b.n,d:b.d,gap,top:same.slice(0,3),prt:null,sure:b.d<=FPT.sure&&gap>=FPT.sureGap,ok:b.d<=FPT.near&&gap>=FPT.gap};
-  if(r.ok&&(same.length<2||same[1].d-b.d>=FPT.prtGap))r.prt=b.id;SC.fpLast=r;return r}
-async function fpPrints(ids){const got=[];try{const j=await sf('/cards/collection',{identifiers:ids.map(id=>({id}))});(j.data||[]).forEach(c=>{slim(c);got.push(prtFrom(c))})}catch(e){}
-  return ids.map(id=>got.find(p=>p.id===id)).filter(Boolean)}
-/* picture loop: about four looks a second; text reading (slow) only runs when pictures have found nothing for over a second */
-async function scFpTick(){if(!SC.on||SC.adj||SC.fpBusy||!FP.db||!$('#sheet').hidden)return;const ae=document.activeElement;if(ae&&(ae.id==='scT'||ae.id==='scLoc'))return;
-  const v=$('#scV');if(!v||!v.videoWidth)return;SC.fpBusy=true;try{
-  const found=scFindCard();const bar0=$('#scan .sc-bar');if(bar0)bar0.classList.toggle('lock',!!found);const gb=bar0&&scVideoRect(bar0.getBoundingClientRect());
-  let box=found||gb;let m=box?fpDecide(box):null;if(found&&gb&&!(m&&m.ok)){const m2=fpDecide(gb);if(m2&&(!m||m2.d<m.d)){m=m2;box=gb}}
-  if(!(m&&m.ok)){if(!SC.fpNoMatch)SC.fpNoMatch=Date.now();
-    /* nothing recognisable in the frame for about a second: the last card has left, so the next one (or another copy) counts again */
-    SC.fpGone=(SC.fpGone||0)+1;if(SC.fpGone>=4&&!found){SC.last='';SC.cand='';SC.votes=[];SC.fpGone=0}return}
-  SC.fpGone=0;SC.fpNoMatch=0;SC.miss=0;SC.fail=0;const now=Date.now();SC.votes=(SC.votes||[]).filter(x=>now-x.t<4000);SC.votes.push({n:m.n,t:now,pic:1});
-  if(!(m.sure||SC.votes.filter(x=>x.n===m.n&&x.pic).length>=2)){if(m.n!==SC.last)scStatus('Checking: '+m.n);return}
-  if(m.n===SC.last)return;SC.last=m.n;SC.cand=m.n;SC.fpPick={n:m.n,prt:m.prt,top:m.top.map(t=>t.id)};scKeep(m.n,found||box);
-  scStatus('Matched by picture: '+m.n);scFound(m.n);if(!CARDS[m.n])byNames([m.n]).then(()=>{if(SC.on&&SC.res===m.n)scDraw()}).catch(()=>{})}
-  catch(e){}finally{SC.fpBusy=false}}
+/* distance between a fingerprint and printing j/4 of the file (0 = identical, 126 = opposite) */
+const fpD=(h,j,f)=>pop(h[j]^f[0])+pop(h[j+1]^f[1])+pop(h[j+2]^f[2])+pop(h[j+3]^f[3]);
+/* the k closest different cards */
+function fpNear(f,k,cap){const{N,h,nm}=FP.db,f0=f[0],f1=f[1],f2=f[2],f3=f[3];let lim=cap;const top=[];
+  for(let i=0,j=0;i<N;i++,j+=4){let d=pop(h[j+2]^f2)+pop(h[j+3]^f3);if(d>=lim)continue;d+=pop(h[j]^f0)+pop(h[j+1]^f1);if(d>=lim)continue;
+    const n=nm[i],o=top.findIndex(t=>t.n===n);if(o>=0){if(d>=top[o].d)continue;top.splice(o,1)}let a=top.length;while(a&&top[a-1].d>d)a--;top.splice(a,0,{i,d,n});if(top.length>k)top.pop();if(top.length===k)lim=top[k-1].d}
+  return top}
+/* line the card up better: nudge place, size, shape, turn, lean and tilt for as long as it gets closer to printing i.
+   Never far from where it started: with enough bending, a wrong card could be made to fit */
+function fpFit(s,i,p0,d0){const h=FP.db.h,j=i*4;let p=p0.slice(),d=d0;const w=p0[2],st=[w*.03,w*.03,.04,.04,.04,.04,.06];
+  const far=q=>Math.abs(q[0]-p0[0])>w*.13||Math.abs(q[1]-p0[1])>w*.13||Math.abs(q[2]/w-1)>.14||Math.abs(q[3]/q[2]/1.3968-1)>.09||Math.abs(q[4]-p0[4])>.1||Math.abs(q[5])>.09||Math.abs(q[6])>.16;
+  for(let r=0;r<3;r++){for(let a=0;a<7;a++)for(const sg of[1,-1])for(let go=0;go<3;go++){const q=p.slice();if(a===2){q[2]*=1+sg*st[2];q[3]*=1+sg*st[2]}else if(a===3)q[3]*=1+sg*st[3];else q[a]+=sg*st[a];if(far(q))break;const e=fpD(h,j,fpPose(s,q,FPB));if(e<d){d=e;p=q}else break}
+    for(let a=0;a<7;a++)st[a]*=.55}
+  return{p,d}}
+/* sure and sureGap: one look is enough. near and gap: it has to come up again in another look. gap is how far behind the next different card is.
+   Measured on 200 real printings, tilted, blurred, under glare and upside down: the right card is usually 2 to 16 away, a wrong one 20 or more */
+const FPX={sure:16,sureGap:8,near:18,gap:8,cap:42,keep:3,lead:26,tries:8,prtGap:10,here:18};
+/* recognise the card in a still. ms: how long one look may take; hint: the best place of the look before; odd looks try other angles than even ones.
+   First a rough search from every likely place (the boxes found, the frame, turned a little, and all of those upside down), then the most promising cards are lined up, best first */
+function fpLook(s,ms,hint,odd){if(!FP.db||!s||!FP.db.N)return null;const f=new Int32Array(4),t0=performance.now(),found=scEdges(s),db=FP.db,starts=hint?[hint]:[];
+  const add=(b,t,z)=>{for(const up of[0,Math.PI])starts.push([b.x+b.w/2,b.y+b.h/2,b.w*z,b.h*z,up+t,0,0])},tn=odd?.11:.06,g=s.g;
+  if(found){add(found,0,1);add(found,0,1.13);found.alt.forEach(b=>add(b,0,1));add(g,0,.95);for(const t of[tn,-tn]){add(found,t,1);add(found,t,1.13)}}else for(const z of odd?[.97,.88]:[.93,1.03])for(const t of[0,tn,-tn])add(g,t,z);
+  const pool=new Map();let best=null;const settled=()=>best&&best.d<=FPX.sure&&best.gap>=FPX.sureGap;
+  const fit=c=>{c.done=c.d;const q=fpFit(s,c.i,c.p,c.d);if(q.d>FPX.near+4||(best&&q.d>=best.d))return;
+    /* with this one lined up: what is closest now, and how far behind is the next different card */
+    const L=fpNear(fpPose(s,q.p,f),2,99),b=L[0],o=L[1];if(b&&(!best||b.d<best.d))best={n:b.n,i:b.i,d:b.d,gap:o?o.d-b.d:99,p:q.p}};
+  for(const p of starts){for(const c of fpNear(fpPose(s,p,f),FPX.keep,FPX.cap)){const o=pool.get(c.n);if(!o||c.d<o.d)pool.set(c.n,{...c,p,done:o?o.done:99})}
+    const c=[...pool.values()].reduce((a,b)=>!a||b.d<a.d?b:a,null);if(c&&c.d<=FPX.lead&&c.d<c.done-3)fit(c);if(settled()||(ms&&performance.now()-t0>ms))break}
+  if(!settled())for(const c of[...pool.values()].filter(c=>c.d<c.done-3).sort((a,b)=>a.d-b.d).slice(0,FPX.tries)){fit(c);if(settled()||(ms&&performance.now()-t0>ms*2))break}
+  if(!best)return{found};
+  const F=fpPose(s,best.p,f),same=[];for(let i=0;i<db.N;i++)if(db.nm[i]===best.n)same.push({i,d:fpD(db.h,i*4,F)});same.sort((a,b)=>a.d-b.d);
+  const ok=best.d<=FPX.near&&best.gap>=FPX.gap;return{n:db.names[best.n],i:same[0].i,d:best.d,gap:best.gap,p:best.p,found,ok,sure:ok&&best.d<=FPX.sure&&best.gap>=FPX.sureGap,
+    /* the closest printings; prt only when the picture alone settles it */
+    ids:ok?same.slice(0,40).map(x=>fpId(x.i)):[],prt:ok&&(same.length<2||same[1].d-same[0].d>=FPX.prtGap)?fpId(same[0].i):null}}
+function fpId(i){const b=FP.db.ids.subarray(i*36+16,i*36+32);const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}
+/* printings by id. Scans that come close together share one request */
+const PBI={got:new Map(),want:new Set(),run:null};
+async function prtById(ids){const miss=ids.filter(i=>!PBI.got.has(i));if(miss.length){miss.forEach(i=>PBI.want.add(i));
+  if(!PBI.run)PBI.run=(async()=>{await wait(80);while(PBI.want.size){const b=[...PBI.want].slice(0,75);b.forEach(i=>PBI.want.delete(i));try{const j=await sf('/cards/collection',{identifiers:b.map(id=>({id}))});(j.data||[]).forEach(c=>PBI.got.set(c.id,prtFrom(c)))}catch(e){}}PBI.run=null})();
+  await PBI.run}return ids.map(i=>PBI.got.get(i)).filter(Boolean)}
+/* details of cards the app sees for the first time, a few at a time */
+const SCN={want:new Set(),t:null};function scDetails(n){if(CARDS[n])return;SCN.want.add(n);if(!SCN.t)SCN.t=setTimeout(async()=>{SCN.t=null;const L=[...SCN.want];SCN.want.clear();try{await byNames(L)}catch(e){}if(SC.on&&L.includes(SC.res))scDraw()},150)}
+/* Speed. gap: pause between looks. ms: how long one look may take. looks: how many looks have to agree on a clear match. gone: how long a card has to be out of view before the same name counts as another copy.
+   text: read the set code when the picture can't settle the printing. px: camera width to ask for (reading print needs the most) */
+const SCSP={careful:{gap:240,ms:80,looks:2,gone:1000,text:true,px:3840},normal:{gap:120,ms:60,looks:1,gone:450,text:true,px:3840},fast:{gap:40,ms:45,looks:1,gone:250,text:false,px:1920}};
+const scSp=()=>SCSP[S.scSpeed]||SCSP.normal;
+const scTyping=()=>{const ae=document.activeElement;return!!ae&&(ae.id==='scT'||ae.id==='scLoc')};
+const scPaused=()=>!SC.on||SC.adj||SC.big||!$('#sheet').hidden||scTyping();
+/* how much two stills look alike inside the frame: 1 the same, around 0 nothing in common */
+function scAlike(s,L){if(!L||L.length!==s.L.length)return 0;const A=s.L,g=s.g,x1=Math.min(s.W,g.x+g.w)|0,y1=Math.min(s.H,g.y+g.h)|0;let n=0,a=0,b=0,aa=0,bb=0,ab=0;
+  for(let y=Math.max(0,g.y|0);y<y1;y+=3)for(let x=Math.max(0,g.x|0);x<x1;x+=3){const p=A[y*s.W+x],q=L[y*s.W+x];n++;a+=p;b+=q;aa+=p*p;bb+=q*q;ab+=p*q}
+  const va=aa/n-(a/n)**2,vb=bb/n-(b/n)**2;return(ab/n-a*b/n/n)/Math.sqrt(Math.max(1,va)*Math.max(1,vb))}
+/* picture loop. It rests at least as long as it worked, so buttons keep answering on slow phones; text reading only runs when pictures have found nothing for over a second */
+function scLoop(){clearTimeout(SC.fpTimer);if(!SC.on)return;const t=performance.now();try{scLook()}catch(e){}SC.fpTimer=setTimeout(scLoop,Math.max(scSp().gap,(performance.now()-t)*1.2))}
+function scNext(){SC.held=null;SC.last='';SC.cand='';SC.votes=[];if(!SC.res||SC.resAdded||SC.resDup)scStatus(SC.list.length?'Next card':'Point at a card')}
+function scLook(){if(scPaused()||!FP.db||!FP.db.N)return;const s=scStill();if(!s)return;const now=Date.now(),sp=scSp(),H=SC.held;
+  /* the card that was just added: as long as it's there, nothing happens. Once it has been away long enough, the same name counts as another copy */
+  if(H){let here=false;if(H.i>=0){const f=new Int32Array(4);let d=fpD(FP.db.h,H.i*4,fpPose(s,H.p,f));if(d>FPX.here){const q=fpFit(s,H.i,H.p,d);d=q.d;if(d<=FPX.here)H.p=q.p}/* and nothing else looks more like it */if(d<=FPX.here){const b=fpNear(fpPose(s,H.p,f),1,d+1)[0];here=!b||FP.db.names[b.n]===H.n}}
+    const still=here||scAlike(s,H.view)>.6;if(here)H.view=s.L;
+    if(still){H.off=0;SC.fpNoMatch=0;const J=SC.job;if(here&&J&&J.n===H.n&&J.st==='reading'&&sp.text&&J.sz.length<3&&now-J.szAt>250){J.szAt=now;const c=scSetLine(s,H.p);if(c)J.sz.push(c)}if(here)return}
+    else if(!H.off)H.off=now;else if(now-H.off>=sp.gone)scNext()}
+  const m=fpLook(s,sp.ms,SC.hint,(SC.nLook=(SC.nLook||0)+1)%2);if(!m)return;SC.hint=!m.ok&&m.p&&m.d<=FPX.near+4?m.p:null;const bar=$('#scan .sc-bar');if(bar)bar.classList.toggle('lock',!!(m.found||m.ok));
+  if(!m.ok){if(!SC.fpNoMatch&&!(SC.held&&!SC.held.off))SC.fpNoMatch=now;return}
+  SC.fpNoMatch=0;SC.miss=0;SC.fail=0;if(SC.held&&m.n===SC.held.n){Object.assign(SC.held,{i:m.i,p:m.p,view:s.L,off:0});return}
+  SC.votes=(SC.votes||[]).filter(x=>now-x.t<4000);SC.votes.push({n:m.n,t:now,pic:1});
+  if(SC.votes.filter(x=>x.n===m.n&&x.pic).length<(m.sure?sp.looks:sp.looks+1)){scStatus('Checking: '+m.n);return}
+  SC.last=m.n;SC.cand=m.n;SC.votes=[];SC.held={n:m.n,i:m.i,p:m.p,view:s.L,off:0};SC.shot=scShot(m.n,s,m.p,{prt:m.prt,ids:m.ids});scFound(m.n);scDetails(m.n)}
+/* a card recognised by its text: remember what the view looked like, so it isn't read again until it's gone */
+function scHold(n,found){const s=scStill();if(!s)return;const p=found?scPose({x:(found.x-s.x0)*s.k,y:(found.y-s.y0)*s.k,w:found.w*s.k,h:found.h*s.k}):null;SC.shot=scShot(n,s,p);SC.held=FP.db&&FP.db.N?{n,i:-1,p,view:s.L,off:0}:null}
+/* the text reader does one thing at a time, each with its own settings */
+const OCRK={name:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',- ",text:'',set:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/. '};let ocrQ=Promise.resolve();
+function ocrRead(c,kind){const go=async()=>{const w=SC.worker;if(!w)throw new Error('no text reader');if(SC.ocrKind!==kind){await w.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:OCRK[kind]});SC.ocrKind=kind}return w.recognize(c)};const r=ocrQ.then(go);ocrQ=r.catch(()=>{});return r}
 function scClean(t){t=(t||'').replace(/[^A-Za-z',\- ]+/g,' ').replace(/\s+/g,' ').trim();const w=t.split(' ');while(w.length&&w[0].length<3&&!/^(of|to|an|a)$/i.test(w[0]))w.shift();while(w.length&&w[w.length-1].length<3&&!/^(of|to|an)$/i.test(w[w.length-1]))w.pop();return w.join(' ')}
 async function scLookup(q){const k=q.toLowerCase();if(SC.cache.has(k))return SC.cache.get(k);let n=null;try{const j=await sf('/cards/named?fuzzy='+encodeURIComponent(q));if(j&&j.name){slim(j);n=j.name}}catch(e){}SC.cache.set(k,n);return n}
-async function scTick(){const ae=document.activeElement;if(ae&&(ae.id==='scT'||ae.id==='scLoc'))return;if(!SC.on||SC.adj||SC.big||SC.busy||SC.prtBusy||!SC.worker||!$('#sheet').hidden)return;if(!NAMES.idx)namesLoad();
-  let c=null,found=null;if(!FP.db&&!FP.loading&&!FP.err)fpLoad();if(NAMES.idx||FP.db){found=scFindCard();
-    if(FP.db&&(SC.fpBusy||!SC.fpNoMatch||Date.now()-SC.fpNoMatch<1200))return;
-    if(!NAMES.idx)return;
-    if(found&&SC.fail>=3&&SC.fail%2===1){SC.busy=true;try{await SC.worker.setParameters({tessedit_char_whitelist:''});const r=await SC.worker.recognize(scGrabBox(found));
-        await SC.worker.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',- "});if(!SC.on)return;SC.fail++;scStatus('Reading the rules text…');
-        const n=await scByText(r.data.text);if(!SC.on)return;if(n&&n!==SC.last){SC.fail=0;SC.last=n;SC.cand=n;scKeep(n,found);if(!CARDS[n])try{await byNames([n])}catch(e){}scFound(n)}}
+async function scTick(){if(scPaused()||SC.busy||!SC.worker)return;if(!NAMES.idx)namesLoad();
+  let c=null,found=null;if(!FP.db&&!FP.loading&&!FP.err)fpLoad();if(NAMES.idx||FP.db){
+    if(FP.db&&FP.db.N&&(!SC.fpNoMatch||Date.now()-SC.fpNoMatch<1200))return;
+    if(!NAMES.idx)return;found=scFindCard();
+    if(found&&SC.fail>=3&&SC.fail%2===1){SC.busy=true;try{const r=await ocrRead(scGrabBox(found),'text');if(!SC.on)return;SC.fail++;scStatus('Reading the rules text…');
+        const n=await scByText(r.data.text);if(!SC.on)return;if(n&&n!==SC.last){SC.fail=0;SC.last=n;SC.cand=n;scHold(n,found);if(!CARDS[n])try{await byNames([n])}catch(e){}scFound(n)}}
       catch(e){}finally{SC.busy=false}return}SC.mi=SC.mode!=null&&SC.hits>0?SC.mode:((SC.mi||0)+1)%3;const mode=SC_MODES[SC.mi];
     c=found?scGrabName(found,mode):scGrabWide(mode==='light')}else c=scGrab();if(!c)return;const bar=$('#scan .sc-bar');if(bar)bar.classList.toggle('lock',!!found);SC.busy=true;
-  try{const r=await SC.worker.recognize(c);if(!SC.on)return;let n=null,sure=false;
+  try{const r=await ocrRead(c,'name');/* the picture may have found it meanwhile */if(!SC.on||(FP.db&&FP.db.N&&!SC.fpNoMatch))return;let n=null,sure=false;
     let rejected=false;
     if(NAMES.idx){const m=scBest(r.data.text);const letters=m?m.read.replace(/[^A-Za-z]/g,'').length:0;
       if(m&&m.score>=.5&&letters>=4){n=m.n;sure=m.score>=.86&&letters>=6;scStatus('Reading: '+m.read)}
@@ -4042,12 +4117,12 @@ async function scTick(){const ae=document.activeElement;if(ae&&(ae.id==='scT'||a
           const res=await scVerify(cands,found);if(!SC.on)return;SCV.done=true;if(res){SCV.pick=res.pick;res.dist.forEach((d,k)=>{if(d>.6&&k!==res.pick)SCV.no.add(k)})}if(SCV.pick){n=SCV.pick;sure=true}}
         if(!sure&&n&&SCV.no.has(n)){n=null;rejected=true}}}
     else{const q=scClean(r.data.text);if(q.length>=3&&(r.data.confidence||0)>=40){scStatus('Reading: '+q);n=await scLookup(q)}}
-    if(!SC.on)return;if(!n&&found)SC.fail=(SC.fail||0)+1;else if(!found)SC.fail=0;if(!n&&rejected){scStatus('Not sure which card this is. Hold it steady, or type the name below.');return}if(!n){SC.miss++;if(SC.miss>=3){SC.mode=null;SC.hits=0}if(SC.miss>=3&&!found){SC.cand='';SC.last='';SC.votes=[];SCV.no.clear();SCV.key='';SCV.pick=null}if(!SC.res&&SC.miss>=2)scStatus(found?'Found the card, reading the name…':'Point at a card');return}
+    if(!SC.on)return;if(!n&&found)SC.fail=(SC.fail||0)+1;else if(!found)SC.fail=0;if(!n&&rejected){scStatus('Not sure which card this is. Hold it steady, or type the name below.');return}if(!n){SC.miss++;if(SC.miss>=3){SC.mode=null;SC.hits=0}if(SC.miss>=3&&!found){SC.cand='';SC.last='';SC.votes=[];SCV.no.clear();SCV.key='';SCV.pick=null}if(SC.miss>=2&&(!SC.res||SC.resAdded||SC.resDup))scStatus(!found?(SC.list.length?'Next card':'Point at a card'):SC.miss<6?'Found the card, reading the name…':'No match yet. Fill the frame and tilt it away from the light');return}
     SC.miss=0;SC.fail=0;SC.mode=SC.mi;SC.hits=(SC.hits||0)+1;
     /* a shaky read needs to come up twice within a few seconds (not necessarily in a row, since reading styles alternate) */
     const now=Date.now();SC.votes=(SC.votes||[]).filter(v=>now-v.t<6000);SC.votes.push({n,t:now});
     if(!sure&&SC.votes.filter(v=>v.n===n).length<2){SC.cand=n;scStatus('Checking: '+n);return}SC.cand=n;
-    if(n===SC.last)return;SC.last=n;scKeep(n,found);if(!CARDS[n])try{await byNames([n])}catch(e){}scFound(n)}
+    if(n===SC.last)return;SC.last=n;scHold(n,found);if(!CARDS[n])try{await byNames([n])}catch(e){}scFound(n)}
   catch(e){}finally{SC.busy=false}}
 /* printing: read the set code and collector number printed bottom left (cards since 2014), match them to the card's printings on Scryfall */
 const SCP=new Map();
@@ -4056,22 +4131,23 @@ const toL=t=>t.replace(/0/g,'O').replace(/1/g,'I').replace(/5/g,'S').replace(/8/
 function scParse(text,prints){const T=(text||'').toUpperCase();const toks=T.split(/[^A-Z0-9\/]+/).filter(Boolean);
   const nums=new Set(),sets=new Set();toks.forEach(t=>{const n=toD(t.split('/')[0]);if(/^\d{1,4}[A-Z]?$/.test(n)||/^\d{1,4}$/.test(n.replace(/[A-Z]$/,'')))nums.add(n.replace(/^0+(?=\d)/,''));if(/^[A-Z0-9]{3,5}$/.test(t)&&/[A-Z]/.test(t)&&!/^(EN|TM|LLC)$/.test(t))sets.add(toL(t))});
   let best=null,bs=0;prints.forEach(p=>{const sc=(sets.has(toL(p.s.toUpperCase()))?2:0)+(nums.has(String(p.cn).toUpperCase().replace(/^0+(?=\d)/,''))?1:0);if(sc>bs){bs=sc;best=p}});
-  if(bs>=2)return best;if(bs===1&&prints.filter(p=>nums.has(String(p.cn).toUpperCase().replace(/^0+(?=\d)/,''))).length===1)return best;return null}
-async function scReadPrinting(n){SC.prtTop=null;
-  if(SC.fpPick&&SC.fpPick.n===n){const fp=SC.fpPick;const got=await fpPrints(fp.prt?[fp.prt,...fp.top.filter(i=>i!==fp.prt)]:fp.top);if(got.length){SC.prtTop=got.slice(0,3);if(fp.prt&&got[0].id===fp.prt)return got[0]}}
-  const prints=await scPrints(n);if(!SC.on||prints.length===0)return null;if(prints.length===1)return prints[0];
-  try{const m=await scMatchPrinting(prints);if(m)return m}catch(e){}if(!SC.on)return null;
-  await SC.worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/. '});
-  try{for(let i=0;i<4&&SC.on;i++){const c=scGrab('.sz',150);if(c){const r=await SC.worker.recognize(c);const p=scParse(r.data.text,prints);if(p)return p}await wait(250)}}
-  finally{await SC.worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',- "})}
+  if(bs===3)return best;/* the set alone only settles it when the card is in that set once */if(bs===2){const L=prints.filter(p=>toL(p.s.toUpperCase())===toL(best.s.toUpperCase()));return L.length===1?best:null}if(bs===1&&prints.filter(p=>nums.has(String(p.cn).toUpperCase().replace(/^0+(?=\d)/,''))).length===1)return best;return null}
+async function scReadPrinting(J){let list=[];
+  if(J.m&&J.m.ids.length){if(J.m.prt){const g=await prtById(J.m.ids.slice(0,3));const hit=g.find(x=>x.id===J.m.prt);J.top=g;if(hit)return hit}list=await prtById(J.m.ids);J.top=list.slice(0,3)}
+  if(!list.length)list=await scPrints(J.n);if(!list.length)return null;if(list.length===1)return list[0];
+  try{const m=await scMatchPrinting(J,list);if(m)return m}catch(e){}if(J.dead)return null;
+  if(scSp().text&&SC.worker)for(let i=0;i<J.sz.length&&!J.dead;i++){try{const r=await ocrRead(J.sz[i],'set');const p=scParse(r.data.text,list);if(p)return p}catch(e){}}
   return null}
 function scSnap(){const v=$('#scV'),bar=$('#scan .sc-bar');if(!v||!bar||!v.videoWidth)return'';const vw=v.videoWidth,vh=v.videoHeight,cw=v.clientWidth,ch=v.clientHeight;const sc=Math.max(cw/vw,ch/vh),ox=(vw*sc-cw)/2,oy=(vh*sc-ch)/2;
   const r=bar.getBoundingClientRect(),vr=v.getBoundingClientRect();const sx=(r.left-vr.left+ox)/sc,sy=(r.top-vr.top+oy)/sc,sw=r.width/sc,sh=r.height/sc;const W=260,H=Math.round(W*sh/sw);
   const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(v,sx,sy,sw,sh,0,0,W,H);try{return c.toDataURL('image/jpeg',.6)}catch(e){return''}}
-function todoAdd(t){S.todo=S.todo||[];S.todo.push({id:uid(),at:Date.now(),...t});save()}
+function todoAdd(t){S.todo=S.todo||[];const id=uid();S.todo.push({id,at:Date.now(),...t});save();return id}
 function todoDrop(kind,n){if(!S.todo)return;S.todo=S.todo.filter(t=>!(t.kind===kind&&t.n===n));save()}
-function scSetPrinting(n,p){SC.prt=p;todoDrop('print',n);const f=scFoilOf(n);const d=scDeck();if(d){const e=d.cards.find(c=>c.n===n);if(e){e.prt=p;if(f)e.foil=true}}if(d&&!SC.alsoColl){save();return}if(!owned(n))return;
-  const T=SC.tok;if(T&&T.n===n){/* this scanned copy: take it out of where it is, then file it under the printing just found or picked */const fl=!!T.foil;
+/* every scanned copy is a job: which copy it is (tok), its photo, and how far its printing is. Several can be on their way at once, also after the scanner closes */
+const scJobOf=n=>{for(let i=(SC.jobs||[]).length-1;i>=0;i--){const J=SC.jobs[i];if(J.n===n&&!J.dead)return J}return null};
+function scShow(J){if(SC.job!==J||SC.res!==J.n||!SC.resAdded)return;SC.prt=J.prt;SC.prtState=J.st;SC.prtTop=J.top}
+function scSetPrinting(n,p,J){J=J||scJobOf(n);if(J){J.prt=p;scShow(J)}else SC.prt=p;todoDrop('print',n);const to=J?J.to:SC.to,also=J?J.also:SC.alsoColl;const d=to==='coll'?null:S.decks.find(x=>x.id===to);if(d){const e=d.cards.find(c=>c.n===n);if(e){e.prt=p;if(J?J.foil:scFoilOf(n))e.foil=true}}if(to!=='coll'&&!also){save();return}if(!owned(n))return;
+  const T=J&&J.tok;if(T){/* this scanned copy: take it out of where it is, then file it under the printing just found or picked */const fl=!!T.foil;
     if(T.key&&T.key!=='main')pxTakeCopy(n,T.key,fl);else if(fl&&S.fq&&S.fq[n]){S.fq[n]--;if(!S.fq[n])delete S.fq[n]}
     if(!S.prt[n]||mainQ(n)<=1||prtKey(S.prt[n])===prtKey(p)){if(!S.prt[n]||mainQ(n)<=1)S.prt[n]={...p};if(fl){S.fq=S.fq||{};S.fq[n]=(S.fq[n]||0)+1}T.key='main'}
     else{S.px=S.px||{};const L=S.px[n]=S.px[n]||[];let g=L.find(x=>prtKey(x.p)===prtKey(p));if(!g){g={p:{...p},q:0,f:0};L.push(g)}g.q++;if(fl)g.f++;T.key=prtKey(p)}
@@ -4081,17 +4157,18 @@ function scSetPrinting(n,p){SC.prt=p;todoDrop('print',n);const f=scFoilOf(n);con
 /* each scanned copy is foil or not; ✦ flips the most recent copy of that card */
 const scFoilOf=n=>{const x=SC.list.find(x=>x.n===n);return x?!!x.last:!!SC.foil};
 function scSetFoil(n,f){const x=SC.list.find(x=>x.n===n);if(!x||!!x.last===f)return;x.last=f;x.fq=(x.fq||0)+(f?1:-1);const d=scDeck();if(d){const e=d.cards.find(c=>c.n===n);if(e)e.foil=f}
-  if(!d||SC.alsoColl)setFoilQ(n,foilQ(n)+(f?1:-1));save()}
-function scFound(n){SC.res=n;SC.resAdded=false;SC.resDup=false;SC.prt=null;SC.prtState='';scStatus(n,true);const d=scDeck();if(d&&!isBasic(n)&&(inDeck(d,n)||d.cmd.includes(n))){SC.resDup=true;scDraw();return}if(SC.auto)scAddOne(n);else{scBeep();scDraw()}}
-async function scFindPrinting(n){if(!SC.worker||SC.prtState)return;SC.prtState='reading';scDraw();SC.prtBusy=true;let p=null;try{p=await scReadPrinting(n)}catch(e){}finally{SC.prtBusy=false}
-  if(SC.res!==n)return;SC.prtState=p?'auto':'unknown';if(p)scSetPrinting(n,p);else if(!scDeck()||SC.alsoColl){todoDrop('print',n);todoAdd({kind:'print',n,foil:!!SC.foil,img:(SC.camVec&&SC.camVec.n===n&&SC.camImg)||scSnap()});SC.prtState='later'}scDraw()}
+  const J=scJobOf(n);if(J)J.foil=f;if(!d||SC.alsoColl){const T=J&&J.tok,g=T&&T.key&&T.key!=='main'&&pxOf(n).find(x=>prtKey(x.p)===T.key);if(T)T.foil=f;if(g)g.f=Math.max(0,Math.min(g.q,(g.f||0)+(f?1:-1)));else setFoilQ(n,foilQ(n)+(f?1:-1))}save()}
+function scFound(n){SC.res=n;SC.job=null;SC.resAdded=false;SC.resDup=false;SC.prt=null;SC.prtState='';SC.prtTop=null;scStatus(n,true);const d=scDeck();if(d&&!isBasic(n)&&(inDeck(d,n)||d.cmd.includes(n))){SC.resDup=true;scDraw();return}if(!S.scAsk)scAddOne(n);else{scBeep();scDraw()}}
+async function scFindPrinting(J){J.st='reading';scShow(J);scDraw();let p=null;try{p=await scReadPrinting(J)}catch(e){}
+  if(J.dead||J.st!=='reading')return;J.st=p?'auto':'unknown';if(p)scSetPrinting(J.n,p,J);else if(J.tok&&owned(J.n)){todoDrop('print',J.n);J.todo=todoAdd({kind:'print',n:J.n,foil:!!J.tok.foil,img:scPhoto(J.flat)});J.st='later'}
+  J.pic=J.flat;(SC.jobs||[]).forEach(x=>{if(x!==SC.job)x.pic=null});J.flat=null;J.sz=[];scShow(J);if(SC.on)scDraw()}
 function scAddOne(n){const d=scDeck();if(d){if(!isBasic(n)&&(inDeck(d,n)||d.cmd.includes(n))){SC.res=n;SC.resDup=true;scDraw();return}addCard(d,n,'u')}
   if(!d||SC.alsoColl){const loc=(($('#scLoc')||{}).value||'').trim();UI.lastLoc=loc;S.coll[n]=owned(n)+1;if(loc)S.loc[n]=loc}save();SC.resDup=false;
-  const fl=!!SC.foil;if(!d||SC.alsoColl)SC.tok={n,foil:fl};const e=SC.list.find(x=>x.n===n);if(e){e.q++;e.last=fl;e.fq=(e.fq||0)+(fl?1:0)}else SC.list.push({n,q:1,last:fl,fq:fl?1:0});if(fl){if(d){const de=d.cards.find(c=>c.n===n);if(de)de.foil=true}if(!d||SC.alsoColl)setFoilQ(n,foilQ(n)+1)}const same=SC.res===n&&SC.prt;SC.res=n;SC.resAdded=true;scBeep();if(same){scSetPrinting(n,SC.prt);scDraw()}else{SC.prt=null;SC.prtState='';scDraw();scFindPrinting(n)}}
+  const fl=!!SC.foil;const same=SC.res===n&&SC.resAdded&&SC.prt;const sh=SC.shot&&SC.shot.n===n?SC.shot:same?{}:scShot(n);SC.shot=null;const J={n,to:SC.to,also:SC.alsoColl,foil:fl,tok:!d||SC.alsoColl?{n,foil:fl}:null,flat:sh.flat||null,sz:sh.sz||[],szAt:sh.szAt||0,m:sh.m||null,st:'',prt:null,top:null};SC.jobs.push(J);SC.job=J;const e=SC.list.find(x=>x.n===n);if(e){e.q++;e.last=fl;e.fq=(e.fq||0)+(fl?1:0)}else SC.list.push({n,q:1,last:fl,fq:fl?1:0});if(fl){if(d){const de=d.cards.find(c=>c.n===n);if(de)de.foil=true}if(!d||SC.alsoColl)setFoilQ(n,foilQ(n)+1)}SC.res=n;SC.resAdded=true;scBeep();scFlash();if(same){J.st='picked';J.top=SC.prtTop;scSetPrinting(n,same,J);scDraw()}else{SC.prt=null;SC.prtTop=null;SC.prtState='';scFindPrinting(J)}}
 function scRemoveOne(n){const d=scDeck();if(d){const e=d.cards.find(c=>c.n===n);if(e){if(e.q>1)e.q--;else d.cards=d.cards.filter(c=>c!==e)}}
   const e=SC.list.find(x=>x.n===n);const wasF=!!(e&&e.last);
-  const T=SC.tok&&SC.tok.n===n?SC.tok:null;if(T&&T.key&&T.key!=='main'&&(!d||SC.alsoColl)&&owned(n)){pxTakeCopy(n,T.key,wasF);S.coll[n]=owned(n)-1;SC.tok=null;if(S.coll[n]<=0){delete S.coll[n];if(S.fq)delete S.fq[n]}save()}
-  else if((!d||SC.alsoColl)&&owned(n)){if(T)SC.tok=null;S.coll[n]=owned(n)-1;if(wasF)setFoilQ(n,foilQ(n)-1);if(S.coll[n]<=0){delete S.coll[n];if(S.fq)delete S.fq[n]}else setFoilQ(n,foilQ(n))}save();
+  const J=scJobOf(n);if(J){J.dead=true;if(J.todo)S.todo=(S.todo||[]).filter(x=>x.id!==J.todo)}const T=J&&J.tok;if(T&&T.key&&T.key!=='main'&&(!d||SC.alsoColl)&&owned(n)){pxTakeCopy(n,T.key,wasF);S.coll[n]=owned(n)-1;if(S.coll[n]<=0){delete S.coll[n];if(S.fq)delete S.fq[n]}save()}
+  else if((!d||SC.alsoColl)&&owned(n)){S.coll[n]=owned(n)-1;if(wasF)setFoilQ(n,foilQ(n)-1);if(S.coll[n]<=0){delete S.coll[n];if(S.fq)delete S.fq[n]}else setFoilQ(n,foilQ(n))}save();
   if(e){e.q--;if(wasF)e.fq=Math.max(0,(e.fq||0)-1);e.last=e.fq>0&&e.fq>=e.q;if(e.q<=0)SC.list=SC.list.filter(x=>x!==e)}}
 Object.assign(A,{
   scan(e){scOpen(e&&e.dataset&&e.dataset.deck||'coll')},scDone(){scClose()},
@@ -4099,27 +4176,30 @@ Object.assign(A,{
   scColl(){SC.alsoColl=!SC.alsoColl;scDraw()},
   scLater(){const img=scSnap();if(!img){toast('The camera isn\'t ready yet');return}const loc=(($('#scLoc')||{}).value||'').trim();
     todoAdd({kind:'name',img,loc,foil:!!SC.foil,to:SC.to,alsoColl:SC.alsoColl});scBeep();scStatus('Photo saved for later. Next card');scDraw()},
-  scFoil(){SC.foil=!SC.foil;if(SC.res&&SC.prt)scSetPrinting(SC.res,SC.prt);scDraw()},
-  async scPick(){const n=SC.res;if(!n)return;sheet('Which printing?','<div class="empty">Loading printings…</div>');const list=await scPrints(n);if(SC.res!==n)return;
+  scFoil(){SC.foil=!SC.foil;scDraw()},
+  async scPick(){const n=SC.res;if(!n)return;const J=SC.job,src=J&&(J.flat||J.pic);const cam=src?phVec(src,0,0,src.width,src.height):null;sheet('Which printing?','<div class="empty">Loading printings…</div>');const list=await scPrints(n);if(SC.res!==n)return;
     sheet('Which printing of '+n+'?',`<p class="muted small pgridNote" style="margin:0">${list.length} printing${list.length===1?'':'s'}, newest first. Tap the one you have.</p>
-     <div class="grid pgrid">${list.map((x,i)=>`<button data-act="scPickGo" data-i="${i}" title="${esc(x.sn)}">${x.img?`<img loading="lazy" alt="${esc(x.sn)}" src="${esc(x.img.replace('/normal/','/small/'))}">`:''}<span class="small" style="display:block;line-height:1.2;padding:3px 2px">${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></button>`).join('')}</div>`);if(SC.camVec&&SC.camVec.n===n)pgridRank(list,SC.camVec.v)},
-  scPickGo(e){const n=SC.res;const p=(SCP.get(n)||[])[+e.dataset.i];if(!p)return;SC.prtState='picked';scSetPrinting(n,p);closeSheet();scDraw()},
-  scAuto(){SC.auto=!SC.auto;scDraw()},
-  scGAdj(){SC.adj=!SC.adj;$('#scan').classList.toggle('adj',SC.adj);if(SC.adj&&!S[scGK()])S[scGK()]=scGuideNow();scApplyGuide();scAdjDraw();scStatus(SC.adj?'Moving the frame. Scanning is paused':'Point at a card')},
+     <div class="grid pgrid">${list.map((x,i)=>`<button data-act="scPickGo" data-i="${i}" title="${esc(x.sn)}">${x.img?`<img loading="lazy" alt="${esc(x.sn)}" src="${esc(x.img.replace('/normal/','/small/'))}">`:''}<span class="small" style="display:block;line-height:1.2;padding:3px 2px">${esc(x.s.toUpperCase())} #${esc(x.cn)}${x.yr?' · '+x.yr:''}</span></button>`).join('')}</div>`);if(cam)pgridRank(list,cam)},
+  scPickGo(e){const n=SC.res;const p=(SCP.get(n)||[])[+e.dataset.i];if(!p)return;if(SC.job)SC.job.st='picked';SC.prtState='picked';scSetPrinting(n,p);closeSheet();scDraw()},
+  scOpt(){scOptSheet()},
+  scSpeed(e){S.scSpeed=e.dataset.v;save(false);scSetPx();scOptSheet()},
+  scOptSet(e){if(e.dataset.k==='ask')S.scAsk=!S.scAsk;else{S.scSound=S.scSound===false;if(S.scSound)scBeep()}save(false);scOptSheet()},
+  scLight(){const on=!SC.light;scTrack({advanced:[{torch:on}]}).then(()=>{SC.light=on;scDraw()}).catch(()=>toast('The light can\'t be turned on right now'))},
+  scGAdj(){closeSheet();SC.adj=!SC.adj;$('#scan').classList.toggle('adj',SC.adj);if(SC.adj&&!S[scGK()])S[scGK()]=scGuideNow();scApplyGuide();scAdjDraw();scStatus(SC.adj?'Moving the frame. Scanning is paused':'Point at a card')},
   scGSize(e){const g=S[scGK()]||scGuideNow();const k=+e.dataset.d>0?1.08:1/1.08;const nw=g.w*k;scGuideSet({x:g.x-(nw-g.w)/2,y:g.y-(nw-g.w)*0.7,w:nw})},
   scGAuto(){const c=scFindBlob()||scFindCard(true);if(!c){toast('No card found. Put a card where they land, on a plain background, then try again');return}
     const v=$('#scV'),vr=v.getBoundingClientRect(),sc=$('#scan').getBoundingClientRect();const k=Math.max(vr.width/v.videoWidth,vr.height/v.videoHeight),ox=(v.videoWidth*k-vr.width)/2,oy=(v.videoHeight*k-vr.height)/2;
     const L=vr.left+c.x*k-ox,T=vr.top+c.y*k-oy,W=c.w*k;const pad=W*.04;scGuideSet({x:(L-pad-sc.left)/sc.width,y:(T-pad-sc.top)/sc.height,w:(W+2*pad)/sc.width});toast('Frame fitted to the card')},
   scGReset(){delete S[scGK()];save(false);scApplyGuide();toast('Frame back to the middle')},
   scGDone(){SC.adj=false;$('#scan').classList.remove('adj');scAdjDraw();scStatus('Point at a card')},
-  scTopPick(e){const n=SC.res;const p=(SC.prtTop||[])[+e.dataset.i];if(!n||!p)return;SC.prtState='picked';scSetPrinting(n,p);scDraw();toast(p.s.toUpperCase()+' #'+p.cn+' saved')},
+  scTopPick(e){const n=SC.res;const p=(SC.prtTop||[])[+e.dataset.i];if(!n||!p)return;if(SC.job)SC.job.st='picked';SC.prtState='picked';scSetPrinting(n,p);scDraw();toast(p.s.toUpperCase()+' #'+p.cn+' saved')},
   scResFoil(){const n=SC.res;if(!n)return;scSetFoil(n,!scFoilOf(n));scDraw()},
   scRowFoil(e){const n=e.dataset.n;scSetFoil(n,!scFoilOf(n));scDraw();toast(scFoilOf(n)?'Last '+n+' marked foil':'Last '+n+' marked not foil')},
   scAdd(){if(SC.res)scAddOne(SC.res)},scMore(){if(SC.res)scAddOne(SC.res)},
   scSkip(){SC.res=null;scDraw();scStatus('Point at a card')},
-  scUndo(){if(SC.res){scRemoveOne(SC.res);if(!owned(SC.res))todoDrop('print',SC.res);SC.res=null;SC.last='';scDraw();scStatus('Removed. Point at a card')}},
+  scUndo(){if(SC.res){scRemoveOne(SC.res);if(!owned(SC.res))todoDrop('print',SC.res);SC.res=null;scDraw();scStatus('Removed. Next card')}},
   scMinus(e){scRemoveOne(e.dataset.n);if(SC.res===e.dataset.n&&!SC.list.some(x=>x.n===e.dataset.n))SC.res=null;scDraw()},
-  async scLook(){const i=$('#scT');const q=(i&&i.value||'').trim();if(!q)return;scStatus('Looking up '+q+'…');const n=await scLookup(q);if(!n){scStatus('No card matches "'+q+'"');return}i.value='';i.blur();scFound(n)}
+  async scLook(){const i=$('#scT');const q=(i&&i.value||'').trim();if(!q)return;scStatus('Looking up '+q+'…');const n=await scLookup(q);if(!SC.on)return;if(!n){scStatus('No card matches "'+q+'"');return}i.value='';i.blur();SC.last=n;scHold(n,scFindCard());scFound(n)}
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target&&ev.target.id==='scT'){ev.preventDefault();A.scLook()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&SC.on)scClose()});

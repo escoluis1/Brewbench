@@ -744,6 +744,49 @@ check('QA: sync keeps edits made during a download, and erasing signs out first'
   assert.deepStrictEqual(r.erase, [null, 0, true]); assert.deepStrictEqual(errs, []); await close();
 });
 
+check('scanner: finds tilted and upside-down cards, counts copies once, keeps every printing, speeds', async () => {
+  const { p, errs, close } = await open({ look: 'plain' }); await p.setViewportSize({ width: 390, height: 844 });
+  const r = await p.evaluate(async () => {
+    const out = {}, W = 540, H = 960, cam = document.createElement('canvas'); cam.width = W; cam.height = H; const x = cam.getContext('2d', { willReadFrequently: true });
+    let sd = 7; const rnd = () => (sd = (sd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    // made-up cards: a dark border, a name bar, an art box of random shapes and a text box
+    const cards = Array.from({ length: 40 }, () => { const c = document.createElement('canvas'); c.width = 252; c.height = 352; const z = c.getContext('2d'); z.fillStyle = '#111'; z.fillRect(0, 0, 252, 352); const g = () => `hsl(${rnd() * 360},50%,${15 + rnd() * 70}%)`;
+      z.fillStyle = g(); z.fillRect(12, 12, 228, 328); z.save(); z.beginPath(); z.rect(20, 40, 212, 156); z.clip(); for (let i = 0; i < 14; i++) { z.fillStyle = g(); z.beginPath(); z.ellipse(20 + rnd() * 212, 40 + rnd() * 156, 15 + rnd() * 70, 15 + rnd() * 60, rnd() * 3, 0, 7); z.fill() } z.restore();
+      z.fillStyle = g(); z.fillRect(20, 214, 212, 110); for (let i = 0; i < 6; i++) { z.fillStyle = g(); z.fillRect(26 + rnd() * 60, 220 + i * 16, 40 + rnd() * 100, 8) } return c });
+    const show = (i, o = {}) => { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#cfc8ba'; x.fillRect(0, 0, W, H); if (i == null) return; const b = cam.box, w = b.w * (o.z || .95); x.translate(b.x + b.w / 2 + (o.x || 0), b.y + b.h / 2 + (o.y || 0)); x.rotate(o.a || 0); x.drawImage(cards[i], -w / 2, -w * 88 / 126, w, w * 88 / 63) };
+    const names = cards.map((_, i) => 'Test card ' + i); names.forEach(n => CARDS[n] = { n, t: 'Creature', mc: '', cmc: 1, o: '', ci: [], img: '', p: 1, lg: 'legal' });
+    navigator.mediaDevices.getUserMedia = async () => cam.captureStream(20); window.ocrWorker = async () => { throw new Error('no') }; show(null);
+    FP.db = { N: 0, names: [], h: [], ids: [], nm: [] }; scOpen('coll'); for (let i = 0; i < 60 && !($('#scV').videoWidth); i++) await wait(50);
+    // the fingerprint file, made from the cards lying straight in the frame; two printings of card 5 that look the same
+    const real = $('#scV'); cam.box = scVideoRect($('#scan .sc-bar').getBoundingClientRect()); const N = 41, h = new Int32Array(N * 4), f = new Int32Array(4), ids = new Uint8Array(N * 36), nm = new Uint16Array(N);
+    const look = i => { show(i, { z: 1 }); const k = 192 / (cam.box.w * 1.4), c = document.createElement('canvas'); c.width = 192; c.height = 264; const z = c.getContext('2d'); z.imageSmoothingQuality = 'high'; z.drawImage(cam, cam.box.x - cam.box.w * .2, cam.box.y - 60 / k, 192 / k, 264 / k, 0, 0, 192, 264); const d = z.getImageData(0, 0, 192, 264).data, L = new Float32Array(192 * 264); for (let q = 0; q < L.length; q++) L[q] = d[q * 4] * .299 + d[q * 4 + 1] * .587 + d[q * 4 + 2] * .114; return fpPose({ L, W: 192, H: 264 }, [96, 60 + cam.box.h * k / 2, cam.box.w * k, cam.box.h * k, 0, 0, 0], f) };
+    for (let i = 0; i < N; i++) { const c = i === 40 ? 5 : i; h.set(look(c), i * 4); nm[i] = c; ids.fill(i + 1, i * 36 + 16, i * 36 + 32) } show(null);
+    FP.db = { N, names, h, ids, nm }; const asked = []; let slow = 0;
+    window.sf = async (u, b) => { asked.push(u); await wait(slow); return { data: b && b.identifiers ? b.identifiers.map(q => ({ id: q.id, name: 'x', set: 's' + parseInt(q.id.slice(0, 2), 16), set_name: 'Set', collector_number: '1', prices: {} })) : [] } };
+    const until = async (fn, ms = 5000) => { const t = Date.now(); while (!fn() && Date.now() - t < ms) await wait(30); return !!fn() }, own = i => owned(names[i]);
+    // upside down and tilted, wandering in the hand for a while: added once
+    slow = 1200; const t0 = Date.now(); const wob = setInterval(() => show(3, { a: Math.PI + .07 + Math.sin(Date.now() / 200) * .03, x: Math.sin(Date.now() / 260) * 12, z: .9 }), 50); out.up = await until(() => own(3)); await wait(900); clearInterval(wob); out.once = own(3);
+    // the next card comes while the first printing is still being looked up: both are kept
+    show(null); await wait(150); show(8, { a: -.06 }); out.next = await until(() => own(8)); out.early = !S.prt[names[3]] || Date.now() - t0 > 1200; await until(() => S.prt[names[3]] && S.prt[names[8]]); out.prt = [3, 8].map(i => (S.prt[names[i]] || {}).s); slow = 0;
+    // the same card again, after it was away
+    show(null); await wait(900); show(8, { a: .05 }); out.again = await until(() => own(8) === 2);
+    // undo doesn't add it straight back
+    A.scUndo(); await wait(900); out.undo = own(8);
+    // Show all pauses it, and so does the options pop-up
+    A.scBig(); show(12); await wait(700); out.big = own(12); A.scBig(); A.scOpt(); await wait(500); out.opt = own(12);
+    $('#sheet [data-act=scSpeed][data-v=fast]').click(); out.speed = [S.scSpeed, scSp().text, $('#sheet [data-act=scSpeed].on').textContent, LOCAL_ONLY.includes('scSpeed')]; $('#sheet [data-act=scOptSet][data-k=sound]').click(); out.sound = S.scSound; closeSheet(); out.after = await until(() => own(12));
+    // two printings that look the same: not guessed, saved for later, also when the scanner closes right away
+    show(null); await wait(600); slow = 300; show(5); await until(() => own(5)); scClose(); out.later = await until(() => (S.todo || []).some(t => t.kind === 'print' && t.n === names[5])); out.guess = S.prt[names[5]] || null; out.photo = /^data:image/.test((S.todo.find(t => t.n === names[5]) || {}).img || '');
+    // foil belongs to the copy it was set on, also when that copy is another printing
+    slow = 0; S.coll['Sol Ring'] = 1; S.prt['Sol Ring'] = { id: 'a', s: 'aaa', cn: '1' }; scOpen('coll'); scAddOne('Sol Ring'); scSetPrinting('Sol Ring', { id: 'b', s: 'bbb', cn: '2' }); A.scResFoil(); out.foil = pxOf('Sol Ring').map(g => [g.p.s, g.q, g.f]).concat([[(S.fq || {})['Sol Ring'] || 0]]); scClose();
+    return out;
+  });
+  assert.ok(r.up, 'finds an upside-down card'); assert.strictEqual(r.once, 1, 'a card that stays is added once'); assert.ok(r.next, 'finds the next card'); assert.deepStrictEqual(r.prt, ['s4', 's9'], 'both printings are kept');
+  assert.ok(r.again, 'a second copy counts'); assert.strictEqual(r.undo, 1, 'undo stays undone'); assert.ok(!r.big && !r.opt, 'paused by Show all and by the options'); assert.deepStrictEqual(r.speed, ['fast', false, 'Fast', true]); assert.strictEqual(r.sound, false); assert.ok(r.after, 'scans again after the options');
+  assert.ok(r.later && r.photo, 'an unclear printing waits in To finish with its photo'); assert.strictEqual(r.guess, null); assert.deepStrictEqual(r.foil, [['bbb', 1, 1], [0]]);
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 check('QA: EDHREC moved pages, deck links, section targets, recap art and the scanner on short screens', async () => {
   const { p, errs, close } = await open(); await p.setViewportSize({ width: 390, height: 664 });
   const r = await p.evaluate(async () => {
