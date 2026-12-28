@@ -794,7 +794,7 @@ check('QA: EDHREC moved pages, deck links, section targets, recap art and the sc
     // EDHREC answers some addresses (split cards, partners in the other order) with only the address of the real page
     const pages = { 'cards/wear': { redirect: '/cards/wear-tear' }, 'cards/wear-tear': { similar: [{ name: 'Disenchant', sanitized: 'disenchant' }], container: { json_dict: { cardlists: [] } } }, 'commanders/b-a': { redirect: '/commanders/a-b' }, 'commanders/a-b': { panels: { taglinks: [{ value: 'Storm', slug: 'storm' }] }, container: { json_dict: { cardlists: [] } } }, 'commanders/loop': { redirect: '/commanders/loop' } };
     window.fetch = async (u, o) => { const m = /json\.edhrec\.com\/pages\/(.+)\.json/.exec(String(u)); if (!m) return real(u, o); const j = pages[m[1]]; return { ok: !!j, json: async () => j } };
-    out.wear = (await edhSimOf('Wear // Tear') || []).map(x => x.n); const pd = { cmd: ['B', 'A'] }; await edhLoad(pd); out.pair = EDH['B|A'].tags.map(t => t.v); out.loop = await edhFetch('loop');
+    out.wear = ((await edhFetch('wear', 'cards') || {}).similar || []).map(x => x.name); const pd = { cmd: ['B', 'A'] }; await edhLoad(pd); out.pair = EDH['B|A'].tags.map(t => t.v); out.loop = await edhFetch('loop');
     // Archidekt and other links explain how to paste the list, and the message stays up long enough to read
     window.fetch = async () => { throw new Error('blocked') }; const say = async u => { try { await linkImport(u) } catch (e) { return e.message } }; out.arch = await say('https://archidekt.com/decks/12/x'); out.other = await say('https://example.com/deck'); window.fetch = real;
     toast(out.arch); await w(3200); out.long = !$('#toast').hidden;
@@ -1698,6 +1698,29 @@ check('EDHREC answers are kept for a week, and cleared from Setup or when EDHREC
     A.edhTog(); await new Promise(r => setTimeout(r, 100)); out.off = [await caches.has(EDHK), await get('opt'), !!document.querySelector('[data-act=edhNew]'), n]; A.edhTog(); window.fetch = real; return out;
   });
   assert.deepStrictEqual(r, { same: [[1, 1], 1], kept: [1, 1], six: [1, 1], down: [1, 2], old: [2, 3], none: [null, null, 5], clear: [3, 6], trim: 150, off: [false, null, false, 6] });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('Similar cards, Commander ideas and Examine a set never ask EDHREC', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    const out = { asked: 0, qs: [] }, w = ms => new Promise(r => setTimeout(r, ms)), real = window.fetch; delete S.noEdh;
+    window.fetch = async (u, o) => { if (/edhrec\.com/.test(String(u))) out.asked++; return real(u, o) };
+    const C = (name, type_line, ids, oracle_text, cmc = 3) => ({ name, type_line, color_identity: ids.split('').filter(Boolean), oracle_text, cmc, mana_cost: '{' + cmc + '}', prices: { usd: '1.00' }, legalities: { commander: 'legal' } });
+    const L = { 'id>=3': [C('Tri Goblin', 'Legendary Creature — Goblin', 'BRG', 'Whenever another Goblin enters, create a 1/1 Goblin creature token.'), C('Tri Elf', 'Legendary Creature — Elf', 'WUG', 'Whenever you gain life, draw a card.')], 'id=2': [C('Duo Wizard', 'Legendary Creature — Human Wizard', 'UR', 'Whenever you cast an instant or sorcery spell, scry 1. (A Treasure token is an artifact.)')], 'id<=1': [C('Solo Goblin', 'Legendary Creature — Goblin', 'R', 'Whenever Solo Goblin attacks, create a creature token.')] };
+    const goods = [...Array(40)].map((_, i) => C('Good ' + i, 'Creature — Goblin', 'R', 'Haste'));
+    window.sf = async u => { const q = decodeURIComponent((/[?&]q=([^&]*)/.exec(u) || [])[1] || ''); out.qs.push(q); const k = Object.keys(L).find(k => q.endsWith('background ' + k)); if (k) return { data: L[k] }; if (/^!"/.test(q)) return { data: /Odd One/.test(q) ? [] : [{ name: 'x' }] }; return { data: goods } };
+    out.pool = (await ciPool()).map(x => x.n); out.th = ['Tri Goblin', 'Tri Elf', 'Duo Wizard'].map(n => cmdThs(n).filter(t => t.w >= 1).map(t => t.name));
+    goods.slice(0, 35).forEach(c => { slim(c); S.coll[c.name] = 1 }); const list = () => $('#ciList').innerText;
+    for (const t of ['own', 'like', 'new', 'pop']) { ciShow(t); await w(250); out[t] = list() } ciOpen('Tri Goblin'); await w(50); out.open = $('#sheet').innerText; closeSheet();
+    slim(C('Odd One', 'Enchantment', 'R', 'Whenever you cast a creature spell, you may untap it.')); UI.simMode = ''; similarSheet('Goblin Electromancer'); await w(150); out.sim = [UI.simMode, R.src, R.cards.length, [...document.querySelectorAll('.simw .chip')].map(b => b.textContent)];
+    similarSheet('Odd One'); await w(150); out.odd = R.src; closeSheet();
+    deck().themes = []; out.wants = (await rsWants(deck())).filter(x => x.w > 1).map(x => x.l); window.fetch = real; return out;
+  });
+  assert.strictEqual(r.asked, 0, 'nothing goes to EDHREC'); assert.deepStrictEqual(r.pool, ['Tri Goblin', 'Tri Elf', 'Duo Wizard', 'Solo Goblin'], 'three colors first, all kinds mixed');
+  assert.deepStrictEqual(r.th, [['Goblin Kindred', 'Tokens'], ['Lifegain'], ['Spellslinger']], 'themes read from the text, without reminder text');
+  assert.ok(/Tri Goblin[\s\S]*You own 35 of the 40 most played Goblin Kindred and Tokens cards/.test(r.own), r.own); assert.ok(/Duo Wizard[\s\S]*Like Muad'Dib: Spellslinger/.test(r.like), r.like); assert.ok(/Tri Goblin/.test(r.new) && /Tri Elf/.test(r.pop)); assert.ok(/You own 35 of the 40/.test(r.open), r.open);
+  assert.deepStrictEqual(r.sim, ['tag', 'sim', 40, ['Same job', 'Same wording', 'Same kind']]); assert.strictEqual(r.odd, 'find', 'a card without a clear job opens the finder'); assert.ok(r.wants.includes('Spellslinger'), r.wants.join());
   assert.deepStrictEqual(errs, []); await close();
 });
 
