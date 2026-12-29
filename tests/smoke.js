@@ -1787,6 +1787,17 @@ check('Build a deck from a card, a theme or a random commander', async () => {
   assert.deepStrictEqual(r.btn, { fc: 'Season', coll: true, deck: true, peek: 'Build around Season' }); assert.ok(/Try again/.test(r.err)); assert.strictEqual(r.ok, 3); assert.strictEqual(r.asked, 0); assert.deepStrictEqual(errs, []); await close();
 });
 
+check('Deck tester: nothing covers the mulligan setup and opening hand screens', async () => {
+  for (const [look, width, height, desk] of [['R', 402, 874], ['plain', 320, 568], ['T', 844, 390], ['A', 1280, 800, true]]) {
+    const { p, errs, close } = await open({ look, desk }); await p.setViewportSize({ width, height }); await p.waitForTimeout(150);
+    const r = await p.evaluate(async () => {
+      const d = deck(), o = {}; delete d.keep; for (let i = 0; i < 30; i++) { const name = 'C' + i; slim({ name, type_line: 'Creature — Cat', color_identity: [], oracle_text: '', cmc: 3, mana_cost: '{3}', prices: {}, legalities: { commander: 'legal' } }); addCard(d, name, 'u') } location.hash = 'deck'; route();
+      A.test({ dataset: {} }); const top = () => { const bad = []; for (let y = 8; y < innerHeight; y += 12) for (let x = 8; x < innerWidth; x += 14) { const e = document.elementFromPoint(x, y); if (!e || !e.closest('.topen')) bad.push(x + ',' + y + ' ' + (e && e.className)) } return bad.slice(0, 3) };
+      const lbl = () => (document.querySelector('.topen') || { getAttribute: () => '' }).getAttribute('aria-label'); await new Promise(r => setTimeout(r, 100)); o.setup = [lbl(), top()]; document.querySelector('[data-act=kwSkip]').click(); await new Promise(r => setTimeout(r, 100)); o.open = [lbl(), top()]; o.hand = document.querySelectorAll('.thand .tc').length; return o });
+    assert.ok(r.hand >= 7); assert.deepStrictEqual([look, r.setup, r.open], [look, ['Mulligan setup', []], ['Opening hand', []]]); assert.deepStrictEqual(errs, []); await close();
+  }
+});
+
 check('Research fits the screen in every look, with six tabs', async () => {
   for (const [look, desk, wd] of [['plain'], ['R'], ['W'], ['A'], ['T'], ['work'], ['R', true], ['T', false, 390], ['plain', false, 375]]) { const { p, errs, close } = await open({ look, desk }); if (!desk) await p.setViewportSize({ width: wd || 320, height: 568 }); await researchData(p); await p.waitForSelector('#rsDay .rsw .item');
     const r = await p.evaluate(async () => { const bad = [], w = ms => new Promise(r => setTimeout(r, ms)), wide = n => { if (document.documentElement.scrollWidth > innerWidth) bad.push(n + ' is too wide') }; await document.fonts.ready; wide('start'); document.querySelectorAll('nav.tabs a').forEach(a => { const g = document.createRange(); g.selectNodeContents(a.querySelector('b')); const t = g.getBoundingClientRect(), b = a.getBoundingClientRect(); if (t.left < b.left - 1 || t.right > b.right + 1 || b.right > innerWidth + 1) bad.push('tab ' + a.textContent.trim()) });
