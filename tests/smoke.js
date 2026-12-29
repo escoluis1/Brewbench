@@ -1658,7 +1658,7 @@ check('Research: card of the day, search, filters and adding cards to a deck, fa
     // the card pop-up adds to any deck, and warns about colors
     hit('[data-act=fcHome]'); pick('#fcToSel', 'd:' + d.id); await type('swords'); o.none = names(); hit('#fcRes [data-act=fcDk]'); await w(60); hit('#fcRes [data-act=fcCard]'); hit('#sheet [data-act=fcDk1]'); o.warn = /isn't in this deck's colors/.test(q('#toast').textContent) && inDeck(d, 'Swords to Plowshares'); closeSheet();
     hit('[data-act=fcHome]'); hit('#fcRes [data-act=fcRole][data-k=counter]'); await w(520); o.role = names(); pick('#fcLookSel', 'edh'); await w(80); o.edh = names(); A.fcClear(); await w(60); o.edhAll = names();
-    A.fcFilters(); const n = RQ.length; hit('#sheet [data-act=fcMv][data-k="2"]'); await w(520); o.mv = [names(), RQ.length === n, q('#fcN').textContent]; closeSheet();
+    A.fcFilters(); const n = RQ.length; hit('#sheet [data-act=fcMv][data-k="2"]'); await w(520); /* the cards added above are filed about a second later, so only that request may come in between */ o.mv = [names(), RQ.slice(n).every(x => /!"Swords to Plowshares"/.test(x)), q('#fcN').textContent]; closeSheet();
     // who plays a card
     await rsWhere('Lightning Bolt'); o.who = [...document.querySelectorAll('#sheet .item .name')].map(e => e.firstChild.textContent); hit('#sheet [data-act=rsBy][data-k=p]'); await w(20); o.share = q('#sheet .item .name').firstChild.textContent; closeSheet();
     await A.rsOpen({ dataset: { n: 'Krenko, Mob Boss' } }); hit('#sheet [data-act=fcLead]'); o.lead = UI.nd.cmd; closeSheet(); similarSheet('Lightning Bolt', 'tag'); await w(80); o.ctx = R.ctx.k; closeSheet(); return o });
@@ -1796,6 +1796,19 @@ check('Deck tester: nothing covers the mulligan setup and opening hand screens',
       const lbl = () => (document.querySelector('.topen') || { getAttribute: () => '' }).getAttribute('aria-label'); await new Promise(r => setTimeout(r, 100)); o.setup = [lbl(), top()]; document.querySelector('[data-act=kwSkip]').click(); await new Promise(r => setTimeout(r, 100)); o.open = [lbl(), top()]; o.hand = document.querySelectorAll('.thand .tc').length; return o });
     assert.ok(r.hand >= 7); assert.deepStrictEqual([look, r.setup, r.open], [look, ['Mulligan setup', []], ['Opening hand', []]]); assert.deepStrictEqual(errs, []); await close();
   }
+});
+
+check('Same wording finds every card type, and never the card itself', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(async () => {
+    const o = { qs: [] }, w = ms => new Promise(r => setTimeout(r, ms)); const C = (name, type_line, oracle_text) => ({ name, type_line, color_identity: ['R'], oracle_text, cmc: 2, mana_cost: '{2}', prices: {}, legalities: { commander: 'legal' } });
+    const L = [C('Peak Terror', 'Creature — Dragon', 'Whenever another creature you control enters, Peak Terror deals damage equal to that creature\'s power to any target.'), C('Surge', 'Enchantment', 'Whenever a creature you control enters, it deals damage equal to its power to any target.'), C('Friend', 'Creature — Elf', 'Whenever Friend or another creature you control enters, you gain 1 life.'), C('Many', 'Creature — Elf', 'Whenever one or more other creatures you control enter, draw a card.'), C('Foe', 'Enchantment', 'Whenever a creature an opponent controls enters, draw a card.'), C('Die', 'Artifact', 'Whenever a creature you control dies, draw a card.')];
+    L.forEach(slim); window.sf = async u => { o.qs.push(decodeURIComponent(u)); return { data: L, total_cards: L.length } };
+    const hits = n => { const F = { mode: 'word', ph: fPhr(n).map((x, i) => ({ ...x, on: !i })), ty: '', txt: '' }; const re = new RegExp(/^o:\/(.*)\/$/.exec(fQuery(F))[1], 'i'); return L.filter(c => re.test(c.oracle_text.replaceAll(c.name, '~'))).map(c => c.name) };
+    o.peak = hits('Peak Terror'); o.surge = hits('Surge'); { const F = { mode: 'word', ph: fPhr('Peak Terror').map(x => ({ ...x, on: true })), ty: '', txt: '' }; const re = new RegExp(/^o:\/(.*)\/$/.exec(fQuery(F))[1], 'i'); o.both = L.filter(c => re.test(c.oracle_text.replaceAll(c.name, '~'))).map(c => c.name) }
+    location.hash = 'deck'; route(); similarSheet('Peak Terror', 'word'); await w(80); o.list = R.cards.map(c => c.n || c); const b = document.querySelector('#sheet [data-act=fTy][data-k=enchantment]'); o.vis = b.getBoundingClientRect().height > 20; b.click(); await w(400); o.ty = o.qs.at(-1).includes('t:enchantment'); closeSheet(); return o });
+  assert.deepStrictEqual(r.peak, ['Peak Terror', 'Surge', 'Friend', 'Many']); assert.deepStrictEqual(r.surge, r.peak); assert.deepStrictEqual(r.both, ['Peak Terror', 'Surge']);
+  assert.ok(!r.list.includes('Peak Terror') && r.list.includes('Surge')); assert.ok(r.vis && r.ty); assert.deepStrictEqual(errs, []); await close();
 });
 
 check('Research fits the screen in every look, with six tabs', async () => {
