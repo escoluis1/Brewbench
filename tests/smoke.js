@@ -1798,6 +1798,35 @@ check('Deck tester: nothing covers the mulligan setup and opening hand screens',
   }
 });
 
+check('lists that add to a deck say where a card already is, and a Maybeboard card goes into the deck', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(() => { const d = deck(), o = {}, q = s => document.querySelector(s), sec = d.sections.find(s => /draw|advantage/i.test(s.name)); S.autoShare = false; window.runPlace = () => {};
+    const mk = n => CARDS[n] = { n, t: 'Creature', o: '', ci: [], mc: '{2}', cmc: 2, img: '', p: 1 }; ['Maybe One', 'Maybe Two', 'In Draw', 'Not Here'].forEach(mk);
+    d.cards.push({ n: 'Maybe One', s: 'm', q: 1, pm: sec.id, px: [] }, { n: 'Maybe Two', s: 'm', q: 1 }, { n: 'In Draw', s: sec.id, q: 1 });
+    const list = (sid, pics) => { S.resPics = pics; sheet('Similar', '<div id="res"></div>'); R = { ctx: { k: 'deck', sid }, cards: ['Maybe One', 'Maybe Two', 'In Draw', 'Not Here'].map(card), fill: true, started: true }; drawRes(); };
+    const box = n => q('#res [data-act=pick][data-n="' + n + '"]').closest('.rtile,.res'), see = n => [box(n).querySelector('[data-act=pick]').textContent, (box(n).querySelector('.plc') || {}).textContent || ''];
+    const at = n => d.cards.filter(c => c.n === n).map(c => c.s).join(), tap = n => q('#res [data-act=pick][data-n="' + n + '"]').click();
+    for (const pics of [true, false]) { list('u', pics); o['u' + pics] = ['Maybe One', 'Maybe Two', 'In Draw', 'Not Here'].map(see); }
+    // back to the section it came from, or Unsorted, and Undo puts it back
+    tap('Maybe One'); tap('Maybe Two'); o.moved = [at('Maybe One') === sec.id, at('Maybe Two'), see('Maybe Two')]; q('[data-act=toastUndo]').click(); o.undo = [at('Maybe Two'), see('Maybe Two')];
+    list(d.sections[0].id, true); tap('Maybe Two'); o.into = at('Maybe Two') === d.sections[0].id; q('[data-act=toastUndo]').click();
+    list('m', true); o.m = see('Maybe Two'); tap('Maybe Two'); o.gone = at('Maybe Two'); q('[data-act=toastUndo]').click(); o.back = at('Maybe Two'); closeSheet();
+    // the At work look has no pictures, so it always shows the list
+    const look = S.look; S.look = 'work'; list('u', true); o.work = !q('#res .rgrid') && !!q('#res .res'); S.look = look; closeSheet();
+    // Research: the + follows where it adds to, and the pop-up offers both
+    S.fcTo = { k: 'deck', id: d.id, sid: 'u' }; o.fc = [fcMark('Maybe Two').l, fcMark('In Draw').l, /In Maybeboard/.test(fcBtns('Maybe Two'))]; S.fcTo.sid = 'm'; o.fcm = fcMark('Maybe Two').l;
+    S.rsTo = 'd'; o.rs = [/>\+</.test(rsBtn(d, 'Maybe Two')), /In Maybeboard/.test(rsBtn(d, 'Maybe Two'))]; S.rsTo = 'm'; o.rsm = />✓</.test(rsBtn(d, 'Maybe Two'));
+    location.hash = 'research'; route(); fcCard('Maybe Two'); q('#sheet [data-act=fcDk1][data-in]').click(); o.pop = at('Maybe Two') !== 'm' && !!at('Maybe Two'); q('[data-act=toastUndo]').click(); fcCard('Maybe Two'); q('#sheet [data-act=fcDk1][data-rm]').click(); o.rm = at('Maybe Two'); return Object.assign(o, { sec: 'In ' + sec.name }) });
+  const first = [['+', 'In Maybeboard'], ['+', 'In Maybeboard'], ['✓', r.sec], ['+', '']];
+  assert.deepStrictEqual(r, { utrue: first, ufalse: first, moved: [true, 'u', ['✓', 'In Unsorted']], undo: ['m', ['+', 'In Maybeboard']], into: true, m: ['✓', 'In Maybeboard'], gone: '', back: 'm', work: true, fc: ['+', '✓', true], fcm: '✓', rs: [true, true], rsm: true, pop: true, rm: '', sec: r.sec });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('no characters that iPhones turn into emoji', async () => {
+  const s = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), bad = s.match(/[\u{1F000}-\u{1FFFF}]|[↔↕↖↗↘↙↩↪⌚⌛⏩-⏺▶◀☀-☃☎☑☔☕♠♣♥♦♻⚔⚙⚠⚡✂✅✈✉✏✔✖✨❄❌❤➕➖➡⬅⬆⬇⭐](?!\uFE0E)/gu) || [];
+  assert.deepStrictEqual([...new Set(bad)], [], 'use a line icon (ico) instead');
+});
+
 check('Same wording finds every card type, and never the card itself', async () => {
   const { p, errs, close } = await open();
   const r = await p.evaluate(async () => {
