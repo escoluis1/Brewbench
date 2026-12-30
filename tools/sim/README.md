@@ -30,16 +30,16 @@ What to tell people: 200 games give a win rate within about 7 points. The AI doe
 
 ## Checking quick games against Forge
 
-The app's quick games (Simulate, Pod) should win about as often as the same decks do in Forge. These are Forge's own ready-made decks (`forge-gui/res/quest/commanderprecons`), played with our patched AI in December 2026. The share of games each deck won, with Forge first and quick games (2,000 a pod, version 5.133.0) second:
+The app's quick games (Simulate, Pod) should win about as often as the same decks do in Forge. These are Forge's own ready-made decks (`forge-gui/res/quest/commanderprecons`), played with our patched AI in December 2026. The share of games each deck won, with Forge first and quick games (version 5.135.0, 600 a pod) second:
 
 | Pod | Games | Forge / quick |
 | --- | --- | --- |
-| A | 120 | Blood Rites 40 / 45, Temur Roar 38 / 24, Quick Draw 12 / 17, Squirreled Away 10 / 13 |
-| B | 120 | Virtue and Valor 52 / 50, Sliver Swarm 18 / 21, Elven Empire 16 / 10, Draconic Destruction 15 / 19 |
-| C | 120 | Explorers of the Deep 36 / 59, Mardu Surge 28 / 17, Desert Bloom 24 / 16, Undead Unleashed 12 / 7 |
-| D | 80 | Breed Lethality 42 / 43, Eternal Might 38 / 48, Blight Curse 14 / 5, Evasive Maneuvers 6 / 1 |
-| E | 80 | Blame Game 49 / 44, Family Matters 26 / 27, Faceless Menace 15 / 19, Buckle Up 10 / 9 |
+| A | 120 | Blood Rites 40 / 37, Temur Roar 38 / 23, Quick Draw 12 / 22, Squirreled Away 10 / 18 |
+| B | 120 | Virtue and Valor 52 / 54, Sliver Swarm 18 / 19, Elven Empire 16 / 14, Draconic Destruction 15 / 14 |
+| C | 120 | Explorers of the Deep 36 / 55, Mardu Surge 28 / 19, Desert Bloom 24 / 21, Undead Unleashed 12 / 5 |
+| D | 80 | Breed Lethality 42 / 50, Eternal Might 38 / 41, Blight Curse 14 / 7, Evasive Maneuvers 6 / 1 |
+| E | 80 | Blame Game 49 / 36, Family Matters 26 / 37, Faceless Menace 15 / 16, Buckle Up 10 / 9 |
 
-5.134.0 (discarding) moved none of these by more than luck. When you test your own list, empty `S.decks` first: the test page has a sample deck called "Desert slinger".
+5.135.0 reads far more cards (planeswalkers, reanimation, copies, paid abilities). The average distance to Forge stayed about the same: 6.5 points, 5.9 in 5.134.0. Quick Draw, Family Matters and Blame Game moved most. Forge's AI rarely plays spell-copying and extra combats well, so don't turn numbers to follow it there. When you test your own list, empty `S.decks` first: the test page has a sample deck called "Desert slinger".
 
 Forge's numbers can be off by 6 to 11 points from luck alone. Pods A to C were used to find what quick games missed. D and E were played afterwards, as a fair test: 4 points off on average then. Evasive Maneuvers fell from 3 to 1 in 5.133.0 because Kazandu Tuskcaller stopped making its level 6 Elephants before it had levelled up, so the old number was luck from a misread card.
