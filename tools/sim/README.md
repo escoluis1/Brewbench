@@ -26,3 +26,17 @@ The copied text starts with a question:
 - **Is this table fair?** Play the games, then say in `note` which deck is ahead, which is behind and what small changes would even it out (up to 300 characters).
 
 What to tell people: 200 games give a win rate within about 7 points. The AI doesn't make deals or gang up on the leader, and it plays steady drain decks much better than decks that need careful sequencing. Read a few games before trusting a number, and set `low` when a deck's plan rarely comes together.
+
+## Checking quick games against Forge
+
+The app's quick games (Simulate, Pod) should win about as often as the same decks do in Forge. These are Forge's own ready-made decks (`forge-gui/res/quest/commanderprecons`), played with our patched AI in December 2026. The share of games each deck won, with Forge first and quick games (2,000 a pod, version 5.130.1) second:
+
+| Pod | Games | Forge / quick |
+| --- | --- | --- |
+| A | 120 | Blood Rites 40 / 45, Temur Roar 38 / 24, Quick Draw 12 / 17, Squirreled Away 10 / 13 |
+| B | 120 | Virtue and Valor 52 / 48, Sliver Swarm 18 / 21, Elven Empire 16 / 11, Draconic Destruction 15 / 19 |
+| C | 120 | Explorers of the Deep 36 / 55, Mardu Surge 28 / 22, Desert Bloom 24 / 14, Undead Unleashed 12 / 8 |
+| D | 80 | Breed Lethality 42 / 41, Eternal Might 38 / 45, Blight Curse 14 / 7, Evasive Maneuvers 6 / 3 |
+| E | 80 | Blame Game 49 / 42, Family Matters 26 / 30, Faceless Menace 15 / 16, Buckle Up 10 / 9 |
+
+Forge's numbers can be off by 6 to 11 points from luck alone. Pods A to C were used to find what quick games missed. D and E were played afterwards, as a fair test: 4 points off on average.
