@@ -8,6 +8,7 @@ WAIT = {'My commander is out': 'commander|turn>=8', 'I have enough mana': 'mana>
 XKILL = {'Exsanguinate', 'Debt to the Deathless', 'Torment of Hailfire', 'Villainous Wealth', 'Crackle with Power', 'Comet Storm'}  # held by the AI until they take 8 or kill
 MULL = {'Not for this': 0, 'Once': 1, 'To six cards': 2, 'To five cards': 3}
 split = lambda s: [x.strip() for x in s.split(';') if x.strip()]
+front = lambda s: re.sub(r' // [^;@/\n]+', '', s)  # Forge calls a two-sided card by its front name, and so do the notes
 
 
 def parse(text):
@@ -36,8 +37,9 @@ def notes(d, key):
     if how == 'As soon as I can': out.append('cmdfirst=turn>=0')
     for c in split(a.get('Commander', '')):
         if how == 'When I can use them right away': hold.append(f'{c}@setup|turn>=5')
+        if how == 'Late, to finish': hold.append(f'{c}@turn>=7')
         if how == 'Rarely': hold.append(f'{c}@turn>=9')
-    n = MULL.get(a.get('Mulligan', ''), 0)
+    n = MULL.get(a.get('Mulligan', ''), 1)  # not answered: once, because the first one is free
     if n and a.get('Opening hand needs'): out.append(f"keep={n}:" + ';'.join(split(a['Opening hand needs'])))
     first += [f'{c}@turn<=4' for c in split(a.get('First three turns', ''))]
     if a.get('Search when stopped'): tutor += [f'{c}@stopped' for c in split(a['Search when stopped'])]; out.append('stoppers=' + STOP)
@@ -52,7 +54,7 @@ def notes(d, key):
     for k, v in (('tutor', tutor), ('first', first), ('hold', hold)):
         if v: out.append(f'{k}=' + ';'.join(v))
     if a.get('Easy to get wrong'): out.append('# in their words, not read by the AI: ' + a['Easy to get wrong'])
-    return out
+    return [front(l) for l in out]
 
 
 if __name__ == '__main__':

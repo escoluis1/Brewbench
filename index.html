@@ -1061,8 +1061,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.129.1';
+const VERSION='5.129.2';
 const NEWS=[
+ ['5.129.2','Dec 30',['Behind the scenes: in pods played with Forge, decks that win by discarding lands, like Doctor Doom, now throw their spare lands at people.']],
  ['5.129.1','Dec 30',['The Pod tab now says plainly that whole games are played with Forge, a free Magic program, and shows the three steps.','Copy pod for Forge now copies everything needed to play them: your decks and answers, where to find our changed version of Forge, how to run it, what the changes do and what we\'ve learned so far.']],
  ['5.129.0','Dec 30',['Recommend a land base now picks from utility lands too, like War Room, Arena of Glory and Kessig Wolf Run. Simulate plays what they do: drawing cards with mana you have left, haste, bigger attackers. Lands that answer opponents are listed as well, and Add puts one in for a basic.','The three budgets are now totals for all your lands together: under $50, under $150 and any price. Basics are free, and "Lands I own are free" is a switch.','A Land base row now sits right above the lands on your deck page. It opens the tool and shows the last result.','The results are easier to read: the best pick first, one table, then the swaps, and short notes about tapped lands and basics. They stay until your deck changes.','Decks with one color can use it too.']],
  ['5.128.0','Dec 30',['New in Simulate: Recommend a land base. It tries the lands that fit your colors in your own deck, then builds a land base under $2 a card, under $10 a card and at any price, and plays all three against yours. You can make the swaps with one tap, and undo them.','It keeps enough basics for your ramp and fetches, counts lands you own as free, and leaves lands with other jobs alone. Lands that are never worth it, like Gates in a deck without Gate cards, are skipped. Original duals are out unless you turn them on.','It also tells you what a tapped land costs your deck, what surveil gives back, and about how many tapped lands you can run before you\'d notice.','Simulate now plays its lands in a smarter order: a tapped land when you don\'t need the mana that turn, and the colors you\'re missing first. Surveil and scry lands do their part, and more lands that can come in untapped are read right.','How many lands now says which spells with a land on the back aren\'t in the count.']],
@@ -8766,7 +8767,7 @@ Everything is in https://github.com/escoluis1/Brewbench/tree/main/tools/sim and 
 - forge-changes.patch: our changes to Forge's AI. They fit Forge commit adde6b7fc9d842add3fe0cfb99856257df3e618d.
 - pod.py: turns this message into decks and notes.txt, the strategy notes the AI reads.
 - run.sh: plays the games. why.py and lost.py: work out why each deck won and lost.
-- notes-example.txt: finished notes for Liesa, Hazezon, Longshot and The Ur-Dragon. Start from those if one of them is below.
+- notes-example.txt: finished notes for Liesa, Hazezon, Longshot, The Ur-Dragon and Doctor Doom. Start from those if one of them is below.
 
 Steps:
 1. Clone Forge, check out that commit, run git apply on forge-changes.patch and build it (needs Java 17+, Maven and xvfb).
@@ -8783,6 +8784,7 @@ What our changes let the AI do:
 - Search for the missing part of the setup, or for an answer when something stops the deck.
 - Save X life-loss spells until they take 8 life or kill someone.
 - Play decks that are paid for lands: keep the right lands for the commander, sacrifice and replay them, and use small tokens as cards.
+- Play decks that are paid for discarding lands: throw spare lands with cards like Seismic Assault, or cycle them (pitch= in the notes).
 - Cast cards that Forge normally tells its AI never to use (use= in the notes).
 - Seats and who goes first are random every game.
 

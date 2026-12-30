@@ -32,3 +32,14 @@ use=Act on Impulse
 tutor=Ketria Triome@turn<=1;Jetmir's Garden@turn<=1
 keep=3:Farseek;Nature's Lore;Three Visits;Bloom Tender;Birds of Paradise;Arcane Signet;Fellwar Stone;Orb of Dragonkind;Sol Ring;Herd Heirloom;Fanatic of Rhonas
 first=Birds of Paradise@turn<=5;Farseek@turn<=5;Nature's Lore@turn<=5;Three Visits@turn<=5;Bloom Tender@turn<=5;Arcane Signet@turn<=5;Fellwar Stone@turn<=5;Orb of Dragonkind@turn<=5;Sol Ring;Herd Heirloom@turn<=4;Fanatic of Rhonas@turn<=4;type:Dragon
+[DoctorDoom]
+pitch=Seismic Assault;Molten Vortex;Land's Edge
+payoffs=Monument to Endurance;Glint-Horn Buccaneer;Brallin, Skyshark Rider;Magmakin Artillerist;Surly Badgersaur;Seismic Assault;Land's Edge
+use=Land's Edge;Bag of Holding;Faithless Looting;Swan Song
+keep=1:Artist's Talent;Connecting the Dots;Cool but Rude;Malcolm, Alluring Scoundrel;Monument to Endurance;Norman Osborn;Phial of Galadriel;Rielle, the Everwise;Shadow of the Goblin;Tersa Lightshatter
+parts=Surly Badgersaur;Seismic Assault;Molten Vortex;Land's Edge;Magmakin Artillerist;Monument to Endurance;Glint-Horn Buccaneer;Brallin, Skyshark Rider;Tectonic Reformation
+setup=Surly Badgersaur;Seismic Assault;Molten Vortex;Land's Edge;Magmakin Artillerist;Monument to Endurance;Glint-Horn Buccaneer;Brallin, Skyshark Rider;Tectonic Reformation
+makers=Brallin, Skyshark Rider;Cool but Rude;Glint-Horn Buccaneer;Invasion of Kaldheim;Land's Edge;Magmakin Artillerist;Monument to Endurance;Tectonic Reformation;Seismic Assault
+tutor=Phial of Galadriel@turn<=5;Psychic Frog@turn<=5;Magmakin Artillerist@turn<=5;Land's Edge@turn<=5;Ghostly Pilferer@turn<=5;Ghirapur Orrery@turn<=5;Decaying Time Loop@turn<=5;Brass's Tunnel-Grinder@turn<=5;Monument to Endurance@turn<=5;Naktamun Lorespinner@turn<=5;Rielle, the Everwise@turn<=5;Ultimate Green Goblin@turn<=5;Invasion of Kaldheim@turn<=5;parts
+first=Arcane Signet@turn<=4;Artist's Talent@turn<=4;Bag of Holding@turn<=4;Brass's Tunnel-Grinder@turn<=4;Connecting the Dots@turn<=4;Containment Construct@turn<=4;Cool but Rude@turn<=4;Crucible of Worlds@turn<=4;Currency Converter@turn<=4;Forsaken Wastes@turn<=4;Ghost Vacuum@turn<=4;Ghostly Pilferer@turn<=4;Inti, Seneschal of the Sun@turn<=4;Land's Edge@turn<=4;Malcolm, Alluring Scoundrel@turn<=4;Mind Stone@turn<=4;Monument to Endurance@turn<=4;Norman Osborn@turn<=4;Phial of Galadriel@turn<=4;Psychic Frog@turn<=4;Rielle, the Everwise@turn<=4;Shadow of the Goblin@turn<=4;Talisman of Creativity@turn<=4;Talisman of Dominance@turn<=4;Talisman of Indulgence@turn<=4;Tectonic Reformation@turn<=4;Ultimate Green Goblin@turn<=4;Sulfuric Vortex@turn<=4;Sol Ring@turn<=4
+hold=Doctor Doom, King of Latveria@setup|turn>=5;Brallin, Skyshark Rider@setup|turn>=9;Cool but Rude@setup|turn>=9;Glint-Horn Buccaneer@setup|turn>=9;Magmakin Artillerist@setup|turn>=9

@@ -18,6 +18,7 @@ What the patch adds, besides the notes explained at the top of `DeckNotes.java` 
 - `holdab=A@cond`: like `hold`, for a card's ability.
 - `outlets`, `recycle`, `spend`, `mass`, `fillyard`: for decks that are paid when lands enter. Lands are sacrificed and played again, or fetched and returned many at a time.
 - `tokens`: cards that turn small tokens into cards or mana (Skullclamp, Baylen).
+- `pitch=A;B`: for decks that are paid for discarding lands (Doctor Doom). Once the commander or one of the `payoffs` is out, spare lands are thrown at someone with these cards (Seismic Assault, Molten Vortex, Land's Edge), cycled, or go first in any other discard. The first land is kept until five are in play.
 
 The copied text starts with a question:
 
