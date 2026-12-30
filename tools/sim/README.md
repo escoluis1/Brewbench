@@ -30,14 +30,14 @@ What to tell people: 200 games give a win rate within about 7 points. The AI doe
 
 ## Checking quick games against Forge
 
-The app's quick games (Simulate, Pod) should win about as often as the same decks do in Forge. These are Forge's own ready-made decks (`forge-gui/res/quest/commanderprecons`), played with our patched AI in December 2026. The share of games each deck won, with Forge first and quick games (2,000 a pod, version 5.131.0) second:
+The app's quick games (Simulate, Pod) should win about as often as the same decks do in Forge. These are Forge's own ready-made decks (`forge-gui/res/quest/commanderprecons`), played with our patched AI in December 2026. The share of games each deck won, with Forge first and quick games (2,000 a pod, version 5.132.0) second:
 
 | Pod | Games | Forge / quick |
 | --- | --- | --- |
-| A | 120 | Blood Rites 40 / 46, Temur Roar 38 / 23, Quick Draw 12 / 18, Squirreled Away 10 / 13 |
-| B | 120 | Virtue and Valor 52 / 48, Sliver Swarm 18 / 22, Elven Empire 16 / 13, Draconic Destruction 15 / 17 |
-| C | 120 | Explorers of the Deep 36 / 58, Mardu Surge 28 / 17, Desert Bloom 24 / 16, Undead Unleashed 12 / 9 |
+| A | 120 | Blood Rites 40 / 46, Temur Roar 38 / 23, Quick Draw 12 / 18, Squirreled Away 10 / 12 |
+| B | 120 | Virtue and Valor 52 / 48, Sliver Swarm 18 / 23, Elven Empire 16 / 12, Draconic Destruction 15 / 17 |
+| C | 120 | Explorers of the Deep 36 / 58, Mardu Surge 28 / 16, Desert Bloom 24 / 17, Undead Unleashed 12 / 8 |
 | D | 80 | Breed Lethality 42 / 41, Eternal Might 38 / 48, Blight Curse 14 / 5, Evasive Maneuvers 6 / 3 |
-| E | 80 | Blame Game 49 / 42, Family Matters 26 / 29, Faceless Menace 15 / 17, Buckle Up 10 / 10 |
+| E | 80 | Blame Game 49 / 42, Family Matters 26 / 28, Faceless Menace 15 / 18, Buckle Up 10 / 10 |
 
 Forge's numbers can be off by 6 to 11 points from luck alone. Pods A to C were used to find what quick games missed. D and E were played afterwards, as a fair test: 4 points off on average.
