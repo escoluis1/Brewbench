@@ -1558,6 +1558,23 @@ check('Quick games: decks play each other on this device', async () => {
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('Play-outs count Auras, Equipment, Roles, explore and granted abilities', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(() => { const mk = (n, t, mc, o, x) => { CARDS[n] = { n, t, mc, cmc: (mc.match(/\d+/) || [0])[0] * 1 + (mc.match(/[WUBRG]/g) || []).length, o: o || '', ci: [], pm: [], img: '', p: 0, ...x } };
+    mk('Forest', 'Basic Land — Forest', '', '({T}: Add {G}.)', { pm: ['G'] }); mk('Mira of the Test', 'Legendary Creature — Bear', '{1}{G}', 'Whenever Mira enters or attacks, create a Virtuous Role token attached to another target creature you control.', { pt: '2/2' }); mk('Boss', 'Legendary Creature — Bear', '{1}{G}', '', { pt: '1/1' });
+    mk('Big Aura', 'Enchantment — Aura', '{1}{G}', 'Enchant creature\nEnchanted creature gets +3/+3 and has flying.'); mk('Per Aura', 'Enchantment — Aura', '{G}', 'Enchant creature\nEnchanted creature gets +1/+1 for each enchantment you control and has first strike.'); mk('Blank', 'Enchantment', '{1}{G}', ''); mk('Test Blade', 'Artifact — Equipment', '{2}', 'Equipped creature gets +3/+0.\nEquip {1}'); mk('Bestowed', 'Enchantment Creature — Spirit', '{1}{G}', 'Bestow {4}{G}\nFlying\nEnchanted creature gets +2/+2 and has flying.', { pt: '2/2' });
+    mk('Pacify', 'Enchantment — Aura', '{G}', "Enchant creature\nEnchanted creature can't attack or block."); mk('Guide', 'Legendary Creature — Merfolk', '{G}{U}', 'At the beginning of combat on your turn, each Merfolk creature you control explores.', { pt: '1/1' }); mk('First', 'Legendary Creature — Vampire', '{W}{B}', 'Whenever you attack, target attacking Vampire that isn\'t a Demon becomes a Demon in addition to its other types. It gains "When this creature dies, draw a card and create a tapped 4/3 white and black Vampire Demon creature token with flying."', { pt: '1/1' });
+    mk('Hive Lord', 'Creature — Sliver', '{G}', 'All Sliver creatures get +1/+1.', { pt: '1/1' }); mk('Hive Wing', 'Creature — Sliver', '{G}', 'Sliver creatures you control have flying.', { pt: '1/1' }); mk('Gnarl', 'Creature — Beast', '{G}', 'This creature gets +1/+1 for each Aura on the battlefield.', { pt: '1/1' }); mk('Banner', 'Artifact', '{3}', 'Creatures you control of the chosen type get +1/+1.');
+    const P = n => dmgCard(n).parts, has = (n, f) => P(n).some(f), o = {};
+    o.read = [has('Big Aura', q => q.k === 'att' && q.n === 3 && q.kw.fly), has('Per Aura', q => q.k === 'att' && q.per && q.kw.fs), has('Test Blade', q => q.k === 'att' && q.n === 3) && dmgCard('Test Blade').eqc === 1, dmgCard('Bestowed').bst.cost === 5, !has('Pacify', q => q.k === 'att'), has('Mira of the Test', q => q.role === 'virtuous' && q.on === 'atkSelf'), has('Guide', q => q.xpl === 'each' && q.xw === 'merfolk'), has('First', q => q.gd && q.gd.tok.pw === 4 && q.gd.dr === 1), has('Hive Lord', q => q.k === 'anth' && q.n === 1), has('Hive Wing', q => q.k === 'tkw' && q.kw.fly), has('Gnarl', q => q.k === 'sb' && q.per), has('Banner', q => q.k === 'anth' && q.ch)].map(x => !!x);
+    o.miss = ['Big Aura', 'Per Aura', 'Test Blade', 'Guide', 'First', 'Hive Lord', 'Hive Wing', 'Gnarl', 'Banner'].flatMap(n => dmgCard(n).miss);
+    // more damage by turn 8 than the same deck with a card that does nothing
+    const run = n => { const d = { id: 't' + n, name: n, cmd: ['Boss'], bracket: 2, sections: [{ id: 'u', name: 'Unsorted' }], cards: [{ n: 'Forest', q: 40, s: 'u' }, { n: 'Gnarl', q: 20, s: 'u' }, { n, q: 39, s: 'u' }] }; const w = smWatch(d, 300, 's'); w.to = 300; const z = dmgSim(d, 0, w); return smAvg(z.one) };
+    o.avg = ['Blank', 'Big Aura', 'Per Aura', 'Test Blade', 'Bestowed'].map(run); return o });
+  assert.deepStrictEqual(r.read, r.read.map(() => true)); assert.deepStrictEqual(r.miss, []);
+  assert.ok(r.avg.slice(1).every(x => x < r.avg[0] - .5), JSON.stringify(r.avg)); assert.deepStrictEqual(errs, []); await close();
+});
+
 check('Simulate one deck: a run on this device, its report, comparisons and switches', async () => {
   const { p, errs, close } = await open();
   await p.evaluate(() => { const d = S.decks[0]; const mk = (n, t, mc, o, x) => { CARDS[n] = { n, t, mc, cmc: (mc.match(/\d+/) || [0])[0] * 1 + (mc.match(/[WUBRG]/g) || []).length, o: o || '', ci: [], pm: [], img: '', p: 0, ...x } };
