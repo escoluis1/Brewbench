@@ -1250,6 +1250,26 @@ check('play-outs know when lands come in untapped, and surveil lands help deliri
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('Recommend a land base: three prices, basics kept for ramp, duds and original duals left out', async () => {
+  const { p, errs, close } = await open({ look: 'plain' });
+  await p.evaluate(() => { const mk = (n, t, mc, cmc, o, x) => CARDS[n] = { n, t, mc, cmc, ci: [], pm: [], lg: 'legal', img: '', o, ...x };
+    mk('Forest', 'Basic Land — Forest', '', 0, '({T}: Add {G}.)', { pm: ['G'] }); mk('Mountain', 'Basic Land — Mountain', '', 0, '({T}: Add {R}.)', { pm: ['R'] });
+    mk('Boss', 'Legendary Creature — Goblin', '{R}{G}', 2, '', { ci: ['R', 'G'], pt: '3/3' }); mk('Red Bear', 'Creature — Bear', '{R}{R}', 2, '', { pt: '3/3' }); mk('Green Bear', 'Creature — Bear', '{G}{G}', 2, '', { pt: '3/3' });
+    mk('Rampant Growth', 'Sorcery', '{1}{G}', 2, 'Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.'); mk('Boseiju', 'Legendary Land', '', 0, '{T}: Add {G}.\nChannel — {1}{G}, Discard this card: Destroy target artifact.', { pm: ['G'] });
+    window.LL = [['Panorama', 'Land', '{T}: Add {C}.\\n{1}, {T}, Sacrifice this land: Search your library for a basic Forest, Mountain, or Plains card, put it onto the battlefield tapped, then shuffle.', .1], ['Taiga', 'Land — Mountain Forest', '({T}: Add {R} or {G}.)', 400], ['Cheap Dual', 'Land', '{T}: Add {R} or {G}.', 1], ['Mid Dual', 'Land', '{T}: Add {R} or {G}.', 6], ['Big Dual', 'Land', '{T}: Add {R} or {G}.', 60], ['Gruul Guildgate', 'Land — Gate', 'This land enters tapped.\n{T}: Add {R} or {G}.', .1], ['Slow Shores', 'Land', '{T}: Add {C}.\n{1}, {T}: Add one mana of any color.', .1], ['Surveil Dual', 'Land — Mountain Forest', '({T}: Add {R} or {G}.)\nThis land enters tapped.\nWhen this land enters, surveil 1.', 1]];
+    window.sf = async () => ({ data: LL.map(([n, t, o, u]) => ({ name: n, type_line: t, oracle_text: o, cmc: 0, color_identity: ['R', 'G'], produced_mana: ['R', 'G'], prices: { usd: String(u) }, legalities: { commander: 'legal' }, games: ['paper'] })), has_more: false });
+    const d = S.decks[0]; d.cmd = ['Boss']; d.cards = [['Forest', 18], ['Mountain', 17], ['Boseiju', 1], ['Red Bear', 27], ['Green Bear', 27], ['Rampant Growth', 9]].map(([n, q]) => ({ n, q, s: 'u' })); S.simD = d.id; location.hash = 'simulate'; route(); A.smBase() });
+  const run = async () => { await p.evaluate(() => A.smBaseGo()); await p.waitForSelector('.smbt', { timeout: 60000 }); return p.evaluate(() => { const R = UI.smB; return { tried: Object.keys(R.SC), inn: R.lv.map(x => x.inn), out: R.lv.flatMap(x => x.out), on: [R.now.on, R.lv[2].on], col: [R.now.col, R.lv[2].col], need: R.need, basics: R.lv.map(x => 35 - x.out.length), lock: R.lock, duds: R.duds, buy: R.lv.map(x => x.buy), og: OGD.length } }) };
+  const r = await run(); const has = (i, n) => r.inn[i].includes(n);
+  assert.deepStrictEqual([r.tried.includes('Gruul Guildgate'), r.tried.includes('Taiga'), r.tried.includes('Slow Shores'), r.tried.includes('Panorama'), r.duds, r.lock], [false, false, false, false, 1, ['Boseiju']]);
+  assert.deepStrictEqual([has(0, 'Cheap Dual'), has(0, 'Mid Dual'), has(0, 'Big Dual'), has(1, 'Big Dual'), has(2, 'Big Dual')], [true, false, false, false, true], JSON.stringify(r.inn));
+  assert.ok(r.out.every(n => /^(Forest|Mountain)$/.test(n)) && r.need > 0 && r.basics.every(b => b >= Math.min(r.need, 35)) && r.col[1] < r.col[0], JSON.stringify(r));
+  // swaps go in and come back out, and cards that care about Gates keep them
+  const u = await p.evaluate(() => { const o = {}, d = S.decks[0], n = total(d); hit = s => document.querySelector(s).click(); hit('[data-act=smBLv][data-i="2"]'); hit('[data-act=smBUse]'); o.in = [d.cards.some(c => c.n === 'Big Dual'), total(d) === n]; hit('#toast button'); const e = S.decks[0]; o.undo = [e.cards.some(c => c.n === 'Big Dual'), total(e) === n]; CARDS['Green Bear'].o = 'This creature gets +1/+1 for each Gate you control.'; o.care = [smLandCare(e)('Gruul Guildgate'), smLandCare(e)('Boseiju')]; CARDS['Green Bear'].o = ''; A.smBase(); hit('[data-act=smBOg]'); o.og = S.simOg; return o });
+  assert.deepStrictEqual(u, { in: [true, true], undo: [false, true], care: [true, false], og: true });
+  assert.ok((await run()).tried.includes('Taiga')); assert.deepStrictEqual(errs, []); await close();
+});
+
 check('tester: attacking, sizes, cheaper spells, X, split cards and clones', async () => {
   const { p, errs, close } = await open({ look: 'plain' }); await triggerCards(p);
   const r = await p.evaluate(async () => {
