@@ -1583,7 +1583,7 @@ check('Simulate: pick a pod, answer questions, copy it out and paste results in'
   // what the app read fills the gaps, the owner's answers come first, and Forge's "never cast" list is lifted for good cards
   writeFileSync(tmp + '/pod.txt', '=== Auto\nCommander: Bear\nFirst three turns: Sol Ring\nHold back: Engine B = I have enough mana\nApp: ramp: Sol Ring; Mind Stone\nApp: plays well here: Engine A // Back; Engine B\nApp: combos: One + Two | Three + Four\nApp: throws lands: Seismic Assault\nApp: paid for discards: Monument to Endurance\nCards:\n97 Forest\n1 Beast Within\n1 Engine B\n');
   execFileSync('python3', ['-B', dir + 'pod.py', tmp + '/pod.txt', tmp]);
-  assert.strictEqual(readFileSync(tmp + '/notes.txt', 'utf8').trim(), '[Auto]\nparts=One/Two\npitch=Seismic Assault\npayoffs=Monument to Endurance\nuse=Beast Within\ntutor=parts;Engine A;Engine B\nfirst=Sol Ring@turn<=4;Engine A\nhold=Engine B@mana>=7');
+  assert.strictEqual(readFileSync(tmp + '/notes.txt', 'utf8').trim(), '[Auto]\nparts=One/Two\nlike=Engine A\ncmdfirst=turn>=0\npitch=Seismic Assault\npayoffs=Monument to Endurance\nuse=Beast Within\ntutor=parts\nfirst=Sol Ring@turn<=4\nhold=Engine B@mana>=7');
   assert.deepStrictEqual(errs, []); await close();
 });
 
