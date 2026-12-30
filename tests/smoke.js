@@ -1684,6 +1684,36 @@ check('Simulate: card wordings in general, not just single cards', async () => {
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('Simulate: extra turns for artifacts, tokens that count as artifacts, changelings, transmute and X searches', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(() => { const o = {}, d = S.decks[0]; d.sections = [{ id: 'u', name: 'Unsorted' }]; const mk = (n, t, mc, tx, pt) => { CARDS[n] = { n, t, mc, cmc: (mc.match(/\{[^}]+\}/g) || []).reduce((a, x) => a + (+x.slice(1, -1) || (x === '{X}' ? 0 : 1)), 0), o: tx || '', ci: ['U'], pm: /Land/.test(t) ? ['U', 'B'] : [], img: '', p: 0, lg: 'legal', fx: [{ n, mc, t, o: tx || '', pt: pt || '' }] } };
+    mk('Isle', 'Land', '', '{T}: Add {U} or {B}.'); mk('Malcolm, Keen-Eyed Navigator', 'Legendary Creature — Siren Pirate', '{2}{U}', 'Flying\nWhenever one or more Pirates you control deal damage to your opponents, you create a Treasure token for each opponent dealt damage.\nPartner', '2/2');
+    mk('Francisco, Fowl Marauder', 'Legendary Creature — Bird Pirate', '{1}{B}', "Flying\nFrancisco can't block.\nWhenever one or more Pirates you control deal damage to a player, Francisco explores.\nPartner", '0/1');
+    mk('Shifter', 'Creature — Shapeshifter', '{U}', 'Changeling (This card is every creature type.)', '1/1'); mk('Bear', 'Creature — Bear', '{U}', '', '1/1'); mk('Time Sieve', 'Artifact', '{U}{B}', '{T}, Sacrifice five artifacts: Take an extra turn after this one.');
+    mk('Academy Manufactor', 'Artifact Creature — Assembly-Worker', '{3}', 'If you would create a Clue, Food, or Treasure token, instead create one of each.', '1/3'); mk('Worldwalker Helm', 'Artifact', '{2}{U}', 'If you would create one or more artifact tokens, instead create those tokens plus an additional Map token.');
+    mk('Shred Memory', 'Instant', '{1}{B}', 'Exile up to four target cards from a single graveyard.\nTransmute {1}{B}{B} ({1}{B}{B}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)');
+    mk('Whir of Invention', 'Instant', '{X}{U}{U}{U}', 'Improvise\nSearch your library for an artifact card with mana value X or less, put it onto the battlefield, then shuffle.'); mk('Dig', 'Sorcery', '{7}{U}', 'Delve\nDraw three cards.'); mk('Blank', 'Sorcery', '{9}{U}', '');
+    mk('Battle-Axe', 'Artifact — Equipment', '{1}', "Equipped creature gets +2/+0.\nWhenever equipped creature deals combat damage to a player, create a token that's a copy of this Equipment.\nEquip {2}"); mk('Haunted One', 'Legendary Enchantment — Background', '{2}{B}', 'Commander creatures you own have "Whenever this creature becomes tapped, it and other creatures you control that share a creature type with it each get +2/+0 and gain undying until end of turn."');
+    mk('Vault', 'Instant', '{U}{B}', 'Look at the top five cards of your library. As many times as you choose, you may pay 1 life, put those cards on the bottom of your library in any order, then look at the top five cards of your library. Then shuffle and put the last cards you looked at this way on top in any order.'); mk('Copy It', 'Sorcery', '{3}{U}', "Create a token that's a copy of target creature you control, except the token has flying and it isn't legendary."); mk('Read Up', 'Sorcery', '{U}', 'Investigate twice.');
+    const cmd2 = ['Malcolm, Keen-Eyed Navigator', 'Francisco, Fowl Marauder'];
+    const run = (L, cmd = cmd2, n = 300) => { d.cmd = cmd; const k = L.reduce((a, x) => a + x[1], 0); d.cards = [...L, ['Isle', 40], ['Blank', 58 - k]].map(([n, q]) => ({ n, q, s: 'u' })); const w = smWatch(d, n, 's'), pay = {}, c0 = w.cast; w.cast = (x, s, t, v) => { if (v != null) (pay[x] = pay[x] || new Set()).add(v); c0(x, s, t, v) }; w.to = n; const A = dmgSim(d, 0, w); A.pay = pay; return A }, P = L => ['Shifter', L];
+    // Time Sieve: extra turns start early, never without it, and more artifacts make them last until the deck wins
+    const a = run([P(16), ['Time Sieve', 20]]), none = run([P(16)]), m = run([P(16), ['Time Sieve', 10], ['Academy Manufactor', 10]]), h = run([P(16), ['Time Sieve', 10], ['Worldwalker Helm', 10]]), same = run([P(16), ['Time Sieve', 10]]), stay = A => { let k = 0, n = 0; for (let i = 0; i < A.n; i++) if (A.xt[i] <= 12) { n++; if (A.win[i] === A.xt[i]) k++ } return k / n };
+    o.xt = [smBy(a.xt, 6) > .5, smBy(none.xt, 12), stay(m) > stay(same) + .1, stay(h) > stay(same)]; o.whole = [...a.xt, ...a.win, ...a.cmd].every(Number.isInteger); o.turns = a.T[5].n === 300 || a.T[5].n + [...a.win].filter(t => t < 5).length === 300;
+    o.html = [/took an extra turn in/.test(smXtHtml(a)), smXtHtml(none)];
+    // changelings are Pirates, bears aren't
+    const f = dmgCard('Malcolm, Keen-Eyed Navigator').parts[0]; o.kin = [f.f(dmgCard('Shifter')), f.f(dmgCard('Bear')), dmgCard('Francisco, Fowl Marauder').parts[0].ea];
+    // searches: transmute, X and the top of the library find the one Time Sieve; the switch turns that off
+    const one = c => smBy(run([P(16), ['Time Sieve', 1], [c, 14]]).xt, 8), base = one('Blank'); o.find = ['Shred Memory', 'Whir of Invention', 'Vault'].map(c => one(c) > base + .15); S.simSeek = false; o.off = Math.abs(one('Shred Memory') - base) < .15; S.simSeek = true;
+    o.whir = Math.min(...run([P(16), ['Time Sieve', 1], ['Whir of Invention', 14]]).pay['Whir of Invention']) >= 3; o.dig = Math.min(...run([P(10), ['Dig', 20], ['Read Up', 20]]).pay.Dig) < 8;
+    o.miss = ['Malcolm, Keen-Eyed Navigator', 'Academy Manufactor', 'Worldwalker Helm', 'Time Sieve', 'Haunted One', 'Battle-Axe', 'Shred Memory', 'Dig', 'Read Up', 'Copy It'].filter(n => dmgCard(n).miss.length);
+    const win = c => smAvg(run([P(16), [c, 14]]).one), w0 = win('Blank'); o.hit = ['Haunted One', 'Battle-Axe', 'Copy It'].map(c => win(c) < w0); o.clue = dmgCard('Read Up').arts;
+    location.hash = 'simulate'; route(); return o });
+  assert.deepStrictEqual(r.xt, [true, 0, true, true]); assert.ok(r.whole, 'turns are whole numbers'); assert.ok(r.turns, 'each round counts once'); assert.deepStrictEqual(r.html, [true, '']); assert.deepStrictEqual(r.kin, [true, false, 1]);
+  assert.deepStrictEqual(r.find, [true, true, true]); assert.ok(r.off, 'the switch stops tutors from picking'); assert.ok(r.whir); assert.ok(r.dig, 'delve makes it cheaper'); assert.deepStrictEqual(r.miss, []); assert.deepStrictEqual(r.hit, [true, true, true]); assert.deepStrictEqual(r.clue, [{ t: 'clue', n: 2 }]);
+  assert.ok(await p.locator('[data-k=simSeek]').count(), 'the switch is in Run settings'); assert.deepStrictEqual(errs, []); await close();
+});
+
 check('tester: three-color tokens, bonuses that add up, and triggers that happen again', async () => {
   const { p, errs, close } = await open({ desk: true }); await testerCards(p);
   const r = await p.evaluate(async () => { const o = {}, w = ms => new Promise(res => setTimeout(res, ms)); const mk = (n, t, mc, tx, pt) => { CARDS[n] = { n, t, mc, cmc: 3, o: tx, ci: [], pm: [], img: '', p: 0, lg: 'legal', fx: [{ n, mc, t, o: tx, pt: pt || '' }] } };
@@ -2015,7 +2045,7 @@ check('Research fits the screen in every look, with six tabs', async () => {
 const [shard, shards] = (process.env.SHARD || '1/1').split('/').map(Number);
 (async () => {
   await start(); let failed = 0;
-  const mine = checks.filter((c, i) => i % shards === shard - 1);
+  const mine = checks.filter((c, i) => i % shards === shard - 1 && (!process.env.ONLY || c.name.includes(process.env.ONLY)));
   for (const c of mine) {
     try { await c.fn(); console.log('✓ ' + c.name); }
     catch (e) { failed++; console.log('✗ ' + c.name + '\n    ' + (e && e.message || e)); }
