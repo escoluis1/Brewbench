@@ -1,4 +1,4 @@
-"""Turns the text the app copies (Simulate, "Copy pod and answers") into Forge decks and the strategy notes its AI reads.
+"""Turns the text the app copies (Simulate, "Copy pod for Forge") into Forge decks and the strategy notes its AI reads.
 usage: python3 pod.py pod.txt outdir      writes one .dck per deck and notes.txt
 A deck marked "Instead of" is a changed list: it gets its own .dck and takes the other deck's seat in half of the games."""
 import os, re, sys
