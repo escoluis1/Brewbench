@@ -40,4 +40,6 @@ The app's quick games (Simulate, Pod) should win about as often as the same deck
 | D | 80 | Breed Lethality 42 / 43, Eternal Might 38 / 48, Blight Curse 14 / 5, Evasive Maneuvers 6 / 1 |
 | E | 80 | Blame Game 49 / 44, Family Matters 26 / 27, Faceless Menace 15 / 19, Buckle Up 10 / 9 |
 
+5.134.0 (discarding) moved none of these by more than luck. When you test your own list, empty `S.decks` first: the test page has a sample deck called "Desert slinger".
+
 Forge's numbers can be off by 6 to 11 points from luck alone. Pods A to C were used to find what quick games missed. D and E were played afterwards, as a fair test: 4 points off on average then. Evasive Maneuvers fell from 3 to 1 in 5.133.0 because Kazandu Tuskcaller stopped making its level 6 Elephants before it had levelled up, so the old number was luck from a misread card.

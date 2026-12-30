@@ -2077,6 +2077,46 @@ check('lists that add to a deck say where a card already is, and a Maybeboard ca
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('discarding: lands thrown for damage, connive, one choice a turn and cards put away', async () => {
+  const { p, errs, close } = await open({ look: 'plain' }); await testerCards(p);
+  const r = await p.evaluate(async () => {
+    const o = {}, w = ms => new Promise(res => setTimeout(res, ms)), mk = (n, t, mc, tx, pt, back) => { const f = [{ n, mc, t, o: tx, pt: pt || '' }, ...(back ? [back] : [])]; CARDS[n] = { n, t: back ? t + ' // ' + back.t : t, mc, o: f.map(x => x.o).join('\n'), pm: [], ci: [], lg: 'legal', img: '', cmc: 1, fx: f }; return n };
+    mk('Hill', 'Basic Land — Mountain', '', '({T}: Add {R}.)'); CARDS.Hill.pm = ['R'];
+    // Simulate: damage to each opponent by turn, with this as the commander of a deck of only lands
+    const run = n => { const d = { id: 'zz' + n, name: n, cmd: [n], sections: [{ id: 'x', name: 'X' }], cards: [{ n: 'Hill', q: 99, s: 'x' }], bracket: 3 }; return dmgSim(d, 8).med.slice(1, 9).map(x => Math.round(x)).join() };
+    o.assault = run(mk('Land Thrower', 'Legendary Enchantment', '{R}', 'Discard a land card: Land Thrower deals 2 damage to any target.'));
+    o.vortex = run(mk('Paid Thrower', 'Legendary Enchantment', '{R}', '{R}, Discard a land card: Paid Thrower deals 2 damage to any target.'));
+    o.pay = run(mk('Payoff', 'Legendary Enchantment', '{R}', 'Whenever you discard a card, Payoff deals 1 damage to each opponent.\nAt the beginning of your upkeep, discard a card.'));
+    o.loot = run(mk('Looter', 'Legendary Artifact', '{R}', 'Whenever you discard a card, each opponent loses 1 life.\n{1}, {T}: Draw a card, then discard a card.'));
+    // two discards a turn use two different choices, so it's 3 damage and not 6
+    o.mon = run(mk('Marker', 'Legendary Enchantment', '{R}', "At the beginning of your upkeep, discard two cards.\nWhenever you discard a card, choose one that hasn't been chosen this turn —\n• Draw a card.\n• Create a Treasure token.\n• Each opponent loses 3 life."));
+    // nothing was discarded, so there is nothing to change into a token
+    o.conv = run(mk('Changer', 'Legendary Artifact', '{R}', "Whenever you discard a card, you may exile that card from your graveyard.\n{T}: Put a card exiled with this artifact into its owner's graveyard. If it's a land card, create a Treasure token. If it's a nonland card, create a 2/2 black Rogue creature token."));
+    o.con = run(mk('Schemer', 'Legendary Creature — Human', '{R}', 'At the beginning of combat on your turn, target creature you control connives.\nWhenever you discard a card, each opponent loses 1 life.', '1/1'));
+    o.siege = run(mk('Invade Hill', 'Battle — Siege', '{R}', 'When this Siege enters, create two 3/3 red Ogre creature tokens.', '', { n: 'Hill Fire', mc: '', t: 'Enchantment', o: 'At the beginning of your upkeep, Hill Fire deals 4 damage to each opponent.', pt: '' }));
+    o.miss = ['Land Thrower', 'Paid Thrower', 'Payoff', 'Looter', 'Marker', 'Changer', 'Schemer', 'Invade Hill'].flatMap(n => dmgCard(n).miss);
+    // quick games: cards that stop life gain or turn it around
+    { const seat = n => ({ bf: n ? [{ n, y: dmgCard(n) }] : [], anti: !!n }), heal = n => { const t = podNew(2, 20); t.sit(0, seat('')); t.sit(1, seat(n)); t.start(() => .5, 0); t.heal(0, 5); return t.life.join() };
+      o.heal = [heal(''), heal(mk('No Gain', 'Enchantment', '{B}', "Players can't gain life.")), heal(mk('Bad Tea', 'Enchantment', '{B}', 'If an opponent would gain life, that player loses that much life instead.'))] }
+    // the tester
+    S.tPay = false; const clr = () => { wipe(); T.ex = []; T.q = []; TGC = null; T.lib = []; for (let i = 0; i < 20; i++) put('Hill', 'lib') }, act = (c, re) => { const a = tAbils(c).find(x => re.test(x.txt)); tRun(c, a.steps, { cost: a.cost }) }, names = z => T[z].map(x => x.n || x.token.n || 'token').join();
+    mk('Rock', 'Artifact', '{1}', ''); mk('Hand Swap', 'Battle — Siege', '{R}', 'When Hand Swap enters, exile all cards from your hand, then draw that many cards. Until the end of your next turn, you may play cards exiled this way.');
+    clr(); let c = put('Hand Swap', 'bf'); put('Rock', 'hand'); put('Rock', 'hand'); act(c, /exile all/); o.swap = [names('hand'), names('ex'), T.ex.map(x => x.until - T.turn).join()];
+    o.change = ['Hill', 'Rock'].map(n => { clr(); const b = put('Changer', 'bf'), x = put(n, 'ex', { xby: b.id }); put('Rock', 'ex'); act(b, /^Put a card exiled/); const l = tChoices(TRUN.steps[0]).length; tTake([x.id]); return [l, names('gy'), T.bf.length].join() });
+    mk('Sack', 'Artifact', '{1}', "{2}, {T}, Sacrifice this artifact: Return all cards exiled with this artifact to their owner's hand."); clr(); c = put('Sack', 'bf'); put('Hill', 'ex', { xby: c.id }); put('Rock', 'ex'); act(c, /^Return all/); o.sack = [names('hand'), names('ex')];
+    mk('Reform', 'Enchantment', '{R}', 'Each land card in your hand has cycling {R}.\nCycling {2}'); clr(); c = put('Reform', 'bf'); const h = put('Hill', 'hand'); o.cyc = [tAbils(h).filter(a => a.cyc).map(a => a.cost.mana.join() + a.txt).join(), tAbils(c).filter(a => a.cyc).map(a => a.txt).join()]; tMove(c.id, 'gy'); TGC = null; o.cyc.push(tAbils(h).filter(a => a.cyc).length);
+    mk('Boss', 'Creature — Villain', '{B}', 'At the beginning of combat on your turn, target Villain you control gains menace until end of turn. It connives.', '2/2'); clr(); c = put('Boss', 'bf'); const k = put('Rock', 'hand'); act(c, /connives/); while (TRUN) { const s = TRUN.steps[0]; tTake([s.from === 'hand' ? k.id : c.id]) } o.boss = [ctrOf(c)['+1/+1'], names('gy')];
+    clr(); c = put('Marker', 'bf'); o.free = []; for (let i = 0; i < 4; i++) { act(c, /choose one/); if (TRUN) { o.free.push([...document.querySelectorAll('#sheet [data-act=tMode]')].filter(b => !b.disabled).length); A.tMode({ dataset: { i } }) } else o.free.push(0) }
+    mk('Grinder', 'Artifact', '{R}', 'At the beginning of your end step, put a bore counter on Grinder. Then if there are three or more bore counters on it, remove those counters and transform it.', '', { n: 'Pit', mc: '', t: 'Land', o: '{T}: Add {R}.', pt: '' }); CARDS.Grinder.img2 = 'x'; clr(); c = put('Grinder', 'bf'); c.cs = { Bore: 1 }; o.grind = [0, 0].map(() => { act(c, /bore/); return [!!c.flip, c.cs.Bore || 0].join() });
+    mk('Shade', 'Enchantment', '{R}', 'Whenever you play a land or cast a spell from anywhere other than your hand, Shade deals 1 damage to each opponent.'); clr(); put('Shade', 'bf'); const a1 = put('Hill', 'hand'), a2 = put('Hill', 'ex', { until: T.turn }); tMove(a1.id, 'bf'); o.shade = [tFlush().length]; tMove(a2.id, 'bf'); o.shade.push(tFlush().length);
+    return o;
+  });
+  assert.strictEqual(r.assault, '3,3,3,4,4,4,5,5'); assert.strictEqual(r.vortex, '0,3,3,4,4,4,5,5'); assert.strictEqual(r.pay, '0,1,2,3,4,5,6,7'); assert.strictEqual(r.loot, '0,1,2,3,4,5,6,7'); assert.strictEqual(r.mon, '0,3,6,9,12,15,18,21'); assert.strictEqual(r.conv, '0,0,0,0,0,0,0,0'); assert.strictEqual(r.con, '1,2,4,5,6,8,9,10'); assert.strictEqual(r.siege, '0,0,6,12,18,24,29,33');
+  assert.deepStrictEqual(r.miss, []); assert.deepStrictEqual(r.heal, ['45,40', '40,40', '35,40']); assert.deepStrictEqual(r.swap, ['Hill,Hill', 'Rock,Rock', '1,1']); assert.deepStrictEqual(r.change, ['1,Hill,2', '1,Rock,2']); assert.deepStrictEqual(r.sack, ['Hill', 'Rock']); assert.deepStrictEqual(r.cyc, ['RDraw a card.', 'Draw a card.', 0]);
+  assert.deepStrictEqual(r.boss, [1, 'Rock']); assert.deepStrictEqual(r.free, [3, 2, 1, 0]); assert.deepStrictEqual(r.grind, ['false,2', 'true,0']); assert.deepStrictEqual(r.shade, [0, 1]);
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 check('no characters that iPhones turn into emoji', async () => {
   const s = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), bad = s.match(/[\u{1F000}-\u{1FFFF}]|[↔↕↖↗↘↙↩↪⌚⌛⏩-⏺▶◀☀-☃☎☑☔☕♠♣♥♦♻⚔⚙⚠⚡✂✅✈✉✏✔✖✨❄❌❤➕➖➡⬅⬆⬇⭐](?!\uFE0E)/gu) || [];
   assert.deepStrictEqual([...new Set(bad)], [], 'use a line icon (ico) instead');
