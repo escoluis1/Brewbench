@@ -6,6 +6,10 @@ import os, re, sys
 STOP = "Rest in Peace;Leyline of the Void;Grafdigger's Cage;Torpor Orb;Cursed Totem;Blood Moon;Authority of the Consuls;Blind Obedience;Ghostly Prison;Propaganda;Damping Sphere;Night of Souls' Betrayal"
 WAIT = {'My commander is out': 'commander|turn>=8', 'I have enough mana': 'mana>=7', 'I have enough creatures': 'creatures>=5', 'My setup is in play': 'setup|turn>=9', 'It can knock someone out': 'commander,spells>=4,turn>=5'}
 XKILL = {'Exsanguinate', 'Debt to the Deathless', 'Torment of Hailfire', 'Villainous Wealth', 'Crackle with Power', 'Comet Storm'}  # held by the AI until they take 8 or kill
+# Cards Forge tells its AI never to cast, that it plays sensibly when allowed. Tested in real games.
+USE = set("""Beast Within;Black Sun's Zenith;Conjurer's Closet;Copy Enchantment;Curse of the Swine;Darksteel Mutation;Diabolic Intent;Embercleave;Faithless Looting;
+Flicker of Fate;Gitaxian Probe;Kenrith's Transformation;Kiora's Follower;Magewright's Stone;Merchant Scroll;Mishra's Bauble;Mystic Confluence;Phyrexian Reclamation;Quirion Ranger;
+Slaughter the Strong;Springleaf Drum;Swan Song;Sylvan Library;Toxic Deluge;Vampiric Tutor;Viscera Seer""".replace('\n', '').split(';'))
 MULL = {'Not for this': 0, 'Once': 1, 'To six cards': 2, 'To five cards': 3}
 split = lambda s: [x.strip() for x in s.split(';') if x.strip()]
 front = lambda s: re.sub(r' // [^;@/\n]+', '', s)  # Forge calls a two-sided card by its front name, and so do the notes
@@ -22,13 +26,13 @@ def parse(text):
                 m = re.match(r'(\d+) (.+)', l)
                 if m: d['cards'].append((int(m[1]), m[2]))
             elif ': ' in l:
-                k, v = l.split(': ', 1); d['a'][k] = v
+                k, v = l.split(': ', 2)[-2:] if l.startswith('App: ') else l.split(': ', 1); d['a']['App: ' + k if l.startswith('App: ') else k] = v
         decks.append(d)
     return decks
 
 
 def notes(d, key):
-    a = d['a']; out = [f'[{key}]']; tutor = []; first = []; hold = []
+    a = d['a']; out = [f'[{key}]']; tutor = []; first = []; hold = []; app = lambda k: split(a.get('App: ' + k, ''))
     groups = [split(g.split(' = ', 1)[-1]) for g in a.get('Winning setup', '').split(' | ') if g]
     if groups:
         out.append('parts=' + '/'.join(';'.join(g) for g in groups))
@@ -46,6 +50,19 @@ def notes(d, key):
     tutor += [f'{c}@turn<=5' for c in split(a.get('Search early', ''))]
     if groups: tutor.append('parts')
     tutor += split(a.get('Search later', ''))
+    # what the app read in the deck fills in what the owner didn't answer
+    combos = [c.split(' + ') for c in a.get('App: combos', '').split(' | ') if c]
+    if not groups and combos: out.append('parts=' + '/'.join(combos[0])); tutor.append('parts')
+    mine = {x.split('@')[0] for x in first}
+    if not a.get('First three turns'): first += [f'{c}@turn<=4' for c in app('ramp') if c not in mine]
+    held = {h.rsplit(' = ', 1)[0] for h in split(a.get('Hold back', ''))}
+    like = [c for c in app('plays well here') if c not in mine and c not in held]
+    if like: out.append('like=' + ';'.join(like))  # a nudge only: put first, they kept the commander waiting and lost games
+    if not how and app('ramp'): out.append('cmdfirst=turn>=0')
+    if app('throws lands'): out += ['pitch=' + ';'.join(app('throws lands')), 'payoffs=' + ';'.join(app('paid for discards'))]
+    if app('small tokens'): out.append('tokens=' + ';'.join(app('small tokens')))
+    use = [c for _, c in d['cards'] if front(c) in USE]
+    if use: out.append('use=' + ';'.join(use))
     for h in split(a.get('Hold back', '')):
         c, w = h.rsplit(' = ', 1)
         if c in XKILL and w == 'It can knock someone out': out.append('holdx=8') if 'holdx=8' not in out else None
@@ -69,5 +86,5 @@ if __name__ == '__main__':
         with open(os.path.join(out, key + '.dck'), 'w') as f:
             f.write(f'[metadata]\nName={key}\n[Commander]\n' + ''.join(f'1 {front(c)}\n' for c in cmd) + '[Main]\n' + ''.join(f'{q} {front(c)}\n' for q, c in d['cards']))
         N += notes(d, key) + ['']
-        print(key, '|', ' + '.join(cmd), '|', sum(q for q, _ in d['cards']) + len(cmd), 'cards |', len(d['a']) - 1, 'answers' + (f' | plays instead of {of} in half of the games' if of else ''))
+        print(key, '|', ' + '.join(cmd), '|', sum(q for q, _ in d['cards']) + len(cmd), 'cards |', sum(not k.startswith('App: ') for k in d['a']) - 1, 'answers' + (f' | plays instead of {of} in half of the games' if of else ''))
     open(os.path.join(out, 'notes.txt'), 'w').write('\n'.join(N))

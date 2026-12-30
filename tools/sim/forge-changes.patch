@@ -204,10 +204,10 @@ index 4808c582..ed94c23d 100644
                  if (source.hasSVar("AIPriorityModifier")) {
 diff --git a/forge-ai/src/main/java/forge/ai/DeckNotes.java b/forge-ai/src/main/java/forge/ai/DeckNotes.java
 new file mode 100644
-index 00000000..f3a05f45
+index 00000000..47cf7c67
 --- /dev/null
 +++ b/forge-ai/src/main/java/forge/ai/DeckNotes.java
-@@ -0,0 +1,400 @@
+@@ -0,0 +1,402 @@
 +package forge.ai;
 +
 +import java.nio.file.Files;
@@ -233,6 +233,7 @@ index 00000000..f3a05f45
 + *   tutor=A@cond;B;type:Desert   what searches take, first match wins (cards already in hand or in play are skipped)
 + *   hold=A@cond;B@cond    these cards are cast only while the condition is true
 + *   first=A@cond;B        these cards are cast before others
++ *   like=A;B              these cards go before others of about the same cost, but not before the commander or a much bigger spell
 + *   use=A;B               cards the engine marks as unusable for its AI, that it may cast anyway
 + *   keep=N:A;B;C          mulligans up to N times for one of these cards (hands need 2 to 5 lands)
 + *   setup=A;B             cards that count as "setup" in conditions
@@ -519,7 +520,8 @@ index 00000000..f3a05f45
 +        if (!sa.isSpell()) { return 0; }
 +        if (c.isCommander() && c.isInZone(ZoneType.Command)) { return get("cmdfirst", ai) != null && test(get("cmdfirst", ai), ai) ? 40 : 0; }
 +        if (missing(ai).stream().anyMatch(g -> g.contains(c.getName()))) { return 35; }
-+        return Boolean.TRUE.equals(listed("first", ai, c.getName(), c)) ? 30 : 0;
++        if (Boolean.TRUE.equals(listed("first", ai, c.getName(), c))) { return 30; }
++        return Boolean.TRUE.equals(listed("like", ai, c.getName())) ? 2 : 0;
 +    }
 +
 +    /** the card a search should take, or null for no opinion */
@@ -644,10 +646,20 @@ index b74e748f..50dc4fae 100644
          for (int i = 0; i < cardsToReturn; i++) {
              remaining.removeAll(toReturn);
 diff --git a/forge-ai/src/main/java/forge/ai/ability/ChangeZoneAi.java b/forge-ai/src/main/java/forge/ai/ability/ChangeZoneAi.java
-index cdd843ca..38fb3dcb 100644
+index cdd843ca..f3b930a9 100644
 --- a/forge-ai/src/main/java/forge/ai/ability/ChangeZoneAi.java
 +++ b/forge-ai/src/main/java/forge/ai/ability/ChangeZoneAi.java
-@@ -2130,6 +2130,13 @@ public class ChangeZoneAi extends SpellAbilityAi {
+@@ -1496,6 +1496,9 @@ public class ChangeZoneAi extends SpellAbilityAi {
+                 && sa.getXManaCostPaid() != null && sa.getXManaCostPaid() > list.size()) {
+             sa.setXManaCostPaid(list.size());
+         }
++        if (!mandatory && list.isEmpty() && "X".equals(sa.getTargetRestrictions().getMinTargets())) {
++            return false; // X=0 is a spell cast at nothing (Curse of the Swine)
++        }
+ 
+         if (!mandatory && list.size() < sa.getMinTargets()) {
+             return false;
+@@ -2130,6 +2133,13 @@ public class ChangeZoneAi extends SpellAbilityAi {
          if (destination == null) {
              return fetchList.isEmpty() ? null : ComputerUtilCard.getBestAI(fetchList);
          }
@@ -696,6 +708,54 @@ index 6a2492e4..31c4be9b 100644
          if (amount <= 0) {
              amount = sacrificedAmount(ai, sa, amountStr);
          }
+diff --git a/forge-ai/src/main/java/forge/ai/ability/PumpAllAi.java b/forge-ai/src/main/java/forge/ai/ability/PumpAllAi.java
+index 1aa17ca7..75456db8 100644
+--- a/forge-ai/src/main/java/forge/ai/ability/PumpAllAi.java
++++ b/forge-ai/src/main/java/forge/ai/ability/PumpAllAi.java
+@@ -82,6 +82,15 @@ public class PumpAllAi extends PumpAiBase {
+             }
+         }
+ 
++        if (abCost != null && sa.getParamOrDefault("NumDef", "").startsWith("-") && "Count$xPaid".equals(sa.getSVar("X")) && abCost.hasSpecificCostType(forge.game.cost.CostPayLife.class)) {
++            final int x = lifeForWipe(ai, sa); // Toxic Deluge: how much life is this table worth?
++            if (x < 1) {
++                return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
++            }
++            sa.setXManaCostPaid(x);
++            return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
++        }
++
+         final int power = AbilityUtils.calculateAmount(source, sa.getParam("NumAtt"), sa);
+         final int defense = AbilityUtils.calculateAmount(source, sa.getParam("NumDef"), sa);
+         final List<String> keywords = sa.hasParam("KW") ? Arrays.asList(sa.getParam("KW").split(" & ")) : new ArrayList<>();
+@@ -164,6 +173,27 @@ public class PumpAllAi extends PumpAiBase {
+         return result ? new AiAbilityDecision(100, AiPlayDecision.WillPlay) : new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+     }
+ 
++    /** The X that kills the most of the others' creatures for the least of our own and our life, or 0 when it isn't worth a card. */
++    private static int lifeForWipe(final Player ai, final SpellAbility sa) {
++        final String valid = sa.getParamOrDefault("ValidCards", "Creature");
++        final CardCollection all = CardLists.getValidCards(ai.getGame().getCardsIn(ZoneType.Battlefield), valid, ai, sa.getHostCard(), sa);
++        int best = 0;
++        int most = 350; // about two good creatures more than we lose
++        for (int x = 1; x <= Math.min(12, ai.getLife() - 6); x++) {
++            int net = -x * (ai.getLife() < 20 ? 25 : 12);
++            for (final Card c : all) {
++                if (c.getNetToughness() <= x) {
++                    net += c.getController().isOpponentOf(ai) ? ComputerUtilCard.evaluateCreature(c) : -ComputerUtilCard.evaluateCreature(c) * 3 / 2;
++                }
++            }
++            if (net > most) {
++                most = net;
++                best = x;
++            }
++        }
++        return best;
++    }
++
+     /** One creature of the AI as an attacker of the pumped army. */
+     private static final class Attacker {
+         final Card original;
 diff --git a/forge-ai/src/main/java/forge/ai/ability/RepeatAi.java b/forge-ai/src/main/java/forge/ai/ability/RepeatAi.java
 index 4d3943b0..a24dd28d 100644
 --- a/forge-ai/src/main/java/forge/ai/ability/RepeatAi.java

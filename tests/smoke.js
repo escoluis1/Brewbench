@@ -1556,6 +1556,10 @@ check('Simulate: pick a pod, answer questions, copy it out and paste results in'
     o.count = document.querySelector('main [data-id=mf] .muted').textContent; hit('[data-act=smCopy]'); const mine = copied.split('=== ')[1]; o.text = [/^Desert slinger\nCommander: Muad'Dib, Prophet Foretold\n/.test(mine), /Winning setup: Payoffs = Firebrand Archer; Lotus Cobra \| Group 2 = Cultivate\n/.test(mine), /Mulligan: Not for this\n/.test(mine), /Hold back: Lightning Bolt = It can knock someone out\n/.test(mine), /Easy to get wrong: Scry first\n/.test(mine), /\n8 Island\n/.test(mine), copied.split('=== ').length];
     // the message says how to play the games with our changed Forge, and the screen says it's Forge
     window.podText = copied; o.forge = [/Full games with Forge/.test(document.querySelector('.smfg').textContent), /from Forge/.test(document.querySelector('main .empty').textContent)];
+    // what the app reads by itself goes along for the AI, unless it's switched off
+    { const mk = (n, t, mc, x) => { CARDS[n] = { n, t, mc, cmc: 2, o: x, ci: [], pm: [], img: '', p: 0 } }; mk('Test Mox', 'Artifact', '{2}', '{T}: Add {G}.'); CARDS['Test Mox'].pm = ['G']; mk('Test Engine', 'Enchantment', '{2}', 'Landfall — Whenever a land you control enters, Test Engine deals 1 damage to each opponent.'); mk('Test Blank', 'Enchantment', '{2}', '');
+      const keep = S.decks[0].cards; S.decks[0].cards = [...keep, ...['Test Mox', 'Test Engine', 'Test Blank'].map(n => ({ n, q: 1, s: 'u' }))]; const line = k => (smText().split('=== ')[1].match(new RegExp('^App: ' + k + ': (.*)$', 'm')) || ['', ''])[1];
+      o.auto = [/Test Mox/.test(line('ramp')), /Test Engine/.test(line('plays well here')), /Test Blank/.test(line('ramp') + line('plays well here'))]; const sw = () => hit('main [data-act=smOpt][data-k=simNotes]'); sw(); o.auto.push(S.simNotes, /^App:/m.test(smText())); sw(); o.auto.push(/^App:/m.test(smText())); S.decks[0].cards = keep }
     // a card that leaves the deck stops counting
     S.decks[0].cards = S.decks[0].cards.filter(c => c.n !== 'Cultivate'); o.gone = !/Group 2/.test(smText());
     // results: a broken code changes nothing, a good one is cleaned up, added once, and only fills in unanswered decks
@@ -1564,7 +1568,7 @@ check('Simulate: pick a pod, answer questions, copy it out and paste results in'
     paste('here you go ' + code + ' thanks'); paste(code); o.res = [S.simRes.length, S.simRes[0].decks.map(x => x.n + x.w).join(), S.decks[0].simA.note, d2.simA.cmd, d2.simA.keep.join(), d2.simA.hold[0].w, document.querySelectorAll('main img, main .smrow b b').length];
     [...document.querySelectorAll('.smrow')][1].click(); o.why = [/10%/.test(sh().innerText), /Hard for the AI/.test(sh().innerText), /9 of 200/.test(sh().innerText), sh().querySelectorAll('li').length, sh().querySelectorAll('.body img').length]; closeSheet();
     hit('[data-act=smDelAsk]'); o.del = [S.simRes.length]; hit('#sheet [data-act=smDel]'); o.del.push(S.simRes.length); return o });
-  assert.deepStrictEqual(r, { tabs: ['Decks', 'Research', 'Simulate', 'Collection', 'Play', 'Setup'], pkg: ['Packages', 'Decks'], empty: true, pod: 'mf,d2', find: 'Opt', noBasics: true, count: '6 of 9 questions answered · 26 of 100 cards', text: [true, true, true, true, true, true, 3], forge: [true, true], gone: true, bad: [true, 0],
+  assert.deepStrictEqual(r, { tabs: ['Decks', 'Research', 'Simulate', 'Collection', 'Play', 'Setup'], pkg: ['Packages', 'Decks'], empty: true, pod: 'mf,d2', find: 'Opt', noBasics: true, count: '6 of 9 questions answered · 26 of 100 cards', text: [true, true, true, true, true, true, 3], forge: [true, true], auto: [true, true, false, false, false, true], gone: true, bad: [true, 0],
     res: [1, 'High200,Low <b>20', 'Scry\nfirst', 'asap', 'Arcane Signet', 'cmd', 0], why: [true, true, true, 2, 0], del: [1, 0] });
   const txt = await p.evaluate(() => podText), dir = __dirname + '/../tools/sim/', readme = require('fs').readFileSync(dir + 'README.md', 'utf8'), head = txt.split('\n=== ')[0];
   assert.ok(head.includes(readme.match(/check out `(\w{40})`/)[1]), 'the message and tools/sim/README.md name the same Forge commit');
@@ -1576,6 +1580,10 @@ check('Simulate: pick a pod, answer questions, copy it out and paste results in'
   execFileSync('python3', ['-B', dir + 'pod.py', tmp + '/pod.txt', tmp]);
   assert.strictEqual(readFileSync(tmp + '/notes.txt', 'utf8').trim(), '[Lateone]\nparts=Norman Osborn;Opt/Shock\nsetup=Norman Osborn;Opt;Shock\nkeep=1:Sol Ring\ntutor=parts\nhold=The Ur-Dragon@turn>=7;Fell the Profane@mana>=7');
   assert.ok(/^98 Forest\n1 Fell the Profane$/m.test(readFileSync(tmp + '/Lateone.dck', 'utf8')), 'Forge only knows two-sided cards by their front name');
+  // what the app read fills the gaps, the owner's answers come first, and Forge's "never cast" list is lifted for good cards
+  writeFileSync(tmp + '/pod.txt', '=== Auto\nCommander: Bear\nFirst three turns: Sol Ring\nHold back: Engine B = I have enough mana\nApp: ramp: Sol Ring; Mind Stone\nApp: plays well here: Engine A // Back; Engine B\nApp: combos: One + Two | Three + Four\nApp: throws lands: Seismic Assault\nApp: paid for discards: Monument to Endurance\nCards:\n97 Forest\n1 Beast Within\n1 Engine B\n');
+  execFileSync('python3', ['-B', dir + 'pod.py', tmp + '/pod.txt', tmp]);
+  assert.strictEqual(readFileSync(tmp + '/notes.txt', 'utf8').trim(), '[Auto]\nparts=One/Two\npitch=Seismic Assault\npayoffs=Monument to Endurance\nuse=Beast Within\ntutor=parts;Engine A;Engine B\nfirst=Sol Ring@turn<=4;Engine A\nhold=Engine B@mana>=7');
   assert.deepStrictEqual(errs, []); await close();
 });
 

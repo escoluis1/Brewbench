@@ -16,9 +16,16 @@ What the patch adds, besides the notes explained at the top of `DeckNotes.java` 
 - `parts=A;B/C;D`: the groups of the winning setup. `parts` in `tutor` searches for one that's missing.
 - `makers`, `payoffs`, `stoppers`: other cards that make the deck work, cards that get paid by it, and opponents' cards that are in the way. They're used in the conditions `maker`, `nomaker`, `payoff` and `stopped`.
 - `holdab=A@cond`: like `hold`, for a card's ability.
+- Toxic Deluge pays the life that kills the most of the others' creatures for the least of the deck's own, and Curse of the Swine isn't cast at nothing.
 - `outlets`, `recycle`, `spend`, `mass`, `fillyard`: for decks that are paid when lands enter. Lands are sacrificed and played again, or fetched and returned many at a time.
 - `tokens`: cards that turn small tokens into cards or mana (Skullclamp, Baylen).
 - `pitch=A;B`: for decks that are paid for discarding lands (Doctor Doom). Once the commander or one of the `payoffs` is out, spare lands are thrown at someone with these cards (Seismic Assault, Molten Vortex, Land's Edge), cycled, or go first in any other discard. The first land is kept until five are in play.
+
+## Notes nobody had to write
+
+Lines that start with `App:` are what the app read in a deck by itself (`smAuto` in `index.html`, off with "Add what the app sees"). `pod.py` uses them where the owner left a question empty: `ramp` goes first in the first four turns, `plays well here` (the cards that do more the more the deck plays its own cards) goes before other spells and is what tutors look for, the first of the `combos` becomes `parts`, and `throws lands`, `paid for discards` and `small tokens` become `pitch`, `payoffs` and `tokens`.
+
+Forge tells its AI never to cast about 2,400 cards, because it plays some of them badly. `USE` in `pod.py` lists the ones it plays well when `use` allows them, found by letting it play 70 popular ones for 20 games and reading what it did. Left out because it wastes them: Dark Deal and Winds of Change (it throws away a full hand), Rakdos Charm (always the same mode), Past in Flames, Krark-Clan Ironworks, Scroll Rack and Goblin Bombardment (cast, then hardly used).
 
 The copied text starts with a question:
 

@@ -9486,7 +9486,7 @@ function smPodHtml(){const pod=smPod();const N=S.simN||200;const res=S.simRes||[
    ${SMJ&&SMJ.pod?smProg('Playing '+SMJ.n.toLocaleString()+' games…')+'<button data-act="smStop">Stop</button>':`<button class="pri" data-act="pqGo">${ico('play')}Play quick games</button>`}
    <details class="how"><summary>How quick games work</summary><ul class="smul small"><li>Your real lists are shuffled, and every deck plays its lands, mana, colors, creatures and card draw, following your answers.</li><li>Everyone attacks where it does the most, blocks when it's a good trade, and saves removal, counterspells and board wipes for what matters.</li><li>There are no deals or bluffs, and discard, graveyard hate and cards the app can't read do nothing. Forge plays those.</li><li>On 20 ready-made decks, each deck's win rate was about 6 to 7 points away from Forge's on average, and 22 at most. Decks built around combos or unusual cards can be further off.</li></ul></details></section>`:''}
    <section class="secbox smbox smfg"><h3>Full games with Forge</h3><p class="small" style="margin:0">Forge is a free Magic program that plays all the decks by the full rules. It can't run on a phone, so Claude runs it for you.</p><ol class="smul small"><li>Copy your pod.</li><li>Paste it into your chat with Claude.</li><li>When the games are done, paste the results code back here. 200 games take about 40 minutes.</li></ol>
-   ${pod.length?`<div class="row wrapf"><span class="small grow">Games to play</span><span class="chips">${[100,200,400].map(v=>`<button class="chip ${N===v?'on':''}" aria-pressed="${N===v}" data-act="smN" data-v="${v}">${v}</button>`).join('')}</span></div><button data-act="smCopy">${ico('copy')}Copy pod for Forge</button>`:''}<details class="how"><summary>What's in the message</summary><ul class="smul small"><li>Your decks, your answers and what you want to know.</li><li>Where to get our version of Forge, with the changes that make its AI follow your answers, and how to run it.</li><li>What we've learned about what Forge plays well and badly.</li></ul></details></section>
+   ${pod.length?`<div class="row wrapf"><span class="small grow">Games to play</span><span class="chips">${[100,200,400].map(v=>`<button class="chip ${N===v?'on':''}" aria-pressed="${N===v}" data-act="smN" data-v="${v}">${v}</button>`).join('')}</span></div><div class="list">${smSw('simNotes','Add what the app sees','For questions you left empty: your ramp, the cards that do the most in the deck, combos and more. The AI plays by it. Your answers come first.')}</div><button data-act="smCopy">${ico('copy')}Copy pod for Forge</button>`:''}<details class="how"><summary>What's in the message</summary><ul class="smul small"><li>Your decks, your answers and what you want to know.</li><li>Where to get our version of Forge, with the changes that make its AI follow your answers, and how to run it.</li><li>What we've learned about what Forge plays well and badly.</li></ul></details></section>
    <h2>Results</h2>
    ${res.length?res.map(smResHtml).join(''):'<div class="empty">No results yet. Play quick games above, or paste a results code from Forge with <b>Paste results</b>.</div>'}`}
 const smPct=(w,n)=>n?Math.round(100*w/n):0;
@@ -9547,14 +9547,14 @@ Play them with Forge, a free Magic program that follows the full rules (https://
 
 Everything is in https://github.com/escoluis1/Brewbench/tree/main/tools/sim and README.md there has the details:
 - forge-changes.patch: our changes to Forge's AI. They fit Forge commit adde6b7fc9d842add3fe0cfb99856257df3e618d.
-- pod.py: turns this message into decks and notes.txt, the strategy notes the AI reads.
+- pod.py: turns this message into decks and notes.txt, the strategy notes the AI reads. Lines that start with "App:" are what the app read in a deck by itself. pod.py uses them where the owner didn't answer, and also allows good cards that Forge normally tells its AI never to cast (use=).
 - run.sh: plays the games. why.py and lost.py: work out why each deck won and lost.
 - notes-example.txt: finished notes for Liesa, Hazezon, Longshot, The Ur-Dragon and Doctor Doom. Start from those if one of them is below.
 
 Steps:
 1. Clone Forge, check out that commit, run git apply on forge-changes.patch and build it (needs Java 17+, Maven and xvfb).
 2. Save this whole message as pod.txt and run: python3 pod.py pod.txt pod
-3. Improve pod/notes.txt by hand. "Easy to get wrong" and "What stops it" aren't read by the AI, so turn them into notes.
+3. Improve pod/notes.txt by hand, also what came from the App: lines. "Easy to get wrong" and "What stops it" aren't read by the AI, so turn them into notes.
 4. Play the games with run.sh, two runs at a time with different seeds. 200 games take about 40 minutes.
 5. Run why.py and lost.py on the logs, and read a few games yourself.
 6. Send back a results code.
@@ -9581,6 +9581,12 @@ The results code is one line of JSON. Use the deck names exactly as written belo
 For a changed list, also give both lists "g" (games each one played), and the changed one "of" (the deck it replaces).
 
 THE DECKS`;
+/* what the app reads in a deck by itself, for the strategy notes Forge's AI gets: cheap ramp, the cards that do more the more this deck plays its own cards, combos, and cards for decks that discard lands.
+   pod.py only uses it where the owner didn't answer */
+function smAuto(d){const l=[...new Set(main(d).map(c=>c.n))].filter(n=>!d.cmd.includes(n)&&!/Land/.test(frontOf(card(n).t||''))),Y=[...d.cmd,...main(d).flatMap(c=>c.n)].map(dmgCard).filter(y=>!y.land),o={ramp:[],eng:[],combo:[],throws:[],disc:[],clamp:[]};
+  const syn=y=>y.parts.reduce((a,q)=>{if(/^(?:trx|tokx|ctrx|amp|mdb|free)$/.test(q.k))return a+2;if(q.k==='anth')return a+1.5;if(q.k!=='trig')return a;if(/^(?:land|draw|upk|end|cbt|ocast)$/.test(q.on))return a+2;if(!q.f||!/^(?:etb|die|gone|atk|cast|cd|sac|ctrp)$/.test(q.on))return a;let k=0;for(const z of Y)try{if((q.on==='cast'||!z.spell)&&q.f(z,{n:1}))k++}catch(e){}return a+Math.min(1,k/22)*3},0);
+  const L=[];for(const n of l){const y=dmgCard(n),v=mvNum(n);if(isRampC(n)&&v<=3){o.ramp.push(n);continue}if(y.parts.some(q=>q.k==='do'&&q.land&&(q.e||q.tok)))o.throws.push(n);if(y.parts.some(q=>q.k==='trig'&&/^discs?$/.test(q.on)))o.disc.push(n);if(frontOf(n)==='Skullclamp')o.clamp.push(n);if(y.spell||v>6)continue;const w=syn(y);if(w>=1.5)L.push([n,w-v*.15])}
+  o.eng=L.sort((a,b)=>b[1]-a[1]).slice(0,12).map(x=>x[0]);const perm=n=>!/Instant|Sorcery/.test(frontOf(card(n).t||''));o.combo=(combosIn(d)||[]).filter(c=>c.cards.length===2&&c.cards.every(n=>perm(n))).slice(0,3).map(c=>c.cards);return o}
 /* what gets copied: plain text, so it can be read and checked before it's sent */
 function smText(){const q=S.simQ||'who',ab=q==='ab'?smAb():null;const pod=[...smPod().map(smDeck),...(ab?[ab.d]:[])];const j=l=>l.map(n=>n).join('; ');
   return['Bolt the Bird pod: '+(S.simN||200)+' games','Question: '+(ab?'Does '+ab.d.name+' win more than '+ab.of+'? Play half the games with each, against the same other decks.':q==='fair'?'Is this table fair? Say what to change so every deck wins its share.':'Who wins, and why?'),'Play these decks against each other with Forge, using the answers below, and send back a results code.','',SM_FORGE,'',...pod.flatMap(d=>{const a=smAns(d);const L=k=>smPicked(d,k);const out=['=== '+d.name,'Commander: '+j(d.cmd)];if(ab&&d===ab.d)out.push('Instead of: '+ab.of);if(d.bracket)out.push('Bracket: '+d.bracket);
@@ -9589,6 +9595,7 @@ function smText(){const q=S.simQ||'who',ab=q==='ab'?smAb():null;const pod=[...sm
     say('Cast commander',(SM_CMD.find(x=>x[0]===a.cmd)||[])[1]);say('Opening hand needs',j(L('keep')));if(L('keep').length)say('Mulligan',(SM_MULL.find(x=>x[0]===a.mull)||[])[1]);
     say('First three turns',j(L('first')));say('Search early',j(L('seek.early')));say('Search later',j(L('seek.late')));say('Search when stopped',j(L('seek.stuck')));
     say('Hold back',(a.hold||[]).filter(h=>inDeck(d,h.n)).map(h=>h.n+' = '+(SM_WAIT.find(x=>x[0]===h.w)||SM_WAIT[0])[1]).join('; '));say('What else can win',j(L('alt')));say('Usually wins on turn',a.turn);say('What stops it',a.stops);say('Easy to get wrong',a.note);
+    if(S.simNotes!==false){const u=smAuto(d);say('App: ramp',j(u.ramp));say('App: plays well here',j(u.eng));say('App: combos',u.combo.map(c=>c.join(' + ')).join(' | '));if(u.throws.length&&u.disc.length>1){say('App: throws lands',j(u.throws));say('App: paid for discards',j(u.disc))}say('App: small tokens',j(u.clamp))}
     out.push('Cards:',...main(d).map(c=>c.q+' '+c.n),'');return out})].join('\n')}
 /* a results code is JSON; everything in it is checked and cut to size before it's kept */
 function smRead(txt){const i=txt.indexOf('{'),k=txt.lastIndexOf('}');if(i<0||k<i)return null;let j;try{j=JSON.parse(txt.slice(i,k+1))}catch(e){return null}
