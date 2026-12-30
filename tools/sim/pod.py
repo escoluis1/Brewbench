@@ -67,7 +67,7 @@ if __name__ == '__main__':
         used.add(key.lower()); of = d['a'].pop('Instead of', '')
         cmd = split(d['a'].get('Commander', ''))
         with open(os.path.join(out, key + '.dck'), 'w') as f:
-            f.write(f'[metadata]\nName={key}\n[Commander]\n' + ''.join(f'1 {c}\n' for c in cmd) + '[Main]\n' + ''.join(f'{q} {c}\n' for q, c in d['cards']))
+            f.write(f'[metadata]\nName={key}\n[Commander]\n' + ''.join(f'1 {front(c)}\n' for c in cmd) + '[Main]\n' + ''.join(f'{q} {front(c)}\n' for q, c in d['cards']))
         N += notes(d, key) + ['']
         print(key, '|', ' + '.join(cmd), '|', sum(q for q, _ in d['cards']) + len(cmd), 'cards |', len(d['a']) - 1, 'answers' + (f' | plays instead of {of} in half of the games' if of else ''))
     open(os.path.join(out, 'notes.txt'), 'w').write('\n'.join(N))

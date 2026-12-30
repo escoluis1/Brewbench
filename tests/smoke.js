@@ -1514,7 +1514,7 @@ check('Simulate: pick a pod, answer questions, copy it out and paste results in'
     hit('#sheet [data-k=cmd][data-v=ready]'); hit('#sheet [data-k=mull][data-v="0"]'); type('[data-sm=turn]', '7'); type('[data-sm=note]', 'Scry\nfirst'); hit('#sheet [data-act=smPick][data-k=alt]'); type('#smF', 'opt'); o.find = [...sh().querySelectorAll('.smp')].filter(b => !b.hidden).map(b => b.dataset.n).join(); o.noBasics = !sh().querySelector('[data-n=Island]'); hit('#sheet [data-act=smBack]'); hit('#sheet [data-act=smDone]');
     o.count = document.querySelector('main [data-id=mf] .muted').textContent; hit('[data-act=smCopy]'); const mine = copied.split('=== ')[1]; o.text = [/^Desert slinger\nCommander: Muad'Dib, Prophet Foretold\n/.test(mine), /Winning setup: Payoffs = Firebrand Archer; Lotus Cobra \| Group 2 = Cultivate\n/.test(mine), /Mulligan: Not for this\n/.test(mine), /Hold back: Lightning Bolt = It can knock someone out\n/.test(mine), /Easy to get wrong: Scry first\n/.test(mine), /\n8 Island\n/.test(mine), copied.split('=== ').length];
     // the message says how to play the games with our changed Forge, and the screen says it's Forge
-    window.podText = copied; o.forge = [/Played with Forge/.test(document.querySelector('.smfg').textContent), /Results from Forge/.test(document.querySelector('main').textContent)];
+    window.podText = copied; o.forge = [/Full games with Forge/.test(document.querySelector('.smfg').textContent), /from Forge/.test(document.querySelector('main .empty').textContent)];
     // a card that leaves the deck stops counting
     S.decks[0].cards = S.decks[0].cards.filter(c => c.n !== 'Cultivate'); o.gone = !/Group 2/.test(smText());
     // results: a broken code changes nothing, a good one is cleaned up, added once, and only fills in unanswered decks
@@ -1531,9 +1531,37 @@ check('Simulate: pick a pod, answer questions, copy it out and paste results in'
   assert.ok(/tools\/sim/.test(head) && /within about 7 points/.test(head) && /"btb":"sim"/.test(head) && !/^=== /m.test(head));
   assert.ok(/pitch=/.test(head) && /`pitch=A;B`/.test(readme) && readFileSync(dir + 'forge-changes.patch', 'utf8').includes('pitchStep'), 'discarding lands is explained and in the patch');
   // pod.py: front names for two-sided cards, "Late, to finish" holds the commander, and opening hands count without a mulligan answer
-  const tmp = mkdtempSync(tmpdir() + '/pod-'); writeFileSync(tmp + '/pod.txt', '=== Late one\nCommander: The Ur-Dragon\nWinning setup: Group 1 = Norman Osborn // Green Goblin; Opt | Group 2 = Shock\nCast commander: Late, to finish\nOpening hand needs: Sol Ring\nHold back: Fell the Profane // Fell Mire = I have enough mana\nCards:\n99 Forest\n');
+  const tmp = mkdtempSync(tmpdir() + '/pod-'); writeFileSync(tmp + '/pod.txt', '=== Late one\nCommander: The Ur-Dragon\nWinning setup: Group 1 = Norman Osborn // Green Goblin; Opt | Group 2 = Shock\nCast commander: Late, to finish\nOpening hand needs: Sol Ring\nHold back: Fell the Profane // Fell Mire = I have enough mana\nCards:\n98 Forest\n1 Fell the Profane // Fell Mire\n');
   execFileSync('python3', ['-B', dir + 'pod.py', tmp + '/pod.txt', tmp]);
   assert.strictEqual(readFileSync(tmp + '/notes.txt', 'utf8').trim(), '[Lateone]\nparts=Norman Osborn;Opt/Shock\nsetup=Norman Osborn;Opt;Shock\nkeep=1:Sol Ring\ntutor=parts\nhold=The Ur-Dragon@turn>=7;Fell the Profane@mana>=7');
+  assert.ok(/^98 Forest\n1 Fell the Profane$/m.test(readFileSync(tmp + '/Lateone.dck', 'utf8')), 'Forge only knows two-sided cards by their front name');
+  assert.deepStrictEqual(errs, []); await close();
+});
+
+check('Quick games: decks play each other on this device', async () => {
+  const { p, errs, close } = await open();
+  await p.evaluate(() => { const mk = (n, t, mc, o, x) => { CARDS[n] = { n, t, mc, cmc: (mc.match(/\d+/) || [0])[0] * 1 + (mc.match(/[WUBRG]/g) || []).length, o: o || '', ci: [], pm: [], img: '', p: 0, ...x } };
+    mk('Forest', 'Basic Land — Forest', '', '({T}: Add {G}.)', { pm: ['G'] }); mk('Bear Boss', 'Legendary Creature — Bear', '{1}{G}', '', { pt: '2/2' });
+    for (let i = 1; i <= 6; i++) { mk('Beast ' + i, 'Creature — Beast', '{' + i + '}{G}', '', { pt: (i + 1) + '/' + (i + 1) }); mk('Wall ' + i, 'Creature — Wall', '{' + i + '}{G}', 'Defender', { pt: '0/1' }) }
+    mk('Bird 9', 'Creature — Bird', '{2}{G}', 'Flying, haste', { pt: '2/2' }); mk('Murder It', 'Instant', '{1}{G}', 'Destroy target creature.'); mk('Say No', 'Instant', '{G}{G}', 'Counter target spell.'); mk('Big Wipe', 'Sorcery', '{3}{G}', 'Destroy all creatures.'); mk('Test Rift', 'Instant', '{1}{G}', "Return target nonland permanent you don't control to its owner's hand.\nOverload {6}{G}"); mk('Test Warp', 'Instant', '{2}{G}', "The owner of target permanent shuffles it into their library, then reveals the top card of their library."); mk('Test Prison', 'Enchantment', '{2}{G}', "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you."); mk('Elf Lord', 'Creature — Elf', '{2}{G}{G}', '{T}, Tap ten untapped Elves you control: Each opponent loses 10 life and you gain 10 life.', { pt: '2/3' });
+    const mkD = (id, w, extra) => ({ id, name: id, cmd: ['Bear Boss'], bracket: 2, sections: [{ id: 'u', name: 'Unsorted' }], cards: [{ n: 'Forest', q: 38, s: 'u' }, ...[1, 2, 3, 4, 5, 6].map(i => ({ n: w + ' ' + i, q: 10, s: 'u' })), ...(extra || [{ n: 'Bird 9', q: 1, s: 'u' }])] });
+    S.decks.push(mkD('Red', 'Beast'), mkD('Blue', 'Beast'), mkD('Gold', 'Beast'), mkD('Walls', 'Wall')); S.simPod = ['Red', 'Blue', 'Gold', 'Walls']; S.simTab = 'pod'; location.hash = 'simulate'; route() });
+  // what cards do to the others
+  const k = await p.evaluate(() => { const c = n => podCard(n); return [c('Murder It').rem.c, c('Murder It').inst, c('Say No').ctr, c('Big Wipe').wipe.c, c('Test Rift').over.c, c('Test Rift').rem.how, !!c('Test Warp').rem, c('Test Prison').tax, c('Beast 1').rem, dmgCard('Elf Lord').parts.find(q => q.k === 'act').tn] });
+  assert.deepStrictEqual(k, [true, true, 'a', true, 7, 'h', true, 2, null, 10]);
+  // the same deck in every seat wins the same share, games end, and life goes to the right player
+  const m = await p.evaluate(() => { const g = x => S.decks.find(d => d.id === x), run = (l, n) => { const z = podOpen(l, n, 's'); let seen = 0; z.T.log = () => { seen = Math.max(seen, ...z.T.life) }; while (!z.play(1000)); return { w: z.R.D.map(d => Math.round(100 * d.w / n)), none: z.R.none, seen } };
+    const same = run([g('Red'), g('Red'), g('Red'), g('Red')], 400), walls = run([g('Red'), g('Blue'), g('Gold'), g('Walls')], 200), two = run([g('Red'), g('Walls')], 100), again = run([g('Red'), g('Walls')], 100); return { same, walls, two, again } });
+  assert.ok(m.same.w.every(x => x > 15 && x < 35) && m.same.none < 40, JSON.stringify(m.same)); assert.ok(m.walls.w[3] < 5, JSON.stringify(m.walls)); assert.ok(m.two.w[0] > 90 && m.two.seen === 40, JSON.stringify(m.two)); assert.deepStrictEqual(m.two, m.again);
+  // the button, the results and their reasons
+  await p.click('[data-act=pqGo]'); assert.ok(await p.isVisible('.smqk .smprog')); await p.waitForFunction(() => S.simRes && S.simRes.length, null, { timeout: 60000 });
+  const o = await p.evaluate(() => { const r = S.simRes[0]; const t = document.querySelector('.smres').innerText; document.querySelector('.smrow').click(); return { q: r.q, games: r.games, sum: r.decks.reduce((a, x) => a + x.w, 0) <= 500, last: r.decks[3].n, t: /500 quick games/.test(t) && /Walls/.test(t), why: /Why it won/.test(document.querySelector('#sheet').innerText), go: !!document.querySelector('[data-act=pqGo]') } });
+  assert.deepStrictEqual(o, { q: 1, games: 500, sum: true, last: 'Walls', t: true, why: true, go: true });
+  // "Is my change better?": Walls with creatures that attack wins more than Walls
+  await p.evaluate(() => { closeSheet(); S.simQ = 'ab'; S.simTry = { id: 'Walls', out: ['Wall 1', 'Wall 2', 'Wall 3'], inn: ['Beast 1', 'Beast 2', 'Beast 3'] }; rerender(); A.pqGo() }); await p.waitForFunction(() => S.simRes.length > 1, null, { timeout: 60000 });
+  const b = await p.evaluate(() => { const r = S.simRes[0]; const c = r.decks.find(x => x.of); return [r.games, c.of, r.decks.length, smSeats(r), /more/.test(smAbHtml(r)) || /Too close/.test(smAbHtml(r))] }); assert.deepStrictEqual(b, [1000, 'Walls', 5, 4, true]);
+  // stopping leaves the button ready again
+  await p.click('[data-act=pqGo]'); await p.click('[data-act=smStop]'); assert.ok(await p.isVisible('[data-act=pqGo]')); assert.strictEqual(await p.evaluate(() => S.simRes.length), 2);
   assert.deepStrictEqual(errs, []); await close();
 });
 
