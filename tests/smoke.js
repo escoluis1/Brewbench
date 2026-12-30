@@ -1183,6 +1183,25 @@ check('tester: triggers happen by themselves, choices wait above the hand, and o
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('Valakut Exploration: the cards it exiles get played or deal damage, in play-outs and in the tester', async () => {
+  const { p, errs, close } = await open({ look: 'plain' }); await triggerCards(p);
+  const r = await p.evaluate(() => { const o = {}, V = 'Valakut Exploration';
+    CARDS[V] = { n: V, t: 'Enchantment', mc: '{2}{R}', cmc: 3, ci: ['R'], lg: 'legal', img: '', o: "Landfall — Whenever a land you control enters, exile the top card of your library. You may play that card for as long as it remains exiled.\nAt the beginning of your end step, if there are cards exiled with this enchantment, put them into their owner's graveyard, then this enchantment deals that much damage to each opponent." };
+    const mk = (n, mv, x) => CARDS[n] = { n, t: 'Artifact', mc: '{' + mv + '}', cmc: mv, ci: [], lg: 'legal', img: '', o: '' }; mk('Free Thing', 0); mk('Big Thing', 14); mk('Blank', 3);
+    // tester: a land exiles the top card, and what's left at the end of the turn hits everyone
+    fresh(); put(V, 'bf'); lib('Shock', 'Forest', 'Shock'); play('Mountain'); o.ex = [T.ex.map(c => tFace(c).n).join(), tCanPlay(T.ex[0]), T.dmg]; A.tNext(); o.end = [T.ex.length, T.gy.map(c => tFace(c).n).join(), T.dmg / tFoeN()];
+    // nothing exiled with it, nothing happens; a card something else exiled stays where it is
+    fresh(); put(V, 'bf'); put('Shock', 'ex'); lib('Forest', 'Forest'); A.tNext(); o.none = [T.ex.length, T.dmg];
+    // play-outs
+    location.hash = 'deck'; route(); const d = deck(), run = L => { d.cmd = []; d.cards = L.map(([n, q]) => ({ n, q, s: 'u' })); for (const k in DSIM) delete DSIM[k]; return dmgSim(d) };
+    const c = dmgCard(V); o.read = [c.dmg, c.skip, c.miss.length, c.parts.map(q => q.on).join()];
+    const big = run([['Mountain', 45], [V, 20], ['Big Thing', 35]]), free = run([['Mountain', 45], [V, 20], ['Free Thing', 35]]), off = run([['Mountain', 45], ['Blank', 20], ['Big Thing', 35]]);
+    o.sim = [big.med[8] > 5, free.med[8] < big.med[8], off.med[8] === 0, big.src[0][0] === V, big.pieces.includes(V), big.perLand > 0]; o.med = [big.med[8], free.med[8]]; return o });
+  const { med, ...x } = r;
+  assert.deepStrictEqual(x, { ex: ['Shock', true, 0], end: [0, 'Shock', 1], none: [1, 0], read: [true, false, 0, 'land,end'], sim: [true, true, true, true, true, true] }, 'median by turn 8: ' + med);
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 check('tester: attacking, sizes, cheaper spells, X, split cards and clones', async () => {
   const { p, errs, close } = await open({ look: 'plain' }); await triggerCards(p);
   const r = await p.evaluate(async () => {
