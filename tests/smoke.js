@@ -1234,6 +1234,22 @@ check('How many lands: fetches and land ramp say what they can find and how ofte
   assert.deepStrictEqual(errs, []); await close();
 });
 
+check('play-outs know when lands come in untapped, and surveil lands help delirium', async () => {
+  const { p, errs, close } = await open({ look: 'plain' });
+  const r = await p.evaluate(() => { const o = {}, mk = (n, t, mc, cmc, tx, pm) => CARDS[n] = { n, t, mc, cmc, ci: [], pm: pm || [], lg: 'legal', img: '', o: tx, pt: /Creature/.test(t) ? '1/1' : '' };
+    mk('Mountain', 'Basic Land — Mountain', '', 0, '({T}: Add {R}.)', ['R']); mk('Glade', 'Land — Mountain Forest', '', 0, '({T}: Add {R} or {G}.)\nThis land enters tapped unless you control two or more basic lands.', ['R', 'G']);
+    mk('Springs', 'Land — Island Mountain', '', 0, '({T}: Add {U} or {R}.)\nThis land enters tapped unless your opponents control eight or more lands.', ['U', 'R']); mk('Tapped', 'Land — Mountain Forest', '', 0, '({T}: Add {R} or {G}.)\nThis land enters tapped.', ['R', 'G']);
+    mk('Falls', 'Land — Mountain Forest', '', 0, '({T}: Add {R} or {G}.)\nThis land enters tapped.\nWhen this land enters, surveil 1.', ['R', 'G']);
+    mk('Bolt', 'Instant', '{R}', 1, 'Bolt deals 3 damage to any target.'); mk('Relic', 'Artifact', '{9}', 9, ''); mk('Bear', 'Creature — Bear', '{9}', 9, ''); mk('Aura', 'Enchantment', '{9}', 9, '');
+    mk('Seer', 'Creature — Human', '{R}', 1, 'Delirium — As long as there are four or more card types among cards in your graveyard, you may play the top card of your library.');
+    o.tap = ['Mountain', 'Glade', 'Springs', 'Tapped', 'Falls'].map(n => { const m = msimCard(n); return [m.tap || 0, m.b || 0, m.sv || 0] });
+    const d = deck(); d.cmd = []; const run = L => { d.cards = L.map(([n, q]) => ({ n, q, s: 'u' })); const X = smWatch(d, 400, 'z'); X.to = 400; dmgSim(d, 0, X); return X.A }, cap = (A, t) => A.T[t].c / A.T[t].n;
+    const w = n => run([['Mountain', 20], [n, 20], ['Relic', 60]]), a = w('Tapped'), g = w('Glade'), s = w('Springs'); o.more = [cap(g, 5) > cap(a, 5) + .1, cap(s, 5) > cap(a, 5) + .1, Math.abs(cap(s, 2) - cap(a, 2)) < .05];
+    const top = n => run([[n, 45], ['Bolt', 15], ['Seer', 10], ['Relic', 10], ['Bear', 10], ['Aura', 10]]); const E = n => { const z = top(n).T[10]; return z.l / z.n }; o.del = E('Falls') > E('Tapped'); return o });
+  assert.deepStrictEqual(r, { tap: [[0, 1, 0], [{ basics: 2 }, 0, 0], [{ turn: 3 }, 0, 0], [1, 0, 0], [1, 0, 1]], more: [true, true, true], del: true });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 check('tester: attacking, sizes, cheaper spells, X, split cards and clones', async () => {
   const { p, errs, close } = await open({ look: 'plain' }); await triggerCards(p);
   const r = await p.evaluate(async () => {

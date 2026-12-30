@@ -1059,8 +1059,9 @@ button.gpimg img{width:100%;height:100%;object-fit:cover;display:block}button.gp
 const KEY='brewbench.v1';
 /* Versions are MAJOR.MINOR.PATCH, like Site Map Builder. Every change gets an entry at the top of NEWS:
    new feature or redesign -> MINOR (5.4.0), fix or small tweak -> PATCH (5.3.1), big overhaul -> MAJOR (6.0.0). Dates are short: 'Nov 27'. */
-const VERSION='5.127.0';
+const VERSION='5.127.1';
 const NEWS=[
+ ['5.127.1','Dec 30',['Simulate, the Damage clock and Color balance now know when lands like Cinder Glade and Turbulent Springs come in untapped. Before, they always counted as tapped.','In decks that want delirium, surveil lands like Hedge Maze now help fill your graveyard in Simulate.']],
  ['5.127.0','Dec 30',['Simulate, How many lands: it now names the best count for your deck and says how your own count compares, instead of only saying it\'s fine. Every count gets a rating, from Best to Worse.','The rating comes from how often the deck is on time: your commander and 40 damage out by the turn they usually are. You also see how often you\'d be short on lands or draw too many.','The same screen checks your fetch lands and land ramp: what each one can find in your deck, how many of those lands you have, and how often they\'d all be gone by turn 5 and turn 8.','The Damage clock and Simulate read more cards right. Will Riker\'s two lands each combat count as landfall, Fated Firepower adds as much damage as the X you paid, and "the second time this ability has resolved this turn" works (Tannuk, Captain Michael Burnham).','Also counted now: Genesis Device\'s second ability, Nahiri\'s Lithoforming, Offspring, Spelunking\'s card and land, the artifact Urza\'s Saga finds, and discarding with cards like Artist\'s Talent and Anthropological Mission.','Tokens that your removal gives to someone else (Beast Within, Swan Song, Pongify) no longer attack for you, and Spree cards cost what the part you use costs.','In Simulate, lands you search for are now the colors you\'re missing first.']],
  ['5.126.1','Dec 30',['Valakut Exploration now counts in the Damage clock and Simulate. Each land exiles your top card, the play-out plays what it can from there, and the rest hits every opponent at the end of your turn. Before, only some card draw was counted and the damage was left out.','The deck tester does the damage at the end of the turn too, instead of leaving it to you.']],
  ['5.126.0','Dec 29',['Lists of cards to add now say where a card already is in your deck, like "In Maybeboard" or "In Ramp". This is in Similar cards, search, Fill, Research and Examine a set.','A card in your Maybeboard no longer looks like it\'s already in the deck. It shows + instead of a check, and tapping it moves the card into the deck, with an Undo.','The arrow on buttons that open another site is a line icon again. iPhones were turning it into an emoji.','At work look: lists of cards to add no longer leave empty gaps where the pictures would be.']],
@@ -7495,9 +7496,9 @@ function msimCard(n){const c=card(n);const o=(c.o||'').toLowerCase();const t=c.t
   const sr=o.match(/search(?:es)? your library for ([^.]*)/);const srTypes=sr?Object.keys(BTYPE).filter(k=>new RegExp('\\b'+k.toLowerCase()+'\\b').test(sr[1])):[];const srBasic=!!(sr&&/basic land/.test(sr[1]));
   const after=sr?o.slice(o.indexOf(sr[0]),o.indexOf(sr[0])+sr[0].length+60):'';const pip=((c.mc||'').match(/\{([WUBRG])\}/)||[])[1];
   if(/Land/.test(front)){const isFetch=!!(sr&&/sacrifice/.test(o)&&(srTypes.length||srBasic));let tap=0,m2;
-    if(/enters (?:the battlefield )?tapped/.test(o)){tap=1;if(/unless you have two or more opponents|you may pay \d life/.test(o))tap=0;else if(/unless you control two or more other lands/.test(o))tap='slow';
+    if(/enters (?:the battlefield )?tapped/.test(o)){tap=1;if(/unless you have two or more opponents|you may pay \d life/.test(o))tap=0;else if(/unless you control two or more other lands/.test(o))tap='slow';else if(/unless you control two or more basic lands/.test(o))tap={basics:2};else if(/unless your opponents control eight or more lands/.test(o))tap={turn:3};
       else if(m2=o.match(/unless you control an? (plains|island|swamp|mountain|forest)(?: or an? (plains|island|swamp|mountain|forest))?/))tap={check:[m2[1],m2[2]].filter(Boolean)}}
-    return{k:'land',c:pm,types,tap,fetch:isFetch?{types:srTypes,basic:srBasic&&!srTypes.length,tap:/tapped/.test(after)}:null}}
+    return{k:'land',c:pm,types,tap,...(/Basic/.test(front)?{b:1}:{}),...(/when this land enters, surveil 1\b/.test(o)?{sv:1}:{}),fetch:isFetch?{types:srTypes,basic:srBasic&&!srTypes.length,tap:/tapped/.test(after)}:null}}
   if(/Land/.test(t)&&isMdfc(n))return{k:'land',c:pm,types,tap:/you may pay \d life/.test(o)?0:1,mdfc:1};
   if(sr&&(srTypes.length||srBasic)&&/onto the battlefield/.test(after+o)&&!/creature card|artifact card|enchantment card/.test(sr[1])&&/Instant|Sorcery/.test(t))return{k:'ramp',cost:Math.round(c.cmc||0),pip,types:srTypes,basic:srBasic&&!srTypes.length,tap:/onto the battlefield tapped/.test(o)};
   if((c.pm||[]).length&&!/Instant|Sorcery/.test(front)){let amt=1;if(!manaEach(c))return{k:'once',cost:Math.round(c.cmc||0),pip,c:pm};const am=o.match(/(\{[^.:]*?)\s*:\s*add ((?:\{[^}]+\})+)/);if(am){const out=(am[2].match(/\{/g)||[]).length;const pay=(am[1].match(/\{(\d+)\}/)||[])[1];amt=Math.max(1,out-(+pay||0))}else if(/add (two|2) mana/.test(o))amt=2;else if(/add (three|3) mana/.test(o))amt=3;return{k:'rock',cost:Math.round(c.cmc||0),pip,c:pm,amt}}
@@ -7510,13 +7511,13 @@ function manaSim(d,games){const onD=d.oddsDraw!==false;const cards=[];main(d).fo
   const tot=[...Array(T+1)].map(()=>Array(13).fill(0));
   for(const target of 'WUBRG'){const hist=[...Array(T+1)].map(()=>[0,0,0,0,0]);
     for(let g=0;g<games;g++){const lib=shuffle(cards.slice());let hand=lib.splice(0,7);const lc=hand.filter(isL).length;if(lc<2||lc>5){lib.push(...hand);shuffle(lib);hand=lib.splice(0,7)}
-      const board=[];const tapNow=y=>y.tap===1||y.tap==='slow'&&board.filter(b=>b.land).length<2||!!(y.tap&&y.tap.check&&!board.some(b=>(b.types||[]).some(t=>y.tap.check.includes(t.toLowerCase()))));
+      const board=[];let tn=1;const tapNow=y=>y.tap===1||y.tap==='slow'&&board.filter(b=>b.land).length<2||!!y.tap&&(y.tap.basics?board.filter(b=>b.b).length<y.tap.basics:y.tap.turn?tn<y.tap.turn:false)||!!(y.tap&&y.tap.check&&!board.some(b=>(b.types||[]).some(t=>y.tap.check.includes(t.toLowerCase()))));
       const score=(y,now)=>(y.c.includes(target)?100:0)+y.c.length*5+(now?30:0);
       const findLand=(types,basic)=>{let best=-1,bi=-1;for(let i=0;i<lib.length;i++){const y=info[lib[i]];if(!y||y.k!=='land'||y.mdfc||y.fetch)continue;if(basic?!/Basic/.test(card(lib[i]).t):!y.types.some(t=>types.includes(t)))continue;const sc=score(y,!tapNow(y));if(sc>best){best=sc;bi=i}}return bi};
-      const putLand=(j,tapped,turn)=>{const z=info[lib[j]];lib.splice(j,1);board.push({c:z.c,types:z.types,land:1,ready:tapped||tapNow(z)?turn+1:turn})};
-      for(let turn=1;turn<=T;turn++){if(turn>1||onD){const x=lib.shift();if(x)hand.push(x)}
+      const putLand=(j,tapped,turn)=>{const z=info[lib[j]];lib.splice(j,1);board.push({c:z.c,types:z.types,b:z.b,land:1,ready:tapped||tapNow(z)?turn+1:turn})};
+      for(let turn=1;turn<=T;turn++){tn=turn;if(turn>1||onD){const x=lib.shift();if(x)hand.push(x)}
         let bi=-1,bs=-1;hand.forEach((n,i)=>{const y=info[n];if(!y||y.k!=='land')return;let sc;if(y.fetch){const j=findLand(y.fetch.types,y.fetch.basic);if(j<0)return;sc=score(info[lib[j]],!y.fetch.tap&&!tapNow(info[lib[j]]))+1}else sc=score(y,!tapNow(y))-(y.mdfc?8:0);if(sc>bs){bs=sc;bi=i}});
-        if(bi>=0){const y=info[hand[bi]];hand.splice(bi,1);if(y.fetch){const j=findLand(y.fetch.types,y.fetch.basic);if(j>=0)putLand(j,y.fetch.tap,turn)}else board.push({c:y.c,types:y.types,land:1,ready:tapNow(y)?turn+1:turn})}
+        if(bi>=0){const y=info[hand[bi]];hand.splice(bi,1);if(y.fetch){const j=findLand(y.fetch.types,y.fetch.basic);if(j>=0)putLand(j,y.fetch.tap,turn)}else board.push({c:y.c,types:y.types,b:y.b,land:1,ready:tapNow(y)?turn+1:turn})}
         const ready=board.filter(b=>b.ready<=turn);const n=ready.filter(b=>b.c.includes(target)).length;for(let p=1;p<=4;p++)if(n>=p)hist[turn][p]++;
         let mana=ready.reduce((a,b)=>a+(b.amt||1),0);for(let m=0;m<=12;m++)if(mana>=m)tot[turn][m]++;const keep=[];
         hand.map(n=>({n,y:info[n]})).sort((a,b)=>((a.y&&a.y.cost)||99)-((b.y&&b.y.cost)||99)).forEach(o=>{const y=o.y;
@@ -7942,7 +7943,7 @@ function dmgSim(d,games,X){const XW=X;/* X is also a spell's X further down */co
   const fake={cre:true,spell:false,tl:'creature',col:[]};const anyCre=Object.values(info).some(y=>y.parts.some(q=>q.k==='trig'&&q.e&&(q.on==='cast'&&q.f(fake)||q.on==='sec'||q.on==='first')));
   const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rng()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
   const DCOL=new Set([...cards,...cmds].flatMap(n=>info[n].col));const isL=n=>info[n].cls==='land';
-  const KILL=Array(T+2).fill(0);const DT=[...Array(T+1)].map(()=>[]);const SRC={};let lfD=0,lfN=0,spD=0,spN=0,pid=0;
+  const DEL=Object.values(info).some(y=>y.parts.some(q=>q.k==='top'&&q.cond==='del'));const KILL=Array(T+2).fill(0);const DT=[...Array(T+1)].map(()=>[]);const SRC={};let lfD=0,lfN=0,spD=0,spN=0,pid=0;
   /* colors: every group of colors a cost needs must have at least that many ready sources (only when X is watching) */
   const COLS='WUBRG',mk=l=>l.reduce((a,c)=>COLS.includes(c)?a|1<<COLS.indexOf(c):a,0);const PIP={};const pipOf=n=>PIP[n]||(PIP[n]=((card(n).mc||'').split(' // ')[0].match(/\{[^}]+\}/g)||[]).map(s=>/[\dP]/.test(s)?0:mk([...s])).filter(Boolean));
   for(let g=X?X.from:0;g<(X?X.to:games);g++){if(X){rng=pcRng(X.seed+'#'+g);for(let i=0;i<4;i++)rng();X.start(g)}
@@ -8015,12 +8016,12 @@ function dmgSim(d,games,X){const XW=X;/* X is also a spell's X further down */co
     /* the card you'd give up first: a spare land, else the most expensive card */
     const worst=()=>{const nl=hand.filter(isL).length;let bi=-1,bs=-1;hand.forEach((n,i)=>{const y=info[n];const sc=y.cls==='land'?(nl>1||drops<1?100:5):(y.self?costN(y,0,'h'):y.cost)+(y.cls==='react'||y.cls==='wipe'?5:0);if(sc>bs){bs=sc;bi=i}});return bi};
     const discard=k=>{let v=0;const y1=[];for(let i=0;i<k&&hand.length;i++){const n=hand.splice(worst(),1)[0];gyAdd(n);v++;y1.push(info[n])}if(!v)return;for(const y of y1)for(const[p,q]of tr('disc').slice())if(q.f(y))fire(p,q,{y,v:1},'disc');for(const[p,q]of tr('discs').slice())if(y1.some(y=>q.f(y)))fire(p,q,{v},'disc')};
-    const tapNow=m=>!ix().untap&&(m.tap===1||m.tap==='slow'&&lands.length<2||!!(m.tap&&m.tap.check&&!lands.some(l=>l.types.some(t=>m.tap.check.includes(t.toLowerCase())))));
+    const tapNow=m=>!ix().untap&&(m.tap===1||m.tap==='slow'&&lands.length<2||!!m.tap&&(m.tap.basics?lands.filter(l=>info[l.n].basic).length<m.tap.basics:m.tap.turn?turn<m.tap.turn:false)||!!(m.tap&&m.tap.check&&!lands.some(l=>l.types.some(t=>m.tap.check.includes(t.toLowerCase())))));
     /* colors of the deck a land would add: ones you can't make yet first, then ones you have few of */
     const newC=c=>{let v=0;for(const k of new Set(c||[]))if(DCOL.has(k)){let h=0;for(const l of lands)if(((info[l.n].ms||{}).c||[]).includes(k))h++;v+=h?1/(1+h):6}return v};
     const findLand=(types,basic)=>{let bi=-1,bs=-1;for(let i=0;i<lib.length;i++){const m=info[lib[i]].ms;if(!m||m.k!=='land'||m.mdfc||m.fetch)continue;
       if(basic?!info[lib[i]].basic:types&&types.length?!m.types.some(t=>types.includes(t)):false)continue;const sc=(tapNow(m)?0:10)+(X?newC(m.c):0);if(sc>bs){bs=sc;bi=i;if(!X&&sc===10)break}}return bi};
-    const landIn=(n,tapped)=>{const m=info[n].ms;if(LITH===turn)tapped=true;const L={n,t:turn,types:(m&&m.types)||[],ready:tapped&&!ix().untap?turn+1:turn};lands.push(L);lfT++;if(turn>=6&&turn<=8)lfN++;
+    const landIn=(n,tapped)=>{const m=info[n].ms;if(LITH===turn)tapped=true;const L={n,t:turn,types:(m&&m.types)||[],ready:tapped&&!ix().untap?turn+1:turn};lands.push(L);lfT++;/* surveil lands, in decks that want delirium: a card type your graveyard doesn't have yet goes there */if(m&&m.sv&&DEL&&gyk<4&&lib.length&&info[lib[0]].ty.some(t=>!gyc[t]))gyAdd(lib.shift());if(turn>=6&&turn<=8)lfN++;
       for(const[p,q]of tr('land'))if(!q.lt||L.types.some(t=>t.toLowerCase()===q.lt))fire(p,q,{L},'land');
       /* "whenever a Desert enters": lands count for triggers about permanents too */
       const y=info[n];for(const[p,q]of tr('etb').slice())if(y.land&&q.f(y))fire(p,q,{L,y},'etb');return L};
