@@ -1696,6 +1696,26 @@ check('tester: three-color tokens, bonuses that add up, and triggers that happen
   assert.strictEqual(r.sand, 2); assert.deepStrictEqual(r.jet, ['2/1', '3/1', '5/1']); assert.strictEqual(r.again, 1, 'Isshin doubles attack triggers'); assert.deepStrictEqual(errs, []); await close();
 });
 
+check('Simulate: convoke, improvise and delve are paid with creatures, artifacts and the graveyard', async () => {
+  const { p, errs, close } = await open();
+  const r = await p.evaluate(() => { const o = {}; const d = S.decks[0]; const mk = (n, t, mc, tx, pt) => { CARDS[n] = { n, t, mc, cmc: (mc.match(/\d+/) || [0])[0] * 1 + (mc.match(/[WUBRG]/g) || []).length, o: tx || '', ci: [], pm: [], img: '', p: 0, ...(pt ? { pw: pt.split('/')[0], pt } : {}) } };
+    mk('Forest', 'Basic Land — Forest', '', ''); CARDS.Forest.pm = ['G']; mk('Boss', 'Legendary Creature — Elf', '{G}', '', '1/1'); mk('Big Bear', 'Creature — Bear', '{1}{G}', '', '5/5'); mk('Squire', 'Creature — Elf', '{G}', '', '1/1'); mk('Red Squire', 'Creature — Goblin', '{G}', '', '1/1');
+    mk('Wurm', 'Creature — Wurm', '{5}{G}{G}', 'Convoke (Your creatures can help cast this spell.)\nTrample', '5/5'); mk('Red Wurm', 'Creature — Wurm', '{4}{R}', 'Convoke', '5/5'); mk('Angler', 'Creature — Fish', '{6}{G}', 'Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)', '5/5'); mk('Miller', 'Sorcery', '{G}', 'Mill three cards.\nDraw a card.');
+    mk('Idol', 'Artifact', '{3}', 'Improvise'); mk('Bauble', 'Artifact', '{0}', ''); mk('Rock', 'Artifact', '{1}', '{T}: Add {C}.'); CARDS.Rock.pm = ['C']; mk('Engineer', 'Creature — Vedalken', '{G}', 'Artifact spells you cast have convoke.', '1/3'); mk('Gizmo', 'Artifact', '{4}', ''); mk('Horror', 'Legendary Creature — Avatar', '{5}{G}{G}', "You can't spend mana to cast this spell.\nConvoke, delve", '8/8'); mk('Yard', 'Enchantment', '{G}', 'As long as there are seven or more cards in your graveyard, creatures you control get +1/+1.');
+    const run = (L, cmd = 'Boss', n = 200) => { d.cmd = [cmd]; d.cards = L.map(([n, q]) => ({ n, q, s: 'u' })); const w = smWatch(d, n, 's'), c = w.cast, pay = {}; w.to = n; w.cast = (x, s, t, v) => { (pay[x] = pay[x] || []).push(v); c(x, s, t, v) }; dmgSim(d, 0, w); return x => { const l = pay[x] || []; return { n: l.length, min: Math.min(...l), max: Math.max(...l), avg: l.reduce((a, b) => a + b, 0) / (l.length || 1) } } };
+    const F = ['Forest', 38], a = run([F, ['Squire', 30], ['Wurm', 4]])('Wurm'); o.convoke = [a.min < 4, a.avg < 6, a.max <= 7];
+    // big attackers aren't tapped for it, and a card can't be paid for in a color nobody makes, unless a creature has it
+    const big = run([F, ['Big Bear', 30], ['Wurm', 4]])('Wurm'); o.big = big.avg > a.avg; o.noRed = run([F, ['Squire', 30], ['Red Wurm', 4]])('Red Wurm').n; CARDS['Red Squire'].mc = '{R/G}'; o.red = run([F, ['Red Squire', 30], ['Red Wurm', 4]])('Red Wurm').n > 50;
+    const dv = run([F, ['Miller', 24], ['Angler', 6]])('Angler'), ny = run([F, ['Squire', 24], ['Angler', 6]])('Angler'), yd = run([F, ['Miller', 18], ['Yard', 6], ['Angler', 6]])('Angler'); o.delve = [dv.min, dv.avg < 3, ny.avg > 6, yd.avg > dv.avg];
+    const im = run([F, ['Bauble', 20], ['Idol', 6]])('Idol'), rk = run([F, ['Rock', 20], ['Idol', 6]])('Idol'); o.improvise = [im.min, im.avg < rk.avg - 1]; o.give = run([F, ['Engineer', 20], ['Gizmo', 6]])('Gizmo').min < 3;
+    const h = run([F, ['Miller', 24], ['Squire', 12]], 'Horror')('Horror'); o.horror = [h.n > 50, h.max]; o.mill = ['Miller', 'Horror'].map(n => dmgCard(n).mill || 0);
+    // a quick pod still finishes with them
+    const x = JSON.parse(JSON.stringify(d)); x.id = 'cv'; x.name = 'Tapper'; x.cmd = ['Boss']; x.cards = [F, ['Squire', 40], ['Wurm', 21]].map(([n, q]) => ({ n, q, s: 'u' })); const y = JSON.parse(JSON.stringify(x)); y.id = 'cv2'; S.decks.push(x, y); const z = podOpen([x, y], 40, 's'); while (!z.play(1000)); o.pod = z.R.D.reduce((q, k) => q + k.w, 0) + z.R.none;
+    return o });
+  assert.deepStrictEqual(r, { convoke: [true, true, true], big: true, noRed: 0, red: true, delve: [1, true, true, true], improvise: [0, true], give: true, horror: [true, 0], mill: [3, 0], pod: 40 });
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 check('Simulate pod: a friend\'s deck, testing a change, and what changed since the results', async () => {
   const { p, errs, close } = await open();
   const r = await p.evaluate(async () => { const o = {}; const q = x => document.querySelector(x), hit = x => q(x).click(); let copied = ''; copyNow = x => { copied = x; return true }; const d2 = JSON.parse(JSON.stringify(S.decks[0])); d2.id = 'd2'; d2.name = 'Second'; S.decks.push(d2);
