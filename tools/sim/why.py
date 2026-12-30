@@ -6,7 +6,9 @@ who=lambda s:(lambda m:m.group(1) if m else None)(re.search(r'Ai\((\d)\)',s))
 clean=lambda n:re.sub(r' \(\d+\)','',re.split(r' targeting | \[| with X| \(X=| - ',n)[0]).strip().rstrip('.')
 def parse(files):
     for f in files:
-        t=open(f,errors='replace').read();p=re.split(r'(?m)^Game Result: (.*)$',t)
+        t=open(f,errors='replace').read();bad=set(re.findall(r'unsupported card was requested: "(.*?)" from',t))
+        if bad:sys.exit(f'{f}: Forge left cards out of the decks, so these games don\'t count: '+', '.join(sorted(bad)))
+        p=re.split(r'(?m)^Game Result: (.*)$',t)
         for i in range(0,len(p)-1,2):yield p[i],p[i+1]
 def game(body,res):
     g=dict(names={},order=[],kills=[],took=C.defaultdict(C.Counter),selfloss=C.Counter(),gain=C.Counter(),gsrc=C.defaultdict(C.Counter),cast=C.defaultdict(dict),lands=C.defaultdict(C.Counter),low={},hist=[],dmgto=C.defaultdict(lambda:C.defaultdict(C.Counter)))

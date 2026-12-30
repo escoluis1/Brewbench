@@ -2,6 +2,7 @@
 // Each check opens a fresh copy of the app with a seeded deck and no network.
 const assert = require('assert');
 const { start, stop, open } = require('./helpers');
+const { readFileSync, writeFileSync, mkdtempSync } = require('fs'), { tmpdir } = require('os'), { execFileSync } = require('child_process');
 
 const checks = [];
 const check = (name, fn) => checks.push({ name, fn });
@@ -1528,6 +1529,12 @@ check('Simulate: pick a pod, answer questions, copy it out and paste results in'
   assert.ok(head.includes(readme.match(/check out `(\w{40})`/)[1]), 'the message and tools/sim/README.md name the same Forge commit');
   for (const f of head.match(/[\w-]+\.(?:patch|py|sh)|notes-example\.txt/g)) assert.ok(require('fs').existsSync(dir + f), f);
   assert.ok(/tools\/sim/.test(head) && /within about 7 points/.test(head) && /"btb":"sim"/.test(head) && !/^=== /m.test(head));
+  assert.ok(/pitch=/.test(head) && /`pitch=A;B`/.test(readme) && readFileSync(dir + 'forge-changes.patch', 'utf8').includes('pitchStep'), 'discarding lands is explained and in the patch');
+  // pod.py: front names for two-sided cards, "Late, to finish" holds the commander, and opening hands count without a mulligan answer
+  const tmp = mkdtempSync(tmpdir() + '/pod-'); writeFileSync(tmp + '/pod.txt', '=== Late one\nCommander: The Ur-Dragon\nWinning setup: Group 1 = Norman Osborn // Green Goblin; Opt | Group 2 = Shock\nCast commander: Late, to finish\nOpening hand needs: Sol Ring\nHold back: Fell the Profane // Fell Mire = I have enough mana\nCards:\n98 Forest\n1 Fell the Profane // Fell Mire\n');
+  execFileSync('python3', ['-B', dir + 'pod.py', tmp + '/pod.txt', tmp]);
+  assert.strictEqual(readFileSync(tmp + '/notes.txt', 'utf8').trim(), '[Lateone]\nparts=Norman Osborn;Opt/Shock\nsetup=Norman Osborn;Opt;Shock\nkeep=1:Sol Ring\ntutor=parts\nhold=The Ur-Dragon@turn>=7;Fell the Profane@mana>=7');
+  assert.ok(/^98 Forest\n1 Fell the Profane$/m.test(readFileSync(tmp + '/Lateone.dck', 'utf8')), 'Forge only knows two-sided cards by their front name');
   assert.deepStrictEqual(errs, []); await close();
 });
 

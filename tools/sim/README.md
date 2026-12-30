@@ -5,7 +5,7 @@ The "Pod" tab's games are played by [Forge](https://github.com/Card-Forge/forge)
 1. Clone Forge, check out `adde6b7fc9d842add3fe0cfb99856257df3e618d` and apply `forge-changes.patch` (`git apply`). The patch is under Forge's license.
 2. Build it from the forge folder and write its libraries to `cp.txt`: `mvn -q -B -pl forge-gui-desktop -am -DskipTests -Dcheckstyle.skip=true compile dependency:build-classpath -Dmdep.outputFile=$PWD/cp.txt`.
 3. Save what "Copy pod for Forge" copied as `pod.txt` and run `python3 pod.py pod.txt <folder>`. It writes the decks and `notes.txt`. "Easy to get wrong" isn't read by the AI: turn it into notes by hand. The rules are explained at the top of `DeckNotes.java` in the patch, and `notes-example.txt` shows a finished set.
-4. Play: `FORGE=<forge folder> POD=<folder> ./run.sh 100 1 -c 400 -- A.dck B.dck C.dck D.dck > 1.txt`. Needs Java 17+ and xvfb. Two at a time on two cores takes about 40 minutes for 200 games. Seats and who goes first are random.
+4. Play: `FORGE=<forge folder> POD=<folder> ./run.sh 100 1 -c 400 -- A.dck B.dck C.dck D.dck > 1.txt`. Needs Java 17+ and xvfb. Two at a time on two cores takes about 40 minutes for 200 games. Seats and who goes first are random. Look at the first lines of a log before playing hundreds of games: "An unsupported card was requested" means Forge plays the deck without that card. Two-sided cards need their front name only, which `pod.py` takes care of, and `why.py` refuses logs with missing cards.
 5. `python3 why.py 1.txt 2.txt` gives win rates and why each deck won, and `python3 lost.py <deck name> 1.txt 2.txt` why it lost. Add each deck to `CMD` in `why.py` first (deck name in Forge: start of its commander's name).
 6. Write the results code for "Paste results" (its shape is in `CLAUDE.md`). Keep the deck names as they were copied, so the app can link results to decks. Add `turn` (the median round it won in) for each deck.
 
@@ -18,6 +18,7 @@ What the patch adds, besides the notes explained at the top of `DeckNotes.java` 
 - `holdab=A@cond`: like `hold`, for a card's ability.
 - `outlets`, `recycle`, `spend`, `mass`, `fillyard`: for decks that are paid when lands enter. Lands are sacrificed and played again, or fetched and returned many at a time.
 - `tokens`: cards that turn small tokens into cards or mana (Skullclamp, Baylen).
+- `pitch=A;B`: for decks that are paid for discarding lands (Doctor Doom). Once the commander or one of the `payoffs` is out, spare lands are thrown at someone with these cards (Seismic Assault, Molten Vortex, Land's Edge), cycled, or go first in any other discard. The first land is kept until five are in play.
 
 The copied text starts with a question:
 
@@ -29,7 +30,7 @@ What to tell people: 200 games give a win rate within about 7 points. The AI doe
 
 ## Checking quick games against Forge
 
-The app's quick games (Simulate, Pod) should win about as often as the same decks do in Forge. These are Forge's own ready-made decks (`forge-gui/res/quest/commanderprecons`), played with our patched AI in December 2026. The share of games each deck won, with Forge first and quick games (2,000 a pod, version 5.130.1) second:
+The app's quick games (Simulate, Pod) should win about as often as the same decks do in Forge. These are Forge's own ready-made decks (`forge-gui/res/quest/commanderprecons`), played with our patched AI in December 2026. The share of games each deck won, with Forge first and quick games (2,000 a pod, version 5.130.2) second:
 
 | Pod | Games | Forge / quick |
 | --- | --- | --- |

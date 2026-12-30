@@ -1,5 +1,5 @@
 diff --git a/forge-ai/src/main/java/forge/ai/AiController.java b/forge-ai/src/main/java/forge/ai/AiController.java
-index 04b2eb28..71fef33c 100644
+index 04b2eb28..0d8e20c7 100644
 --- a/forge-ai/src/main/java/forge/ai/AiController.java
 +++ b/forge-ai/src/main/java/forge/ai/AiController.java
 @@ -521,7 +521,8 @@ public class AiController {
@@ -63,7 +63,7 @@ index 04b2eb28..71fef33c 100644
              // the High Tide loop keeps its Stroke of Genius, High Tide, untap spells and counterspells
              final CardCollection tideSafe = LoopRunner.withoutTideKeys(player, validCards);
              if (tideSafe.size() >= min && tideSafe.size() < validCards.size()) {
-@@ -2136,6 +2158,15 @@ public class AiController {
+@@ -2136,6 +2158,19 @@ public class AiController {
              return null; // nothing to do before the first main phase
          }
  
@@ -75,11 +75,15 @@ index 04b2eb28..71fef33c 100644
 +        if (tokenStep != null && !isFailedCast(tokenStep)) {
 +            return singleSpellAbilityList(tokenStep); // small tokens are cards
 +        }
++        final SpellAbility pitchStep = DeckNotes.pitchStep(player);
++        if (pitchStep != null && !isFailedCast(pitchStep)) {
++            return singleSpellAbilityList(pitchStep); // spare lands are damage
++        }
 +
          if (usesFullSimulation()) {
              return singleSpellAbilityList(simPicker.chooseSpellAbilityToPlay(null));
          }
-@@ -2172,7 +2203,8 @@ public class AiController {
+@@ -2172,7 +2207,8 @@ public class AiController {
          }
  
          CardCollection landsWannaPlay = ComputerUtilAbility.getAvailableLandsToPlay(game, player);
@@ -89,7 +93,7 @@ index 04b2eb28..71fef33c 100644
              // landfall: a landfall permanent the lands in play already pay for is cast first, so the land triggers it.
              // Only a payoff the AI wants to cast goes first: the land is never held for a spell it is needed to cast
              final List<SpellAbility> payoffs = LandfallGuard.payoffsFirst(player);
-@@ -2184,6 +2216,33 @@ public class AiController {
+@@ -2184,6 +2220,33 @@ public class AiController {
                  }
              }
          }
@@ -123,7 +127,7 @@ index 04b2eb28..71fef33c 100644
          if (landsWannaPlay != null) {
              landsWannaPlay = filterLandsToPlay(landsWannaPlay);
              if (landsWannaPlay != null && landsWannaPlay.size() > 1) {
-@@ -2608,7 +2667,7 @@ public class AiController {
+@@ -2608,7 +2671,7 @@ public class AiController {
                  return true;
              }
              final Card h = spellAbility.getHostCard();
@@ -200,10 +204,10 @@ index 4808c582..ed94c23d 100644
                  if (source.hasSVar("AIPriorityModifier")) {
 diff --git a/forge-ai/src/main/java/forge/ai/DeckNotes.java b/forge-ai/src/main/java/forge/ai/DeckNotes.java
 new file mode 100644
-index 00000000..ae8d1252
+index 00000000..f3a05f45
 --- /dev/null
 +++ b/forge-ai/src/main/java/forge/ai/DeckNotes.java
-@@ -0,0 +1,356 @@
+@@ -0,0 +1,400 @@
 +package forge.ai;
 +
 +import java.nio.file.Files;
@@ -232,6 +236,8 @@ index 00000000..ae8d1252
 + *   use=A;B               cards the engine marks as unusable for its AI, that it may cast anyway
 + *   keep=N:A;B;C          mulligans up to N times for one of these cards (hands need 2 to 5 lands)
 + *   setup=A;B             cards that count as "setup" in conditions
++ *   pitch=A;B             a deck that is paid for discarding lands: spare lands are discarded to these cards' abilities, cycled,
++ *                         and go first in any other discard, while the commander or one of the payoffs is out
 + * Conditions, joined by commas: commander, setup, turn/mana/lands/creatures/hand/spells/yard with >= or <=, or "a|b" for either.
 + */
 +public final class DeckNotes {
@@ -365,14 +371,16 @@ index 00000000..ae8d1252
 +    /** discards: lands of the type first, they are as good in the graveyard */
 +    static CardCollection discards(final Player ai, final CardCollectionView from, final int min) {
 +        final CardCollection r = new CardCollection();
-+        for (final Card c : from) { if (r.size() < min && toGraveyard(ai, c)) { r.add(c); } }
++        final boolean paid = paidForLands(ai) && ai.getLandsInPlay().size() >= 4;
++        for (final Card c : from) { if (r.size() < min && (toGraveyard(ai, c) || paid && c.isLand())) { r.add(c); } }
 +        return r;
 +    }
 +
 +    /** cycling a land of the type: a card now, and the land is played from the graveyard later */
 +    static boolean cycle(final Player ai, final SpellAbility sa) {
-+        if (!sa.isCycling() || sa.getHostCard() == null || !toGraveyard(ai, sa.getHostCard())) { return false; }
 +        final forge.game.phase.PhaseHandler ph = ai.getGame().getPhaseHandler();
++        if (sa.isCycling() && sa.getHostCard() != null && sa.getHostCard().isLand() && pitchTime(ai) && spareLands(ai) > 0) { return true; }
++        if (!sa.isCycling() || sa.getHostCard() == null || !toGraveyard(ai, sa.getHostCard())) { return false; }
 +        if (!ph.isPlayerTurn(ai) || !ph.getPhase().isMain() || !ai.getGame().getStack().isEmpty()) { return false; }
 +        return test("commander", ai) || ph.is(forge.game.phase.PhaseType.MAIN2)
 +                && (ai.getLandsInPlay().size() >= 4 || CardLists.count(ai.getCardsIn(ZoneType.Hand), CardPredicates.LANDS) >= 2);
@@ -397,6 +405,46 @@ index 00000000..ae8d1252
 +                    if (t.isEmpty()) { continue; }
 +                    sa.getTargets().add(ComputerUtilCard.getBestCreatureAI(t));
 +                }
++                if (ComputerUtilCost.canPayCost(sa, ai, false)) { return sa; }
++            }
++        }
++        return null;
++    }
++
++    /** pitch=A;B: the commander or a payoff is out, so every land that is discarded hurts the others */
++    private static boolean paidForLands(final Player ai) {
++        return get("pitch", ai) != null && (test("commander", ai)
++                || ai.getCardsIn(ZoneType.Battlefield).anyMatch(x -> Boolean.TRUE.equals(listed("payoffs", ai, x.getName()))));
++    }
++
++    /** after combat in the deck's own turn, or right before its next turn */
++    private static boolean pitchTime(final Player ai) {
++        if (!paidForLands(ai) || !ai.getGame().getStack().isEmpty() || ai.getCardsIn(ZoneType.Library).size() < 5) { return false; }
++        final forge.game.phase.PhaseHandler ph = ai.getGame().getPhaseHandler();
++        return ph.isPlayerTurn(ai) ? ph.is(forge.game.phase.PhaseType.MAIN2)
++                : ph.isPlayerNextTurn(ai) && ph.is(forge.game.phase.PhaseType.END_OF_TURN);
++    }
++
++    /** lands in hand that aren't needed as the next land drop */
++    private static int spareLands(final Player ai) {
++        return CardLists.count(ai.getCardsIn(ZoneType.Hand), CardPredicates.LANDS) - (ai.getLandsInPlay().size() < 5 ? 1 : 0);
++    }
++
++    /** the next land to throw at someone: an opponent it knocks out first, otherwise the one with the least life */
++    static SpellAbility pitchStep(final Player ai) {
++        if (get("pitch", ai) == null || !pitchTime(ai) || spareLands(ai) <= 0) { return null; }
++        for (final Card c : ai.getCardsIn(ZoneType.Battlefield)) {
++            if (!Boolean.TRUE.equals(listed("pitch", ai, c.getName()))) { continue; }
++            for (final SpellAbility sa : c.getAllPossibleAbilities(ai, true)) {
++                sa.setActivatingPlayer(ai);
++                if (sa.isManaAbility() || sa.isSpell() || !sa.isActivatedAbility() || !sa.usesTargeting()) { continue; }
++                sa.resetTargets();
++                Player to = null;
++                for (final Player p : ai.getOpponents()) {
++                    if (sa.canTarget(p) && (to == null || p.getLife() < to.getLife())) { to = p; }
++                }
++                if (to == null) { continue; }
++                sa.getTargets().add(to);
 +                if (ComputerUtilCost.canPayCost(sa, ai, false)) { return sa; }
 +            }
 +        }
