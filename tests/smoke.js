@@ -1332,6 +1332,47 @@ check('tester: the whole battlefield and your hand stay in view on every screen'
   }
 });
 
+check('Sagas, Classes, Rooms, Cases, level up, Station and playing off the top', async () => {
+  const { p, errs, close } = await open({ look: 'plain' }); await testerCards(p);
+  const r = await p.evaluate(async () => {
+    const o = {}, w = ms => new Promise(res => setTimeout(res, ms)), mk = (n, t, mc, tx, pt, back) => { const f = [{ n, mc, t, o: tx, pt: pt || '' }, ...(back ? [back] : [])]; CARDS[n] = { n, t: back ? t + ' // ' + back.t : t, mc, o: f.map(x => x.o).join('\n'), pm: [], ci: [], lg: 'legal', img: '', img2: back && /^Ench.*Saga/.test(t) ? 'x' : '', cmc: 1, fx: f }; return n };
+    mk('Hill', 'Basic Land — Mountain', '', '({T}: Add {R}.)'); CARDS.Hill.pm = ['R'];
+    // Simulate: damage to each opponent by turn when this is the commander of a deck of only lands
+    const run = (n, more) => { const d = { id: 'zz' + n, name: n, cmd: [n], sections: [{ id: 'x', name: 'X' }], cards: [{ n: 'Hill', q: 99, s: 'x' }, ...(more || [])], bracket: 3 }; return dmgSim(d, 5).med.slice(1, 8).map(x => Math.round(x)).join() };
+    o.saga = run(mk('Fire Saga', 'Legendary Enchantment — Saga', '{R}', '(Reminder.)\nI, II — Fire Saga deals 2 damage to each opponent.\nIII — Embers — Each opponent loses 3 life.'));
+    o.flip = run(mk('Egg Saga', 'Enchantment — Saga', '{R}', 'I — You gain 1 life.\nII — Exile this Saga, then return it to the battlefield transformed under your control.', '', { n: 'Big Bird', mc: '', t: 'Enchantment Creature — Bird', o: 'Flying', pt: '6/6' }));
+    o.cls = run(mk('Fire Class', 'Legendary Enchantment — Class', '{R}', '(Reminder.)\nWhen this Class enters, it deals 1 damage to each opponent.\n{1}{R}: Level 2\nWhen this Class becomes level 2, it deals 3 damage to each opponent.\n{2}{R}: Level 3\nAt the beginning of your end step, Fire Class deals 2 damage to each opponent.'));
+    o.room = run(mk('Hot Hall // Cold Hall', 'Enchantment — Room', '{R}', 'When you unlock this door, this Room deals 1 damage to each opponent.', '', { n: 'Cold Hall', mc: '{2}{R}', t: 'Enchantment — Room', o: 'When you unlock this door, this Room deals 5 damage to each opponent.', pt: '' }));
+    o.kase = run(mk('Case of Land', 'Legendary Enchantment — Case', '{R}', 'When this Case enters, you gain 1 life.\nTo solve — You control three or more lands. (If unsolved, solve at the beginning of your end step.)\nSolved — At the beginning of your upkeep, Case of Land deals 2 damage to each opponent.'));
+    o.lev = run(mk('Trainee', 'Legendary Creature — Human', '{R}', 'Level up {R}\nLEVEL 1-2\n3/3\nLEVEL 3+\n9/9\nFlying', '0/1'));
+    mk('Rock Dog', 'Creature — Dog', '{R}', '', '3/3'); const sh = mk('Star Ship', 'Legendary Artifact — Spacecraft', '{R}', "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 3+.)\n3+ | Flying\nWhenever Star Ship attacks, it deals 2 damage to each opponent.", '1/5');
+    const y = dmgCard(sh); o.ship = [y.sta, y.cre, y.fly, y.parts.map(q => q.on + q.lv).join(), y.lvs.map(z => z.lv + (z.cre ? 'c' : '') + (z.kw.fly ? 'f' : '')).join()]; o.miss = ['Fire Saga', 'Egg Saga', 'Fire Class', 'Hot Hall // Cold Hall', 'Case of Land', 'Trainee', sh].flatMap(n => dmgCard(n).miss);
+    { const d = { id: 'zzs', name: 's', cmd: [sh], sections: [{ id: 'x', name: 'X' }], cards: [{ n: 'Hill', q: 55, s: 'x' }, { n: 'Rock Dog', q: 44, s: 'x' }], bracket: 3 }; o.crew = dmgSim(d, 20).src.some(x => x[0] === sh) }
+    mk('Hex Tale', 'Enchantment — Saga', '{B}', 'I — Destroy target creature an opponent controls.\nII — You gain 1 life.'); o.kill = !!podCard('Hex Tale').rem;
+    // which spells can come off the top
+    const fit = (tx, l) => { mk('Seer', 'Creature — Elf', '{G}', tx, '1/1'); DMC.Seer = null; const q = dmgCard('Seer').parts.find(q => q.k === 'top'); wipe(); put('Seer', 'bf'); return [q ? l.filter(n => q.f && q.f(dmgCard(n))).join() + (q.once ? ' once' : '') : 'none', l.filter(n => { T.lib = []; put(n, 'lib'); return tTopOk(T.lib[0]) }).join()] };
+    mk('Goblin Guard', 'Creature — Goblin', '{R}', '', '1/1'); mk('Blade', 'Artifact — Equipment', '{1}', 'Equip {1}'); const L = ['Goblin Guard', 'Blade', 'Rock Dog', 'Lightning Helix'];
+    o.top = [fit('You may cast Goblin spells from the top of your library.', L), fit('You may cast Aura and Equipment spells from the top of your library.', L), fit('You may cast creature spells with power 3 or greater from the top of your library.', L), fit('Once each turn, you may cast an instant or sorcery spell from the top of your library.', L)];
+    // Muad'Dib: only with four card types in the graveyard
+    mk('Dune Seer', 'Creature — Human', '{G}', 'You may look at the top card of your library any time.\nLandfall — Whenever a land you control enters, you may mill a card.\nDelirium — As long as there are four or more card types among cards in your graveyard, you may play the top card of your library.', '3/3'); mk('Glow', 'Enchantment', '{W}', '');
+    wipe(); put('Dune Seer', 'bf'); T.lib = []; put('Rock Dog', 'lib'); ['Hill', 'Rock Dog', 'Lightning Helix'].forEach(n => put(n, 'gy')); o.dune = [tTopOk(T.lib[0])]; put('Glow', 'gy'); o.dune.push(tTopOk(T.lib[0]), dmgCard('Dune Seer').parts.map(q => q.k + (q.cond || '') + (q.mill || '')).join());
+    // tester: a level up creature
+    wipe(); let c = put('Trainee', 'bf'); const up = () => A.tAb({ dataset: { id: c.id, i: String(tAbils(c).findIndex(a => a.alt === 'Level up')) } }); S.tPay = false; o.t = [tNow(c), tHasKw(c, 'flying')]; up(); await w(3); o.t.push(tNow(c)); up(); await w(3); up(); await w(3); o.t.push(tNow(c), tHasKw(c, 'flying'));
+    // a spacecraft's lines wait for its counters
+    wipe(); c = put(sh, 'bf'); const fly = () => [tHasKw(c, 'flying'), tAbils(c).filter(a => a.on && tLive(c, a, 'bf')).length].join(); o.sp = [fly()]; c.cs = { Charge: 3 }; TGC = null; o.sp.push(fly());
+    // a solved Case's bonus isn't there before it's solved
+    mk('Case of Size', 'Enchantment — Case', '{W}', 'To solve — You control ten or more lands.\nSolved — Creatures you control get +1/+0.'); wipe(); c = put('Rock Dog', 'bf'); const k = put('Case of Size', 'bf'); TGC = null; o.size = [tNow(c)]; k.slv = 1; TGC = null; o.size.push(tNow(c));
+    // a Saga on the back of a card ends too, and half a chapter the app can't do waits above the hand
+    mk('Sage', 'Creature — Human', '{W}', '', '2/2', { n: 'Old Tale', mc: '', t: 'Enchantment — Saga', o: 'I — You gain 1 life.\nII — You gain 2 life.', pt: '' }); CARDS.Sage.img2 = 'x'; wipe(); T.q = []; T.turn = 3; for (let i = 0; i < 9; i++) put('Hill', 'lib'); c = put('Sage', 'bf', { flip: true }); c.cs = { Lore: 1 }; tDo(() => A.tNext()); o.back = [T.bf.includes(c), T.gy.includes(c)];
+    mk('Odd Tale', 'Enchantment — Saga', '{W}', 'I — You gain 1 life.\nII — You gain 2 life. Then juggle three oranges.\nIII — You gain 1 life.'); wipe(); T.q = []; c = put('Odd Tale', 'bf'); c.cs = { Lore: 1 }; tDo(() => A.tNext()); o.half = T.q.map(x => x.txt).join();
+    return o;
+  });
+  assert.strictEqual(r.saga, '2,4,9,11,16,18,23'); assert.strictEqual(r.flip, '0,0,2,4,6,13,15'); assert.strictEqual(r.cls, '1,4,6,8,10,12,14'); assert.strictEqual(r.room, '1,1,6,6,6,6,6'); assert.strictEqual(r.kase, '0,0,0,2,4,6,8'); assert.strictEqual(r.lev, '0,1,4,13,16,19,27');
+  assert.deepStrictEqual(r.ship, [3, false, false, 'atkSelf4', '4cf']); assert.ok(r.crew && r.kill); assert.deepStrictEqual(r.miss, []); assert.deepStrictEqual(r.top, [['Goblin Guard', 'Goblin Guard'], ['Blade', 'Blade'], ['Rock Dog', 'Rock Dog'], ['Lightning Helix once', 'Lightning Helix']]); assert.deepStrictEqual(r.dune, [false, true, 'trig1,topdel']);
+  assert.deepStrictEqual(r.t, ['0/1', false, '3/3', '9/9', true]); assert.deepStrictEqual(r.sp, ['false,0', 'true,1']); assert.deepStrictEqual(r.size, ['3/3', '4/3']); assert.deepStrictEqual(r.back, [false, true]); assert.strictEqual(r.half, 'Then juggle three oranges');
+  assert.deepStrictEqual(errs, []); await close();
+});
+
 // some of the most-played Commander cards, each with Scryfall's text
 const TP = {
   'Craterhoof Behemoth': ['Creature — Beast', '{5}{G}{G}{G}', 'Haste\nWhen this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control.', [], '5/5'],
